@@ -293,8 +293,8 @@ märks `OGRANSKAT (0004 §3)`.
 - samma ID på båda sidor;
 - olika ID per riktning och dag;
 - ID från kända testvektorer, med dagens funktion;
-- datumgränsen, där dagens och gårdagens ID hämtas
-  (`messaging_service.dart:122-131`).
+- datumgränsen, där dagens, gårdagens och förrgårdagens ID hämtas
+  (`inboxMailboxes` i `messaging_service.dart`).
 
 ## 4. Utfyllnad
 
@@ -746,12 +746,17 @@ inte att läsa.
   samma tid kan kopplas ihop (`0002-transport-v1.md:67-72`).
 
 **Fakta:**
-- **Två brevlådor per kontakt.** I dag hämtar appen dagens och gårdagens
-  brevlåda för varje kontakt (`messaging_service.dart:122-131`).
-- **Spamgränsen räcker för cirka 60 kontakter.** Relayn tillåter 120 anrop
-  per minut och klient (`relay/limits.go:33`). Med intervallet 1 minut och
-  två brevlådor per kontakt räcker det för högst cirka 60 kontakter, utan
-  att något skickas.
+- **Tre brevlådor per kontakt** (ändrat 2026-11-28, helhetsgranskningen:
+  två när detta skrevs). Appen hämtar dagens, gårdagens och förrgårdagens
+  brevlåda för varje kontakt (`inboxMailboxes` i `messaging_service.dart`).
+  Relayn sparar ett paket i 48 timmar från det att det lämnades, så ett
+  paket som lämnades sent på dag D finns kvar långt in på dag D + 2. Med
+  bara två dagar hämtades det aldrig om appen inte öppnades under dag
+  D + 1 (fynd b-A1 i `docs/granskning/helhetsgranskning-2026-11.md`).
+- **Spamgränsen räcker för cirka 40 kontakter** (60 med två brevlådor).
+  Relayn tillåter 120 anrop per minut och klient (`relay/limits.go`). Med
+  intervallet 1 minut och tre brevlådor per kontakt räcker det för högst
+  cirka 40 kontakter, utan att något skickas.
 
 **Alternativ:**
 - **(a) Alla brevlådor på en gång** vid varje intervall.

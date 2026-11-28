@@ -338,6 +338,35 @@ Nyast först. En rad per paket eller körning som ändrar något.
   paket som inte står i något beslutsunderlag. Förslaget till hur
   Dart-paketen och deras säkerhetsuppdateringar sköts står i 0004 §12,
   punkt 4, och godkänns i G7.
+- 2026-11-28 – Hämtfönstret, helhetsgranskningen (allvarligt fynd b-A1):
+  appen hämtade bara dagens och gårdagens brevlåda, men relayn sparar ett
+  paket i 48 timmar från det att det lämnades. Ett meddelande som skickades
+  sent på dag D och inte hämtades under dag D + 1 hämtades aldrig, fast
+  relayn hade det. Appen hämtar nu också förrgårdagens brevlåda, med ett
+  test runt dygnsskiftet. Tre brevlådor per kontakt i stället för två, så
+  spamgränsen räcker för cirka 40 kontakter med intervallet 1 minut (0004
+  §9, 0002 (a) uppdaterade).
+- 2026-11-28 – Chatten, helhetsgranskningen (fynd b-B1): stängdes chatten
+  medan ett meddelande krypterades, kastade `send` ett fel efter `await`
+  (chattens provider är auto-disposed). Meddelandet låg då i utkorgen och
+  skickades i nästa runda utan att chatten någonsin visade det, så
+  användaren kunde skicka det en gång till. Allt läses nu före `await`,
+  med ett test som stänger chatten mitt i krypteringen.
+- 2026-11-28 – Relayn, helhetsgranskningen (allvarligt fynd): minnestaket
+  räknade `len(paket) + 64` byte, men sparade bufferten från `io.ReadAll`,
+  som börjar på 512 byte. Många små paket kunde därför ta nio gånger mer
+  minne än det som räknades, och kärnan dödade relayn i stället för att den
+  svarade 507. Varje paket sparas nu som en kopia av exakt sin längd, med
+  ett test. Läsfel har en egen räknare (`read_errors`), och ett test håller
+  löftet om 90 sekunder för IP-adresser.
+- 2026-11-27 – CI, helhetsgranskningen: ett nytt jobb, `app-arm64`, bygger
+  debug-APK:n för riktiga telefoner (arm64) och kontrollerar att Flutter,
+  Olm (`libvodozemac_bindings_dart.so`) och alla andra inbyggda bibliotek
+  finns med för arm64 (`.github/scripts/check-apk-abi.py`). Inget laddas
+  upp, och appen körs inte på någon telefon (G3). Bygget körs om efter en
+  minut om Maven Central svarar 429, högst tre gånger, och jobbet sparar en
+  egen Cargo-cache på `main`. Första gröna bygget 2026-11-28.
+  `docs/prototyp.md` säger hur ägaren bygger samma APK.
 - 2026-11-25 – F14, appens fingeravtryck (0014 (2c)). "Teknisk information"
   har avsnittet "Appens signatur": SHA-256-fingeravtrycket för certifikatet
   som appen är signerad med, i keytools form, med texten att en falsk app
