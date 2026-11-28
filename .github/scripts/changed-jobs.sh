@@ -4,13 +4,18 @@
 # Reads the changed paths, one per line, on stdin. Prints flutter=, android=,
 # spike=, relay= and docs_only= as true or false, for $GITHUB_OUTPUT.
 #
-# - Documentation only (*.md anywhere, docs/): none of the four jobs; the
-#   quick check in "changes" is enough. LICENSE is not documentation here:
-#   Flutter puts it in the app's license notices (NOTICES), so the Flutter
-#   job builds and tests it. Nor is docs/butikstexter.md, the store texts:
-#   test/security/store_texts_test.dart checks them (F11). Nor is
-#   CHANGELOG.md: test/release/changelog_test.dart checks it against
-#   pubspec.yaml (F12).
+# - Documentation only (*.md anywhere): none of the four jobs; the quick
+#   check in "changes" is enough. Not documentation here, because a test in
+#   test/ reads the file (test-ci-scripts.sh checks that every file a test
+#   names is in this list or runs the Flutter job anyway): LICENSE, which
+#   Flutter puts in the app's license notices (NOTICES); docs/butikstexter.md
+#   and docs/hemsida.md, the store and website texts
+#   (test/security/store_texts_test.dart, F11); CHANGELOG.md
+#   (test/release/changelog_test.dart, F12); and README.md, SECURITY.md and
+#   docs/hemsida.md, where the signing certificate's fingerprint is checked
+#   (test/release/fingerprint_test.dart, F13). Before the audit of 2026-11
+#   those three counted as documentation, so a wrong fingerprint written in
+#   G9 would have passed CI.
 # - Anything else runs "flutter": its tests also read files outside lib/ and
 #   test/ (android/app/src/main/kotlin, spike/vodozemac/pubspec.yaml, relay/).
 # - "android" (the emulator): lib/, test/ (integration_test/ imports from
@@ -28,8 +33,8 @@ while IFS= read -r f; do
   [ -n "$f" ] || continue
   seen=true
   case "$f" in
-    docs/butikstexter.md | CHANGELOG.md) ;;
-    *.md | docs/*) continue ;;
+    docs/butikstexter.md | docs/hemsida.md | CHANGELOG.md | README.md | SECURITY.md) ;;
+    *.md) continue ;;
   esac
   docs_only=false
   flutter=true

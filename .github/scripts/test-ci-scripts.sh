@@ -21,7 +21,11 @@ all="flutter=true android=true spike=true relay=true docs_only=false"
 app="flutter=true android=true spike=false relay=false docs_only=false"
 flutter_only="flutter=true android=false spike=false relay=false docs_only=false"
 
-expect "$none" docs/ROADMAP.md README.md CLAUDE.md relay/DRIFT.md spike/vodozemac/README.md "docs/ändring.md"
+expect "$none" docs/ROADMAP.md CLAUDE.md relay/DRIFT.md spike/vodozemac/README.md "docs/ändring.md"
+expect "$flutter_only" README.md
+expect "$flutter_only" SECURITY.md
+expect "$flutter_only" docs/hemsida.md
+expect "$flutter_only" docs/ROADMAP.md docs/hemsida.md
 expect "$app" lib/main.dart
 expect "$app" test/crypto/olm_service_cases.dart
 expect "$app" integration_test/vault_test.dart
@@ -51,6 +55,19 @@ if [ "$(printf '' | "$here/changed-jobs.sh" | tr '\n' ' ')" != "$all " ]; then
   echo "FAIL changed-jobs: an empty list must run everything"
   failed=1
 fi
+# Every file that a test in test/ names must run the Flutter job when it
+# changes (audit of 2026-11: README.md, SECURITY.md and docs/hemsida.md
+# counted as documentation, and fingerprint_test.dart never ran for them).
+# The names are the quoted paths in the tests that exist in the repository.
+repo="$(cd "$here/../.." && pwd)"
+while IFS= read -r named; do
+  [ -f "$repo/$named" ] || continue
+  case "$named" in lib/* | test/*) continue ;; esac
+  if ! printf '%s\n' "$named" | "$here/changed-jobs.sh" | grep -qx 'flutter=true'; then
+    echo "FAIL changed-jobs: a test reads $named, but a change to it runs no tests"
+    failed=1
+  fi
+done < <(grep -rhoE "'[A-Za-z0-9_./-]+\.[a-z]+'" "$repo/test" | tr -d "'" | sort -u)
 
 # check-docs.py: broken relative links fail; working ones, web links, anchors
 # and links in code do not.

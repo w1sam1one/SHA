@@ -278,6 +278,19 @@ jobs:
           rustup default "$RUST_TOOLCHAIN"
           rustc --version
 
+      # Gradle runs on the runner's default Java. Pin JDK 17, which the build
+      # is written for (android/app/build.gradle.kts, docs/prototyp.md), and
+      # print it (audit of 2026-11: the JDK was neither pinned nor shown).
+      - name: JDK 17 for Gradle
+        run: |
+          if [ -n "${JAVA_HOME_17_X64:-}" ]; then
+            echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
+            "$JAVA_HOME_17_X64/bin/java" -version
+          else
+            echo "::warning::JAVA_HOME_17_X64 is not set on this runner; using the default Java"
+            java -version
+          fi
+
       - name: Install Android SDK packages
         run: |
           sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
