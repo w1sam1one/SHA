@@ -7,7 +7,8 @@ a native library for that ABI; the app then installs but stops when the
 library is loaded. This fails unless the APK has, for the ABI:
 
 - Flutter's engine (libflutter.so) and the Olm library that cargokit builds
-  from Rust (libflutter_vodozemac.so, flutter_vodozemac's cargokit libname);
+  from Rust (libvodozemac_bindings_dart.so: the crate's name in
+  flutter_vodozemac's rust/Cargo.toml, which flutter_vodozemac.dart opens);
 - every other native library that the APK has for any ABI.
 
 Usage: check-apk-abi.py <apk> <abi>, for example arm64-v8a.
@@ -16,7 +17,7 @@ Usage: check-apk-abi.py <apk> <abi>, for example arm64-v8a.
 import sys
 import zipfile
 
-REQUIRED = ("libflutter.so", "libflutter_vodozemac.so")
+REQUIRED = ("libflutter.so", "libvodozemac_bindings_dart.so")
 
 
 def problems(names, abi):

@@ -391,20 +391,20 @@ abi_fail() {
     failed=1
   fi
 }
-good=(lib/arm64-v8a/libflutter.so lib/arm64-v8a/libflutter_vodozemac.so
-  lib/x86_64/libflutter.so lib/x86_64/libflutter_vodozemac.so)
+good=(lib/arm64-v8a/libflutter.so lib/arm64-v8a/libvodozemac_bindings_dart.so
+  lib/x86_64/libflutter.so lib/x86_64/libvodozemac_bindings_dart.so)
 apk good "${good[@]}"
 abi_pass good
-apk no-olm lib/arm64-v8a/libflutter.so lib/x86_64/libflutter_vodozemac.so
+apk no-olm lib/arm64-v8a/libflutter.so lib/x86_64/libvodozemac_bindings_dart.so
 abi_fail no-olm "Olm missing for arm64" \
-  "missing for arm64-v8a: libflutter_vodozemac.so"
-apk no-flutter lib/arm64-v8a/libflutter_vodozemac.so
+  "missing for arm64-v8a: libvodozemac_bindings_dart.so"
+apk no-flutter lib/arm64-v8a/libvodozemac_bindings_dart.so
 abi_fail no-flutter "Flutter missing for arm64" \
   "missing for arm64-v8a: libflutter.so"
 apk only-x86 "${good[@]}" lib/x86_64/libimage_processing_util_jni.so
 abi_fail only-x86 "a library only for another ABI" \
   "only for x86_64, not for arm64-v8a: libimage_processing_util_jni.so"
-apk no-arm64 lib/x86_64/libflutter.so lib/x86_64/libflutter_vodozemac.so
+apk no-arm64 lib/x86_64/libflutter.so lib/x86_64/libvodozemac_bindings_dart.so
 abi_fail no-arm64 "no arm64 libraries" "no native libraries for arm64-v8a"
 printf 'not a zip' > "$tmp/broken.apk"
 abi_fail broken "a file that is not an APK" "cannot read"
