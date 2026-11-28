@@ -384,24 +384,27 @@ void main() {
     expect(alice.timers.take(4).where((t) => t.isActive), isEmpty);
   });
 
-  test('a message dropped late on day D is still fetched on day D + 2, '
-      'while the relay keeps it (helhetsgranskningen 2026-11, b-A1)', () async {
-    final relay = FakeRelay();
-    final alice = await App(relay, null, null, false, true).start();
-    final bob = await App(relay, null, null, false, true).start();
-    await exchange(alice, bob);
-    // 23:00 UTC on day D. The relay keeps the packet until 23:00 on D + 2.
-    alice.now = DateTime.utc(2026, 11, 16, 23);
-    await alice.send('kl 23');
-    expect(relay.dropped, hasLength(1));
-    // Bob first opens the app 25.5 hours later, on day D + 2. With only
-    // today's and yesterday's mailbox the message was never fetched.
-    bob.now = DateTime.utc(2026, 11, 18, 0, 30);
-    await bob.fetchAll();
-    expect(bob.texts, ['kl 23']);
-    // Three mailboxes per contact, no more (0004 §9: the spam limit).
-    expect(await bob.messaging.inboxMailboxes(bob.peer), hasLength(3));
-  });
+  test(
+    'a message dropped late on day D is still fetched on day D + 2, '
+    "within the relay's 48 hours (helhetsgranskningen 2026-11, b-A1)",
+    () async {
+      final relay = FakeRelay();
+      final alice = await App(relay, null, null, false, true).start();
+      final bob = await App(relay, null, null, false, true).start();
+      await exchange(alice, bob);
+      // 23:00 UTC on day D. The relay keeps the packet until 23:00 on D + 2.
+      alice.now = DateTime.utc(2026, 11, 16, 23);
+      await alice.send('kl 23');
+      expect(relay.dropped, hasLength(1));
+      // Bob first opens the app 25.5 hours later, on day D + 2. With only
+      // today's and yesterday's mailbox the message was never fetched.
+      bob.now = DateTime.utc(2026, 11, 18, 0, 30);
+      await bob.fetchAll();
+      expect(bob.texts, ['kl 23']);
+      // Three mailboxes per contact, no more (0004 §9: the spam limit).
+      expect(await bob.messaging.inboxMailboxes(bob.peer), hasLength(3));
+    },
+  );
 
   test('a failed save while fetching is not lost: the next round reads the '
       'packet again (0004 §6)', () async {

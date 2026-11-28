@@ -96,8 +96,8 @@ class MessagingService {
   /// Mailbox IDs to fetch for [contact]'s messages: today's, yesterday's and
   /// the day before's. The relay keeps a packet for 48 hours from when it
   /// was dropped, so a packet dropped late on day D can still be there well
-  /// into day D + 2; with only two days fetched it was lost without a trace
-  /// if the app was not opened on day D + 1 (helhetsgranskningen 2026-11).
+  /// into day D + 2; with only two days fetched it was never fetched if the
+  /// app was not opened on day D + 1 (helhetsgranskningen 2026-11).
   /// The extra day also covers clock skew between the phones.
   Future<List<Uint8List>> inboxMailboxes(Contact contact) async {
     final keys = await _keysFor(contact);

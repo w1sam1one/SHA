@@ -294,7 +294,7 @@ märks `OGRANSKAT (0004 §3)`.
 - olika ID per riktning och dag;
 - ID från kända testvektorer, med dagens funktion;
 - datumgränsen, där dagens, gårdagens och förrgårdagens ID hämtas
-  (`messaging_service.dart:122-131`).
+  (`inboxMailboxes` i `messaging_service.dart`).
 
 ## 4. Utfyllnad
 
