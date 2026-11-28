@@ -3,8 +3,9 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
 /// The app must use exactly the Olm packages that the spike measured
-/// (docs/ROADMAP.md, P2). Dependabot opens separate pull requests for the
-/// app's and the spike's pubspec, so this keeps the two equal.
+/// (docs/ROADMAP.md, P2). The app's and the spike's pubspec are updated
+/// separately (Dependabot for the spike, by hand for the app; 0004 §12,
+/// point 4), so this keeps the two equal.
 void main() {
   const packages = ['flutter_vodozemac', 'vodozemac', 'flutter_rust_bridge'];
 

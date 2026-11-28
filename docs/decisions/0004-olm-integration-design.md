@@ -924,17 +924,33 @@ Det här måste finnas och vara grönt i CI innan inkopplingen får mergas:
      verktyget är inte provat här.
 3. **Verktygen:** en gång i månaden kontrolleras om Flutter, Go eller Rust
    har nya versioner med säkerhetsrättelser.
-4. **Dart-paketen för hand, med Flutter 3.47.7.** Ändrat 2026-11-27 på
-   ägarens begäran. Det som står här är ett förslag, som ägaren godkänner
-   med resten av planen i G7.
-   - **Varför:** Dependabot räknar fram `pubspec.lock` med en nyare Flutter
-     än den som CI och ägaren bygger med. Då ändras också paketen som
-     Flutter själv låser, och `flutter pub get --enforce-lockfile` stoppar
-     PR:en (#19, #51). Inget val i `dependabot.yml` bestämmer
-     Flutter-versionen (Dependabots options reference, läst 2026-11-27).
-     Versionsuppdateringarna för `pub` är därför avstängda
-     (`open-pull-requests-limit: 0`), för appen och för spiken.
-   - **En gång i månaden**, tillsammans med verktygen i punkt 3, körs
+4. **Dart-paketen: avstängt för appen, för hand med Flutter 3.47.7.**
+   Ändrat 2026-11-27 på ägarens begäran, och rättat 2026-11-28 efter den
+   oberoende granskningen av PR #58. Det som är gjort står först; resten är
+   ett förslag, som ägaren godkänner med resten av planen i G7.
+   - **Gjort:** versionsuppdateringarna för appens `pub`-post i
+     `.github/dependabot.yml` är avstängda (`open-pull-requests-limit: 0`).
+     Spikens post är kvar: dess `pubspec.yaml` låser `flutter: 3.47.7`, och
+     ingen av de trasiga PR:erna (#19, #51) gällde spiken.
+   - **Varför PR:erna föll:** Dependabot väljer Flutter-version ur
+     `environment:` i `pubspec.yaml`, den nyaste stabila som passar `sdk:`
+     och `flutter:` (dependabot-core, `pub/lib/dependabot/pub/helpers.rb`
+     och `pub/helpers/bin/infer_sdk_versions.dart`, lästa 2026-11-28, inte
+     körda). Appens `pubspec.yaml` hade bara `sdk: ^3.13.5`, så Dependabot
+     tog en nyare Flutter än 3.47.7, och paketen som Flutter låser
+     (`test_api`, `meta`, `vector_math`) följde med. `flutter pub get
+     --enforce-lockfile` stoppar då PR:en. Inget val i `dependabot.yml`
+     styr det.
+   - **Gjort också:** appens `pubspec.yaml` låser nu `flutter: 3.47.7` under
+     `environment:`, som spiken, och låsfilen är räknad om med 3.47.7. Då
+     bör Dependabot räkna fram låsfilen med 3.47.7 även för appen, också för
+     säkerhets-PR:er. **Ej verifierat:** det syns först när Dependabot
+     öppnar en PR.
+   - **Förslag:** versionsuppdateringarna för appen är avstängda tills en
+     Dependabot-PR har visat att låsfilen räknas fram med 3.47.7: en
+     säkerhets-PR, eller en provomgång där ägaren sätter
+     `open-pull-requests-limit: 1`. Sedan slår ägaren på dem igen.
+   - **Under tiden**, en gång i månaden tillsammans med verktygen i punkt 3:
      `flutter pub outdated` med Flutter 3.47.7. Ett paket uppdateras i en
      egen PR, med låsfilen från 3.47.7, när det har en säkerhetsrättelse
      eller en rättelse som appen behöver. Annars väntar det.
@@ -947,11 +963,10 @@ Det här måste finnas och vara grönt i CI innan inkopplingen får mergas:
      flera) flyttas bara när Flutter byts, i samma PR.
    - **Säkerhetsuppdateringar:** Dependabot alerts och security updates slås
      på som i punkt 1 (G7). GitHub Advisory Database omfattar Pub. En
-     säkerhets-PR från Dependabot för ett Dart-paket faller troligen i CI av
-     samma skäl, men den är signalen. Claude gör samma uppdatering med
-     Flutter 3.47.7 i en egen PR, inom tiderna under "Hur snabbt", och
-     stänger Dependabots PR med en länk. Kräver rättelsen en nyare Flutter,
-     byts Flutter i samma PR.
+     säkerhets-PR från Dependabot är signalen. Faller den ändå i CI gör
+     Claude samma uppdatering med Flutter 3.47.7 i en egen PR, inom tiderna
+     under "Hur snabbt", och stänger Dependabots PR med en länk. Kräver
+     rättelsen en nyare Flutter, byts Flutter i samma PR.
    - **Inte valt:** ett jobb som räknar om låsfilen på Dependabots grenar.
      Det behöver skrivrätt i `permissions:`, som är ägarens, och det kör kod
      från en gren med en token som kan skriva.
@@ -970,7 +985,9 @@ Det här måste finnas och vara grönt i CI innan inkopplingen får mergas:
   läsning av ändringsloggar och `BREAKING`-rader). Claude får merga sina
   egna PR:er enligt "Merge" i `CLAUDE.md`.
 - **Dependabots PR:er** mergar ägaren, eftersom `CLAUDE.md` bara låter
-  Claude merga sina egna.
+  Claude merga sina egna. Claude stänger en Dependabot-PR som faller på
+  låsfilen eller som kräver ett beslut, med en kommentar som säger varför
+  (punkt 4).
 - **Vid varje uppdatering av Olm-paketen** ska CI vara grön, även spiken på
   emulatorn, och cratens CHANGELOG ska vara läst innan PR:en mergas.
 
