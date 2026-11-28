@@ -18,7 +18,7 @@ på telefonen; gör det sist.**
 | # | Gör | Förväntat | Resultat |
 | --- | --- | --- | --- |
 | 1.1 | Öppna SHA på A | "Din identitet är skapad" visas, med en identitet | |
-| 1.2 | Tryck **Fortsätt** | Kontakter visas, utan kontakter | |
+| 1.2 | Tryck **Fortsätt** | "SHA är låst" och telefonens egen fråga (appen låser direkt när den öppnas, 0011). Lås upp: Kontakter visas, utan kontakter | |
 | 1.3 | Titta överst | Ingen varning om skärmlås eller säkerhetshårdvara (finns det en: skriv vilken) | |
 | 1.4 | Ta en skärmdump | Det går inte (`FLAG_SECURE`) | |
 | 1.5 | Gör samma sak på B | Som ovan | |
@@ -41,8 +41,8 @@ på telefonen; gör det sist.**
 | 3.2 | B: skriv "A" som namn › **Ja, lägg till** | A finns bland B:s kontakter | |
 | 3.3 | A: **Skanna**. B: **Min QR**. Skanna B:s kod | A visar **samma** 20 siffror som i 3.1 | |
 | 3.4 | A: skriv "B" › **Ja, lägg till** | B finns bland A:s kontakter | |
-| 3.5 | Öppna **Min QR** två gånger och jämför koderna | Koden är ny varje gång (en ny engångsnyckel) | |
-| 3.6 | Debug-bygget: **Min QR** › kopiera koden, sedan **Skanna** › **Ange kod manuellt** på samma telefon (en telefon kan inte skanna sin egen skärm) | "Det där är din egen kod." | |
+| 3.5 | Öppna **Min QR**, gå till en annan flik och tillbaka, och jämför koderna | Koden är ny varje gång (en ny engångsnyckel). Ett nytt tryck på fliken som redan är vald ger ingen ny kod | |
+| 3.6 | Debug-bygget: **Min QR** › kopiera koden, sedan **Skanna** › **Ange kod manuellt (debug)** på samma telefon (en telefon kan inte skanna sin egen skärm) | "Det där är din egen kod." | |
 | 3.7 | Tycker du att texten "Kontrollera att …s telefon visar exakt samma 20 siffror" går att följa? | Båda telefonerna kan inte visa koden samtidigt (granskningen av P8). Skriv vad du tycker | |
 | 3.8 | B (som inte har någon adress än): öppna kontakten A | "Ingen server är inställd än …" visas | |
 | 3.9 | B: gör 2.3–2.4 och öppna kontakten A igen | Texten är borta | |
@@ -59,8 +59,9 @@ riktiga testet: en kontakt som läggs till så är inte verifierad i person.
 | 4.3 | B svarar | Svaret visas hos A inom 2 minuter | |
 | 4.4 | Skicka å, ä, ö och en emoji | Kommer fram oförändrat | |
 | 4.5 | Skicka ett långt meddelande (flera stycken) | Kommer fram | |
-| 4.6 | Lås B:s telefon i 5 minuter medan A skriver. Lås upp och öppna SHA | Meddelandet visas först när appen är öppen igen | |
+| 4.6 | Lås B:s telefon i mer än 5 minuter medan A skriver. Lås upp och öppna SHA | SHA är låst (5 minuter är gränsen). Lås upp och öppna chatten: meddelandet visas först nu. Att inget hämtades medan appen var i bakgrunden syns inte här; det syns i relayns räknare (`fetched` ökar inte, `relay/DRIFT.md` avsnitt 5) | |
 | 4.7 | Slå av nätet på A och skriv | "Inte skickat än" står kvar. Slå på nätet: det skickas vid nästa runda | |
+| 4.8 | Välj "Varje timme" på B. Låt A skriva. Öppna B:s app i två minuter | Meddelandet kommer troligen inte: varje brevlåda hämtas vid en slumpad tid i intervallet, och rundan börjar om varje gång appen öppnas. Skriv upp om det kom. Med "Varje minut" kommer det inom en minut | |
 
 ## 5. Omstart
 
@@ -70,7 +71,7 @@ riktiga testet: en kontakt som läggs till så är inte verifierad i person.
 | 5.2 | Skriv till B | Det fungerar utan ny skanning | |
 | 5.3 | Låt B skriva medan A:s app är stängd. Öppna A | Meddelandet visas | |
 | 5.4 | Starta om telefonen A och öppna SHA | Som 5.1–5.2 | |
-| 5.5 | Välj "Spara inte" under Inställningar på A, stäng SHA helt och öppna igen | Chatten är tom, utom meddelanden som inte har visats än | |
+| 5.5 | Välj "Spara inte" under Inställningar på A, stäng SHA helt och öppna igen | Chatten är tom, utom meddelanden som inte har visats än och meddelanden som inte har skickats än (utkorgen). Innan omstarten visade chatten fortfarande det gamla: det finns i minnet tills appen stängs | |
 
 ## 5b. App-låset (F4, 0011 (B))
 
@@ -78,13 +79,13 @@ riktiga testet: en kontakt som läggs till så är inte verifierad i person.
 | --- | --- | --- | --- |
 | 5b.1 | Stäng SHA helt och öppna igen | "SHA är låst", och telefonens egen fråga om fingeravtryck, ansikte eller PIN | |
 | 5b.2 | Avbryt telefonens fråga | Appen är fortfarande låst. "Lås upp" frågar igen | |
-| 5b.3 | Lås upp | Chattarna visas | |
+| 5b.3 | Lås upp | Kontakter visas (appen börjar om på den fliken efter låset) | |
 | 5b.4 | Gå till hemskärmen i 4 minuter och tillbaka | Appen är inte låst | |
 | 5b.5 | Gå till hemskärmen i mer än 5 minuter och tillbaka | Appen är låst och frågar | |
 | 5b.6 | Bara Android 9–10: lås upp med telefonens PIN | Det fungerar, och appen låses inte igen direkt | |
-| 5b.7 | Öppna en chatt, gå till hemskärmen i mer än 5 minuter och tillbaka | Låsskärmen visas, och efter upplåsning hemskärmen. Notera om chatten syns ett ögonblick först | |
-| 5b.9 | Lägg till en kontakt med TalkBack på, gå till hemskärmen i mer än 5 minuter och tillbaka | Notisen "… är tillagd." syns inte och läses inte upp på låsskärmen | |
+| 5b.7 | Öppna en chatt, gå till telefonens hemskärm i mer än 5 minuter och tillbaka | Låsskärmen visas, och efter upplåsning SHA:s flikar (Kontakter), inte chatten. Notera om chatten syns ett ögonblick först | |
 | 5b.8 | På en telefon utan fingeravtrycksläsare, gärna Android 10 | Låset frågar efter PIN-kod och går att låsa upp | |
+| 5b.9 | Lägg till en kontakt med TalkBack på, gå till telefonens hemskärm i mer än 5 minuter och tillbaka | Notisen "… är tillagd." syns inte och läses inte upp på låsskärmen | |
 
 ## 6. Tillgänglighet (TalkBack)
 
@@ -131,7 +132,8 @@ Det här är också körningen på en riktig arm64-telefon i villkor 1 i 0003
 Skriv om något av detta händer:
 - appen kraschar eller fryser;
 - ett meddelande visas två gånger, eller försvinner innan det har visats
-  (att visade meddelanden är borta efter en omstart är förväntat);
+  (visade meddelanden finns kvar i 30 dagar, 5.1; bara med "Spara inte" är
+  de borta efter en omstart, 5.5);
 - en text innehåller konstiga tecken, långa koder eller engelska feltexter;
 - appen hämtar när den inte är öppen (syns som datatrafik i Android).
 
