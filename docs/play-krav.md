@@ -1,5 +1,9 @@
 # Play-kraven (F9)
 
+**Google Play är uppskjutet (0014, 2026-11-25).** Appen delas ut som APK
+från hemsidan och GitHub Releases. Det här är underlag om Play blir
+aktuellt, och F9 görs då strax före det.
+
 Kraven kontrolleras mot Googles egna sidor, med datum. **Bara en av sex
 sidor gick att läsa 2026-11-17.** De andra fem ligger på
 `support.google.com`, som inte är tillåten i den molnmiljö där Claude
@@ -35,7 +39,7 @@ de andra tre kan vara fel.
 
 - https://support.google.com/googleplay/android-developer/answer/14151465
 - Hur många testare och hur många dagar ett stängt test måste pågå innan
-  produktion: **ej läst**. Behövs för G11.
+  produktion: **ej läst**. Behövs bara om Play blir aktuellt (0014).
 
 ## 3. Data safety – ej läst
 

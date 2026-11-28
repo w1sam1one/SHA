@@ -13,7 +13,8 @@ Beslutat av ägaren 2026-11-16. Avsnittet skriver ner beslutet.
 
 - **Vilken session: (b).** Appen skickar på den senast aktiva sessionen,
   ordnad med en räknare i tillståndet.
-- **Radering: (iii).** Inga sessioner raderas i prototypen.
+- **Radering: (iii).** Inga sessioner raderas i prototypen. (Ändrat i F2:
+  gamla sessioner raderas enligt 0009 (iv).)
 - **Allt under "Om ägaren väljer (b) och (iii)"** gäller.
 - **En ändring jämfört med underlaget:** raderingsregeln för gamla
   sessioner står i färdplanen under "Före första utdelning", inte bara

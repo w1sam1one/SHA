@@ -1,10 +1,12 @@
 # Underlag till Data safety (F10)
 
-Vad SHA:s egen kod gör med data, med fil som källa. Det ersätter punkt 6 i
-[`docs/release.md`](release.md), som beskrev läget före P6.
+Vad SHA:s egen kod gör med data, med fil som källa. **Google Play är
+uppskjutet (0014)**, så formuläret behövs bara om Play blir aktuellt
+(`docs/release.md`, "Om Google Play blir aktuellt"); listan beskriver ändå
+vad appen gör med data och är underlag till integritetspolicyn.
 
 **Du måste själv kontrollera varje svar mot Googles definitioner innan du
-skickar in** (F9). Listan säger vad koden gör, inte hur Googles formulär ska
+skickar in**, om Play blir aktuellt. Listan säger vad koden gör, inte hur Googles formulär ska
 tolkas, och den täcker inte vad Googles bibliotek (CameraX och media3) gör.
 Allt nedan är läst i koden, inte provat på en telefon (G3).
 
@@ -95,5 +97,5 @@ avinstallation allt.
 - **Kan användaren be att data raderas?** Allt på telefonen raderas när
   appen avinstalleras; det finns ingen egen knapp för det i vanlig
   användning. På servern finns paket i högst 48 timmar (`relay/limits.go`,
-  `packetTTL`). Om Play kräver en raderingsfunktion i appen: kontrollera i
-  F9.
+  `packetTTL`). Om Play kräver en raderingsfunktion i appen: kontrollera om
+  Play blir aktuellt (0014).

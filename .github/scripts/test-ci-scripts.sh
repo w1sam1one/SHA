@@ -21,7 +21,11 @@ all="flutter=true android=true spike=true relay=true docs_only=false"
 app="flutter=true android=true spike=false relay=false docs_only=false"
 flutter_only="flutter=true android=false spike=false relay=false docs_only=false"
 
-expect "$none" docs/ROADMAP.md README.md CLAUDE.md relay/DRIFT.md spike/vodozemac/README.md "docs/ändring.md"
+expect "$none" docs/ROADMAP.md CLAUDE.md relay/DRIFT.md spike/vodozemac/README.md "docs/ändring.md"
+expect "$flutter_only" README.md
+expect "$flutter_only" SECURITY.md
+expect "$flutter_only" docs/hemsida.md
+expect "$flutter_only" docs/ROADMAP.md docs/hemsida.md
 expect "$app" lib/main.dart
 expect "$app" test/crypto/olm_service_cases.dart
 expect "$app" integration_test/vault_test.dart
@@ -51,6 +55,22 @@ if [ "$(printf '' | "$here/changed-jobs.sh" | tr '\n' ' ')" != "$all " ]; then
   echo "FAIL changed-jobs: an empty list must run everything"
   failed=1
 fi
+# Every file that a test in test/ names must run the Flutter job when it
+# changes (audit of 2026-11: README.md, SECURITY.md and docs/hemsida.md
+# counted as documentation, and fingerprint_test.dart never ran for them).
+# The names are the single-quoted paths with a letters-only extension in
+# test/ that exist in the repository: LICENSE, '.p12' and paths built from
+# variables are not seen (harmless today: everything but *.md runs the
+# Flutter job anyway), and a quoted path in a test's comment counts too.
+repo="$(cd "$here/../.." && pwd)"
+while IFS= read -r named; do
+  [ -f "$repo/$named" ] || continue
+  case "$named" in lib/* | test/*) continue ;; esac
+  if ! printf '%s\n' "$named" | "$here/changed-jobs.sh" | grep -qx 'flutter=true'; then
+    echo "FAIL changed-jobs: a test reads $named, but a change to it runs no tests"
+    failed=1
+  fi
+done < <(grep -rhoE "'[A-Za-z0-9_./-]+\.[a-z]+'" "$repo/test" | tr -d "'" | sort -u)
 
 # check-docs.py: broken relative links fail; working ones, web links, anchors
 # and links in code do not.
@@ -358,6 +378,56 @@ pom org.foo plugin-license 1.0 '<project><build><plugins><plugin><configuration>
 printf 'releaseRuntimeClasspath\n\\--- org.foo:plugin-license:1.0\n' > "$tmp/deps5.txt"
 licenses_fail "$tmp/deps5.txt" "a license only in a plugin's configuration" \
   "no license found in the POM: org.foo:plugin-license 1.0"
+
+# check-apk-abi.py: an APK for arm64 must have Flutter, Olm and every other
+# native library for arm64-v8a.
+# apk name entry...: a zip with these entries.
+apk() {
+  local name="$1"
+  shift
+  python3 -I -c '
+import sys, zipfile
+with zipfile.ZipFile(sys.argv[1], "w") as z:
+    z.writestr("AndroidManifest.xml", "")
+    for entry in sys.argv[2:]:
+        z.writestr(entry, "")
+' "$tmp/$name.apk" "$@"
+}
+# abi_pass name / abi_fail name what message: the check's result.
+abi_pass() {
+  if ! python3 -I "$here/check-apk-abi.py" "$tmp/$1.apk" arm64-v8a > "$tmp/abi.txt"; then
+    echo "FAIL check-apk-abi: $1 should pass"
+    cat "$tmp/abi.txt"
+    failed=1
+  fi
+}
+abi_fail() {
+  if python3 -I "$here/check-apk-abi.py" "$tmp/$1.apk" arm64-v8a > "$tmp/abi.txt" 2>&1; then
+    echo "FAIL check-apk-abi: $2 should fail"
+    failed=1
+  elif ! grep -qF -- "$3" "$tmp/abi.txt"; then
+    echo "FAIL check-apk-abi: $2 should say: $3"
+    cat "$tmp/abi.txt"
+    failed=1
+  fi
+}
+good=(lib/arm64-v8a/libflutter.so lib/arm64-v8a/libvodozemac_bindings_dart.so
+  lib/x86_64/libflutter.so lib/x86_64/libvodozemac_bindings_dart.so)
+apk good "${good[@]}"
+abi_pass good
+apk no-olm lib/arm64-v8a/libflutter.so lib/x86_64/libvodozemac_bindings_dart.so
+abi_fail no-olm "Olm missing for arm64" \
+  "missing for arm64-v8a: libvodozemac_bindings_dart.so"
+apk no-flutter lib/arm64-v8a/libvodozemac_bindings_dart.so
+abi_fail no-flutter "Flutter missing for arm64" \
+  "missing for arm64-v8a: libflutter.so"
+apk only-x86 "${good[@]}" lib/x86_64/libimage_processing_util_jni.so
+abi_fail only-x86 "a library only for another ABI" \
+  "only for x86_64, not for arm64-v8a: libimage_processing_util_jni.so"
+apk no-arm64 lib/x86_64/libflutter.so lib/x86_64/libvodozemac_bindings_dart.so
+abi_fail no-arm64 "no arm64 libraries" "no native libraries for arm64-v8a"
+printf 'not a zip' > "$tmp/broken.apk"
+abi_fail broken "a file that is not an APK" "cannot read"
 
 if [ "$failed" -ne 0 ]; then
   exit 1

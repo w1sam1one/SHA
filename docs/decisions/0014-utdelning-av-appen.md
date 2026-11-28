@@ -20,7 +20,9 @@ inte juridisk rådgivning.
 5. **`applicationId`** byts till `io.github.w1sam1one.sha` före första
    utdelningen. **`minSdk`** höjs till 28 (Android 9).
 
-Paketen F13–F15 nedan byggs i den ordningen, efter F12.
+Paketen F13–F15 nedan byggs i den ordningen, efter F12. F13 och F14 är
+klara. **F15 är pausat av ägaren 2026-11-27** tills hemsidans adress är
+bekräftad och GitHub Pages är påslaget.
 
 **Öppen fråga till ägaren:** hemsidans adress, som också blir den fasta
 länken i appen (punkt 3). Förslaget är GitHub Pages,
@@ -66,8 +68,8 @@ utvecklarverifiering, signeringsnyckeln och paketen i färdplanen.
   avinstallera appen. SHA har ingen säkerhetskopia (`allowBackup="false"`
   i manifestet), så identiteten, kontakterna och historiken försvinner, och
   alla måste träffas och skanna på nytt.
-- **`applicationId` är `se.sha.sha`** (beslut 5: byts till
-  `io.github.w1sam1one.sha` i F13).
+- **`applicationId` var `se.sha.sha`** när detta skrevs (beslut 5: bytt till
+  `io.github.w1sam1one.sha` i F13, 2026-11-25).
   - F-Droid råder till ett id från en domän som utvecklaren äger.
   - Google kan kräva en extra granskning av ett paketnamn som redan
     används.
@@ -498,7 +500,8 @@ Ordningen blir F12, F13, F14, F15, och sedan G9–G11.
 - Vem som äger domänen `sha.se`.
 - Verktyget "Verified Apps".
 - Utskriften från `apksigner verify --print-certs`.
-- Att läsa appens eget certifikat med `PackageManager` på Android 7–14.
+- Att läsa appens eget certifikat med `PackageManager` på Android 9–14 (på
+  emulatorn med Android 15 är det provat, F14).
 - GitHub:s gräns för anrop mot API:t.
 
 ## Källor (lästa 2026-11-23)

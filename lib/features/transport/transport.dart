@@ -57,18 +57,30 @@ class TransportSettingsStore extends AsyncNotifier<TransportSettings> {
       olm,
       settings.history,
       ref.read(transportClockProvider)(),
+      ref.read(messageStoreProvider.notifier),
     );
   }
 
   /// Removes from the history what is older than [length] allows, or all
-  /// of it with [HistoryLength.none].
+  /// of it with [HistoryLength.none]. The messages that go from the disk go
+  /// from the open chats too ([MessageStore.removeFinishedBefore]): the
+  /// settings say "tas bort ur appen". With [HistoryLength.none] the chat
+  /// keeps what it shows until the app is closed, as "Teknisk information"
+  /// says, and nothing is kept on disk.
   static Future<void> pruneHistory(
     OlmService olm,
     HistoryLength length,
     DateTime now,
-  ) => length.keeps
-      ? olm.pruneHistory(now.subtract(length.duration))
-      : olm.clearHistory();
+    MessageStore store,
+  ) async {
+    if (!length.keeps) {
+      await olm.clearHistory();
+      return;
+    }
+    final cutoff = now.subtract(length.duration);
+    await olm.pruneHistory(cutoff);
+    store.removeFinishedBefore(cutoff);
+  }
 }
 
 final transportSettingsProvider =
@@ -104,9 +116,10 @@ final failureTickProvider = NotifierProvider<FailureTick, int>(FailureTick.new);
 /// Sends the outbox and fetches the contacts' mailboxes, only while the app
 /// is open (0002, 0004 §9 (b)).
 ///
-/// - **Fetching:** each round, every mailbox (today's and yesterday's per
-///   contact) is fetched once, at its own random time in the interval, with
-///   its own connection ([planRound]).
+/// - **Fetching:** each round, every mailbox (today's, yesterday's and the
+///   day before's per contact, [MessagingService.inboxMailboxes]) is fetched
+///   once, at its own random time in the interval, with its own connection
+///   ([planRound]).
 /// - **Sending:** right after a message is saved, and again each round. A
 ///   packet leaves the outbox only when the server answered `204`, and a
 ///   retry sends the same bytes (0004 §6).
@@ -244,7 +257,7 @@ class Transport {
         store.update(
           contact.id,
           message.id,
-          (m) => m.copyWith(pending: false, clearSavedId: true),
+          (m) => m.copyWith(pending: false, clearSavedId: true, keptAt: _now()),
         );
       }
     }
@@ -316,6 +329,7 @@ class Transport {
           _crypto.olm,
           saved.history,
           _now(),
+          _ref.read(messageStoreProvider.notifier),
         );
       } on Object {
         // The text is not kept. The next round tries again.
