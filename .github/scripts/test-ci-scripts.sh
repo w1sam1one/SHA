@@ -58,7 +58,10 @@ fi
 # Every file that a test in test/ names must run the Flutter job when it
 # changes (audit of 2026-11: README.md, SECURITY.md and docs/hemsida.md
 # counted as documentation, and fingerprint_test.dart never ran for them).
-# The names are the quoted paths in the tests that exist in the repository.
+# The names are the single-quoted paths with a letters-only extension in
+# test/ that exist in the repository: LICENSE, '.p12' and paths built from
+# variables are not seen (harmless today: everything but *.md runs the
+# Flutter job anyway), and a quoted path in a test's comment counts too.
 repo="$(cd "$here/../.." && pwd)"
 while IFS= read -r named; do
   [ -f "$repo/$named" ] || continue

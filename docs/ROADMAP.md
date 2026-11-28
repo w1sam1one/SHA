@@ -333,8 +333,8 @@ Nyast först. En rad per paket eller körning som ändrar något.
   kördes inte när de ändrades, fast `fingerprint_test.dart` läser just dem.
   Ett fel fingeravtryck inskrivet i G9 hade passerat CI. De tre körs nu
   Flutter-jobbet för, och `test-ci-scripts.sh` kontrollerar att varje fil
-  som ett test namnger gör det. Dessutom: JDK 17 låses och skrivs ut i
-  Android-jobben, `.gitignore` tar alla nyckelformat och `key.properties`
+  som ett test namnger gör det. Dessutom: JDK 17 låses på GitHubs runners och skrivs
+  ut i Android-jobben, `.gitignore` tar alla nyckelformat och `key.properties`
   överallt, och en oanvänd variabel i `spike-android.yml` är borttagen.
 - 2026-11-25 – F14, appens fingeravtryck (0014 (2c)). "Teknisk information"
   har avsnittet "Appens signatur": SHA-256-fingeravtrycket för certifikatet

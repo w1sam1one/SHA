@@ -11,9 +11,9 @@
 #   Flutter puts in the app's license notices (NOTICES); docs/butikstexter.md
 #   and docs/hemsida.md, the store and website texts
 #   (test/security/store_texts_test.dart, F11); CHANGELOG.md
-#   (test/release/changelog_test.dart, F12); and README.md, SECURITY.md and
-#   docs/hemsida.md, where the signing certificate's fingerprint is checked
-#   (test/release/fingerprint_test.dart, F13). Before the audit of 2026-11
+#   (test/release/changelog_test.dart, F12); and README.md and SECURITY.md,
+#   where, as in docs/hemsida.md, the signing certificate's fingerprint is
+#   checked (test/release/fingerprint_test.dart, F13). Before the audit of 2026-11
 #   those three counted as documentation, so a wrong fingerprint written in
 #   G9 would have passed CI.
 # - Anything else runs "flutter": its tests also read files outside lib/ and
