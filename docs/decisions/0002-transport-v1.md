@@ -79,9 +79,10 @@ beslutade (a) och (f) där 2026-11-18.
 - **(a) Flera brevlådor från samma IP.** Brevlåde-ID:n går inte att koppla
   ihop kryptografiskt. Men om appen hämtar flera brevlådor från samma
   IP-adress, och vid samma tid, kan servern koppla ihop dem. Den kan då se
-  att de troligen tillhör samma användare. Appen hämtar i dag dagens och
-  gårdagens brevlåda för varje kontakt (`inboxMailboxes` i
-  `lib/features/chat/messaging_service.dart`). Med fast intervall syns
+  att de troligen tillhör samma användare. Appen hämtar i dag dagens,
+  gårdagens och förrgårdagens brevlåda för varje kontakt (`inboxMailboxes`
+  i `lib/features/chat/messaging_service.dart`; förrgårdagens sedan
+  helhetsgranskningen 2026-11, se 0004 §9). Med fast intervall syns
   mönstret tydligt. Hur appen ska hämta för att minska detta är inte
   bestämt.
 - **(b) Leverantören och en omvänd proxy ser IP.** Även om vårt program inte

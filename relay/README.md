@@ -76,10 +76,10 @@ Allt annat ger `404`, eller `405` för fel metod på en känd sökväg, även
 | Brevlåde-ID | 32 hextecken | `PacketV3.mailboxIdLength = 16` byte. |
 | Största paket | 65 712 byte | Paketformat 3 (0004 §5): huvud 1 + 16 + 1 och det största Olm-meddelandet, 65 694 byte (hinken 65 536, typ 0 och ett kedjeindex på upp till 3 byte). Storleken beror på hinken, Olm-typen och kedjeindex (0004 §4), men relayn kontrollerar bara största längd. Härledningen står i `limits.go`. |
 | Tom kropp | avvisas | Ett paket är aldrig tomt. |
-| Livslängd | 48 timmar | Appen hämtar dagens och gårdagens brevlåda (`inboxMailboxes`). Paketen raderas automatiskt; städningen körs var 30:e sekund, och utgångna paket lämnas aldrig ut. |
+| Livslängd | 48 timmar | Appen hämtar dagens, gårdagens och förrgårdagens brevlåda (`inboxMailboxes`), så ett paket hämtas tills det går ut. Paketen raderas automatiskt; städningen körs var 30:e sekund, och utgångna paket lämnas aldrig ut. |
 | Paket per brevlåda | 1 000 | En brevlåda är en riktning i en konversation under ett dygn. |
 | Byte per brevlåda | 8 MiB | Begränsar storleken på ett `GET`-svar. |
-| Totalt minne | 512 MiB | Paketens byte plus en uppskattad kostnad per paket och brevlåda. Taket gäller lagrade paket. Förfrågningar som pågår, spamgränsens tabell och Go-runtimens eget minne kommer utöver; räkna med mer RAM än taket. |
+| Totalt minne | 512 MiB | Paketens byte plus en uppskattad kostnad per paket och brevlåda. Varje sparat paket är en kopia av exakt sin egen längd, så det som räknas ligger nära det som faktiskt ligger i minnet (Go rundar varje allokering uppåt till en storleksklass). Taket gäller lagrade paket. Förfrågningar som pågår, spamgränsens tabell och Go-runtimens eget minne kommer utöver; räkna med mer RAM än taket. |
 | När ett tak nås | `507`, det nya paketet avvisas | De sparade paketen behålls. Att i stället kasta de äldsta skulle tyst tappa meddelanden; ett avvisat paket kan avsändaren försöka skicka igen. Nackdel: den som kan ett brevlåde-ID kan fylla brevlådan (0002, fråga c). |
 | Spamgräns | 120 anrop per minut och klient | Räknas per IPv4-adress och per IPv6-/64 (ett nät får oftast hela /64). `429` med `Retry-After`. Gäller `POST` och `GET` på brevlådor (inte `/healthz`) och kontrolleras innan något annat läses. |
 | HTTP | huvuden 5 s, läsning 30 s, skrivning 2 min, inaktiv 60 s, huvuden högst 8 KiB | Mot långsamma eller hängande anslutningar. Skrivtiden räcker för ett fullt `GET`-svar på 8 MiB om klienten tar emot minst cirka 0,6 Mbit/s. |

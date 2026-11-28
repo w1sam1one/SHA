@@ -4,15 +4,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
-import 'wording_test.dart' show banned;
-
-/// More of the same in Swedish, said other ways (review of #49).
-const bannedSwedish = [
-  'spåras', // "kan inte spåras"
-  'ingen ser att',
-  'ser aldrig din ip',
-  'loggar ingenting',
-];
+import 'wording_test.dart' show banned, bannedSwedish;
 
 /// The same rules in English (0002, "Formuleringar i appen").
 const bannedEnglish = [
