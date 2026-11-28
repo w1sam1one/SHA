@@ -335,6 +335,14 @@ Nyast först. En rad per paket eller körning som ändrar något.
   svarade 507. Varje paket sparas nu som en kopia av exakt sin längd, med
   ett test. Läsfel har en egen räknare (`read_errors`), och ett test håller
   löftet om 90 sekunder för IP-adresser.
+- 2026-11-27 – CI, helhetsgranskningen: ett nytt jobb, `app-arm64`, bygger
+  debug-APK:n för riktiga telefoner (arm64) och kontrollerar att Flutter,
+  Olm (`libvodozemac_bindings_dart.so`) och alla andra inbyggda bibliotek
+  finns med för arm64 (`.github/scripts/check-apk-abi.py`). Inget laddas
+  upp, och appen körs inte på någon telefon (G3). Bygget körs om efter en
+  minut om Maven Central svarar 429, högst tre gånger, och jobbet sparar en
+  egen Cargo-cache på `main`. Första gröna bygget 2026-11-28.
+  `docs/prototyp.md` säger hur ägaren bygger samma APK.
 - 2026-11-25 – F14, appens fingeravtryck (0014 (2c)). "Teknisk information"
   har avsnittet "Appens signatur": SHA-256-fingeravtrycket för certifikatet
   som appen är signerad med, i keytools form, med texten att en falsk app
