@@ -328,6 +328,16 @@ och på hemsidan, och APK:ns SHA-256 i releasen och på hemsidan (0014,
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-11-27 – Dependabot, helhetsgranskningen och ägarens begäran:
+  versionsuppdateringarna för appens Dart-paket är avstängda i
+  `.github/dependabot.yml`, eftersom Dependabot räknade fram låsfilen med en
+  annan Flutter än 3.47.7 och varje sådan PR föll i CI (#19, #51). Orsaken
+  är att appens `pubspec.yaml` inte låste Flutter-versionen; den låser nu
+  `flutter: 3.47.7` som spiken, vars uppdateringar är kvar. #51
+  (flutter_riverpod 3.5.0) är stängd utan uppdatering: den drar in fyra nya
+  paket som inte står i något beslutsunderlag. Förslaget till hur
+  Dart-paketen och deras säkerhetsuppdateringar sköts står i 0004 §12,
+  punkt 4, och godkänns i G7.
 - 2026-11-28 – Hämtfönstret, helhetsgranskningen (allvarligt fynd b-A1):
   appen hämtade bara dagens och gårdagens brevlåda, men relayn sparar ett
   paket i 48 timmar från det att det lämnades. Ett meddelande som skickades
