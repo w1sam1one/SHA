@@ -328,6 +328,12 @@ och på hemsidan, och APK:ns SHA-256 i releasen och på hemsidan (0014,
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-11-28 – Chatten, helhetsgranskningen (fynd b-B1): stängdes chatten
+  medan ett meddelande krypterades, kastade `send` ett fel efter `await`
+  (chattens provider är auto-disposed). Meddelandet låg då i utkorgen och
+  skickades i nästa runda utan att chatten någonsin visade det, så
+  användaren kunde skicka det en gång till. Allt läses nu före `await`,
+  med ett test som stänger chatten mitt i krypteringen.
 - 2026-11-25 – F14, appens fingeravtryck (0014 (2c)). "Teknisk information"
   har avsnittet "Appens signatur": SHA-256-fingeravtrycket för certifikatet
   som appen är signerad med, i keytools form, med texten att en falsk app
