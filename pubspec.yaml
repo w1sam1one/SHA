@@ -20,6 +20,11 @@ version: 1.0.0+1
 
 environment:
   sdk: ^3.13.5
+  # The Flutter CI and the owner build with (.github/workflows/ci.yml), as
+  # the spike pins it. Dependabot picks its Flutter from these constraints;
+  # without this line it resolved pubspec.lock with a newer Flutter (#19,
+  # #51; 0004 §12, point 4).
+  flutter: 3.47.7
 
 # Dependencies specify other packages that your package needs in order to work.
 # To automatically upgrade your package dependencies to the latest versions

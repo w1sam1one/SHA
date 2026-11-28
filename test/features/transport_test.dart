@@ -275,6 +275,113 @@ void main() {
     expect(await bob.crypto.olm.history(), isEmpty);
   });
 
+  test('what the history no longer keeps leaves the open chat too, not only '
+      'the disk (helhetsgranskningen 2026-11, d-A1)', () async {
+    // Olm on the app's clock too, so the disk and the chat prune by the
+    // same time (review of #62).
+    final relay = FakeRelay();
+    final alice = await App(relay, null, null, true).start();
+    final bob = await App(relay, null, null, true).start();
+    await exchange(alice, bob);
+    await alice.send('gammalt');
+    await bob.fetchAll();
+    final sub = bob.container.listen(chatProvider(bob.peer.id), (_, _) {});
+    await pumpEventQueue();
+    expect(bob.texts, ['gammalt']);
+    final settings = await bob.container.read(transportSettingsProvider.future);
+    await bob.container
+        .read(transportSettingsProvider.notifier)
+        .save(settings.copyWith(history: HistoryLength.week));
+    expect(await bob.crypto.olm.history(), hasLength(1));
+    // Eight days later, without a restart: a round prunes the disk and the
+    // chat, while the app stays open.
+    bob.now = bob.now.add(const Duration(days: 8));
+    bob.transport.resume();
+    await pumpEventQueue();
+    bob.transport.pause();
+    expect(await bob.crypto.olm.history(), isEmpty);
+    expect(bob.texts, isEmpty, reason: 'the chat still showed it');
+    sub.close();
+    // The chat and the disk agree: nothing comes back after a restart.
+    await bob.restart();
+    await bob.transport.restoreSaved();
+    expect(bob.texts, isEmpty);
+    // Alice's own copy: she sent it on her clock, which has not moved.
+    expect(alice.texts, ['gammalt']);
+  });
+
+  test('the history counts from when a message was kept, not from when it '
+      'was written: a message shown today stays (review of #62)', () async {
+    // Olm and the messaging service on the app's clock: the text's own time
+    // (t), the time kept on disk and the chat's clock are all the test's.
+    final relay = FakeRelay();
+    final alice = await App(relay, null, null, true, true).start();
+    final bob = await App(relay, null, null, true, true).start();
+    await exchange(alice, bob);
+    await alice.send('skrivet för länge sedan'); // t = 2026-11-16
+    await bob.fetchAll(); // waits in the inbox, unread
+    final settings = await bob.container.read(transportSettingsProvider.future);
+    await bob.container
+        .read(transportSettingsProvider.notifier)
+        .save(settings.copyWith(history: HistoryLength.week));
+    // Bob opens the chat 20 days later: kept today, t is 20 days old.
+    bob.now = bob.now.add(const Duration(days: 20));
+    await bob.transport.restoreSaved(); // so no round restores it later
+    final sub = bob.container.listen(chatProvider(bob.peer.id), (_, _) {});
+    await pumpEventQueue();
+    expect(bob.texts, ['skrivet för länge sedan']);
+    // Two rounds the same day: kept today, so it stays in the chat and on
+    // disk. Pruned by t it would go in the first round and never come back.
+    for (var round = 0; round < 2; round++) {
+      bob.transport.resume();
+      await pumpEventQueue();
+      bob.transport.pause();
+      expect(bob.texts, ['skrivet för länge sedan'], reason: 'round $round');
+    }
+    expect(await bob.crypto.olm.history(), hasLength(1));
+    sub.close();
+    // Eight days after it was shown, it goes from both.
+    bob.now = bob.now.add(const Duration(days: 8));
+    bob.transport.resume();
+    await pumpEventQueue();
+    bob.transport.pause();
+    expect(bob.texts, isEmpty);
+    expect(await bob.crypto.olm.history(), isEmpty);
+  });
+
+  test('a message still waiting in the outbox is not removed from the chat '
+      'by the history time', () async {
+    final (alice, _) = await met();
+    alice.relay.failDrop = const RelayUnavailable();
+    await alice.send('väntar på servern');
+    expect(await alice.crypto.olm.outbox(), hasLength(1));
+    expect(alice.texts, ['väntar på servern']);
+    final settings = await alice.container.read(
+      transportSettingsProvider.future,
+    );
+    alice.now = alice.now.add(const Duration(days: 8));
+    await alice.container
+        .read(transportSettingsProvider.notifier)
+        .save(settings.copyWith(history: HistoryLength.week));
+    expect(alice.texts, ['väntar på servern']);
+    expect(await alice.crypto.olm.outbox(), hasLength(1));
+  });
+
+  test('a message still waiting in the inbox or the outbox is not removed '
+      'from the chat by the history time', () async {
+    final (alice, bob) = await met();
+    await alice.send('väntar');
+    await bob.fetchAll(); // in Bob's inbox, not shown: no chat is open
+    expect(bob.texts, ['väntar']);
+    final settings = await bob.container.read(transportSettingsProvider.future);
+    bob.now = bob.now.add(const Duration(days: 8));
+    await bob.container
+        .read(transportSettingsProvider.notifier)
+        .save(settings.copyWith(history: HistoryLength.week));
+    expect(bob.texts, ['väntar']);
+    expect(await bob.crypto.olm.inbox(), hasLength(1));
+  });
+
   test('a history entry the vault cannot read does not stop the rounds '
       '(review of #46)', () async {
     final relay = FakeRelay();
@@ -331,23 +438,23 @@ void main() {
     final (alice, _) = await met();
     alice.transport.resume();
     await pumpEventQueue();
-    // Two mailboxes for the one contact, and the next round.
-    expect(alice.timers, hasLength(3));
+    // Three mailboxes for the one contact, and the next round.
+    expect(alice.timers, hasLength(4));
     final round = alice.timers.last;
     expect(round.after, FetchInterval.five.duration);
-    for (final t in alice.timers.take(2)) {
+    for (final t in alice.timers.take(3)) {
       expect(t.after, lessThan(FetchInterval.five.duration));
     }
     final fetches = alice.relay.fetches;
-    for (final t in alice.timers.take(2)) {
+    for (final t in alice.timers.take(3)) {
       t.fire();
     }
     await pumpEventQueue();
-    expect(alice.relay.fetches, fetches + 2);
+    expect(alice.relay.fetches, fetches + 3);
 
     round.fire();
     await pumpEventQueue();
-    expect(alice.timers, hasLength(6));
+    expect(alice.timers, hasLength(8));
 
     alice.transport.pause();
     expect(alice.timers.where((t) => t.isActive), isEmpty);
@@ -361,7 +468,7 @@ void main() {
     await alice.container.read(transportSettingsProvider.future);
     alice.transport.resume(); // contacts not read yet
     await pumpEventQueue();
-    expect(alice.timers, hasLength(3), reason: 'two mailboxes and a round');
+    expect(alice.timers, hasLength(4), reason: 'three mailboxes and a round');
   });
 
   test('a new interval starts a new round with it', () async {
@@ -381,8 +488,30 @@ void main() {
       alice.timers.where((t) => t.isActive).last.after,
       FetchInterval.sixty.duration,
     );
-    expect(alice.timers.take(3).where((t) => t.isActive), isEmpty);
+    expect(alice.timers.take(4).where((t) => t.isActive), isEmpty);
   });
+
+  test(
+    'a message dropped late on day D is still fetched on day D + 2, '
+    "within the relay's 48 hours (helhetsgranskningen 2026-11, b-A1)",
+    () async {
+      final relay = FakeRelay();
+      final alice = await App(relay, null, null, false, true).start();
+      final bob = await App(relay, null, null, false, true).start();
+      await exchange(alice, bob);
+      // 23:00 UTC on day D. The relay keeps the packet until 23:00 on D + 2.
+      alice.now = DateTime.utc(2026, 11, 16, 23);
+      await alice.send('kl 23');
+      expect(relay.dropped, hasLength(1));
+      // Bob first opens the app 25.5 hours later, on day D + 2. With only
+      // today's and yesterday's mailbox the message was never fetched.
+      bob.now = DateTime.utc(2026, 11, 18, 0, 30);
+      await bob.fetchAll();
+      expect(bob.texts, ['kl 23']);
+      // Three mailboxes per contact, no more (0004 §9: the spam limit).
+      expect(await bob.messaging.inboxMailboxes(bob.peer), hasLength(3));
+    },
+  );
 
   test('a failed save while fetching is not lost: the next round reads the '
       'packet again (0004 §6)', () async {
@@ -396,7 +525,7 @@ void main() {
     bob.transport.resume();
     await pumpEventQueue();
     bobVault.failWrites = true;
-    for (final t in [...bob.timers.take(2)]) {
+    for (final t in [...bob.timers.take(3)]) {
       t.fire(); // must not throw out of the timer
     }
     await pumpEventQueue();
@@ -428,7 +557,7 @@ void main() {
 
     active.single.fire(); // the next round works
     await pumpEventQueue();
-    expect(bob.timers.where((t) => t.isActive), hasLength(3));
+    expect(bob.timers.where((t) => t.isActive), hasLength(4));
   });
 
   test('contacts that could not be read are read again', () async {
@@ -453,7 +582,7 @@ void main() {
       ..pause()
       ..resume();
     await pumpEventQueue();
-    expect(alice.timers.where((t) => t.isActive), hasLength(3));
+    expect(alice.timers.where((t) => t.isActive), hasLength(4));
   });
 
   test('a full mailbox for one contact does not stop the others', () async {

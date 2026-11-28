@@ -53,34 +53,44 @@ class ChatController extends Notifier<ChatView> {
     );
   }
 
+  /// Everything is read from [ref] before the await: the chat may close
+  /// while the message is encrypted, and this controller is then disposed
+  /// (helhetsgranskningen 2026-11, b-B1). The store and the transport live
+  /// as long as the app, so the message still reaches the chat and the
+  /// server.
   Future<void> send(String text) async {
     final trimmed = text.trim();
     if (trimmed.isEmpty) return;
-    final (_, message) = await ref
-        .read(messagingServiceProvider)
-        .send(contact: _contact, text: trimmed);
-    ref.read(messageStoreProvider.notifier).add(contactId, message);
-    ref.read(transportProvider).sendSoon();
+    final messaging = ref.read(messagingServiceProvider);
+    final store = ref.read(messageStoreProvider.notifier);
+    final transport = ref.read(transportProvider);
+    final contact = _contact;
+    final (_, message) = await messaging.send(contact: contact, text: trimmed);
+    store.add(contactId, message);
+    transport.sendSoon();
   }
 
   Future<void> _markShown() async {
     final olm = ref.read(cryptoServiceProvider).olm;
-    if (!state.messages.any((m) => !m.outgoing && !m.shown)) return;
+    // Read before any await: the chat may close meanwhile, and the store
+    // must then still follow the disk (review of #61). The store and the
+    // clock live as long as the app.
+    final store = ref.read(messageStoreProvider.notifier);
+    final now = ref.read(transportClockProvider);
+    final messages = state.messages;
+    if (!messages.any((m) => !m.outgoing && !m.shown)) return;
     // Kept in the history if the settings say so (0010 (B)).
     final keep = (await ref.read(transportSettingsProvider.future)).history;
     if (!ref.mounted) return;
-    for (final m in state.messages) {
+    for (final m in messages) {
       final saved = m.savedId;
       if (m.outgoing || m.shown || saved == null) continue;
       await olm.markShown(saved, keep: keep.keeps);
-      if (!ref.mounted) return;
-      ref
-          .read(messageStoreProvider.notifier)
-          .update(
-            contactId,
-            m.id,
-            (m) => m.copyWith(shown: true, clearSavedId: true),
-          );
+      store.update(
+        contactId,
+        m.id,
+        (m) => m.copyWith(shown: true, clearSavedId: true, keptAt: now()),
+      );
     }
   }
 

@@ -293,8 +293,8 @@ märks `OGRANSKAT (0004 §3)`.
 - samma ID på båda sidor;
 - olika ID per riktning och dag;
 - ID från kända testvektorer, med dagens funktion;
-- datumgränsen, där dagens och gårdagens ID hämtas
-  (`messaging_service.dart:122-131`).
+- datumgränsen, där dagens, gårdagens och förrgårdagens ID hämtas
+  (`inboxMailboxes` i `messaging_service.dart`).
 
 ## 4. Utfyllnad
 
@@ -746,12 +746,17 @@ inte att läsa.
   samma tid kan kopplas ihop (`0002-transport-v1.md:67-72`).
 
 **Fakta:**
-- **Två brevlådor per kontakt.** I dag hämtar appen dagens och gårdagens
-  brevlåda för varje kontakt (`messaging_service.dart:122-131`).
-- **Spamgränsen räcker för cirka 60 kontakter.** Relayn tillåter 120 anrop
-  per minut och klient (`relay/limits.go:33`). Med intervallet 1 minut och
-  två brevlådor per kontakt räcker det för högst cirka 60 kontakter, utan
-  att något skickas.
+- **Tre brevlådor per kontakt** (ändrat 2026-11-28, helhetsgranskningen:
+  två när detta skrevs). Appen hämtar dagens, gårdagens och förrgårdagens
+  brevlåda för varje kontakt (`inboxMailboxes` i `messaging_service.dart`).
+  Relayn sparar ett paket i 48 timmar från det att det lämnades, så ett
+  paket som lämnades sent på dag D finns kvar långt in på dag D + 2. Med
+  bara två dagar hämtades det aldrig om appen inte öppnades under dag
+  D + 1 (fynd b-A1 i `docs/granskning/helhetsgranskning-2026-11.md`).
+- **Spamgränsen räcker för cirka 40 kontakter** (60 med två brevlådor).
+  Relayn tillåter 120 anrop per minut och klient (`relay/limits.go`). Med
+  intervallet 1 minut och tre brevlådor per kontakt räcker det för högst
+  cirka 40 kontakter, utan att något skickas.
 
 **Alternativ:**
 - **(a) Alla brevlådor på en gång** vid varje intervall.
@@ -909,7 +914,8 @@ Det här måste finnas och vara grönt i CI innan inkopplingen får mergas:
 
 **Så följs beroendena:**
 1. **Dependabot** (`.github/dependabot.yml`): versionsuppdateringar varje
-   vecka. Varningar och säkerhetsuppdateringar slås på i repots
+   vecka för Actions, relayns Go-moduler och spikens Dart-paket, men inte
+   för appens Dart-paket (punkt 4). Varningar och säkerhetsuppdateringar slås på i repots
    inställningar: Settings → Advanced Security → Dependency graph,
    Dependabot alerts och Dependabot security updates
    (<https://docs.github.com/en/code-security/how-tos/secure-your-supply-chain/secure-your-dependencies/configure-dependabot-alerts>,
@@ -923,6 +929,52 @@ Det här måste finnas och vara grönt i CI innan inkopplingen får mergas:
      verktyget är inte provat här.
 3. **Verktygen:** en gång i månaden kontrolleras om Flutter, Go eller Rust
    har nya versioner med säkerhetsrättelser.
+4. **Dart-paketen: avstängt för appen, för hand med Flutter 3.47.7.**
+   Ändrat 2026-11-27 på ägarens begäran, och rättat 2026-11-28 efter den
+   oberoende granskningen av PR #58. Det som är gjort står först; resten är
+   ett förslag, som ägaren godkänner med resten av planen i G7.
+   - **Gjort:** versionsuppdateringarna för appens `pub`-post i
+     `.github/dependabot.yml` är avstängda (`open-pull-requests-limit: 0`).
+     Spikens post är kvar: dess `pubspec.yaml` låser `flutter: 3.47.7`, och
+     ingen av de trasiga PR:erna (#19, #51) gällde spiken.
+   - **Varför PR:erna föll:** Dependabot väljer Flutter-version ur
+     `environment:` i `pubspec.yaml`, den nyaste stabila som passar `sdk:`
+     och `flutter:` (dependabot-core, `pub/lib/dependabot/pub/helpers.rb`
+     och `pub/helpers/bin/infer_sdk_versions.dart`, lästa 2026-11-28, inte
+     körda). Appens `pubspec.yaml` hade bara `sdk: ^3.13.5`, så Dependabot
+     tog en nyare Flutter än 3.47.7, och paketen som Flutter låser
+     (`test_api`, `meta`, `vector_math`) följde med. `flutter pub get
+     --enforce-lockfile` stoppar då PR:en. Inget val i `dependabot.yml`
+     styr det.
+   - **Gjort också:** appens `pubspec.yaml` låser nu `flutter: 3.47.7` under
+     `environment:`, som spiken, och låsfilen är räknad om med 3.47.7. Då
+     bör Dependabot räkna fram låsfilen med 3.47.7 även för appen, också för
+     säkerhets-PR:er. **Ej verifierat:** det syns först när Dependabot
+     öppnar en PR.
+   - **Förslag:** versionsuppdateringarna för appen är avstängda tills en
+     Dependabot-PR har visat att låsfilen räknas fram med 3.47.7: en
+     säkerhets-PR, eller en provomgång där ägaren sätter
+     `open-pull-requests-limit: 1`. Sedan slår ägaren på dem igen.
+   - **Under tiden**, en gång i månaden tillsammans med verktygen i punkt 3:
+     `flutter pub outdated` med Flutter 3.47.7. Ett paket uppdateras i en
+     egen PR, med låsfilen från 3.47.7, när det har en säkerhetsrättelse
+     eller en rättelse som appen behöver. Annars väntar det.
+   - **Ändringsloggen läses** före varje uppdatering. Drar uppdateringen in
+     ett nytt paket, även indirekt, krävs ett beslutsunderlag (`CLAUDE.md`,
+     "Aldrig"). Så var det med `flutter_riverpod` 3.5.0, som drar in
+     `material_ui`, `cupertino_ui`, `intl` och `flutter_localizations`. Den
+     uppdateringen är inte gjord (#51).
+   - **Paketen som Flutter låser** (`test_api`, `meta`, `vector_math` med
+     flera) flyttas bara när Flutter byts, i samma PR.
+   - **Säkerhetsuppdateringar:** Dependabot alerts och security updates slås
+     på som i punkt 1 (G7). GitHub Advisory Database omfattar Pub. En
+     säkerhets-PR från Dependabot är signalen. Faller den ändå i CI gör
+     Claude samma uppdatering med Flutter 3.47.7 i en egen PR, inom tiderna
+     under "Hur snabbt", och stänger Dependabots PR med en länk. Kräver
+     rättelsen en nyare Flutter, byts Flutter i samma PR.
+   - **Inte valt:** ett jobb som räknar om låsfilen på Dependabots grenar.
+     Det behöver skrivrätt i `permissions:`, som är ägarens, och det kör kod
+     från en gren med en token som kan skriva.
 
 **Hur snabbt** (förslag, ägaren bestämmer):
 - **Kritisk eller hög allvarlighetsgrad** i krypto- eller lagringskedjan
@@ -938,7 +990,9 @@ Det här måste finnas och vara grönt i CI innan inkopplingen får mergas:
   läsning av ändringsloggar och `BREAKING`-rader). Claude får merga sina
   egna PR:er enligt "Merge" i `CLAUDE.md`.
 - **Dependabots PR:er** mergar ägaren, eftersom `CLAUDE.md` bara låter
-  Claude merga sina egna.
+  Claude merga sina egna. Claude stänger en Dependabot-PR som faller på
+  låsfilen eller som kräver ett beslut, med en kommentar som säger varför
+  (punkt 4).
 - **Vid varje uppdatering av Olm-paketen** ska CI vara grön, även spiken på
   emulatorn, och cratens CHANGELOG ska vara läst innan PR:en mergas.
 

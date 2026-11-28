@@ -39,8 +39,12 @@ låsta.
   Rust 1.97.0 och `--locked`. 0004 §13 punkt 10: antingen låses det, eller
   så godtar ägaren det efter den här granskningen.
 - **Actions är låsta till fulla SHA:er.** `permissions: contents: read`.
-- **Dependabot** finns för versioner (`.github/dependabot.yml`). Alerts och
-  security updates väntar på G7.
+- **Dependabot** följer Actions, relayns Go-moduler och spikens Dart-paket
+  (`.github/dependabot.yml`). Versionsuppdateringarna för appens Dart-paket
+  är avstängda sedan 2026-11-27, eftersom Dependabot räknade fram låsfilen
+  med en annan Flutter än 3.47.7; `pubspec.yaml` låser nu `flutter: 3.47.7`,
+  och förslaget till hur paketen sköts står i 0004 §12, punkt 4, och väntar
+  på G7. Alerts och security updates väntar också på G7.
 - **Debug och release:** debug-bygget har utvecklarhjälp (kopiera koden,
   ange koden för hand: `kDebugMode`) och går att felsöka. Hur appen delas
   ut till testare och på Google Play bestäms i fas 2 och 3.
