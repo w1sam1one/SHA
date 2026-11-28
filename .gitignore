@@ -47,7 +47,15 @@ app.*.map.json
 # Widget Preview related
 .widget_preview/
 
-# Signing keys (e.g. the Play upload keystore) anywhere in the repo.
-# android/key.properties is already ignored by android/.gitignore.
+# Signing keys (e.g. the upload keystore) anywhere in the repo, in every
+# format a key can come in, and key.properties outside android/ too
+# (android/key.properties is already ignored by android/.gitignore).
+# test/security/no_keys_test.dart stops the ones that get committed anyway.
 *.jks
 *.keystore
+*.p12
+*.pfx
+*.pk8
+*.pepk
+*.bks
+key.properties

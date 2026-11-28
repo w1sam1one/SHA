@@ -34,8 +34,10 @@ const (
 
 // Defaults. See relay/README.md for why each value was chosen.
 const (
-	// packetTTL covers the app's fetch window: inboxMailboxes asks for
-	// today's and yesterday's mailbox (lib/features/chat/messaging_service.dart).
+	// The app's fetch window covers packetTTL: inboxMailboxes asks for
+	// today's, yesterday's and the day before's mailbox, so a packet dropped
+	// at any time of day D is still fetched until it expires on day D + 2
+	// (lib/features/chat/messaging_service.dart).
 	packetTTL = 48 * time.Hour
 
 	defaultMaxPacketsPerMailbox = 1000

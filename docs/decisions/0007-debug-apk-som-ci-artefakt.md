@@ -30,8 +30,9 @@ Underlag för grinden G-P8 i [`docs/ROADMAP.md`](../ROADMAP.md). Ingen kod
   - Appen måste byggas för sig: `flutter build apk --debug`.
   - Utan `--target-platform` bygger Flutter för arm, arm64 och x86_64, och
     Rust-delen byggs en gång för varje. Förslaget är bara arm64
-    (`--target-platform android-arm64`), som riktiga telefoner har. **Ej
-    provat i CI.**
+    (`--target-platform android-arm64`), som riktiga telefoner har. Provat
+    i CI sedan 2026-11-28: jobbet `app-arm64` bygger den utan att ladda upp
+    den (helhetsgranskningen).
 - **Signering:** en debug-APK signeras med den debugnyckel som Gradle skapar
   på runnern. Ingen signeringsnyckel, `key.properties` eller lösenord
   hanteras.

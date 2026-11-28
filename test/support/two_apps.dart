@@ -77,20 +77,23 @@ final class FakeTimer implements Timer {
 }
 
 /// One phone: its own vault, the shared relay, fake timers and a clock.
-/// With [olmOnAppClock] the Olm service uses [now] too; otherwise it uses
-/// the computer's clock.
+/// With [olmOnAppClock] the Olm service uses [now] too, and with
+/// [messagingOnAppClock] the messaging service (the mailbox days); otherwise
+/// they use the computer's clock.
 final class App {
   App(
     this.relay, [
     InMemoryVault? vault,
     RelayClient Function(Uri)? client,
     this.olmOnAppClock = false,
+    this.messagingOnAppClock = false,
   ]) : vault = vault ?? InMemoryVault(),
        _client = client ?? ((_) => relay) {
     _container();
   }
 
   final bool olmOnAppClock;
+  final bool messagingOnAppClock;
 
   /// The fake relay, or one that is never used when [client] is given.
   final FakeRelay relay;
@@ -112,6 +115,13 @@ final class App {
           cryptoServiceProvider.overrideWith(
             (ref) => ShaCryptoService(
               vault: ref.watch(keyVaultProvider),
+              clock: () => now,
+            ),
+          ),
+        if (messagingOnAppClock)
+          messagingServiceProvider.overrideWith(
+            (ref) => MessagingService(
+              ref.watch(cryptoServiceProvider),
               clock: () => now,
             ),
           ),
