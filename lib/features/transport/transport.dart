@@ -116,9 +116,10 @@ final failureTickProvider = NotifierProvider<FailureTick, int>(FailureTick.new);
 /// Sends the outbox and fetches the contacts' mailboxes, only while the app
 /// is open (0002, 0004 §9 (b)).
 ///
-/// - **Fetching:** each round, every mailbox (today's and yesterday's per
-///   contact) is fetched once, at its own random time in the interval, with
-///   its own connection ([planRound]).
+/// - **Fetching:** each round, every mailbox (today's, yesterday's and the
+///   day before's per contact, [MessagingService.inboxMailboxes]) is fetched
+///   once, at its own random time in the interval, with its own connection
+///   ([planRound]).
 /// - **Sending:** right after a message is saved, and again each round. A
 ///   packet leaves the outbox only when the server answered `204`, and a
 ///   retry sends the same bytes (0004 §6).

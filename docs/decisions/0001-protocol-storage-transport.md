@@ -34,6 +34,8 @@ Code, on branch `feat/recovery-trust-ui` (base `main` @ 1afaf6d):
   `lib/features/qr/scan_screen.dart`, `lib/features/qr/add_contact_sheet.dart`.
 - QR format `shaid:1:<hash>:<public key>`. `lib/features/qr/contact_code.dart`.
 - `inboxMailboxes` returns today's and yesterday's mailbox id per contact.
+  (Three days, including the day before yesterday, since 2026-11-28; see
+  0004 §9.)
   `messaging_service.dart`.
 - Fixed-interval polling, Tor/mixnet and no FCM are listed as next steps in
   `docs/SECURITY_REVIEW.md` ("Rekommenderade nästa steg" 2–3).

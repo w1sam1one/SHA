@@ -94,13 +94,17 @@ class MessagingService {
     WireFormat.epochOf(_clock()),
   );
 
-  /// Mailbox IDs to fetch for [contact]'s messages: today's and yesterday's
-  /// (to cover clock skew and the date boundary).
+  /// Mailbox IDs to fetch for [contact]'s messages: today's, yesterday's and
+  /// the day before's. The relay keeps a packet for 48 hours from when it
+  /// was dropped, so a packet dropped late on day D can still be there well
+  /// into day D + 2; with only two days fetched it was never fetched if the
+  /// app was not opened on day D + 1 (helhetsgranskningen 2026-11).
+  /// The extra day also covers clock skew between the phones.
   Future<List<Uint8List>> inboxMailboxes(Contact contact) async {
     final keys = await _keysFor(contact);
     final today = WireFormat.epochOf(_clock());
     return [
-      for (final epoch in [today, today - 1])
+      for (final epoch in [today, today - 1, today - 2])
         await _crypto.mailboxId(keys, MessageDirection.incoming, epoch),
     ];
   }
