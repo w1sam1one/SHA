@@ -82,7 +82,14 @@ func (s *store) put(id mailboxID, data []byte, now time.Time) error {
 		mb = &mailbox{}
 		s.mailboxes[id] = mb
 	}
-	mb.packets = append(mb.packets, storedPacket{data: data, expires: now.Add(s.limits.ttl)})
+	// A copy of exactly the packet's length. The caller's slice comes from
+	// io.ReadAll, whose buffer starts at 512 bytes and grows in steps, so a
+	// one-byte packet would otherwise hold on to about 570 bytes while
+	// counting as 65 (helhetsgranskningen 2026-11). The caps above are only
+	// worth something if what is kept is what is counted.
+	packet := make([]byte, len(data))
+	copy(packet, data)
+	mb.packets = append(mb.packets, storedPacket{data: packet, expires: now.Add(s.limits.ttl)})
 	mb.bytes += cost
 	s.total += cost + newMailbox
 	s.packets++

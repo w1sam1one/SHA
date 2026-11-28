@@ -53,14 +53,21 @@ class ChatController extends Notifier<ChatView> {
     );
   }
 
+  /// Everything is read from [ref] before the await: the chat may close
+  /// while the message is encrypted, and this controller is then disposed
+  /// (helhetsgranskningen 2026-11, b-B1). The store and the transport live
+  /// as long as the app, so the message still reaches the chat and the
+  /// server.
   Future<void> send(String text) async {
     final trimmed = text.trim();
     if (trimmed.isEmpty) return;
-    final (_, message) = await ref
-        .read(messagingServiceProvider)
-        .send(contact: _contact, text: trimmed);
-    ref.read(messageStoreProvider.notifier).add(contactId, message);
-    ref.read(transportProvider).sendSoon();
+    final messaging = ref.read(messagingServiceProvider);
+    final store = ref.read(messageStoreProvider.notifier);
+    final transport = ref.read(transportProvider);
+    final contact = _contact;
+    final (_, message) = await messaging.send(contact: contact, text: trimmed);
+    store.add(contactId, message);
+    transport.sendSoon();
   }
 
   Future<void> _markShown() async {
