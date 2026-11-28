@@ -312,26 +312,32 @@ void main() {
 
   test('the history counts from when a message was kept, not from when it '
       'was written: a message shown today stays (review of #62)', () async {
+    // Olm and the messaging service on the app's clock: the text's own time
+    // (t), the time kept on disk and the chat's clock are all the test's.
     final relay = FakeRelay();
-    final alice = await App(relay, null, null, true).start();
-    final bob = await App(relay, null, null, true).start();
+    final alice = await App(relay, null, null, true, true).start();
+    final bob = await App(relay, null, null, true, true).start();
     await exchange(alice, bob);
-    await alice.send('skrivet för länge sedan');
+    await alice.send('skrivet för länge sedan'); // t = 2026-11-16
     await bob.fetchAll(); // waits in the inbox, unread
-    // Bob opens the chat 20 days later, with "7 dagar" chosen.
     final settings = await bob.container.read(transportSettingsProvider.future);
     await bob.container
         .read(transportSettingsProvider.notifier)
         .save(settings.copyWith(history: HistoryLength.week));
+    // Bob opens the chat 20 days later: kept today, t is 20 days old.
     bob.now = bob.now.add(const Duration(days: 20));
+    await bob.transport.restoreSaved(); // so no round restores it later
     final sub = bob.container.listen(chatProvider(bob.peer.id), (_, _) {});
     await pumpEventQueue();
     expect(bob.texts, ['skrivet för länge sedan']);
-    // A round the same day: kept today, so it stays, in the chat and on disk.
-    bob.transport.resume();
-    await pumpEventQueue();
-    bob.transport.pause();
-    expect(bob.texts, ['skrivet för länge sedan']);
+    // Two rounds the same day: kept today, so it stays in the chat and on
+    // disk. Pruned by t it would go in the first round and never come back.
+    for (var round = 0; round < 2; round++) {
+      bob.transport.resume();
+      await pumpEventQueue();
+      bob.transport.pause();
+      expect(bob.texts, ['skrivet för länge sedan'], reason: 'round $round');
+    }
     expect(await bob.crypto.olm.history(), hasLength(1));
     sub.close();
     // Eight days after it was shown, it goes from both.
