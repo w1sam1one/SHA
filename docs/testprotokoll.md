@@ -59,9 +59,9 @@ riktiga testet: en kontakt som läggs till så är inte verifierad i person.
 | 4.3 | B svarar | Svaret visas hos A inom 2 minuter | |
 | 4.4 | Skicka å, ä, ö och en emoji | Kommer fram oförändrat | |
 | 4.5 | Skicka ett långt meddelande (flera stycken) | Kommer fram | |
-| 4.6 | Lås B:s telefon i mer än 5 minuter medan A skriver. Lås upp och öppna SHA | SHA är låst (5 minuter är gränsen). Lås upp och öppna chatten: meddelandet visas först nu. Att inget hämtades medan appen var i bakgrunden syns inte här; det syns i relayns räknare (`fetched` ökar inte, `relay/DRIFT.md` avsnitt 5) | |
+| 4.6 | Lås B:s telefon i mer än 5 minuter medan A skriver. Lås upp och öppna SHA | SHA är låst (5 minuter är gränsen). Lås upp och öppna chatten: meddelandet visas först nu. Att inget hämtades medan appen var i bakgrunden syns inte här; det syns i relayns räknare (`fetched`, hämtade paket, ökar inte; `relay/DRIFT.md` avsnitt 5) | |
 | 4.7 | Slå av nätet på A och skriv | "Inte skickat än" står kvar. Slå på nätet: det skickas vid nästa runda | |
-| 4.8 | Välj "Varje timme" på B. Låt A skriva. Öppna B:s app i två minuter | Meddelandet kommer troligen inte: varje brevlåda hämtas vid en slumpad tid i intervallet, och rundan börjar om varje gång appen öppnas. Skriv upp om det kom. Med "Varje minut" kommer det inom en minut | |
+| 4.8 | Välj "Varje timme" på B. Låt A skriva. Öppna B:s app i två minuter | Meddelandet kommer med cirka 3 % sannolikhet: varje brevlåda hämtas vid en slumpad tid i intervallet, och rundan börjar om varje gång appen öppnas. Skriv upp om det kom. Med "Varje minut" kommer det inom en minut. (Väljer ägaren en runda direkt när appen öppnas, beslut 10 i helhetsgranskningen, blir förväntningen den motsatta) | |
 
 ## 5. Omstart
 
