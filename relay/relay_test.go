@@ -293,6 +293,38 @@ func TestCapsRejectNewPacketsAndKeepOldOnes(t *testing.T) {
 	})
 }
 
+// The memory caps count len(packet) + packetOverhead, so the store must not
+// keep more than that: io.ReadAll's buffer starts at 512 bytes, and a
+// one-byte packet kept in it would take nine times what is counted. With
+// enough of them the kernel kills the relay long before any 507
+// (helhetsgranskningen 2026-11). Every stored packet is a copy of exactly
+// its own length.
+func TestStoredPacketsTakeNoMoreThanCounted(t *testing.T) {
+	tr := newTestRelay(t, nil)
+	for _, size := range []int{1, 322, 4268} {
+		if code := tr.post(idA, packetOf(size, 7)); code != http.StatusNoContent {
+			t.Fatalf("%d bytes: status %d", size, code)
+		}
+	}
+	id, _ := parseMailboxID(idA)
+	tr.store.mu.Lock()
+	defer tr.store.mu.Unlock()
+	for _, p := range tr.store.mailboxes[id].packets {
+		if cap(p.data) != len(p.data) {
+			t.Fatalf("a packet of %d bytes holds %d bytes", len(p.data), cap(p.data))
+		}
+	}
+}
+
+// What the app promises in "Teknisk information": an address is gone from
+// the relay's memory at most 90 seconds after its last request (the window
+// plus one janitor interval).
+func TestAddressesAreForgottenWithin90Seconds(t *testing.T) {
+	if rateWindow+janitorInterval > 90*time.Second {
+		t.Fatalf("rateWindow + janitorInterval = %s, more than 90 s", rateWindow+janitorInterval)
+	}
+}
+
 func TestRateLimitTripsAndReleases(t *testing.T) {
 	tr := newTestRelay(t, func(c *config) { c.rateLimit = 5 })
 	const client, other = "198.51.100.7:4000", "198.51.100.8:4000"
