@@ -18,6 +18,7 @@ har flyttat sedan dess.
 | [testat.md](testat.md) | Vad som är testat, hur och var, och vad som inte är det |
 | [fragor.md](fragor.md) | Öppna frågor till kryptoexperten |
 | [flutter-och-bygget.md](flutter-och-bygget.md) | Underlaget för granskningen av Flutter/Dart-lagret och bygget |
+| [helhetsgranskning-2026-11.md](helhetsgranskning-2026-11.md) | Helhetsgranskningen av repot 2026-11 före G2 och G3: fynd, rättelser, det som väntar på ägaren |
 
 **Så används paketet:** granskaren läser hotmodellen, sedan
 `ogranskat.md` punkt för punkt mot koden, och svarar på `fragor.md`.
