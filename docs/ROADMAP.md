@@ -328,6 +328,12 @@ och på hemsidan, och APK:ns SHA-256 i releasen och på hemsidan (0014,
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-11-28 – Testluckor, helhetsgranskningen (a-1, d-5): en fast
+  testvektor för kontrollkodens 20 siffror (0004 §11.3) och för
+  `sortedConcat`; och de svenska förbjudna orden från butikstexttestet
+  ("spåras", "ingen ser att", …) gäller nu också appens texter. Kvar: en
+  vektor för brevlåde-ID (§11.4) och för kopian av kontrollkoden i
+  `sha_crypto_service.dart`.
 - 2026-11-25 – F14, appens fingeravtryck (0014 (2c)). "Teknisk information"
   har avsnittet "Appens signatur": SHA-256-fingeravtrycket för certifikatet
   som appen är signerad med, i keytools form, med texten att en falsk app
