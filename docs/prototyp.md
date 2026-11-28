@@ -1,6 +1,7 @@
 # Prova prototypen
 
-Det här är fas 1 i [`docs/ROADMAP.md`](ROADMAP.md): en **intern prototyp**
+Det här är den **interna prototypen** i [`docs/ROADMAP.md`](ROADMAP.md) (fas 2
+och 3 pågår): en app
 som bara ägaren provar. Kryptot är inte granskat av en kryptoexpert än
 (`OGRANSKAT` i koden). Ge inte appen eller APK:n till någon annan
 (`CLAUDE.md`, "Aldrig").
@@ -8,8 +9,8 @@ som bara ägaren provar. Kryptot är inte granskat av en kryptoexpert än
 Du behöver:
 - en server i EU med en egen domän (grinden G2);
 - två Android-telefoner med Android 9 (API 28) eller senare (grinden G3).
-  Appen kräver det sedan 0014: nyckeln fungerar bara när telefonen är
-  upplåst;
+  Appen kräver det sedan 0014 (beslut 5): då kan den läsa sitt eget
+  certifikat, och valvets nyckel kan kräva upplåst telefon;
 - APK:n, som du bygger själv (steg 2).
 
 ## 1. Sätt upp servern (G2)

@@ -12,8 +12,10 @@ under "Före första utdelning" i [`ROADMAP.md`](ROADMAP.md).
 Krypterade meddelanden med personer du har träffat och skannat QR-kod med.
 Det behövs inget telefonnummer och inget konto.
 
-Vad appen gör, och vad servern ser, står i [butikstexten](butikstexter.md)
-och i appens "Teknisk information".
+Vad appen gör, och vad servern ser, står i appens "Teknisk information".
+(Texten från `docs/butikstexter.md`, "Så fungerar det", "Vad servern ser"
+och "Bra att veta", läggs in här när ägaren har godkänt den; den filen är
+ett internt utkast och ska inte länkas från hemsidan.)
 
 ## Ladda ner
 

@@ -36,7 +36,7 @@ Alla tester körs i CI på varje PR (`.github/workflows/ci.yml`):
 | Appens signatur på emulatorn: Android ger ett fingeravtryck i rätt form, och ett testbygge är ett debug-bygge | 1 | `integration_test/app_signature_test.dart` | Emulatorn |
 | Ingen signeringsnyckel eller `key.properties` i repot (F13, 0014), enligt `git ls-files` | 2 | `test/security/no_keys_test.dart` | Datorn |
 | Ändringsloggen (F12): den översta versionen är den i `pubspec.yaml`, versionCode minskar nedåt i filen, bara den översta är "inte släppt", och texten följer 0002 | 2 | `test/release/changelog_test.dart` | Datorn |
-| Butikstexterna (F11): förbjudna ord enligt 0002 på svenska och engelska, längderna, och inget löfte om öppen källkod förrän `LICENSE` är AGPL-3.0 | 3 | `test/security/store_texts_test.dart` | Datorn |
+| Butikstexterna (F11) och hemsidan: förbjudna ord enligt 0002 på svenska och engelska, längderna, hemsidans text, och inget löfte om öppen källkod förrän `LICENSE` är AGPL-3.0 | 4 | `test/security/store_texts_test.dart` | Datorn |
 | Android-biblioteken på licenssidan (0012): listan i `assets/licenses/android.txt` jämförs med Gradles lista för release-bygget, varje rad i Gradles träd måste ha en exakt version, licensnamnet ur bibliotekets POM måste stå på en kort lista, och ett bibliotek under BSD eller MIT måste ha sin text på sidan | – | `.github/scripts/android-licenses.py`, provat med `test-ci-scripts.sh` | CI (emulatorjobbet) |
 | JSON-texten v3 | 6 | `test/features/message_payload_test.dart` | Datorn |
 | Relay-klienten mot en server på datorn | 11 | `test/features/relay_client_test.dart` | Datorn |
@@ -67,7 +67,8 @@ faller (`CLAUDE.md`). De står i respektive PR:
 [#25](https://github.com/w1sam1one/SHA/pull/25),
 [#26](https://github.com/w1sam1one/SHA/pull/26) och
 [#43](https://github.com/w1sam1one/SHA/pull/43), med rättningar i
-[#44](https://github.com/w1sam1one/SHA/pull/44).
+[#44](https://github.com/w1sam1one/SHA/pull/44), och i PR:erna från
+helhetsgranskningen 2026-11 (#57 och senare).
 
 ## Mätt
 
@@ -86,7 +87,10 @@ faller (`CLAUDE.md`). De står i respektive PR:
 - Kedjeindex från 2 097 152 (4 byte).
 - Hela storlekstabellen på Android; R7 kontrollerar tre rader där.
 - TLS mot relayn i kedjetesterna (nginx provades för hand, P5).
-- En fast testvektor för kontrollkoden (0004 §11.3).
+- En fast testvektor för kontrollkoden (0004 §11.3) och för brevlåde-ID
+  (0004 §11.4). Kontrollkoden räknas på två ställen
+  (`sha_olm_service.dart` och `sha_crypto_service.dart`), och att de är
+  lika är bara läst (helhetsgranskningen 2026-11, a-1).
 - TalkBack (F6).
 - Skannern med en riktig kamera: att kameran startar, stängs och läser en
   kod på en telefon, och hur fort (G3). Emulatorn i CI har ingen kamera.

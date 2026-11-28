@@ -55,7 +55,7 @@ Prototypen är klar när allt detta gäller:
     En misslyckad skrivning ger fel, och poster som blev kvar efter en
     avbruten återställning går inte att läsa.
   - Hela tillståndet sparas som en enda valvpost, och meddelanden bara
-    tills de har visats.
+    tills de har visats (ändrat i F3: historik enligt 0010 (B)).
   - Tester: krasch efter varje steg i §6, och att `resetIdentity()` lämnar
     inget kvar.
   - Skrivning och läsning mäts på emulatorn. Tar en skrivning mer än
@@ -99,8 +99,8 @@ Prototypen är klar när allt detta gäller:
   arm64-telefon (villkor 1 i 0003).
 - **G4 – Lagring (före P3). Klar 2026-11-14.** Ägaren valde (A) och (i) i
   [0005](decisions/0005-lagring-i-prototypen.md): hela tillståndet i en enda
-  valvpost, meddelanden sparas bara tills de har visats, och gränsen 300 ms
-  för en skrivning.
+  valvpost, meddelanden sparas bara tills de har visats (ändrat i F3, 0010),
+  och gränsen 300 ms för en skrivning.
 - **G5 – Sessionsregeln (före P4). Klar 2026-11-16.** Ägaren valde (b) och
   (iii) i [0006](decisions/0006-sessionsregeln.md): appen skickar på den
   senast aktiva sessionen, ordnad med en räknare, och inga sessioner raderas
@@ -222,6 +222,14 @@ någon annan än ägaren (0003, 0004 §13):
 - Planen för säkerhetsuppdateringar (0004 §12) är godkänd, och Dependabot
   alerts och security updates är påslagna (G7).
 - `LICENSE` är bytt till AGPL-3.0 (G8).
+- Ägaren har godkänt texterna som användaren ser och som lovar något:
+  historikens texter (F3, 0010), butikstexterna och hemsidan (F11, F13,
+  `docs/butikstexter.md` har en ruta för det), ändringsloggen (F12),
+  servertexten "Servern kan inte läsa dina meddelanden" (0002 har den som
+  förslag) och integritetspolicyn med kontaktuppgift och GDPR-delarna
+  (G10). Inget godkännande finns i repot än (helhetsgranskningen 2026-11).
+- Någon som kan upphovsrätt har kontrollerat licensfrågan (0012, "Att
+  göra"), oavsett alternativ.
 - Varje bibliotek i APK:n går att dela ut under AGPL-3.0 tillsammans med
   `flutter_vodozemac`, och licenssidan visar dem alla (0012). Sedan F5
   jämför CI listan över Android-bibliotek med Gradles lista, och ett
@@ -290,8 +298,10 @@ och på hemsidan, och APK:ns SHA-256 i releasen och på hemsidan (0014,
     till 28.
 - [x] **F14 – Appens fingeravtryck i "Teknisk information"** (0014 (2c)),
   med texten om vad det inte bevisar.
-- [ ] **F15 – Frivillig uppdateringskontroll** (0014 (3b)): avstängd från
-  början, versionsfilen på GitHub Pages, högst en gång om dagen när appen
+- [ ] **F15 – Frivillig uppdateringskontroll** (0014 (3b)). **Pausat av
+  ägaren 2026-11-27**: byggs inte förrän ägaren har bekräftat hemsidans
+  adress (0014, öppen fråga) och slagit på GitHub Pages, och sagt till.
+  Avstängd från början, versionsfilen på GitHub Pages, högst en gång om dagen när appen
   är öppen, samma anrop för alla, och bara "ny version finns" med en fast
   länk. Texterna i 0014 är godkända. Data safety-underlaget och
   integritetspolicyn uppdateras.
@@ -328,6 +338,15 @@ och på hemsidan, och APK:ns SHA-256 i releasen och på hemsidan (0014,
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-11-28 – Dokumenten, helhetsgranskningen (område e, delar av f och
+  a): F15 står som pausat av ägaren; README lovar inte mer om nätet än vad
+  som är kontrollerat och pekar på `docs/granskning/`; `SECURITY_REVIEW.md`
+  är märkt historisk; `lib/crypto/README.md` beskriver Olm och märker format
+  2 som oanvänt; Play-underlagen säger att Play är uppskjutet; gamla
+  uppgifter om minSdk 24, "meddelanden sparas bara tills de har visats",
+  `se.sha.sha` och radnummer är rättade; "Före första utdelning" har fått
+  ägarens godkännande av texterna och upphovsrättskontrollen från 0012;
+  cargokits olåsta Dart-paket står i `flutter-och-bygget.md`.
 - 2026-11-25 – F14, appens fingeravtryck (0014 (2c)). "Teknisk information"
   har avsnittet "Appens signatur": SHA-256-fingeravtrycket för certifikatet
   som appen är signerad med, i keytools form, med texten att en falsk app

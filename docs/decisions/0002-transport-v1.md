@@ -7,7 +7,8 @@ inga beslut har lagts till. Allt under "Förslag" och "Öppna frågor" är
 inte beslutat.
 
 Bakgrund: [0001](0001-protocol-storage-transport.md) (protokoll, lagring,
-transport). Paketformatet finns i `lib/crypto/src/wire_format.dart`.
+transport). Paketformatet finns i `lib/crypto/src/olm_wire_format.dart`
+(format 3 sedan P6; `wire_format.dart` är det gamla formatet 2).
 
 ## Beslut
 
