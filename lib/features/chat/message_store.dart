@@ -15,6 +15,7 @@ class ChatMessage {
     this.savedId,
     this.pending = false,
     this.shown = true,
+    this.keptAt,
   });
 
   /// The message ID inside the encryption (0004 §5). The same ID is kept
@@ -36,10 +37,18 @@ class ChatMessage {
   /// Incoming: false until the chat has shown it.
   final bool shown;
 
+  /// When the message was kept in the history, on this phone's clock: when
+  /// it was shown (incoming) or taken by the server (outgoing), or the
+  /// history entry's own time. Null while it still waits in the inbox or
+  /// the outbox. The history is pruned by this time, on disk and here
+  /// (0010 (B); review of #62).
+  final DateTime? keptAt;
+
   ChatMessage copyWith({
     bool? pending,
     bool? shown,
     bool clearSavedId = false,
+    DateTime? keptAt,
   }) => ChatMessage(
     id: id,
     outgoing: outgoing,
@@ -48,6 +57,7 @@ class ChatMessage {
     savedId: clearSavedId ? null : savedId,
     pending: pending ?? this.pending,
     shown: shown ?? this.shown,
+    keptAt: keptAt ?? this.keptAt,
   );
 }
 
@@ -72,15 +82,23 @@ class MessageStore extends Notifier<Map<String, List<ChatMessage>>> {
     return true;
   }
 
-  /// Removes the messages from before [cutoff] that are finished: shown
-  /// (incoming) or taken by the server (outgoing), so no longer in the
-  /// inbox or the outbox. The history on disk is pruned the same way
-  /// (0010 (B)); what the settings say is removed must leave the chat too,
-  /// not only the disk (helhetsgranskningen 2026-11, d-A1). A message that
-  /// still waits in the inbox or the outbox stays.
+  /// Removes the messages kept in the history before [cutoff]: shown
+  /// (incoming) or taken by the server (outgoing) before then, so no longer
+  /// in the inbox or the outbox. The history on disk is pruned by the same
+  /// time, when the message was kept, not when it was written (0010 (B)):
+  /// what the settings say is removed must leave the chat too, not only the
+  /// disk (helhetsgranskningen 2026-11, d-A1), and the chat and the disk
+  /// must agree (review of #62). A message that still waits in the inbox or
+  /// the outbox stays.
   void removeFinishedBefore(DateTime cutoff) {
-    bool keeps(ChatMessage m) =>
-        m.savedId != null || m.pending || !m.sentAt.isBefore(cutoff);
+    bool keeps(ChatMessage m) {
+      final kept = m.keptAt;
+      return m.savedId != null ||
+          m.pending ||
+          kept == null ||
+          !kept.isBefore(cutoff);
+    }
+
     final next = <String, List<ChatMessage>>{};
     var changed = false;
     for (final MapEntry(key: contactId, value: list) in state.entries) {

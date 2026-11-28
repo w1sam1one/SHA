@@ -277,7 +277,12 @@ void main() {
 
   test('what the history no longer keeps leaves the open chat too, not only '
       'the disk (helhetsgranskningen 2026-11, d-A1)', () async {
-    final (alice, bob) = await met();
+    // Olm on the app's clock too, so the disk and the chat prune by the
+    // same time (review of #62).
+    final relay = FakeRelay();
+    final alice = await App(relay, null, null, true).start();
+    final bob = await App(relay, null, null, true).start();
+    await exchange(alice, bob);
     await alice.send('gammalt');
     await bob.fetchAll();
     final sub = bob.container.listen(chatProvider(bob.peer.id), (_, _) {});
@@ -289,17 +294,71 @@ void main() {
         .save(settings.copyWith(history: HistoryLength.week));
     expect(await bob.crypto.olm.history(), hasLength(1));
     // Eight days later, without a restart: a round prunes the disk and the
-    // chat, while the app stays open. (Olm keeps the time on the computer's
-    // clock, so the test moves from there.)
-    bob.now = DateTime.now().toUtc().add(const Duration(days: 8));
+    // chat, while the app stays open.
+    bob.now = bob.now.add(const Duration(days: 8));
     bob.transport.resume();
     await pumpEventQueue();
     bob.transport.pause();
     expect(await bob.crypto.olm.history(), isEmpty);
     expect(bob.texts, isEmpty, reason: 'the chat still showed it');
     sub.close();
+    // The chat and the disk agree: nothing comes back after a restart.
+    await bob.restart();
+    await bob.transport.restoreSaved();
+    expect(bob.texts, isEmpty);
     // Alice's own copy: she sent it on her clock, which has not moved.
     expect(alice.texts, ['gammalt']);
+  });
+
+  test('the history counts from when a message was kept, not from when it '
+      'was written: a message shown today stays (review of #62)', () async {
+    final relay = FakeRelay();
+    final alice = await App(relay, null, null, true).start();
+    final bob = await App(relay, null, null, true).start();
+    await exchange(alice, bob);
+    await alice.send('skrivet för länge sedan');
+    await bob.fetchAll(); // waits in the inbox, unread
+    // Bob opens the chat 20 days later, with "7 dagar" chosen.
+    final settings = await bob.container.read(transportSettingsProvider.future);
+    await bob.container
+        .read(transportSettingsProvider.notifier)
+        .save(settings.copyWith(history: HistoryLength.week));
+    bob.now = bob.now.add(const Duration(days: 20));
+    final sub = bob.container.listen(chatProvider(bob.peer.id), (_, _) {});
+    await pumpEventQueue();
+    expect(bob.texts, ['skrivet för länge sedan']);
+    // A round the same day: kept today, so it stays, in the chat and on disk.
+    bob.transport.resume();
+    await pumpEventQueue();
+    bob.transport.pause();
+    expect(bob.texts, ['skrivet för länge sedan']);
+    expect(await bob.crypto.olm.history(), hasLength(1));
+    sub.close();
+    // Eight days after it was shown, it goes from both.
+    bob.now = bob.now.add(const Duration(days: 8));
+    bob.transport.resume();
+    await pumpEventQueue();
+    bob.transport.pause();
+    expect(bob.texts, isEmpty);
+    expect(await bob.crypto.olm.history(), isEmpty);
+  });
+
+  test('a message still waiting in the outbox is not removed from the chat '
+      'by the history time', () async {
+    final (alice, _) = await met();
+    alice.relay.failDrop = const RelayUnavailable();
+    await alice.send('väntar på servern');
+    expect(await alice.crypto.olm.outbox(), hasLength(1));
+    expect(alice.texts, ['väntar på servern']);
+    final settings = await alice.container.read(
+      transportSettingsProvider.future,
+    );
+    alice.now = alice.now.add(const Duration(days: 8));
+    await alice.container
+        .read(transportSettingsProvider.notifier)
+        .save(settings.copyWith(history: HistoryLength.week));
+    expect(alice.texts, ['väntar på servern']);
+    expect(await alice.crypto.olm.outbox(), hasLength(1));
   });
 
   test('a message still waiting in the inbox or the outbox is not removed '

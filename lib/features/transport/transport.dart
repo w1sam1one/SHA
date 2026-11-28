@@ -256,7 +256,7 @@ class Transport {
         store.update(
           contact.id,
           message.id,
-          (m) => m.copyWith(pending: false, clearSavedId: true),
+          (m) => m.copyWith(pending: false, clearSavedId: true, keptAt: _now()),
         );
       }
     }
