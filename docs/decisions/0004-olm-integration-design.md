@@ -909,8 +909,8 @@ Det här måste finnas och vara grönt i CI innan inkopplingen får mergas:
 
 **Så följs beroendena:**
 1. **Dependabot** (`.github/dependabot.yml`): versionsuppdateringar varje
-   vecka för Actions och relayns Go-moduler, men inte för Dart-paketen
-   (punkt 4). Varningar och säkerhetsuppdateringar slås på i repots
+   vecka för Actions, relayns Go-moduler och spikens Dart-paket, men inte
+   för appens Dart-paket (punkt 4). Varningar och säkerhetsuppdateringar slås på i repots
    inställningar: Settings → Advanced Security → Dependency graph,
    Dependabot alerts och Dependabot security updates
    (<https://docs.github.com/en/code-security/how-tos/secure-your-supply-chain/secure-your-dependencies/configure-dependabot-alerts>,
