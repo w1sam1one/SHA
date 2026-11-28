@@ -45,7 +45,7 @@ inga lösenord åt dig.
 
 Du bygger APK:n själv på din dator (0007 (b)). CI laddar inte upp någon
 APK. CI bygger en test-APK för emulatorn (x86_64), och samma debug-APK som
-du bygger i steg 3, men bara för arm64 (jobbet "Debug APK for real phones
+du bygger i punkt 3 nedan, men bara för arm64 (jobbet "Debug APK for real phones
 (arm64)" i `.github/workflows/ci.yml`). Jobbet kontrollerar att Flutter,
 Olm och alla andra inbyggda bibliotek finns med för arm64.
 
@@ -83,7 +83,7 @@ rättar jag texten.
    APK:n hamnar i `build/app/outputs/flutter-apk/app-debug.apk`. Första
    bygget tar en stund, eftersom Olm-biblioteket byggs från källkod.
 
-   Vill du bygga exakt det som CI provar, och lite snabbare:
+   Vill du bygga samma bygge som CI provar, och lite snabbare:
    ```sh
    flutter build apk --debug --target-platform android-arm64
    ```

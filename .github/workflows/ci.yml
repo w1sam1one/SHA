@@ -647,7 +647,8 @@ jobs:
             cargo-arm64-${{ runner.os }}-${{ steps.cargokit-rust.outputs.key }}-ndk-${{ env.NDK_VERSION }}-
             cargo-android-${{ runner.os }}-${{ steps.cargokit-rust.outputs.key }}-ndk-${{ env.NDK_VERSION }}-
 
-      # The same limits as the emulator job (7.9 GB RAM on the runner).
+      # The same limits as the emulator job (written for a 7.9 GB runner;
+      # 15.7 GB seen in 2026-11, but the limits cost nothing).
       - name: Gradle memory limits for CI
         run: |
           mkdir -p "$HOME/.gradle"
