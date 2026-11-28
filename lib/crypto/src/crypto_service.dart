@@ -10,8 +10,8 @@ import 'types.dart';
 ///   identity hash is SHA-256(public key).
 /// - Conversations: X25519 + HKDF-SHA256 give separate keys and mailbox
 ///   pseudonyms per direction.
-/// - Messages: padded, then AES-256-GCM with a fresh random nonce, in the
-///   relay packet format described in `wire_format.dart`.
+/// - Messages: Olm via [OlmService] since P6 (0004). The AES-256-GCM
+///   format in `wire_format.dart` (format 2) is no longer sent by the app.
 abstract interface class CryptoService {
   /// This device's identity, or null if none has been created yet.
   Future<PublicIdentity?> loadIdentity();

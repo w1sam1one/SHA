@@ -7,6 +7,10 @@ Alla tester körs i CI på varje PR (`.github/workflows/ci.yml`):
   `tool/build_relay.sh`.
 - **`app-android`-jobbet:** testerna i `integration_test/` på en emulator
   (API 35, x86_64).
+- **`app-arm64`-jobbet:** bygger debug-APK:n för riktiga telefoner
+  (arm64-v8a), som `docs/prototyp.md` beskriver, och kontrollerar att
+  Flutter, Olm och alla andra inbyggda bibliotek finns med för arm64. APK:n
+  laddas inte upp och körs inte.
 - **`relay`-jobbet:** `go vet` och `go test -race`.
 - **`spike-vodozemac`-jobbet:** spikens egna tester (0003).
 
@@ -36,7 +40,7 @@ Alla tester körs i CI på varje PR (`.github/workflows/ci.yml`):
 | Appens signatur på emulatorn: Android ger ett fingeravtryck i rätt form, och ett testbygge är ett debug-bygge | 1 | `integration_test/app_signature_test.dart` | Emulatorn |
 | Ingen signeringsnyckel eller `key.properties` i repot (F13, 0014), enligt `git ls-files` | 2 | `test/security/no_keys_test.dart` | Datorn |
 | Ändringsloggen (F12): den översta versionen är den i `pubspec.yaml`, versionCode minskar nedåt i filen, bara den översta är "inte släppt", och texten följer 0002 | 2 | `test/release/changelog_test.dart` | Datorn |
-| Butikstexterna (F11): förbjudna ord enligt 0002 på svenska och engelska, längderna, och inget löfte om öppen källkod förrän `LICENSE` är AGPL-3.0 | 3 | `test/security/store_texts_test.dart` | Datorn |
+| Butikstexterna (F11) och hemsidan: förbjudna ord enligt 0002 på svenska och engelska, längderna, hemsidans text, och inget löfte om öppen källkod förrän `LICENSE` är AGPL-3.0 | 4 | `test/security/store_texts_test.dart` | Datorn |
 | Android-biblioteken på licenssidan (0012): listan i `assets/licenses/android.txt` jämförs med Gradles lista för release-bygget, varje rad i Gradles träd måste ha en exakt version, licensnamnet ur bibliotekets POM måste stå på en kort lista, och ett bibliotek under BSD eller MIT måste ha sin text på sidan | – | `.github/scripts/android-licenses.py`, provat med `test-ci-scripts.sh` | CI (emulatorjobbet) |
 | JSON-texten v3 | 6 | `test/features/message_payload_test.dart` | Datorn |
 | Relay-klienten mot en server på datorn | 11 | `test/features/relay_client_test.dart` | Datorn |
@@ -55,6 +59,7 @@ Alla tester körs i CI på varje PR (`.github/workflows/ci.yml`):
 | Serverns adress, intervallet och historikens längd | 5 | `test/features/transport_settings_test.dart` | Datorn |
 | "Verifierad i person" | 3 | `test/security/trust_display_test.dart` | Datorn |
 | Olm i appbygget: biblioteket laddas och en session går åt båda hållen | 2 | `integration_test/olm_build_test.dart` | Emulatorn |
+| Debug-APK:n för arm64: bygget går igenom, och Flutter, Olm och varje inbyggt bibliotek som APK:n har för något annat ABI finns för arm64-v8a | – | `.github/scripts/check-apk-abi.py`, provat med `test-ci-scripts.sh` | CI (`app-arm64`) |
 
 ## Mutationer
 
@@ -67,7 +72,8 @@ faller (`CLAUDE.md`). De står i respektive PR:
 [#25](https://github.com/w1sam1one/SHA/pull/25),
 [#26](https://github.com/w1sam1one/SHA/pull/26) och
 [#43](https://github.com/w1sam1one/SHA/pull/43), med rättningar i
-[#44](https://github.com/w1sam1one/SHA/pull/44).
+[#44](https://github.com/w1sam1one/SHA/pull/44), och i PR:erna från
+helhetsgranskningen 2026-11 (#57 och senare).
 
 ## Mätt
 
@@ -80,13 +86,20 @@ faller (`CLAUDE.md`). De står i respektive PR:
 
 ## Inte testat
 
-- En riktig telefon (arm64): G3 och villkor 1 i 0003.
+- En riktig telefon (arm64): G3 och villkor 1 i 0003. CI bygger APK:n för
+  arm64 men kör den inte.
+- Bygget för 32-bitars arm (armeabi-v7a), som `flutter build apk --debug`
+  också gör.
 - Ett fsync som misslyckas, och ett strömavbrott mitt i en skrivning.
 - StrongBox och farten på en riktig telefon (F6).
 - Kedjeindex från 2 097 152 (4 byte).
 - Hela storlekstabellen på Android; R7 kontrollerar tre rader där.
 - TLS mot relayn i kedjetesterna (nginx provades för hand, P5).
-- En fast testvektor för kontrollkoden (0004 §11.3).
+- En fast testvektor för brevlåde-ID (0004 §11.4), och för kopian av
+  kontrollkoden i `sha_crypto_service.dart`, som räknar från egna nycklar:
+  att den och `sha_olm_service.dart` ger samma siffror är bara läst
+  (helhetsgranskningen 2026-11, a-1). Kontrollkodens 20 siffror har en
+  vektor sedan #67 (`test/crypto/verification_digits_test.dart`).
 - TalkBack (F6).
 - Skannern med en riktig kamera: att kameran startar, stängs och läser en
   kod på en telefon, och hur fort (G3). Emulatorn i CI har ingen kamera.

@@ -9,7 +9,7 @@ Underlag för villkor 2 i 0003 ("Beslut") och 0004 §13 punkt 2 och 10.
 | Kryptomodulen | `lib/crypto/` | Appen når den bara via `CryptoService` (`lib/crypto/crypto.dart`). Modulen importerar inget UI eller appkod (`test/security/no_logging_test.dart`). |
 | Valvet, inbyggt | `android/app/src/main/kotlin/se/sha/sha/keystore/` | AES-256-GCM med en Keystore-nyckel, StrongBox om den finns, bara upplåst telefon från Android 9 (`KeystoreVault.kt:215-225`). Fasta felkoder, inga loggar. |
 | Transporten | `lib/features/transport/` | Bara `dart:io`; `https` (och `http` till telefonen själv utanför release); ingen komprimering, inga omdirigeringar, en anslutning per anrop. |
-| App-låset | `lib/features/lock/`, `android/app/src/main/kotlin/se/sha/sha/lock/` | Telefonens eget lås via plattformens `BiometricPrompt` (Android 11+) eller `KeyguardManager` (7–10). Inget bibliotek, ingen nyckel: svaret är bara ja eller nej. Tiden i bakgrunden med `elapsedRealtime`. Ett fel håller appen låst. |
+| App-låset | `lib/features/lock/`, `android/app/src/main/kotlin/se/sha/sha/lock/` | Telefonens eget lås via plattformens `BiometricPrompt` (Android 11+) eller `KeyguardManager` (9–10). Inget bibliotek, ingen nyckel: svaret är bara ja eller nej. Tiden i bakgrunden med `elapsedRealtime`. Ett fel håller appen låst. |
 | UI | `lib/features/`, `lib/ui/` | Inga kryptoord utanför `technical_info_sheet.dart`; "servern", aldrig "relayn"; inga felobjekt i texter. |
 
 ## Beroenden
@@ -25,7 +25,9 @@ incheckad.
 | `flutter_riverpod` | ^3.4.3 | Tillstånd i appen |
 | `qr_flutter` | ^4.1.0 | Visa QR-koden |
 | `camera` | 0.12.2 (exakt) | Kameran för skannern (CameraX), 0012 (C1) |
+| `camera_platform_interface` | 2.15.1 (exakt) | Kamerans gränssnitt, som `camera` kräver i samma version, 0012 (C1) |
 | `zxing2` | 0.2.4 (exakt) | Läsa QR-koden, i ren Dart, 0012 (C1) |
+| `flutter_lints` | ^6.0.0 (dev) | Lintreglerna i `analysis_options.yaml` |
 
 `test/security/olm_versions_test.dart` kontrollerar att Olm-paketen är
 låsta.
@@ -34,16 +36,28 @@ låsta.
 
 - **Flutter 3.47.7**, kontrollerad med SHA-256 i CI (`ci.yml`).
 - **Rust i Android-bygget är inte låst:** pluginets cargokit kör
-  `rustup run stable cargo build` utan `--locked` (`ci.yml:11-14` och
-  `:171`). Värdbyggena (spiken och `tool/build_native_host.sh`) använder
+  `rustup run stable cargo build` utan `--locked` (kommentaren överst i
+  `ci.yml` och steget "Rust toolchain used by cargokit"). Värdbyggena (spiken och `tool/build_native_host.sh`) använder
   Rust 1.97.0 och `--locked`. 0004 §13 punkt 10: antingen låses det, eller
   så godtar ägaren det efter den här granskningen.
+- **Cargokits byggverktyg (Dart) hämtas olåst.** `run_build_tool.sh` i
+  pluginet skriver en egen `pubspec.yaml` utan låsfil och kör `dart pub get`
+  vid varje Android-bygge, i CI och hos ägaren. Det gav `meta` 1.19.0,
+  `petitparser` 7.1.0 och `web` 1.1.2 mot verktygets egen låsfil (1.18.3,
+  7.0.2, 1.1.1) när granskaren provade (helhetsgranskningen 2026-11, f-2).
+  Det är Dart-kod som styr Rust-bygget, och det hör till 0004 §13 punkt 10
+  tillsammans med Rust ovan: ägaren godtar det eller så låses det i
+  pluginet.
 - **Actions är låsta till fulla SHA:er.** `permissions: contents: read`.
-- **Dependabot** finns för versioner (`.github/dependabot.yml`). Alerts och
-  security updates väntar på G7.
+- **Dependabot** följer Actions, relayns Go-moduler och spikens Dart-paket
+  (`.github/dependabot.yml`). Versionsuppdateringarna för appens Dart-paket
+  är avstängda sedan 2026-11-27, eftersom Dependabot räknade fram låsfilen
+  med en annan Flutter än 3.47.7; `pubspec.yaml` låser nu `flutter: 3.47.7`,
+  och förslaget till hur paketen sköts står i 0004 §12, punkt 4, och väntar
+  på G7. Alerts och security updates väntar också på G7.
 - **Debug och release:** debug-bygget har utvecklarhjälp (kopiera koden,
   ange koden för hand: `kDebugMode`) och går att felsöka. Hur appen delas
-  ut till testare och på Google Play bestäms i fas 2 och 3.
+  ut: som APK från hemsidan och GitHub Releases (0014).
 
 ## Android
 
@@ -56,7 +70,7 @@ låsta.
   (`.github/scripts/check-manifest.py`, `docs/release.md`, punkt 0).
 - **Ingen backup** (`allowBackup="false"`, `data_extraction_rules.xml`), och
   valvet ligger i `noBackupFilesDir`.
-- **`FLAG_SECURE`** (`MainActivity.kt:16-17`): inga skärmdumpar.
+- **`FLAG_SECURE`** (`MainActivity.kt`, `onCreate`): inga skärmdumpar.
 - **`network_security_config.xml`:** ingen klartext och bara systemets
   CA:er. `dart:io` läser inte den filen; transportens egna regler står i
   `lib/features/transport/relay_client.dart:77`.

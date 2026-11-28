@@ -90,8 +90,9 @@ enum AppLockState {
 /// the app locked; only "no screen lock" opens it without a prompt, and then
 /// the home screen already warns that the phone has none.
 ///
-/// The lock only hides the screen. The vault's key does not require the
-/// phone to be unlocked yet: that is step 2, after G6 (0011).
+/// The lock only hides the screen. The vault's key already requires the
+/// phone to be unlocked (setUnlockedDeviceRequired, KeystoreVault.kt); that
+/// it also requires a recent unlock by the user is step 2, after G6 (0011).
 class AppLock extends Notifier<AppLockState> {
   static const Duration backgroundLimit = Duration(minutes: 5);
 

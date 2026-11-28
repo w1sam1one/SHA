@@ -52,10 +52,11 @@ visas. Ett lås ändrar vad användaren får göra och vad appen lovar.
 - **(B) Telefonens eget lås inuti appen** med plattformens `BiometricPrompt`:
   appen frågar efter fingeravtryck, ansikte eller telefonens PIN när den
   öppnas och efter en tid i bakgrunden.
-  - På Android 7–9 (API 24–28): telefonens PIN via `KeyguardManager`,
-    eftersom `BiometricPrompt` före API 29 inte kan erbjuda PIN. För att
-    slippa `KeyguardManager` helt måste minSdk höjas till 29 (ett eget
-    beslut för ägaren).
+  - På Android 9–10 (API 28–29; minSdk är 28 sedan 0014): telefonens PIN
+    via `KeyguardManager`, eftersom `BiometricPrompt` erbjuder PIN utan det
+    utfasade `setDeviceCredentialAllowed` först från API 30
+    (`setAllowedAuthenticators`). För att slippa `KeyguardManager` helt
+    måste minSdk höjas till 30 (ett eget beslut för ägaren).
   - Valvets nyckel kan dessutom kräva att användaren har låst upp nyligen
     (`setUserAuthenticationParameters` från API 30,
     `setUserAuthenticationValidityDurationSeconds` före), så att låset inte

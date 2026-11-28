@@ -11,7 +11,8 @@
 Säker meddelandeapp där två personer först **träffas fysiskt** och skannar
 varandras QR-koder. Först då kan de skriva till varandra, end-to-end-krypterat.
 
-Det här är en intern prototyp (fas 1 i [`docs/ROADMAP.md`](docs/ROADMAP.md)):
+Det här är en intern prototyp på väg mot version 1 (fas 2 och 3 i
+[`docs/ROADMAP.md`](docs/ROADMAP.md)):
 Flutter, Android, Riverpod, Olm via `flutter_vodozemac`, och en liten server
 (`relay/`) som bara lämnar och hämtar krypterade paket. Kryptot är inte
 granskat av en kryptoexpert än. Designen följer skisserna i SHA-canvasen
@@ -76,8 +77,10 @@ lib/
 │   ├── chat/          Chattlista, chatt, meddelandets JSON-text, felraderna
 │   ├── transport/     Servern: klienten, hämtningen och inställningarna
 │   ├── settings/      Serverns adress, hur ofta appen hämtar, och historiken
+│   ├── lock/          App-låset: telefonens eget lås vid start och efter 5 min
+│   ├── app_info/      Appens egen signatur (fingeravtrycket)
 │   └── home/          Bottennavigering
-└── ui/                Delade widgets (avatar, identicon) och formatering
+└── ui/                Delade widgets (avatar, identicon, Teknisk information)
 ```
 
 Appen pratar bara med kryptot via `CryptoService` (`lib/crypto/crypto.dart`).
@@ -86,7 +89,9 @@ tills det har skickats eller visats (0005 (i)), och sedan i historiken så
 länge användaren har valt under Inställningar, 30 dagar som standard (0010
 (B)). Med "Spara inte" finns texten bara i minnet tills appen stängs.
 
-Säkerhetsgranskning, hotmodell och nästa steg: [docs/SECURITY_REVIEW.md](docs/SECURITY_REVIEW.md).
+Hotmodell, granskningar, det som är testat och det som väntar på
+kryptoexperten: [docs/granskning/](docs/granskning/README.md). Den första
+säkerhetsgranskningen av MVP:n, före Olm: [docs/SECURITY_REVIEW.md](docs/SECURITY_REVIEW.md).
 
 ## QR-format
 
@@ -124,12 +129,14 @@ Texten fylls ut till fem fasta storlekar innan Olm krypterar den. Detaljer i
   - `INTERNET` behövs bara för servern som du själv ställer in under
     Inställningar (P6, 0002). Appen lämnar och hämtar krypterade paket där,
     bara över `https` och bara medan appen är öppen. Inga notiser, inga
-    konton. Ingen annan kod i appen använder nätet.
+    konton. Ingen annan av appens egen kod använder nätet (läst, inte
+    testat). Vad Googles bibliotek CameraX och media3 gör är inte
+    kontrollerat (`docs/data-safety.md`).
   - `USE_BIOMETRIC` behövs bara för app-låset (F4, 0011 (B)): telefonens eget
     lås, till exempel fingeravtryck, PIN-kod eller mönster. Appen får bara
     veta ja eller nej.
 - Typsnitten (Manrope, JetBrains Mono, SIL OFL) är inbäddade i `assets/fonts/`,
-  så appen hämtar ingenting från nätet.
+  så appen hämtar inga typsnitt från nätet.
 
 ## Nästa steg
 

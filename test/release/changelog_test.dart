@@ -7,8 +7,8 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
-import '../security/store_texts_test.dart' show bannedEnglish, bannedSwedish;
-import '../security/wording_test.dart' show banned;
+import '../security/store_texts_test.dart' show bannedEnglish;
+import '../security/wording_test.dart' show banned, bannedSwedish;
 
 /// "## 1.0.0+1 – inte släppt" or "## 1.0.1+2 – 2027-01-31".
 final heading = RegExp(

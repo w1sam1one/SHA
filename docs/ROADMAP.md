@@ -55,7 +55,7 @@ Prototypen är klar när allt detta gäller:
     En misslyckad skrivning ger fel, och poster som blev kvar efter en
     avbruten återställning går inte att läsa.
   - Hela tillståndet sparas som en enda valvpost, och meddelanden bara
-    tills de har visats.
+    tills de har visats (ändrat i F3: historik enligt 0010 (B)).
   - Tester: krasch efter varje steg i §6, och att `resetIdentity()` lämnar
     inget kvar.
   - Skrivning och läsning mäts på emulatorn. Tar en skrivning mer än
@@ -99,8 +99,8 @@ Prototypen är klar när allt detta gäller:
   arm64-telefon (villkor 1 i 0003).
 - **G4 – Lagring (före P3). Klar 2026-11-14.** Ägaren valde (A) och (i) i
   [0005](decisions/0005-lagring-i-prototypen.md): hela tillståndet i en enda
-  valvpost, meddelanden sparas bara tills de har visats, och gränsen 300 ms
-  för en skrivning.
+  valvpost, meddelanden sparas bara tills de har visats (ändrat i F3, 0010),
+  och gränsen 300 ms för en skrivning.
 - **G5 – Sessionsregeln (före P4). Klar 2026-11-16.** Ägaren valde (b) och
   (iii) i [0006](decisions/0006-sessionsregeln.md): appen skickar på den
   senast aktiva sessionen, ordnad med en räknare, och inga sessioner raderas
@@ -247,6 +247,14 @@ någon annan än ägaren (0003, 0004 §13):
 - Planen för säkerhetsuppdateringar (0004 §12) är godkänd, och Dependabot
   alerts och security updates är påslagna (G7).
 - `LICENSE` är bytt till AGPL-3.0 (G8).
+- Ägaren har godkänt texterna som användaren ser och som lovar något:
+  historikens texter (F3, 0010), butikstexterna och hemsidan (F11, F13,
+  `docs/butikstexter.md` har en ruta för det), ändringsloggen (F12),
+  servertexten "Servern kan inte läsa dina meddelanden" (0002 har den som
+  förslag) och integritetspolicyn med kontaktuppgift och GDPR-delarna
+  (G10). Inget godkännande finns i repot än (helhetsgranskningen 2026-11).
+- Någon som kan upphovsrätt har kontrollerat licensfrågan (0012, "Att
+  göra"), oavsett alternativ.
 - Varje bibliotek i APK:n går att dela ut under AGPL-3.0 tillsammans med
   `flutter_vodozemac`, och licenssidan visar dem alla (0012). Sedan F5
   jämför CI listan över Android-bibliotek med Gradles lista, och ett
@@ -315,8 +323,10 @@ och på hemsidan, och APK:ns SHA-256 i releasen och på hemsidan (0014,
     till 28.
 - [x] **F14 – Appens fingeravtryck i "Teknisk information"** (0014 (2c)),
   med texten om vad det inte bevisar.
-- [ ] **F15 – Frivillig uppdateringskontroll** (0014 (3b)): avstängd från
-  början, versionsfilen på GitHub Pages, högst en gång om dagen när appen
+- [ ] **F15 – Frivillig uppdateringskontroll** (0014 (3b)). **Pausat av
+  ägaren 2026-11-27**: byggs inte förrän ägaren har bekräftat hemsidans
+  adress (0014, öppen fråga) och slagit på GitHub Pages, och sagt till.
+  Avstängd från början, versionsfilen på GitHub Pages, högst en gång om dagen när appen
   är öppen, samma anrop för alla, och bara "ny version finns" med en fast
   länk. Texterna i 0014 är godkända. Data safety-underlaget och
   integritetspolicyn uppdateras.
@@ -363,6 +373,91 @@ Nyast först. En rad per paket eller körning som ändrar något.
   17 rättade (#61, #63, #65–#67 med flera), 11 väntar på ägaren, 8 är
   paketet F16. Dessutom #57 (arm64-bygget i CI) och #58 (Dependabot) på ägarens
   begäran. Inget hindrar G2 eller G3 när PR:erna är mergade.
+- 2026-11-28 – Testprotokollet och `docs/prototyp.md`, helhetsgranskningen
+  (område b, e-3): appen låser direkt efter **Fortsätt** (1.2 och
+  prototypen), Kontakter visas efter upplåsning (5b.3, 5b.7), 4.6 säger
+  vad som går att se, 5.5 nämner utkorgen, en ny punkt 4.8 om "Varje
+  timme", 3.5 och 3.6 stämmer med knapparna, ordningen 5b.8/5b.9, och
+  raden i avsnitt 8 om visade meddelanden följer 0010.
+- 2026-11-28 – Dokumenten, helhetsgranskningen (område e, delar av f och
+  a): F15 står som pausat av ägaren; README lovar inte mer om nätet än vad
+  som är kontrollerat och pekar på `docs/granskning/`; `SECURITY_REVIEW.md`
+  är märkt historisk; `lib/crypto/README.md` beskriver Olm och märker format
+  2 som oanvänt; Play-underlagen säger att Play är uppskjutet; gamla
+  uppgifter om minSdk 24, "meddelanden sparas bara tills de har visats",
+  `se.sha.sha` och radnummer är rättade; "Före första utdelning" har fått
+  ägarens godkännande av texterna och upphovsrättskontrollen från 0012;
+  cargokits olåsta Dart-paket står i `flutter-och-bygget.md`.
+- 2026-11-28 – `relay/DRIFT.md`, helhetsgranskningen (område c): port 80
+  och 443 öppnas först när nginx är inställt utan loggar; ett steg om swap
+  (IP-adresser får inte hamna på disk) och `MemorySwapMax=0`, `LimitCORE=0`
+  och `IPAddressDeny` i tjänsten; minnesgränserna sänkta till vad 1 GB
+  rymmer (`-max-total-mib 192`, `GOMEMLIMIT=400MiB`, `MemoryMax=600M`, ej
+  mätta); DNS-steget, kopieringen med `scp` och `install`, filnamnet för
+  443-blocket, Go-versionen (Debians räcker inte), klockan och
+  `unattended-upgrades`. Inget är provat på en riktig Debian 13 (G2).
+- 2026-11-28 – Testluckor, helhetsgranskningen (a-1, d-5): en fast
+  testvektor för kontrollkodens 20 siffror (0004 §11.3) och för
+  `sortedConcat`; och de svenska förbjudna orden från butikstexttestet
+  ("spåras", "ingen ser att", …) gäller nu också appens texter. Kvar: en
+  vektor för brevlåde-ID (§11.4) och för kopian av kontrollkoden i
+  `sha_crypto_service.dart`.
+- 2026-11-28 – CI, helhetsgranskningen (allvarligt fynd f-1): README.md,
+  SECURITY.md och `docs/hemsida.md` räknades som dokument, så Flutter-jobbet
+  kördes inte när de ändrades, fast `fingerprint_test.dart` läser just dem.
+  Ett fel fingeravtryck inskrivet i G9 hade passerat CI. De tre körs nu
+  Flutter-jobbet för, och `test-ci-scripts.sh` kontrollerar att varje fil
+  som ett test namnger gör det. Dessutom: JDK 17 låses på GitHubs runners och skrivs
+  ut i Android-jobben, `.gitignore` tar alla nyckelformat och `key.properties`
+  överallt, och en oanvänd variabel i `spike-android.yml` är borttagen.
+- 2026-11-28 – Historiken i chatten, helhetsgranskningen (allvarligt fynd
+  d-A1): inställningen sa "tas bort ur appen när tiden har gått", men bara
+  valvposterna togs bort. Chatten visade meddelandena tills appen startades
+  om. Nu tas de bort ur chatten i samma rensning, i varje runda och när
+  valet sparas, efter tiden då meddelandet sparades i historiken (samma
+  tid som på disken, granskningen av #62). Ett meddelande som väntar i
+  inkorgen eller utkorgen stannar. Med "Spara inte" finns det som visats
+  kvar i minnet tills appen stängs, som "Teknisk information" säger. Fyra
+  tester.
+- 2026-11-27 – Dependabot, helhetsgranskningen och ägarens begäran:
+  versionsuppdateringarna för appens Dart-paket är avstängda i
+  `.github/dependabot.yml`, eftersom Dependabot räknade fram låsfilen med en
+  annan Flutter än 3.47.7 och varje sådan PR föll i CI (#19, #51). Orsaken
+  är att appens `pubspec.yaml` inte låste Flutter-versionen; den låser nu
+  `flutter: 3.47.7` som spiken, vars uppdateringar är kvar. #51
+  (flutter_riverpod 3.5.0) är stängd utan uppdatering: den drar in fyra nya
+  paket som inte står i något beslutsunderlag. Förslaget till hur
+  Dart-paketen och deras säkerhetsuppdateringar sköts står i 0004 §12,
+  punkt 4, och godkänns i G7.
+- 2026-11-28 – Hämtfönstret, helhetsgranskningen (allvarligt fynd b-A1):
+  appen hämtade bara dagens och gårdagens brevlåda, men relayn sparar ett
+  paket i 48 timmar från det att det lämnades. Ett meddelande som skickades
+  sent på dag D och inte hämtades under dag D + 1 hämtades aldrig, fast
+  relayn hade det. Appen hämtar nu också förrgårdagens brevlåda, med ett
+  test runt dygnsskiftet. Tre brevlådor per kontakt i stället för två, så
+  spamgränsen räcker för cirka 40 kontakter med intervallet 1 minut (0004
+  §9, 0002 (a) uppdaterade).
+- 2026-11-28 – Chatten, helhetsgranskningen (fynd b-B1): stängdes chatten
+  medan ett meddelande krypterades, kastade `send` ett fel efter `await`
+  (chattens provider är auto-disposed). Meddelandet låg då i utkorgen och
+  skickades i nästa runda utan att chatten någonsin visade det, så
+  användaren kunde skicka det en gång till. Allt läses nu före `await`,
+  med ett test som stänger chatten mitt i krypteringen.
+- 2026-11-28 – Relayn, helhetsgranskningen (allvarligt fynd): minnestaket
+  räknade `len(paket) + 64` byte, men sparade bufferten från `io.ReadAll`,
+  som börjar på 512 byte. Många små paket kunde därför ta nio gånger mer
+  minne än det som räknades, och kärnan dödade relayn i stället för att den
+  svarade 507. Varje paket sparas nu som en kopia av exakt sin längd, med
+  ett test. Läsfel har en egen räknare (`read_errors`), och ett test håller
+  löftet om 90 sekunder för IP-adresser.
+- 2026-11-27 – CI, helhetsgranskningen: ett nytt jobb, `app-arm64`, bygger
+  debug-APK:n för riktiga telefoner (arm64) och kontrollerar att Flutter,
+  Olm (`libvodozemac_bindings_dart.so`) och alla andra inbyggda bibliotek
+  finns med för arm64 (`.github/scripts/check-apk-abi.py`). Inget laddas
+  upp, och appen körs inte på någon telefon (G3). Bygget körs om efter en
+  minut om Maven Central svarar 429, högst tre gånger, och jobbet sparar en
+  egen Cargo-cache på `main`. Första gröna bygget 2026-11-28.
+  `docs/prototyp.md` säger hur ägaren bygger samma APK.
 - 2026-11-25 – F14, appens fingeravtryck (0014 (2c)). "Teknisk information"
   har avsnittet "Appens signatur": SHA-256-fingeravtrycket för certifikatet
   som appen är signerad med, i keytools form, med texten att en falsk app

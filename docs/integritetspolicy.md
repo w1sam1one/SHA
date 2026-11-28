@@ -13,7 +13,7 @@ Innan det publiceras:
 - Delarna som en integritetspolicy brukar ha enligt GDPR saknas: vem som
   är personuppgiftsansvarig, den rättsliga grunden, hur länge IP-adressen
   finns, användarens rättigheter och rätten att klaga hos IMY. De tas fram i
-  F9 och G10.
+  G10, när policyn publiceras (Play och F9 är uppskjutna, 0014).
 - Meningarna om servern gäller SHA:s eget serverprogram (`relay/`). Driver
   ägaren en server för appen ska dess adress stå här.
 
