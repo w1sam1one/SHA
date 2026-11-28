@@ -257,9 +257,11 @@ nyckel som ger samma kod på några sekunder; med 66 bitar är det inte möjligt
 
 ## Kända begränsningar
 
-- **Meddelandena går med Olm (vodozemac) sedan P6**, som har forward
-  secrecy per session, men inkopplingen är inte granskad av en kryptoexpert
-  (`OGRANSKAT`, `docs/granskning/ogranskat.md`, G6).
+- **Meddelandena går med Olm (vodozemac) sedan P6.** Olm är en dubbelratchet
+  som ger forward secrecy för meddelandena; sessionstillståndet och
+  historiken ligger ändå krypterade i valvet på disk. Inkopplingen är inte
+  granskad av en kryptoexpert (`OGRANSKAT`, `docs/granskning/ogranskat.md`,
+  G6).
 - **Brevlåde-ID:n har ingen forward secrecy.** De härleds från de långlivade
   X25519-nycklarna (0004 §3 (A)): läcker en nyckel går det att räkna ut
   vilka brevlådor som hörde till kontakten, men inte att läsa paketen.

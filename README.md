@@ -77,8 +77,10 @@ lib/
 │   ├── chat/          Chattlista, chatt, meddelandets JSON-text, felraderna
 │   ├── transport/     Servern: klienten, hämtningen och inställningarna
 │   ├── settings/      Serverns adress, hur ofta appen hämtar, och historiken
+│   ├── lock/          App-låset: telefonens eget lås vid start och efter 5 min
+│   ├── app_info/      Appens egen signatur (fingeravtrycket)
 │   └── home/          Bottennavigering
-└── ui/                Delade widgets (avatar, identicon) och formatering
+└── ui/                Delade widgets (avatar, identicon, Teknisk information)
 ```
 
 Appen pratar bara med kryptot via `CryptoService` (`lib/crypto/crypto.dart`).
@@ -127,7 +129,7 @@ Texten fylls ut till fem fasta storlekar innan Olm krypterar den. Detaljer i
   - `INTERNET` behövs bara för servern som du själv ställer in under
     Inställningar (P6, 0002). Appen lämnar och hämtar krypterade paket där,
     bara över `https` och bara medan appen är öppen. Inga notiser, inga
-    konton. Ingen annan kod som är appens egen använder nätet (läst, inte
+    konton. Ingen annan av appens egen kod använder nätet (läst, inte
     testat). Vad Googles bibliotek CameraX och media3 gör är inte
     kontrollerat (`docs/data-safety.md`).
   - `USE_BIOMETRIC` behövs bara för app-låset (F4, 0011 (B)): telefonens eget

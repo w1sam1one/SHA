@@ -25,7 +25,9 @@ incheckad.
 | `flutter_riverpod` | ^3.4.3 | Tillstånd i appen |
 | `qr_flutter` | ^4.1.0 | Visa QR-koden |
 | `camera` | 0.12.2 (exakt) | Kameran för skannern (CameraX), 0012 (C1) |
+| `camera_platform_interface` | 2.15.1 (exakt) | Kamerans gränssnitt, som `camera` kräver i samma version, 0012 (C1) |
 | `zxing2` | 0.2.4 (exakt) | Läsa QR-koden, i ren Dart, 0012 (C1) |
+| `flutter_lints` | ^6.0.0 (dev) | Lintreglerna i `analysis_options.yaml` |
 
 `test/security/olm_versions_test.dart` kontrollerar att Olm-paketen är
 låsta.
