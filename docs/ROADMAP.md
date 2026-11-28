@@ -175,9 +175,11 @@ Allt under "Före första utdelning" nedan ska då också vara gjort.
   - e-12: angriparna från utdelningen enligt 0014 i `hotmodell.md`;
   - f-4, f-5: `cryptography` låst exakt med egen Dependabot-grupp, och
     `distributionSha256Sum` för Gradle;
-  - b-små: `byId` i skannern väntar på `ready`; `check-manifest.py`
+  - d-6: ordtestet läser också integritetspolicyn, README, SECURITY.md och
+    `data-safety.md`;
+  - b-små: `byId` i skannern väntar på `ready`; c-små: relayns tester
+    använder storlekar från format 3; f-små: `check-manifest.py`
     kontrollerar `allowBackup`, `usesCleartextTraffic` och `exported`;
-    relayns tester använder storlekar från format 3;
   - **efter ägarens ok** (rör Olm-lagret): a-2, städning av oanvända
     engångsnycklar i `removeOldSessions()`;
   - **efter ägarens beslut:** texterna i appen (identitetstexten d-A2,
@@ -357,9 +359,9 @@ Nyast först. En rad per paket eller körning som ändrar något.
   `docs/granskning/helhetsgranskning-2026-11.md`. Sju allvarliga fynd: sex
   rättade i egna PR:er (#59 relayns minnesräkning, #60 hämtfönstret, #62
   historiken i chatten, #64 CI för filerna testerna läser, #65 F15 och
-  README), ett väntar på ägaren (identitetstexten). Bör rättas: de flesta
-  rättade (#61, #63, #65–#67), åtta väntar på ägaren, resten är paketet
-  F16. Dessutom #57 (arm64-bygget i CI) och #58 (Dependabot) på ägarens
+  README), ett väntar på ägaren (identitetstexten). Bör rättas: 36 fynd,
+  17 rättade (#61, #63, #65–#67 med flera), 11 väntar på ägaren, 8 är
+  paketet F16. Dessutom #57 (arm64-bygget i CI) och #58 (Dependabot) på ägarens
   begäran. Inget hindrar G2 eller G3 när PR:erna är mergade.
 - 2026-11-25 – F14, appens fingeravtryck (0014 (2c)). "Teknisk information"
   har avsnittet "Appens signatur": SHA-256-fingeravtrycket för certifikatet

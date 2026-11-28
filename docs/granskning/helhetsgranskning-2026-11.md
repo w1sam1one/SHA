@@ -12,7 +12,8 @@ skrivit koden. De fick bara läsa och köra tester, inte ändra något. Varje
 granskare lämnade en rapport med fynd sorterade efter allvar och med
 "Kontrollerat och stämmer" och "Metod". Rättelserna gjordes sedan en PR per
 ämne, med egna tester, grönt CI och en oberoende granskare per PR
-(`CLAUDE.md`, "Merge").
+(`CLAUDE.md`, "Merge"); granskarnas fynd på PR:erna rättades innan de
+mergades.
 
 | Område | Vad |
 | --- | --- |
@@ -35,12 +36,14 @@ sammanfattade sist i den här filen.
   eller visas fel, ett rör relayn (den kunde dödas av kärnan), ett rör CI
   (ett fel fingeravtryck hade passerat), och två rör dokument (F15 stod som
   nästa paket fast det är pausat; README lovade mer om nätet än koden).
-- **Bör rättas: 31 fynd.** De flesta är rättade i samma PR:er. Åtta
-  väntar på ägaren (texter till användaren och ett val om hämtningen), och
-  sex ligger kvar som paketet **F16** i färdplanen (de rör Olm-lagret eller
-  kräver mer än en liten rättelse).
+- **Bör rättas: 36 fynd** (a 6, b 3, c 3, d 10, e 10, f 4). 17 är rättade
+  i samma PR:er, två av dem delvis (a-1, e-8); 11 väntar på ägaren (texter
+  till användaren och ett val om hämtningen); 8 ligger kvar som paketet
+  **F16** i färdplanen (de rör Olm-lagret eller kräver mer än en liten
+  rättelse), tillsammans med resten av a-1 och e-8.
 - **Småsaker:** rättade där de bara rör dokument eller kommentarer; de som
-  rör appens texter ligger hos ägaren.
+  rör appens texter ligger hos ägaren; tre är varken bedömda eller rättade
+  (listade sist under "Småsaker").
 - **Dessutom** (ägarens begäran under granskningen): ett CI-jobb bygger nu
   debug-APK:n för arm64 (#57), och Dependabot slutar öppna trasiga PR:er
   för Dart-paketen (#58, #51 stängd).
@@ -191,11 +194,23 @@ kryptoexpertens fråga (G6, `fragor.md` 1).
   kontrollkoden. Nu finns en för de 20 siffrorna. Kvar: brevlåde-ID (§11.4)
   och kopian av kontrollkoden i `sha_crypto_service.dart` (F16).
 
-**Väntar på ägaren** (se "Ägarens beslut" nedan): a-3, b-B3, d-1, d-2, d-4,
-d-7, d-10, e-9 och e-8 (innehållet).
+**Väntar på ägaren** (se "Ägarens beslut" nedan): a-3, b-B3, d-1, d-2, d-3,
+d-4, d-7, d-8, d-9, d-10 och e-9 (och innehållet i e-8).
+
+- **d-3.** "Teknisk information": "Nyckelparet skapas från två slumpkällor,
+  Dart och Android, som blandas med HKDF-SHA256." Det gäller bara
+  X25519-nyckelparet (och pickle-nyckeln); Olm-kontots nycklar skapas av
+  vodozemac. Texten är fel om Olm-nycklarna.
+- **d-8.** `docs/hemsida.md` länkade till `docs/butikstexter.md`, ett internt
+  utkast (länken är borttagen i #65); vad som ska stå på hemsidan i stället
+  ("Så fungerar det", "Vad servern ser", "Bra att veta") är ägarens text.
+- **d-9.** "Teknisk information": "Hur du gör står på hemsidan." Hemsidan
+  nämner bara `apksigner verify --print-certs`, inte hur man får `apksigner`
+  eller vilket verifieringsverktyg som menas.
 
 **Kvar som paketet F16** (rör Olm-lagret, eller kräver mer än en liten
-rättelse; se ROADMAP):
+rättelse; se ROADMAP). Åtta fynd: a-2, a-4, a-5, a-6, d-6, e-12, f-4 och
+f-5, plus resten av a-1 och e-8 ovan.
 
 - **a-2.** Oanvända engångsnycklar städas bara när QR-koden visas igen
   (`publishBundle`), fast `lib/crypto/README.md` säger "tas bort efter 30
@@ -218,6 +233,9 @@ rättelse; se ROADMAP):
   Kotlin-regeln fångar inte `System.out`, och var Rusts stderr hamnar på
   Android är inte verifierat. Rättelse: en felhanterare som slänger texten,
   och bredare testregler.
+- **d-6.** Texterna utåt i `docs/integritetspolicy.md`, README, SECURITY.md
+  och `docs/data-safety.md` läses inte av något ordtest (grep fann inga
+  förbjudna ord). Rättelse: låt `store_texts_test.dart` läsa dem också.
 - **e-12.** Hotmodellen saknar angriparna från utdelningen enligt 0014: en
   falsk APK på en falsk sida, en läckt eller förlorad signeringsnyckel, ett
   kapat GitHub-konto.
@@ -230,10 +248,10 @@ rättelse; se ROADMAP):
   namn försvinna tyst); `keepHashes` 72 timmar kan ge ett falskt "kom fram
   för sent" om relayns svar försvann och nästa sändning dröjer; mottagaren
   får inget besked när servern inte nås (0004 §10 valde det).
-- **c-små i koden:** relayns tester använder storlekar från format 2;
-  `check-manifest.py` kontrollerar inte `allowBackup`, `usesCleartextTraffic`
-  och `exported`; `check-docs.py` ser inte trasiga länkar när en fil tas
-  bort.
+- **c-små i koden:** relayns tester använder storlekar från format 2.
+- **f-små i koden:** `check-manifest.py` kontrollerar inte `allowBackup`,
+  `usesCleartextTraffic` och `exported`; `check-docs.py` ser inte trasiga
+  länkar när en fil tas bort.
 
 ## Småsaker
 
@@ -274,6 +292,12 @@ Rättade i #63, #64, #65, #66 och #67 om inget annat sägs.
   `API_LEVEL` i `spike-android.yml` användes inte; `DRIFT.md` skriver Go
   1.27.4. Kvar: README "Kom igång" nämner inte Rust 1.97.0 för värdbygget
   (spikens README gör det).
+- **Varken bedömda eller rättade** (osäkra fynd, kvar till F16 eller G3):
+  `app.dart` ger inget lås när identiteten ger fel vid kallstart, så
+  "Skapa ny identitet" nås utan lås men inget innehåll visas (a); en
+  hämtning som pågår när skärmen släcks räknar meddelandet som visat om
+  chatten är öppen (b, `chat_controller.dart`); inställningarnas servertext
+  nämner inte brevlåde-id, som "Teknisk information" gör (d).
 
 ## Ägarens beslut
 
@@ -336,6 +360,17 @@ Rekommendationen står efter varje punkt.
 12. **Småsakerna i appens texter (d).** Listan under "Småsaker (d)".
     *Rekommendation: godkänn förslagen i granskarens rapport i klump, så
     görs de i en PR.*
+15. **Slumpkällorna i "Teknisk information" (d-3).** *Rekommendation:*
+    "X25519-nyckelparet skapas från två slumpkällor, Dart och Android, som
+    blandas med HKDF-SHA256. Olm-kontots nycklar skapas av Olm-biblioteket
+    (vodozemac)."
+16. **"Hur du gör står på hemsidan" (d-9).** *Rekommendation: en kort
+    instruktion på hemsidan om `apksigner` (ingår i Android SDK:s
+    build-tools) och ett verifieringsverktyg, skriven i F15 eller G11; tills
+    dess "Hur du gör kommer att stå på hemsidan".*
+17. **Hemsidans innehåll (d-8).** *Rekommendation: lägg in "Så fungerar
+    det", "Vad servern ser" och "Bra att veta" från butikstexterna när du
+    har godkänt dem (G11), och länka integritetspolicyn.*
 13. **Cargokits olåsta Dart-paket (f-2) och Rust (0004 §13 punkt 10).**
     *Rekommendation: godta det för prototypen och skriv in det i 0004; före
     första utdelningen byts till ett plugin som bygger låst, eller så
