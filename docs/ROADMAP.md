@@ -328,6 +328,14 @@ och på hemsidan, och APK:ns SHA-256 i releasen och på hemsidan (0014,
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-11-28 – `relay/DRIFT.md`, helhetsgranskningen (område c): port 80
+  och 443 öppnas först när nginx är inställt utan loggar; ett steg om swap
+  (IP-adresser får inte hamna på disk) och `MemorySwapMax=0`, `LimitCORE=0`
+  och `IPAddressDeny` i tjänsten; minnesgränserna sänkta till vad 1 GB
+  rymmer (`-max-total-mib 192`, `GOMEMLIMIT=400MiB`, `MemoryMax=600M`, ej
+  mätta); DNS-steget, kopieringen med `scp` och `install`, filnamnet för
+  443-blocket, Go-versionen (Debians räcker inte), klockan och
+  `unattended-upgrades`. Inget är provat på en riktig Debian 13 (G2).
 - 2026-11-25 – F14, appens fingeravtryck (0014 (2c)). "Teknisk information"
   har avsnittet "Appens signatur": SHA-256-fingeravtrycket för certifikatet
   som appen är signerad med, i keytools form, med texten att en falsk app
