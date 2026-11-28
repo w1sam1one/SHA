@@ -328,6 +328,13 @@ och på hemsidan, och APK:ns SHA-256 i releasen och på hemsidan (0014,
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-11-28 – Historiken i chatten, helhetsgranskningen (allvarligt fynd
+  d-A1): inställningen sa "tas bort ur appen när tiden har gått", men bara
+  valvposterna togs bort. Chatten visade meddelandena tills appen startades
+  om. Nu tas de bort ur chatten i samma rensning, i varje runda och när
+  valet sparas. Ett meddelande som väntar i inkorgen eller utkorgen stannar.
+  Med "Spara inte" finns det som visats kvar i minnet tills appen stängs,
+  som "Teknisk information" säger. Två tester.
 - 2026-11-25 – F14, appens fingeravtryck (0014 (2c)). "Teknisk information"
   har avsnittet "Appens signatur": SHA-256-fingeravtrycket för certifikatet
   som appen är signerad med, i keytools form, med texten att en falsk app

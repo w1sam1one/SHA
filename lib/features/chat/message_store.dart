@@ -72,6 +72,28 @@ class MessageStore extends Notifier<Map<String, List<ChatMessage>>> {
     return true;
   }
 
+  /// Removes the messages from before [cutoff] that are finished: shown
+  /// (incoming) or taken by the server (outgoing), so no longer in the
+  /// inbox or the outbox. The history on disk is pruned the same way
+  /// (0010 (B)); what the settings say is removed must leave the chat too,
+  /// not only the disk (helhetsgranskningen 2026-11, d-A1). A message that
+  /// still waits in the inbox or the outbox stays.
+  void removeFinishedBefore(DateTime cutoff) {
+    bool keeps(ChatMessage m) =>
+        m.savedId != null || m.pending || !m.sentAt.isBefore(cutoff);
+    final next = <String, List<ChatMessage>>{};
+    var changed = false;
+    for (final MapEntry(key: contactId, value: list) in state.entries) {
+      final kept = [
+        for (final m in list)
+          if (keeps(m)) m,
+      ];
+      if (kept.length != list.length) changed = true;
+      next[contactId] = kept;
+    }
+    if (changed) state = next;
+  }
+
   /// Changes the message with [id], if there is one.
   void update(
     String contactId,

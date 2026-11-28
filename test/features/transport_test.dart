@@ -275,6 +275,48 @@ void main() {
     expect(await bob.crypto.olm.history(), isEmpty);
   });
 
+  test('what the history no longer keeps leaves the open chat too, not only '
+      'the disk (helhetsgranskningen 2026-11, d-A1)', () async {
+    final (alice, bob) = await met();
+    await alice.send('gammalt');
+    await bob.fetchAll();
+    final sub = bob.container.listen(chatProvider(bob.peer.id), (_, _) {});
+    await pumpEventQueue();
+    expect(bob.texts, ['gammalt']);
+    final settings = await bob.container.read(transportSettingsProvider.future);
+    await bob.container
+        .read(transportSettingsProvider.notifier)
+        .save(settings.copyWith(history: HistoryLength.week));
+    expect(await bob.crypto.olm.history(), hasLength(1));
+    // Eight days later, without a restart: a round prunes the disk and the
+    // chat, while the app stays open. (Olm keeps the time on the computer's
+    // clock, so the test moves from there.)
+    bob.now = DateTime.now().toUtc().add(const Duration(days: 8));
+    bob.transport.resume();
+    await pumpEventQueue();
+    bob.transport.pause();
+    expect(await bob.crypto.olm.history(), isEmpty);
+    expect(bob.texts, isEmpty, reason: 'the chat still showed it');
+    sub.close();
+    // Alice's own copy: she sent it on her clock, which has not moved.
+    expect(alice.texts, ['gammalt']);
+  });
+
+  test('a message still waiting in the inbox or the outbox is not removed '
+      'from the chat by the history time', () async {
+    final (alice, bob) = await met();
+    await alice.send('väntar');
+    await bob.fetchAll(); // in Bob's inbox, not shown: no chat is open
+    expect(bob.texts, ['väntar']);
+    final settings = await bob.container.read(transportSettingsProvider.future);
+    bob.now = bob.now.add(const Duration(days: 8));
+    await bob.container
+        .read(transportSettingsProvider.notifier)
+        .save(settings.copyWith(history: HistoryLength.week));
+    expect(bob.texts, ['väntar']);
+    expect(await bob.crypto.olm.inbox(), hasLength(1));
+  });
+
   test('a history entry the vault cannot read does not stop the rounds '
       '(review of #46)', () async {
     final relay = FakeRelay();

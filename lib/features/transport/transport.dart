@@ -57,18 +57,30 @@ class TransportSettingsStore extends AsyncNotifier<TransportSettings> {
       olm,
       settings.history,
       ref.read(transportClockProvider)(),
+      ref.read(messageStoreProvider.notifier),
     );
   }
 
   /// Removes from the history what is older than [length] allows, or all
-  /// of it with [HistoryLength.none].
+  /// of it with [HistoryLength.none]. The messages that go from the disk go
+  /// from the open chats too ([MessageStore.removeFinishedBefore]): the
+  /// settings say "tas bort ur appen". With [HistoryLength.none] the chat
+  /// keeps what it shows until the app is closed, as "Teknisk information"
+  /// says, and nothing is kept on disk.
   static Future<void> pruneHistory(
     OlmService olm,
     HistoryLength length,
     DateTime now,
-  ) => length.keeps
-      ? olm.pruneHistory(now.subtract(length.duration))
-      : olm.clearHistory();
+    MessageStore store,
+  ) async {
+    if (!length.keeps) {
+      await olm.clearHistory();
+      return;
+    }
+    final cutoff = now.subtract(length.duration);
+    await olm.pruneHistory(cutoff);
+    store.removeFinishedBefore(cutoff);
+  }
 }
 
 final transportSettingsProvider =
@@ -316,6 +328,7 @@ class Transport {
           _crypto.olm,
           saved.history,
           _now(),
+          _ref.read(messageStoreProvider.notifier),
         );
       } on Object {
         // The text is not kept. The next round tries again.
