@@ -594,11 +594,13 @@ jobs:
           yes | "$sdkmanager" --licenses > /dev/null
           "$sdkmanager" --install "ndk;$NDK_VERSION" > /dev/null
 
-      # The caches are the emulator job's, and only restored here: that job
-      # saves them on main. Its Cargo cache has the x86 and x86_64 builds,
-      # which a debug build also makes (cargokit/gradle/plugin.gradle adds
-      # android-x86 and android-x64 to every debug build). That job never
-      # builds arm64, so the arm64 part is compiled from source every time.
+      # The pub and Gradle caches are the emulator job's, and only restored
+      # here: that job saves them on main. The Cargo cache has its own key
+      # (saved on main below), because this is the only job that builds the
+      # Rust part for arm64. The first run falls back to the emulator job's
+      # Cargo cache, which has the x86 and x86_64 builds that a debug build
+      # also makes (cargokit/gradle/plugin.gradle adds android-x86 and
+      # android-x64 to every debug build).
       - name: Restore the pub cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -631,7 +633,8 @@ jobs:
           key: gradle-${{ runner.os }}-flutter-${{ env.FLUTTER_VERSION }}-${{ hashFiles('android/**/*.gradle.kts', 'android/gradle.properties', 'android/gradle/wrapper/gradle-wrapper.properties', 'pubspec.lock') }}
           restore-keys: gradle-${{ runner.os }}-flutter-${{ env.FLUTTER_VERSION }}-
 
-      - name: Restore the Cargo cache (the emulator job's)
+      - name: Restore the Cargo cache (arm64 build)
+        id: cargo-cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
@@ -639,8 +642,10 @@ jobs:
             ~/.cargo/registry/cache
             ~/.cargo/git/db
             build/flutter_vodozemac/build
-          key: cargo-android-${{ runner.os }}-${{ steps.cargokit-rust.outputs.key }}-ndk-${{ env.NDK_VERSION }}-${{ hashFiles('pubspec.lock') }}
-          restore-keys: cargo-android-${{ runner.os }}-${{ steps.cargokit-rust.outputs.key }}-ndk-${{ env.NDK_VERSION }}-
+          key: cargo-arm64-${{ runner.os }}-${{ steps.cargokit-rust.outputs.key }}-ndk-${{ env.NDK_VERSION }}-${{ hashFiles('pubspec.lock') }}
+          restore-keys: |
+            cargo-arm64-${{ runner.os }}-${{ steps.cargokit-rust.outputs.key }}-ndk-${{ env.NDK_VERSION }}-
+            cargo-android-${{ runner.os }}-${{ steps.cargokit-rust.outputs.key }}-ndk-${{ env.NDK_VERSION }}-
 
       # The same limits as the emulator job (7.9 GB RAM on the runner).
       - name: Gradle memory limits for CI
@@ -652,12 +657,30 @@ jobs:
           kotlin.compiler.execution.strategy=in-process
           PROPS
 
+      # Maven Central answers 429 (Too Many Requests) now and then, and Gradle
+      # then gives up on that repository for the rest of the build (this
+      # job's first run, 2026-11-27). Flutter's own retry waits 100 ms, which
+      # is too short. A build that fails that way is run again after a
+      # minute, at most three times; any other failure stops at once.
       - name: Build the debug APK for arm64
         run: |
           "$GITHUB_WORKSPACE/.github/scripts/resource-monitor.sh" 30 &
           monitor=$!
+          set -o pipefail
           status=0
-          flutter build apk --debug --target-platform android-arm64 || status=$?
+          for attempt in 1 2 3; do
+            status=0
+            flutter build apk --debug --target-platform android-arm64 2>&1 \
+              | tee "$RUNNER_TEMP/build.log" || status=$?
+            if [ "$status" -eq 0 ] \
+              || ! grep -q "downloading artifacts from the network" "$RUNNER_TEMP/build.log"; then
+              break
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              echo "::warning::Gradle could not download everything (attempt $attempt). Waiting 60 s."
+              sleep 60
+            fi
+          done
           kill "$monitor" 2>/dev/null || true
           exit "$status"
 
@@ -669,6 +692,17 @@ jobs:
           ls -l "$apk"
           sha256sum "$apk"
           python3 -I .github/scripts/check-apk-abi.py "$apk" arm64-v8a
+
+      - name: Save the Cargo cache (arm64 build)
+        if: github.event_name == 'push' && steps.cargo-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            build/flutter_vodozemac/build
+          key: ${{ steps.cargo-cache.outputs.cache-primary-key }}
 
   spike-vodozemac:
     name: Spike vodozemac (host tests)
