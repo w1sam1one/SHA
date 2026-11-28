@@ -328,6 +328,14 @@ och på hemsidan, och APK:ns SHA-256 i releasen och på hemsidan (0014,
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-11-28 – Hämtfönstret, helhetsgranskningen (allvarligt fynd b-A1):
+  appen hämtade bara dagens och gårdagens brevlåda, men relayn sparar ett
+  paket i 48 timmar från det att det lämnades. Ett meddelande som skickades
+  sent på dag D och inte hämtades under dag D + 1 försvann spårlöst, fast
+  relayn hade det. Appen hämtar nu också förrgårdagens brevlåda, med ett
+  test runt dygnsskiftet. Tre brevlådor per kontakt i stället för två, så
+  spamgränsen räcker för cirka 40 kontakter med intervallet 1 minut (0004
+  §9, 0002 (a) uppdaterade).
 - 2026-11-25 – F14, appens fingeravtryck (0014 (2c)). "Teknisk information"
   har avsnittet "Appens signatur": SHA-256-fingeravtrycket för certifikatet
   som appen är signerad med, i keytools form, med texten att en falsk app

@@ -76,7 +76,7 @@ Allt annat ger `404`, eller `405` för fel metod på en känd sökväg, även
 | Brevlåde-ID | 32 hextecken | `PacketV3.mailboxIdLength = 16` byte. |
 | Största paket | 65 712 byte | Paketformat 3 (0004 §5): huvud 1 + 16 + 1 och det största Olm-meddelandet, 65 694 byte (hinken 65 536, typ 0 och ett kedjeindex på upp till 3 byte). Storleken beror på hinken, Olm-typen och kedjeindex (0004 §4), men relayn kontrollerar bara största längd. Härledningen står i `limits.go`. |
 | Tom kropp | avvisas | Ett paket är aldrig tomt. |
-| Livslängd | 48 timmar | Appen hämtar dagens och gårdagens brevlåda (`inboxMailboxes`). Paketen raderas automatiskt; städningen körs var 30:e sekund, och utgångna paket lämnas aldrig ut. |
+| Livslängd | 48 timmar | Appen hämtar dagens, gårdagens och förrgårdagens brevlåda (`inboxMailboxes`), så ett paket hämtas tills det går ut. Paketen raderas automatiskt; städningen körs var 30:e sekund, och utgångna paket lämnas aldrig ut. |
 | Paket per brevlåda | 1 000 | En brevlåda är en riktning i en konversation under ett dygn. |
 | Byte per brevlåda | 8 MiB | Begränsar storleken på ett `GET`-svar. |
 | Totalt minne | 512 MiB | Paketens byte plus en uppskattad kostnad per paket och brevlåda. Taket gäller lagrade paket. Förfrågningar som pågår, spamgränsens tabell och Go-runtimens eget minne kommer utöver; räkna med mer RAM än taket. |

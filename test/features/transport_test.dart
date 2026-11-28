@@ -331,23 +331,23 @@ void main() {
     final (alice, _) = await met();
     alice.transport.resume();
     await pumpEventQueue();
-    // Two mailboxes for the one contact, and the next round.
-    expect(alice.timers, hasLength(3));
+    // Three mailboxes for the one contact, and the next round.
+    expect(alice.timers, hasLength(4));
     final round = alice.timers.last;
     expect(round.after, FetchInterval.five.duration);
-    for (final t in alice.timers.take(2)) {
+    for (final t in alice.timers.take(3)) {
       expect(t.after, lessThan(FetchInterval.five.duration));
     }
     final fetches = alice.relay.fetches;
-    for (final t in alice.timers.take(2)) {
+    for (final t in alice.timers.take(3)) {
       t.fire();
     }
     await pumpEventQueue();
-    expect(alice.relay.fetches, fetches + 2);
+    expect(alice.relay.fetches, fetches + 3);
 
     round.fire();
     await pumpEventQueue();
-    expect(alice.timers, hasLength(6));
+    expect(alice.timers, hasLength(8));
 
     alice.transport.pause();
     expect(alice.timers.where((t) => t.isActive), isEmpty);
@@ -361,7 +361,7 @@ void main() {
     await alice.container.read(transportSettingsProvider.future);
     alice.transport.resume(); // contacts not read yet
     await pumpEventQueue();
-    expect(alice.timers, hasLength(3), reason: 'two mailboxes and a round');
+    expect(alice.timers, hasLength(4), reason: 'three mailboxes and a round');
   });
 
   test('a new interval starts a new round with it', () async {
@@ -381,7 +381,26 @@ void main() {
       alice.timers.where((t) => t.isActive).last.after,
       FetchInterval.sixty.duration,
     );
-    expect(alice.timers.take(3).where((t) => t.isActive), isEmpty);
+    expect(alice.timers.take(4).where((t) => t.isActive), isEmpty);
+  });
+
+  test('a message dropped late on day D is still fetched on day D + 2, '
+      'while the relay keeps it (helhetsgranskningen 2026-11, b-A1)', () async {
+    final relay = FakeRelay();
+    final alice = await App(relay, null, null, false, true).start();
+    final bob = await App(relay, null, null, false, true).start();
+    await exchange(alice, bob);
+    // 23:00 UTC on day D. The relay keeps the packet until 23:00 on D + 2.
+    alice.now = DateTime.utc(2026, 11, 16, 23);
+    await alice.send('kl 23');
+    expect(relay.dropped, hasLength(1));
+    // Bob first opens the app 25.5 hours later, on day D + 2. With only
+    // today's and yesterday's mailbox the message was never fetched.
+    bob.now = DateTime.utc(2026, 11, 18, 0, 30);
+    await bob.fetchAll();
+    expect(bob.texts, ['kl 23']);
+    // Three mailboxes per contact, no more (0004 §9: the spam limit).
+    expect(await bob.messaging.inboxMailboxes(bob.peer), hasLength(3));
   });
 
   test('a failed save while fetching is not lost: the next round reads the '
@@ -396,7 +415,7 @@ void main() {
     bob.transport.resume();
     await pumpEventQueue();
     bobVault.failWrites = true;
-    for (final t in [...bob.timers.take(2)]) {
+    for (final t in [...bob.timers.take(3)]) {
       t.fire(); // must not throw out of the timer
     }
     await pumpEventQueue();
@@ -428,7 +447,7 @@ void main() {
 
     active.single.fire(); // the next round works
     await pumpEventQueue();
-    expect(bob.timers.where((t) => t.isActive), hasLength(3));
+    expect(bob.timers.where((t) => t.isActive), hasLength(4));
   });
 
   test('contacts that could not be read are read again', () async {
@@ -453,7 +472,7 @@ void main() {
       ..pause()
       ..resume();
     await pumpEventQueue();
-    expect(alice.timers.where((t) => t.isActive), hasLength(3));
+    expect(alice.timers.where((t) => t.isActive), hasLength(4));
   });
 
   test('a full mailbox for one contact does not stop the others', () async {
