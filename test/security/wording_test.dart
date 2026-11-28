@@ -18,6 +18,16 @@ const banned = [
   'ingen kan se att du använder sha',
 ];
 
+/// More of the same in Swedish, said other ways (review of #49). Checked
+/// in the app's texts too since the audit of 2026-11 (d-5): before, only
+/// the store texts and the change log were.
+const bannedSwedish = [
+  'spåras', // "kan inte spåras"
+  'ingen ser att',
+  'ser aldrig din ip',
+  'loggar ingenting',
+];
+
 /// One Dart string literal.
 final String _literal = [
   "r?'''[\\s\\S]*?'''",
@@ -50,7 +60,7 @@ List<String> texts(String source) {
 List<String> offenders(Map<String, String> files) => [
   for (final MapEntry(key: path, value: source) in files.entries)
     for (final t in texts(source))
-      for (final b in banned)
+      for (final b in [...banned, ...bannedSwedish])
         if (t.toLowerCase().contains(b)) '$path: $t',
 ];
 
@@ -68,6 +78,11 @@ void main() {
   });
 
   test('the check finds a banned phrase, also split over two literals', () {
+    expect(
+      offenders({'a.dart': "final t = 'Ingen ser att du använder SHA.';"}),
+      hasLength(1),
+      reason: 'the Swedish list applies to the app too (audit 2026-11)',
+    );
     expect(
       offenders({
         'a.dart': "final t = 'Servern kan inte '\n    'se din IP-adress.';",

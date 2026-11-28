@@ -3,6 +3,19 @@
 # switched on in the repository settings, not in this file (see
 # docs/decisions/0004-olm-integration-design.md, point 12).
 #
+# Version updates for the app's Dart packages are off
+# (open-pull-requests-limit: 0, the owner's request 2026-11-27). Dependabot
+# picks its Flutter from `environment:` in pubspec.yaml (the newest stable
+# that fits `sdk:` and `flutter:`). The app's pubspec had only `sdk:`, so the
+# lockfile was resolved with a newer Flutter than the 3.47.7 that CI and the
+# owner build with, the packages Flutter itself pins (test_api, meta,
+# vector_math) changed too, and `flutter pub get --enforce-lockfile` stopped
+# every such pull request (#19, #51). pubspec.yaml now pins flutter: 3.47.7
+# as well; until a pull request has shown that Dependabot then uses it, the
+# app's version updates stay off and its Dart packages are updated by hand
+# with Flutter 3.47.7 (0004 §12, point 4). The spike's pubspec has pinned
+# flutter: 3.47.7 all along, so its updates stay on.
+#
 # Keys checked against the Dependabot options reference on docs.github.com,
 # 2026-11-13:
 # https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference
@@ -20,7 +33,8 @@ updates:
       day: "monday"
       time: "06:00"
       timezone: "Europe/Stockholm"
-    open-pull-requests-limit: 3
+    # Off: see the top of this file.
+    open-pull-requests-limit: 0
     commit-message:
       prefix: "deps(app)"
     groups:
