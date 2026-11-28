@@ -41,7 +41,8 @@ type counters struct {
 	stored, fetched, health                  atomic.Int64
 	rejectedID, rejectedSize, rejectedEmpty  atomic.Int64
 	rejectedRate, rejectedFull, rejectedHead atomic.Int64
-	expired, writeErrors, serverErrors       atomic.Int64
+	expired, readErrors, writeErrors         atomic.Int64
+	serverErrors                             atomic.Int64
 }
 
 type relay struct {
@@ -97,7 +98,7 @@ func (r *relay) handlePost(w http.ResponseWriter, req *http.Request) {
 			writeError(w, http.StatusRequestEntityTooLarge, "packet too large")
 			return
 		}
-		r.stats.writeErrors.Add(1)
+		r.stats.readErrors.Add(1)
 		writeError(w, http.StatusBadRequest, "could not read packet")
 		return
 	}
@@ -238,11 +239,12 @@ func (r *relay) logCounters() {
 	c := &r.stats
 	r.log.Printf("counters: stored=%d fetched=%d health=%d rejected_id=%d rejected_size=%d "+
 		"rejected_empty=%d rejected_rate=%d rejected_full=%d rejected_head=%d expired=%d "+
-		"write_errors=%d server_errors=%d mailboxes=%d packets=%d bytes=%d",
+		"read_errors=%d write_errors=%d server_errors=%d mailboxes=%d packets=%d bytes=%d",
 		c.stored.Load(), c.fetched.Load(), c.health.Load(), c.rejectedID.Load(),
 		c.rejectedSize.Load(), c.rejectedEmpty.Load(), c.rejectedRate.Load(),
 		c.rejectedFull.Load(), c.rejectedHead.Load(), c.expired.Load(),
-		c.writeErrors.Load(), c.serverErrors.Load(), s.mailboxes, s.packets, s.bytes)
+		c.readErrors.Load(), c.writeErrors.Load(), c.serverErrors.Load(),
+		s.mailboxes, s.packets, s.bytes)
 }
 
 // suppressedErrors replaces net/http's own error log, whose lines can contain

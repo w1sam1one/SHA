@@ -328,6 +328,13 @@ och på hemsidan, och APK:ns SHA-256 i releasen och på hemsidan (0014,
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-11-28 – Relayn, helhetsgranskningen (allvarligt fynd): minnestaket
+  räknade `len(paket) + 64` byte, men sparade bufferten från `io.ReadAll`,
+  som börjar på 512 byte. Många små paket kunde därför ta nio gånger mer
+  minne än det som räknades, och kärnan dödade relayn i stället för att den
+  svarade 507. Varje paket sparas nu som en kopia av exakt sin längd, med
+  ett test. Läsfel har en egen räknare (`read_errors`), och ett test håller
+  löftet om 90 sekunder för IP-adresser.
 - 2026-11-27 – CI, helhetsgranskningen: ett nytt jobb, `app-arm64`, bygger
   debug-APK:n för riktiga telefoner (arm64) och kontrollerar att Flutter,
   Olm (`libvodozemac_bindings_dart.so`) och alla andra inbyggda bibliotek
