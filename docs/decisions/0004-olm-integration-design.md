@@ -751,7 +751,7 @@ inte att läsa.
   brevlåda för varje kontakt (`inboxMailboxes` i `messaging_service.dart`).
   Relayn sparar ett paket i 48 timmar från det att det lämnades, så ett
   paket som lämnades sent på dag D finns kvar långt in på dag D + 2. Med
-  bara två dagar försvann det spårlöst om appen inte öppnades under dag
+  bara två dagar hämtades det aldrig om appen inte öppnades under dag
   D + 1 (fynd b-A1 i `docs/granskning/helhetsgranskning-2026-11.md`).
 - **Spamgränsen räcker för cirka 40 kontakter** (60 med två brevlådor).
   Relayn tillåter 120 anrop per minut och klient (`relay/limits.go`). Med

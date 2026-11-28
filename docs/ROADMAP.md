@@ -331,7 +331,7 @@ Nyast först. En rad per paket eller körning som ändrar något.
 - 2026-11-28 – Hämtfönstret, helhetsgranskningen (allvarligt fynd b-A1):
   appen hämtade bara dagens och gårdagens brevlåda, men relayn sparar ett
   paket i 48 timmar från det att det lämnades. Ett meddelande som skickades
-  sent på dag D och inte hämtades under dag D + 1 försvann spårlöst, fast
+  sent på dag D och inte hämtades under dag D + 1 hämtades aldrig, fast
   relayn hade det. Appen hämtar nu också förrgårdagens brevlåda, med ett
   test runt dygnsskiftet. Tre brevlådor per kontakt i stället för två, så
   spamgränsen räcker för cirka 40 kontakter med intervallet 1 minut (0004
