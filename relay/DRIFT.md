@@ -53,11 +53,12 @@ användare.
 7. **Ingen swap.** Har servern swap kan kärnan skriva relayns minne, med
    spamgränsens tabell över IP-adresser, och nginx minne till disk. Det
    bryter löftet att IP-adresser aldrig sparas på disk (0002).
-   `swapon --show` ska inte skriva ut något. Gör den det: `swapoff -a`, och
-   ta bort raden för swap i `/etc/fstab`. Tjänsten nedan har dessutom
-   `MemorySwapMax=0`, och ge nginx samma: `systemctl edit nginx`, skriv
-   `[Service]` och `MemorySwapMax=0`, spara, och `systemctl restart nginx`
-   när nginx är installerat (avsnitt 3). Ej provat på Debian 13.
+   `swapon --show` ska inte skriva ut något. Gör den det: `swapoff -a`, ta
+   bort raden för swap i `/etc/fstab`, och kontrollera att ingen
+   systemd-enhet slår på den igen (`systemctl list-units --type=swap`; en
+   sådan enhet stängs av med `systemctl mask <enhet>`). Tjänsten nedan har
+   dessutom `MemorySwapMax=0`; nginx får samma i avsnitt 3, steg 1. Ej
+   provat på Debian 13.
 
 ## 2. Relayn som tjänst
 
@@ -123,6 +124,7 @@ SystemCallArchitectures=native
 # förfrågningar som pågår, spamgränsens tabell och Go:s eget minne kommer
 # utöver (relay/README.md). På en server med 1 GB måste också kärnan, nginx,
 # sshd, journald, apt och certbot få plats, så 900M vore för mycket.
+# MemoryHigh bromsar bara (kärnan återtar minne); MemoryMax dödar tjänsten.
 # Siffrorna är inte mätta på en VPS: läs av `systemctl status sha-relay`
 # efter en vecka och justera.
 MemoryHigh=500M
@@ -151,9 +153,10 @@ certbot behöver port 80 för sin utmaning, och nginx-exemplet i
 `relay/README.md` pekar på certifikatfiler som inte finns förrän det första
 certifikatet är hämtat. Gör därför så här:
 
-0. Domänen måste peka på servern innan certbot kan hämta certifikatet: en
-   A-post (och en AAAA-post om servern har IPv6) hos den som sköter din
-   domän. Kontrollera med `getent hosts relay.example.se` från din dator.
+Domänen måste peka på servern innan certbot kan hämta certifikatet: en
+A-post (och en AAAA-post om servern har IPv6) hos den som sköter din domän.
+Kontrollera med `getent hosts relay.example.se` från din dator.
+
 1. Installera och stäng av nginx standardsida och åtkomstloggen för allt.
    Port 80 och 443 är fortfarande stängda i brandväggen (avsnitt 1), så
    standardsidan hinner inte logga några adresser.
@@ -161,6 +164,9 @@ certifikatet är hämtat. Gör därför så här:
    apt install nginx certbot
    rm /etc/nginx/sites-enabled/default
    ```
+   Ingen swap för nginx heller (avsnitt 1, steg 7): `systemctl edit nginx`,
+   skriv `[Service]` och `MemorySwapMax=0`, spara, och
+   `systemctl restart nginx`.
    I `/etc/nginx/nginx.conf`: byt `error_log …;` högst upp i filen
    (utanför `http { … }`) mot `error_log /dev/null crit;`. Inuti
    `http { … }`: byt `access_log …;` mot `access_log off;`, och ett
@@ -226,8 +232,9 @@ då når appen inte relayn: appen litar bara på publika CA:er.
   `https://relay.example.se/healthz` och väntar sig `ok`. Tjänsten ser bara
   serverns adress, inte användarnas.
 - **Hur mår den?** Räknarraden var 15:e minut i `journalctl -u sha-relay`:
-  sparade och hämtade paket och avvisade anrop per orsak (`rejected_rate`
-  för spamgränsen, `rejected_full` för fulla brevlådor). Många `rejected_rate` tyder på delade IP-adresser (0002,
+  sparade (`stored`) och hämtade (`fetched`) paket och avvisade anrop per
+  orsak (`rejected_rate` för spamgränsen, `rejected_full` för fulla
+  brevlådor). Många `rejected_rate` tyder på delade IP-adresser (0002,
   fråga e).
 - **Minne:** `systemctl status sha-relay` visar minnet. Når det `MemoryMax`
   stoppas tjänsten och startas om, och alla paket som inte har hämtats
