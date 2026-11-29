@@ -138,8 +138,9 @@ void main() {
       expect(text, isNotEmpty, reason: path);
       expect(documentProblems(text), isEmpty, reason: path);
       expect(
-        documentProblems('$text\nHelt anonymt, ingen ser att du är här.\n'),
-        hasLength(2),
+        documentProblems('$text\nHelt anonymt, ingen ser att du är här.\n')
+            .join(' '),
+        allOf(contains('"anonym"'), contains('"ingen ser att"')),
         reason: '$path: the check finds the words',
       );
       expect(
