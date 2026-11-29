@@ -200,9 +200,16 @@ class Transport {
   void dispose() => pause();
 
   /// Messages saved before the app was closed: the inbox (not yet shown)
-  /// and the outbox (not yet sent) (0005 (i)).
-  Future<void> restoreSaved() async {
-    if (_restored) return;
+  /// and the outbox (not yet sent) (0005 (i)). One read at a time: a second
+  /// caller joins the one running.
+  Future<void> restoreSaved() {
+    if (_restored) return Future.value();
+    return _restoring ??= _restore().whenComplete(() => _restoring = null);
+  }
+
+  Future<void>? _restoring;
+
+  Future<void> _restore() async {
     final olm = _crypto.olm;
     final store = _ref.read(messageStoreProvider.notifier);
     // The history first (0010 (B)): a message that is both there and still
@@ -228,7 +235,11 @@ class Transport {
   /// run: a call that threw may still have saved (olm_service.dart), and
   /// what it saved is shown now, not at the next start (helhetsgranskningen
   /// 2026-11, a-5). If this fails too, the next round tries again.
-  Future<void> reloadSaved() {
+  Future<void> reloadSaved() async {
+    // A read that started before the save landed may finish after it and
+    // must not count: wait for it, then read again (review of #78).
+    final running = _restoring;
+    if (running != null) await running.catchError((_) {});
     _restored = false;
     return restoreSaved();
   }
@@ -323,8 +334,11 @@ class Transport {
         // The call may have saved although it threw (olm_service.dart): the
         // message is read back from the inbox and shown now, not at the
         // next start (helhetsgranskningen 2026-11, a-5). The rest of the
-        // mailbox waits for the next round, as before.
-        await reloadSaved();
+        // mailbox waits for the next round, as before. A failed read is
+        // left for the next round too; the original error is the one kept.
+        try {
+          await reloadSaved();
+        } catch (_) {}
         rethrow;
       }
     }

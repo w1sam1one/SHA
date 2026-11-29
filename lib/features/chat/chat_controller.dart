@@ -73,10 +73,11 @@ class ChatController extends Notifier<ChatView> {
       store.add(contactId, message);
     } catch (_) {
       // The call may have saved although it threw (olm_service.dart): the
-      // message is read back from the outbox and shown now, not at the next
-      // start (helhetsgranskningen 2026-11, a-5). A failure there is left
-      // for the next round.
+      // message is read back from the outbox, shown now and sent soon, not
+      // at the next start or round (helhetsgranskningen 2026-11, a-5). A
+      // failure there is left for the next round.
       transport.reloadSaved().ignore();
+      transport.sendSoon();
       rethrow;
     }
     transport.sendSoon();

@@ -171,6 +171,9 @@ Allt under "Före första utdelning" nedan ska då också vara gjort.
     dubblettvägen i `_addIncoming`~~ (gjort 2026-11-29:
     `Transport.reloadSaved()` efter ett fel från `receive` och `encrypt`;
     dubblett bara när det befintliga har ett annat `savedId`);
+  - a-5 (resten, granskningen av #78): `markSent` och `addContact` som
+    sparade men kastade: meddelandet visas som väntande, respektive
+    kontakten syns, först vid nästa start;
   - a-6: en global felhanterare som slänger texten, och bredare regler i
     `no_logging_test.dart` (`lib/crypto`, `System.out` i Kotlin);
   - a-1 (resten): fasta testvektorer för brevlåde-ID (0004 §11.4) och för
@@ -381,11 +384,13 @@ Nyast först. En rad per paket eller körning som ändrar något.
   (`olm_service.dart`). Efter ett fel från `receive` i hämtningen och från
   `encrypt` i chatten läser transporten in- och utkorgen igen
   (`Transport.reloadSaved()`), så meddelandet visas direkt och inte först
-  vid nästa start. Samtidigt dubblettvägen i `_addIncoming`: en inkorgspost
+  vid nästa start; ett utgående skickas också direkt. En omläsning väntar
+  på en pågående läsning och gör sedan om den. Samtidigt dubblettvägen i
+  `_addIncoming`: en inkorgspost
   som redan ligger i chatten med samma `savedId` är ingen dubblett och
   stannar i inkorgen tills chatten visat den, så att den sparas i historiken;
   förut togs den bort utan `keep`. Testvalvet kan låta en skrivning landa
-  och sedan kasta. Tre tester, tre mutationer.
+  och sedan kasta. Tre tester, fyra mutationer.
 - 2026-11-29 – Ägarens besked: 5 och 30 sekunder i öppningsrundan godkända
   (0004 §9), servertexten "Servern kan inte läsa dina meddelanden" godkänd
   ("Före första utdelning"), och 0.10.0 av Olm-paketen tas in i appen när

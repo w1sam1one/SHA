@@ -875,7 +875,7 @@ void main() {
     );
     await pumpEventQueue();
     expect(bob.texts, ['landade ändå'], reason: 'read back from the outbox');
-    await bob.transport.sendPending();
+    // Sent at once (sendSoon), not in the next round: no round is started.
     await alice.fetchAll();
     expect(alice.texts, ['landade ändå']);
     sub.close();
