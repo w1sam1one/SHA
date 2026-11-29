@@ -66,7 +66,11 @@ repo="$(cd "$here/../.." && pwd)"
 while IFS= read -r named; do
   [ -f "$repo/$named" ] || continue
   case "$named" in lib/* | test/*) continue ;; esac
-  if ! printf '%s\n' "$named" | "$here/changed-jobs.sh" | grep -qx 'flutter=true'; then
+  # The output is read whole before grep sees it: `grep -q` stops at the
+  # first match and would otherwise close the pipe while changed-jobs.sh
+  # is still writing, which pipefail turns into a failure (#70, 2026-11-29).
+  flags="$(printf '%s\n' "$named" | "$here/changed-jobs.sh")"
+  if ! grep -qx 'flutter=true' <<<"$flags"; then
     echo "FAIL changed-jobs: a test reads $named, but a change to it runs no tests"
     failed=1
   fi
@@ -285,7 +289,7 @@ licenses_fail() { # tree, what, [the error it must give]
   if out="$(python3 -I "$here/android-licenses.py" "$1" "$cache" --check "$tmp/android.txt")"; then
     echo "FAIL android-licenses: $2 must fail"
     failed=1
-  elif [ -n "${3:-}" ] && ! printf '%s\n' "$out" | grep -qF -- "$3"; then
+  elif [ -n "${3:-}" ] && ! grep -qF -- "$3" <<<"$out"; then
     echo "FAIL android-licenses: $2 must fail with: $3"
     printf '%s\n' "$out"
     failed=1

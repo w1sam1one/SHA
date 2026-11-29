@@ -180,10 +180,8 @@ Allt under "Före första utdelning" nedan ska då också vara gjort.
     `distributionSha256Sum` för Gradle;
   - d-6: ordtestet läser också integritetspolicyn, README, SECURITY.md och
     `data-safety.md`;
-  - CI: arm64-jobbet ska inte fråga Maven Central efter Flutters motor
-    (repository content filtering för `io.flutter` i
-    `android/settings.gradle.kts`); `429` fällde jobbet två gånger under
-    granskningen trots omkörningen;
+  - ~~CI: arm64-jobbet ska inte fråga Maven Central efter Flutters motor~~
+    (gjort 2026-11-29, `android/build.gradle.kts`);
   - b-små: `byId` i skannern väntar på `ready`; c-små: relayns tester
     använder storlekar från format 3; f-små: `check-manifest.py`
     kontrollerar `allowBackup`, `usesCleartextTraffic` och `exported`;
@@ -370,6 +368,12 @@ och på hemsidan, och APK:ns SHA-256 i releasen och på hemsidan (0014,
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-11-29 – CI: Gradle frågar inte längre Maven Central efter Flutters
+  motor (`io.flutter`), som bara finns i Flutters eget förråd; `429 Too
+  Many Requests` därifrån fällde arm64-jobbet igen efter granskningen.
+  Inget nytt beroende (F16, CI-punkten). Testet av CI-skripten läser hela
+  svaret från `changed-jobs.sh` innan det söker i det: `grep -q` stängde
+  röret i förtid och `pipefail` gjorde det till ett fel (#70).
 - 2026-11-29 – En runda när appen öppnas (ägarens beslut efter
   helhetsgranskningen, b-B3): varje brevlåda hämtas vid en slumpad tid inom
   5 sekunder när appen öppnas, sedan följer rundorna intervallet som förut.
