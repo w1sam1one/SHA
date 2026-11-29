@@ -138,6 +138,9 @@ utdelningen.
   - **QR-koden:** den nya engångsnyckeln sparas innan den visas.
 - **Varje försök börjar från den sparade pickeln.** Ett misslyckat försök
   kastas och sparas aldrig, så det kan inte ändra det som är sparat.
+- **Vid start** öppnas kontot och sessionerna från de sparade picklarna
+  (`checkSaved`, F16 a-4). Går det inte, eller saknas pickle-nyckeln, visas
+  återställningsskärmen i stället för en tom kontaktlista.
 - **Bibliotekets feltext sparas, visas eller loggas aldrig**, eftersom den kan
   innehålla nycklar. Fel blir en fast `OlmReceiveFailure` eller ett fast
   `CryptoException`.

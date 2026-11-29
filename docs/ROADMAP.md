@@ -165,8 +165,8 @@ Allt under "Före första utdelning" nedan ska då också vara gjort.
   gjordes i granskningens egna PR:er
   ([`docs/granskning/helhetsgranskning-2026-11.md`](granskning/helhetsgranskning-2026-11.md),
   "Kvar som paketet F16"). Varje punkt i en egen PR, tester först:
-  - a-4: återställningsskärmen också för ett skadat Olm-tillstånd
-    (`corrupt`, `keyInvalidated`), inte bara för en oläsbar identitet;
+  - ~~a-4: återställningsskärmen också för ett skadat Olm-tillstånd~~
+    (gjort 2026-11-29: `OlmService.checkSaved()` när identiteten läses);
   - a-5: `restoreSaved` igen efter ett fel vid sparandet, och ett test där
     skrivningen landar men kastar; samtidigt dubblettvägen i `_addIncoming`,
     som räknar ett meddelande som redan ligger i lagret som dubblett och tar
@@ -378,6 +378,15 @@ och på hemsidan, och APK:ns SHA-256 i releasen och på hemsidan (0014,
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-11-29 – F16 a-4: ett skadat Olm-tillstånd har en väg ut. När
+  identiteten läses vid start kontrolleras också att det Olm sparat går att
+  öppna (`OlmService.checkSaved()`: tillståndet avkodas, pickle-nyckeln
+  finns och kontot och sessionerna öppnas med den). Går det inte visas
+  återställningsskärmen, som förut bara visades för en oläsbar
+  identitetsnyckel; tidigare blev kontaktlistan tom utan fel och rundorna
+  misslyckades tyst. En låst telefon ger "Försök igen" som förut. Skärmens
+  text nämner att det sparade kan vara skadat. Åtta enhetstester och tre
+  widgettester.
 - 2026-11-29 – Ägarens besked: 5 och 30 sekunder i öppningsrundan godkända
   (0004 §9), servertexten "Servern kan inte läsa dina meddelanden" godkänd
   ("Före första utdelning"), och 0.10.0 av Olm-paketen tas in i appen när

@@ -64,8 +64,9 @@ class _Root extends ConsumerWidget {
     };
   }
 
-  /// The key protecting the identity is gone or unreadable: retrying alone
-  /// can never succeed, so offer to start over.
+  /// The key protecting the identity is gone or unreadable, or what Olm
+  /// saved cannot be opened: retrying alone can never succeed, so offer to
+  /// start over.
   static bool _needsRecovery(Object error) =>
       error is CryptoException &&
       (error.kind == CryptoErrorKind.keyInvalidated ||
