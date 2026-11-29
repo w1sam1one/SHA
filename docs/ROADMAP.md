@@ -182,8 +182,9 @@ Allt under "Före första utdelning" nedan ska då också vara gjort.
     kopian av kontrollkoden i `sha_crypto_service.dart`~~ (gjort 2026-11-29);
   - ~~e-12: angriparna från utdelningen enligt 0014 i `hotmodell.md`~~
     (gjort 2026-11-29);
-  - f-4, f-5: `cryptography` låst exakt med egen Dependabot-grupp, och
-    `distributionSha256Sum` för Gradle;
+  - ~~f-4: `cryptography` låst exakt med egen Dependabot-grupp~~ (gjort
+    2026-11-29); f-5: `distributionSha256Sum` för Gradle (väntar på
+    kontrollsumman från services.gradle.org, som molnsessionen inte når);
   - ~~d-6: ordtestet läser också integritetspolicyn, README, SECURITY.md
     och `data-safety.md`~~ (gjort 2026-11-29);
   - ~~CI: arm64-jobbet ska inte fråga Maven Central efter Flutters motor~~
@@ -382,6 +383,10 @@ och på hemsidan, och APK:ns SHA-256 i releasen och på hemsidan (0014,
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-11-29 – F16 f-4: `cryptography` är låst exakt (2.9.0) i
+  `pubspec.yaml`, som Olm-paketen, med en egen Dependabot-grupp, och ett
+  test kräver det (`build_pins_test`). Låsfilen är oförändrad. f-5
+  (Gradles `distributionSha256Sum`) väntar på kontrollsumman.
 - 2026-11-29 – F16 e-12: hotmodellen har angriparna från utdelningen
   enligt 0014: en falsk APK på en falsk sida, en läckt eller förlorad
   signeringsnyckel och ett kapat GitHub-konto, med vad var och en kan och

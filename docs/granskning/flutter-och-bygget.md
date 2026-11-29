@@ -21,7 +21,7 @@ incheckad.
 | --- | --- | --- |
 | `flutter_vodozemac`, `vodozemac` | 0.9.2 (exakt) | Olm (0003) |
 | `flutter_rust_bridge` | 2.13.0 (exakt) | Bindningarna till Rust |
-| `cryptography` | ^2.9.0 | AES-GCM, HKDF, SHA-256, X25519 |
+| `cryptography` | 2.9.0 (exakt sedan 2026-11-29) | AES-GCM, HKDF, SHA-256, X25519 |
 | `flutter_riverpod` | ^3.4.3 | Tillstånd i appen |
 | `qr_flutter` | ^4.1.0 | Visa QR-koden |
 | `camera` | 0.12.2 (exakt) | Kameran för skannern (CameraX), 0012 (C1) |
