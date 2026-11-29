@@ -1,6 +1,6 @@
 Android-bibliotek i appen, med licensen som står i bibliotekets egen
-POM-fil. Listan jämförs i CI med Gradles lista över beroenden i
-release-bygget (.github/scripts/android-licenses.py, beslut 0012).
+POM-fil. Listan kontrolleras automatiskt mot Gradles lista över beroenden i
+release-bygget (beslut 0012).
 Under listan står licenstexterna: Apache 2.0, och libyuv, som finns i
 androidx.camera:camera-core. Texterna för io.flutter, Flutters egen motor,
 står under "flutter" på licenssidan.

@@ -53,18 +53,21 @@ Future<void> showTechnicalInfoSheet(BuildContext context) {
                       'annars i TEE om den finns. Saknas båda skyddas nyckeln bara '
                       'av mjukvara, och då varnar appen. Keystore-nyckeln kan inte '
                       'exporteras och fungerar bara när telefonen är upplåst.',
-                  'Nyckelparet skapas från två slumpkällor, Dart och Android, '
-                      'som blandas med HKDF-SHA256.',
+                  'X25519-nyckelparet skapas från två slumpkällor, Dart och '
+                      'Android, som blandas med HKDF-SHA256. Olm-kontots nycklar '
+                      'skapas av Olm-biblioteket (vodozemac).',
                 ],
               ),
               _Section(
                 title: 'Kontakter',
                 lines: [
-                  'En kontakt läggs bara till när ni möts och skannar varandras '
-                      'QR-koder. Koden innehåller Olm-identitetsnyckeln, en ny '
-                      'engångsnyckel och en X25519-nyckel för brevlådorna.',
+                  'En kontakt läggs bara till genom att ni skannar varandras '
+                      'QR-koder. Gör det när ni ses på riktigt. Koden innehåller '
+                      'Olm-identitetsnyckeln, en ny engångsnyckel och en '
+                      'X25519-nyckel för brevlådorna.',
                   'Kontrollkoden är 20 siffror som räknas fram med SHA-256 av '
-                      'era två Olm-identitetsnycklar.',
+                      'era två Olm-identitetsnycklar. Den omfattar inte '
+                      'X25519-nyckeln för brevlådorna.',
                 ],
               ),
               _Section(
@@ -82,9 +85,10 @@ Future<void> showTechnicalInfoSheet(BuildContext context) {
                       'nyckel, så länge du har valt under Inställningar. Sedan '
                       'tas den bort ur appen. Kopior kan finnas kvar i '
                       'telefonens lagring tills du avinstallerar appen. Väljer '
-                      'du "Spara inte" finns ett meddelande bara i appens '
-                      'arbetsminne tills '
-                      'appen stängs.',
+                      'du "Spara inte" sparas inget visat meddelande. Ett '
+                      'meddelande som inte har visats eller skickats än ligger '
+                      'krypterat i appens lager tills det har det, och det som '
+                      'visats finns i arbetsminnet tills appen stängs.',
                 ],
               ),
               _Section(
@@ -203,7 +207,7 @@ class AppSignatureSection extends ConsumerWidget {
       'med apksigner eller ett verifieringsverktyg innan du installerar appen '
       'eller en ny version. Hur du gör står på hemsidan.';
   static const String debug =
-      'Det här är ett debug-bygge. Det är signerat med en nyckel för '
+      'Det här är en utvecklingsversion. Den är signerad med en nyckel för '
       'utveckling, så fingeravtrycket är inte det som står på hemsidan.';
   static const String unreadable = 'Fingeravtrycket gick inte att läsa.';
   static const String reading = 'Läser fingeravtrycket …';

@@ -55,7 +55,7 @@ void main() {
           )
           .first,
     );
-    expect(find.text('Spara meddelanden'), findsOneWidget);
+    expect(find.text('Historik'), findsOneWidget);
     expect(
       find.text(
         'Hur länge appen sparar meddelanden som har skickats eller visats. '
