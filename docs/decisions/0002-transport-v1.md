@@ -61,6 +61,8 @@ Beslutat av ägaren:
 - Får användas (2026-11-18, 0008): **"Vi rekommenderar VPN om du inte vill
   att servern ska se din IP-adress."**
 - Får inte användas: **"Servern kan inte se din IP-adress"** och **"anonym"**.
+- Får användas (2026-11-29, efter helhetsgranskningen d-4): **"Servern kan
+  inte läsa dina meddelanden."** Står i inställningarna.
 
 Förslag (inte beslutat, ägaren avgör):
 
