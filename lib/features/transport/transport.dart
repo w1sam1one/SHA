@@ -224,14 +224,29 @@ class Transport {
     _restored = true; // only after it worked: a failure is tried again
   }
 
+  /// Reads the inbox and the outbox again, also after [restoreSaved] has
+  /// run: a call that threw may still have saved (olm_service.dart), and
+  /// what it saved is shown now, not at the next start (helhetsgranskningen
+  /// 2026-11, a-5). If this fails too, the next round tries again.
+  Future<void> reloadSaved() {
+    _restored = false;
+    return restoreSaved();
+  }
+
   /// Adds a read message to the chat. A second message with the same ID is
   /// not shown, so it is removed from the inbox at once: no text stays on
-  /// disk that will never be shown (0005 (i)).
+  /// disk that will never be shown (0005 (i)). The same inbox entry read
+  /// again, by [reloadSaved], is no duplicate: it stays in the inbox until
+  /// the chat has shown it, and is kept in the history then (a-5, the
+  /// review of #62).
   Future<void> _addIncoming(String contactId, OlmIncoming m) async {
-    final added = _ref
-        .read(messageStoreProvider.notifier)
-        .add(contactId, _messaging.incomingMessage(m));
-    if (!added) await _crypto.olm.markShown(m.id);
+    final store = _ref.read(messageStoreProvider.notifier);
+    final message = _messaging.incomingMessage(m);
+    if (store.add(contactId, message)) return;
+    final sameEntry = store
+        .forContact(contactId)
+        .any((x) => x.id == message.id && x.savedId == m.id);
+    if (!sameEntry) await _crypto.olm.markShown(m.id);
   }
 
   /// Sends everything in the outbox, in order. A full mailbox (507) skips
@@ -302,31 +317,49 @@ class Transport {
       return;
     }
     for (final packet in packets) {
-      final Uint8List inner;
       try {
-        inner = PacketV3.unwrap(packet);
-      } on CryptoException {
-        // Not a version 3 packet: shows nothing (0004 §10). It is passed on
-        // behind a byte that is never an Olm type, so it is counted as
-        // malformed, once, whatever its own first byte is.
-        await _crypto.olm.receive(
-          olm.identityKey,
-          Uint8List.fromList([notAPacket, ...packet]),
-        );
-        continue;
+        await _receive(contact, olm.identityKey, packet);
+      } catch (_) {
+        // The call may have saved although it threw (olm_service.dart): the
+        // message is read back from the inbox and shown now, not at the
+        // next start (helhetsgranskningen 2026-11, a-5). The rest of the
+        // mailbox waits for the next round, as before.
+        await reloadSaved();
+        rethrow;
       }
-      final result = await _crypto.olm.receive(
-        olm.identityKey,
-        inner,
-        writtenAt: _messaging.writtenAt,
+    }
+  }
+
+  /// Reads one packet and shows the message, if there is one.
+  Future<void> _receive(
+    Contact contact,
+    Uint8List identityKey,
+    Uint8List packet,
+  ) async {
+    final Uint8List inner;
+    try {
+      inner = PacketV3.unwrap(packet);
+    } on CryptoException {
+      // Not a version 3 packet: shows nothing (0004 §10). It is passed on
+      // behind a byte that is never an Olm type, so it is counted as
+      // malformed, once, whatever its own first byte is.
+      await _crypto.olm.receive(
+        identityKey,
+        Uint8List.fromList([notAPacket, ...packet]),
       );
-      final message = result.message;
-      if (message != null) {
-        await _addIncoming(contact.id, message);
-      } else if (result.failure != OlmReceiveFailure.duplicate &&
-          result.failure != OlmReceiveFailure.malformed) {
-        _ref.read(failureTickProvider.notifier).bump();
-      }
+      return;
+    }
+    final result = await _crypto.olm.receive(
+      identityKey,
+      inner,
+      writtenAt: _messaging.writtenAt,
+    );
+    final message = result.message;
+    if (message != null) {
+      await _addIncoming(contact.id, message);
+    } else if (result.failure != OlmReceiveFailure.duplicate &&
+        result.failure != OlmReceiveFailure.malformed) {
+      _ref.read(failureTickProvider.notifier).bump();
     }
   }
 

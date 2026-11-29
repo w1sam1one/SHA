@@ -65,8 +65,20 @@ class ChatController extends Notifier<ChatView> {
     final store = ref.read(messageStoreProvider.notifier);
     final transport = ref.read(transportProvider);
     final contact = _contact;
-    final (_, message) = await messaging.send(contact: contact, text: trimmed);
-    store.add(contactId, message);
+    try {
+      final (_, message) = await messaging.send(
+        contact: contact,
+        text: trimmed,
+      );
+      store.add(contactId, message);
+    } catch (_) {
+      // The call may have saved although it threw (olm_service.dart): the
+      // message is read back from the outbox and shown now, not at the next
+      // start (helhetsgranskningen 2026-11, a-5). A failure there is left
+      // for the next round.
+      transport.reloadSaved().ignore();
+      rethrow;
+    }
     transport.sendSoon();
   }
 

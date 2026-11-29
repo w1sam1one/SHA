@@ -167,11 +167,10 @@ Allt under "Före första utdelning" nedan ska då också vara gjort.
   "Kvar som paketet F16"). Varje punkt i en egen PR, tester först:
   - a-4: återställningsskärmen också för ett skadat Olm-tillstånd
     (`corrupt`, `keyInvalidated`), inte bara för en oläsbar identitet;
-  - a-5: `restoreSaved` igen efter ett fel vid sparandet, och ett test där
-    skrivningen landar men kastar; samtidigt dubblettvägen i `_addIncoming`,
-    som räknar ett meddelande som redan ligger i lagret som dubblett och tar
-    det ur inkorgen utan `keep` (bara när det befintliga har ett annat
-    `savedId`);
+  - ~~a-5: `restoreSaved` igen efter ett fel vid sparandet, och
+    dubblettvägen i `_addIncoming`~~ (gjort 2026-11-29:
+    `Transport.reloadSaved()` efter ett fel från `receive` och `encrypt`;
+    dubblett bara när det befintliga har ett annat `savedId`);
   - a-6: en global felhanterare som slänger texten, och bredare regler i
     `no_logging_test.dart` (`lib/crypto`, `System.out` i Kotlin);
   - a-1 (resten): fasta testvektorer för brevlåde-ID (0004 §11.4) och för
@@ -376,6 +375,15 @@ och på hemsidan, och APK:ns SHA-256 i releasen och på hemsidan (0014,
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-11-29 – F16 a-5: ett anrop som kastar kan ändå ha sparat
+  (`olm_service.dart`). Efter ett fel från `receive` i hämtningen och från
+  `encrypt` i chatten läser transporten in- och utkorgen igen
+  (`Transport.reloadSaved()`), så meddelandet visas direkt och inte först
+  vid nästa start. Samtidigt dubblettvägen i `_addIncoming`: en inkorgspost
+  som redan ligger i chatten med samma `savedId` är ingen dubblett och
+  stannar i inkorgen tills chatten visat den, så att den sparas i historiken;
+  förut togs den bort utan `keep`. Testvalvet kan låta en skrivning landa
+  och sedan kasta. Tre tester, tre mutationer.
 - 2026-11-29 – `flutter_vodozemac` och `vodozemac` 0.9.1 → 0.9.2 i appen och
   spiken tillsammans (ägarens val A efter Dependabots #69, som bara gällde
   spiken; 0004 §12 punkt 4). Olm-craten är kvar på 0.11.2; inga ändringar i
