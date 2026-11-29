@@ -320,6 +320,33 @@ Rättade i #63, #64, #65, #66 och #67 om inget annat sägs.
 Allt här är texter till användaren eller val som ändrar vad servern ser.
 Rekommendationen står efter varje punkt.
 
+**Beslutat av ägaren 2026-11-29:**
+
+- 1 (identitetstexten): godkänd; frågan om adresseringsnyckeln i
+  kontrollkoden är märkt viktig i `fragor.md` (G6).
+- 2 (hämtfönstret): tre brevlådor behålls.
+- 3 (README om nätet): godkänd.
+- 4, 5, 6, 13 (texterna "Spara inte", "säkerhetschip", brevlåde-id,
+  slumpkällorna): godkända som föreslagna. 8 ("ses på riktigt") blir:
+  "Kontakter läggs bara till genom att ni skannar varandras QR-koder. Gör
+  det när ni ses på riktigt."
+- 7 (servertexten): inte beslutad än; kvar under "Före första utdelning" i
+  `docs/ROADMAP.md`.
+- 9 (engelska systemtexter): efter G3.
+- 10 (hämtningen vid korta besök): ja, en runda när appen öppnas efter en
+  slumpad fördröjning på några sekunder, sedan slumpade tider som nu. 0004
+  §9 uppdateras.
+- 11 (integritetspolicyn): GDPR-delarna i G10; kontaktadressen är
+  sha@wsam.se (inskriven).
+- 12 (småsakerna i appens texter): godkända i klump.
+- 14 och 15 (hemsidans instruktion och innehåll): inte beslutade än; hör
+  till F15 och G10.
+- 16 (cargokits Dart-paket och Rust): godtaget för prototypen, inskrivet i
+  0004 §13 punkt 10 och under "Före första utdelning".
+- 17 (engångsnycklarna): ja, i F16.
+- Dessutom: ett förslag till de gamla raderna i `CLAUDE.md` (rad 17 och 50)
+  i en PR som ägaren mergar.
+
 1. **Identitetstexten (d-A2, allvarligt).** Förslaget ovan. *Rekommendation:
    ändra texten nu; frågan om adresseringsnyckeln ska ingå i koden går till
    kryptoexperten (G6).*
