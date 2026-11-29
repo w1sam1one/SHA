@@ -371,7 +371,7 @@ Nyast först. En rad per paket eller körning som ändrar något.
 - 2026-11-29 – CI: Gradle frågar inte längre Maven Central efter Flutters
   motor (`io.flutter`), som bara finns i Flutters eget förråd; `429 Too
   Many Requests` därifrån fällde arm64-jobbet igen efter granskningen.
-  Ingen ny beroende (F16, CI-punkten).
+  Inget nytt beroende (F16, CI-punkten).
 - 2026-11-29 – Texterna i appen enligt ägarens beslut efter
   helhetsgranskningen: identitetstexten säger att kontrollkoden gäller
   nyckeln som krypterar (d-A2), "Teknisk information" säger att

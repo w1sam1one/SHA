@@ -675,7 +675,9 @@ jobs:
       # then gives up on that repository for the rest of the build (this
       # job's first run, 2026-11-27). Flutter's own retry waits 100 ms, which
       # is too short. A build that fails that way is run again after a
-      # minute, at most three times; any other failure stops at once.
+      # minute, at most three times; any other failure stops at once. Since
+      # 2026-11-29 Flutter's engine is not asked for there at all
+      # (android/build.gradle.kts), so this is left for the other libraries.
       - name: Build the debug APK for arm64
         run: |
           "$GITHUB_WORKSPACE/.github/scripts/resource-monitor.sh" 30 &

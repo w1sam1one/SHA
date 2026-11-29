@@ -263,8 +263,8 @@ f-5, plus resten av a-1 och e-8 ovan.
   frågar Maven Central efter Flutters motor (`io.flutter:arm64_v8a_debug`),
   som inte finns där, innan den frågar Flutters eget förråd. Rättat
   2026-11-29: repository content filtering för gruppen `io.flutter` i
-  `android/build.gradle.kts`, så att den bara söks i Flutters förråd (ingen
-  ny beroende). Kvar: gärna en egen Gradle-cache för arm64-jobbet.
+  `android/build.gradle.kts`, så att den bara söks i Flutters förråd (inget
+  nytt beroende). Kvar: gärna en egen Gradle-cache för arm64-jobbet.
 
 ## Småsaker
 
