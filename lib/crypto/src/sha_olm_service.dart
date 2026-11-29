@@ -136,7 +136,7 @@ final class ShaOlmService implements OlmService {
   Future<OlmContactBundle> publishBundle() => _serial(() async {
     final (state, key) = await _require();
     final next = state.copy();
-    _removeUnusedShownKeys(next, key);
+    _removeUnusedShownKeys(next, key, _keyCutoff());
     final account = _accountFrom(next.account, key);
     final Curve25519PublicKey oneTimeKey;
     try {
@@ -162,8 +162,7 @@ final class ShaOlmService implements OlmService {
   /// gone from the account, and removing it makes the library panic and
   /// leaves that account object unusable. So each removal is tried on a
   /// fresh account from the pickle, and only one that worked is kept.
-  int _removeUnusedShownKeys(_State next, Uint8List key) {
-    final cutoff = _now() - keepUnusedOneTimeKeys.inMilliseconds;
+  int _removeUnusedShownKeys(_State next, Uint8List key, int cutoff) {
     final expired = [...next.shown.entries.where((e) => e.value < cutoff)];
     for (final old in expired) {
       final candidate = _accountFrom(next.account, key);
@@ -178,12 +177,8 @@ final class ShaOlmService implements OlmService {
     return expired.length;
   }
 
-  /// Whether [state] has a shown one-time key older than
-  /// [keepUnusedOneTimeKeys].
-  bool _hasExpiredShownKeys(_State state) {
-    final cutoff = _now() - keepUnusedOneTimeKeys.inMilliseconds;
-    return state.shown.values.any((at) => at < cutoff);
-  }
+  /// Shown keys from before this time (ms) are forgotten.
+  int _keyCutoff() => _now() - keepUnusedOneTimeKeys.inMilliseconds;
 
   @override
   Future<void> startSession(OlmContactBundle peer) =>
@@ -754,16 +749,18 @@ final class ShaOlmService implements OlmService {
     final state = await _load();
     if (state == null) return 0;
     final next = state.copy();
+    // Removing a session reads no pickle, so the sessions go first and are
+    // saved whatever happens to the keys below.
+    final removed = _removeOld(next);
+    if (removed > 0) await _save(next);
     // Shown one-time keys nobody used in time go here too, not only when
     // the QR code is shown again (helhetsgranskningen 2026-11, a-2). Only
-    // then is the pickle key needed: removing a session reads no pickle.
-    var keys = 0;
-    if (_hasExpiredShownKeys(next)) {
+    // then is the pickle key needed (review of #79).
+    final cutoff = _keyCutoff();
+    if (next.shown.values.any((at) => at < cutoff)) {
       final (_, key) = await _require();
-      keys = _removeUnusedShownKeys(next, key);
+      if (_removeUnusedShownKeys(next, key, cutoff) > 0) await _save(next);
     }
-    final removed = _removeOld(next);
-    if (removed > 0 || keys > 0) await _save(next);
     return removed;
   });
 
