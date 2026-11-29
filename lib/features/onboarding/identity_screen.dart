@@ -144,9 +144,9 @@ class IdentityScreen extends ConsumerWidget {
         padding: EdgeInsets.fromLTRB(24, 0, 24, 32),
         child: Text(
           'Din identitet är ett fingeravtryck av en av dina nycklar. Det är '
-          'inte hemligt – det är din adress i SHA och det som din QR-kod '
-          'visar. När ni ses jämför ni kontrollkoden (20 siffror), så att ni '
-          'vet att nyckeln som krypterar meddelandena tillhör rätt person.',
+          'inte hemligt. När ni ses jämför ni kontrollkoden (20 siffror), så '
+          'att ni vet att nyckeln som krypterar meddelandena tillhör rätt '
+          'person.',
           style: TextStyle(fontSize: 15, height: 1.5),
         ),
       ),
