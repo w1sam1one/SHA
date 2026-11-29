@@ -136,22 +136,7 @@ final class ShaOlmService implements OlmService {
   Future<OlmContactBundle> publishBundle() => _serial(() async {
     final (state, key) = await _require();
     final next = state.copy();
-    // Clean up shown keys nobody used in time (0004 §8 (a)). A key that a
-    // session already used is gone from the account, and removing it makes
-    // the library panic and leaves that account object unusable. So each
-    // removal is tried on a fresh account from the pickle, and only one
-    // that worked is kept.
-    final cutoff = _now() - keepUnusedOneTimeKeys.inMilliseconds;
-    for (final old in [...next.shown.entries.where((e) => e.value < cutoff)]) {
-      final candidate = _accountFrom(next.account, key);
-      try {
-        wipe(candidate.removeOneTimeKey(old.key)); // the removed private key
-        next.account = candidate.toPickleEncrypted(key);
-      } catch (_) {
-        // Already used: nothing to remove. The object is dropped.
-      }
-      next.shown.remove(old.key);
-    }
+    _removeUnusedShownKeys(next, key);
     final account = _accountFrom(next.account, key);
     final Curve25519PublicKey oneTimeKey;
     try {
@@ -171,6 +156,34 @@ final class ShaOlmService implements OlmService {
       oneTimeKey: oneTimeKey.toBytes(),
     );
   });
+
+  /// Cleans up shown one-time keys nobody used in time (0004 §8 (a)), and
+  /// returns how many were forgotten. A key that a session already used is
+  /// gone from the account, and removing it makes the library panic and
+  /// leaves that account object unusable. So each removal is tried on a
+  /// fresh account from the pickle, and only one that worked is kept.
+  int _removeUnusedShownKeys(_State next, Uint8List key) {
+    final cutoff = _now() - keepUnusedOneTimeKeys.inMilliseconds;
+    final expired = [...next.shown.entries.where((e) => e.value < cutoff)];
+    for (final old in expired) {
+      final candidate = _accountFrom(next.account, key);
+      try {
+        wipe(candidate.removeOneTimeKey(old.key)); // the removed private key
+        next.account = candidate.toPickleEncrypted(key);
+      } catch (_) {
+        // Already used: nothing to remove. The object is dropped.
+      }
+      next.shown.remove(old.key);
+    }
+    return expired.length;
+  }
+
+  /// Whether [state] has a shown one-time key older than
+  /// [keepUnusedOneTimeKeys].
+  bool _hasExpiredShownKeys(_State state) {
+    final cutoff = _now() - keepUnusedOneTimeKeys.inMilliseconds;
+    return state.shown.values.any((at) => at < cutoff);
+  }
 
   @override
   Future<void> startSession(OlmContactBundle peer) =>
@@ -738,12 +751,19 @@ final class ShaOlmService implements OlmService {
 
   @override
   Future<int> removeOldSessions() => _serial(() async {
-    // No pickle key needed: removing a session reads no pickle.
     final state = await _load();
     if (state == null) return 0;
     final next = state.copy();
+    // Shown one-time keys nobody used in time go here too, not only when
+    // the QR code is shown again (helhetsgranskningen 2026-11, a-2). Only
+    // then is the pickle key needed: removing a session reads no pickle.
+    var keys = 0;
+    if (_hasExpiredShownKeys(next)) {
+      final (_, key) = await _require();
+      keys = _removeUnusedShownKeys(next, key);
+    }
     final removed = _removeOld(next);
-    if (removed > 0) await _save(next);
+    if (removed > 0 || keys > 0) await _save(next);
     return removed;
   });
 

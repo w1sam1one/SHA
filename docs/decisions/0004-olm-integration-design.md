@@ -732,6 +732,9 @@ inte att läsa.
   ägaren har valt.
 - Inga reservnycklar (`generateFallbackKey`, `api.dart:354-357`), eftersom
   QR-koden alltid har en ny engångsnyckel.
+- **Gjort 2026-11-29 (F16 a-2, ägarens ok):** städningen körs också i
+  varje runda (`removeOldSessions`), inte bara när koden visas. Den som
+  aldrig visar sin kod igen behåller alltså inte nyckeln.
 
 **Testa:**
 - en ny nyckel per visning;

@@ -263,7 +263,8 @@ abstract interface class OlmService {
   /// Removes the sessions that rule (iv) in 0009 allows, and returns how
   /// many. Every save does the same; this is for the times when nothing
   /// else is saved. A contact that is silent keeps all its sessions.
-  /// OGRANSKAT (0009).
+  /// Also forgets the shown one-time keys nobody used in time (0004 §8
+  /// (a)), as showing the QR code does. OGRANSKAT (0009).
   Future<int> removeOldSessions();
 
   /// Messages read and saved but not yet shown.
