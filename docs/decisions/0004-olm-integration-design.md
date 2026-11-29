@@ -154,7 +154,7 @@ koden visas (punkt 6 och 8).
   (`contacts_store.dart:21`), så inget behöver flyttas.
 - Den nya appen läser bara `shaid:2`.
 - En `shaid:1`-kod ger texten "Koden kommer från en äldre version av SHA.
-  Be din kontakt uppdatera appen." Dagens text för okänd version finns i
+  Be den andra uppdatera appen." Dagens text för okänd version finns i
   `contact_code.dart:39-43`.
 
 **Testa:**
@@ -775,6 +775,24 @@ inte att läsa.
 **Rekommendation: (b), plus VPN-rekommendationen i 0002.** Ingen av dem
 löser fråga (a), eftersom relayn fortfarande ser IP-adressen. Fråga (a) är
 fortfarande öppen.
+
+**Ägarens beslut 2026-11-29 (efter helhetsgranskningen, b-B3):** (b) plus
+**en runda när appen öppnas**, efter en slumpad fördröjning på några
+sekunder, sedan slumpade tider som i (b). Med (b) ensamt började rundan om
+vid varje återkomst, och med "Varje timme" och ett besök på två minuter
+hämtades en viss brevlåda med cirka 3 % sannolikhet. Siffrorna är Claudes
+val inom beslutet, och ägaren kan ändra dem: varje brevlåda hämtas vid en
+slumpad tid inom 5 sekunder när appen öppnas (`Transport.openingWindow`),
+och en paus och återkomst inom 30 sekunder efter den senaste rundan, till
+exempel när skärmen släcks och tänds, startar ingen ny öppningsrunda
+(`openingGuard`). Undantaget är när pausen kom innan öppningsrundans
+hämtningar hann göras: då görs rundan om vid återkomsten. Servern ser
+alltså ett anrop per brevlåda vid varje öppning, från samma IP inom några
+sekunder. Det kopplar ihop brevlådorna tydligare än (b) ensamt, där
+hämtningarna låg utspridda över intervallet; ägaren fick det beskrivet så i
+granskningen (punkt 10) och sa ja. Fråga (a) är fortfarande öppen.
+Spamgränsen hålls av `planRound` också här: med fler än cirka 8 brevlådor
+blir öppningsrundan längre än 5 sekunder (högst 100 anrop per minut).
 
 **Testa:**
 - intervallet följs;

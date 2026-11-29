@@ -63,7 +63,7 @@ void main() {
         isA<ContactCodeException>().having(
           (e) => e.message,
           'message',
-          'Koden kommer från en äldre version av SHA. Be din kontakt '
+          'Koden kommer från en äldre version av SHA. Be den andra '
               'uppdatera appen.',
         ),
       ),

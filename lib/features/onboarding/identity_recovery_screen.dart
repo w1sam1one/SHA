@@ -140,9 +140,9 @@ Future<bool?> _confirm(BuildContext context) {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
-              'Din nuvarande identitet och dina kontakter raderas från den här '
-              'telefonen. Alla du har träffat måste träffa dig igen och skanna '
-              'din nya QR-kod. Det går inte att ångra.',
+              'Din identitet, dina kontakter och dina meddelanden raderas från '
+              'den här telefonen. Ni måste träffas igen och skanna varandras '
+              'QR-koder. Det går inte att ångra.',
             ),
             const SizedBox(height: 8),
             CheckboxListTile(

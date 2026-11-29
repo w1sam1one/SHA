@@ -119,7 +119,8 @@ final failureTickProvider = NotifierProvider<FailureTick, int>(FailureTick.new);
 /// - **Fetching:** each round, every mailbox (today's, yesterday's and the
 ///   day before's per contact, [MessagingService.inboxMailboxes]) is fetched
 ///   once, at its own random time in the interval, with its own connection
-///   ([planRound]).
+///   ([planRound]). The round when the app opens is [openingWindow] long,
+///   so a short visit fetches everything once.
 /// - **Sending:** right after a message is saved, and again each round. A
 ///   packet leaves the outbox only when the server answered `204`, and a
 ///   retry sends the same bytes (0004 §6).
@@ -147,6 +148,23 @@ class Transport {
   /// Counts rounds: a round started before a restart schedules nothing.
   int _generation = 0;
   bool _restored = false;
+
+  /// The round that starts when the app opens fetches every mailbox within
+  /// [openingWindow], each at a random moment in it, and the next round
+  /// then follows the chosen interval (the owner's decision 2026-11-29 after
+  /// helhetsgranskningen, b-B3: with "Varje timme" a short visit fetched
+  /// almost nothing). A pause and resume within [openingGuard] of the last
+  /// round, such as the screen turning off and on, does not start another
+  /// one: the normal round continues instead. Except when the opening round
+  /// itself was cut short by the pause, before every fetch had fired: then
+  /// it is run again at the resume, since nothing was fetched yet.
+  static const Duration openingWindow = Duration(seconds: 5);
+  static const Duration openingGuard = Duration(seconds: 30);
+  bool _opening = false;
+  DateTime? _lastRoundAt;
+
+  /// Fetches of the opening round that have not fired yet.
+  int _openingPending = 0;
   DateTime? _busyUntil;
   Future<void>? _sending;
   bool _sendAgain = false;
@@ -161,6 +179,10 @@ class Transport {
   void resume() {
     if (_running) return;
     _running = true;
+    final last = _lastRoundAt;
+    if (last == null || _now().difference(last) >= openingGuard) {
+      _opening = true;
+    }
     _restart();
   }
 
@@ -168,6 +190,10 @@ class Transport {
   /// let finish.
   void pause() {
     _running = false;
+    // An opening round cut short is run again at the next resume, whatever
+    // the guard says: its fetches never fired (review of #73).
+    if (_openingPending > 0) _opening = true;
+    _openingPending = 0;
     _cancelTimers();
   }
 
@@ -353,16 +379,29 @@ class Transport {
         }
       }
       if (!current()) return;
+      // The round when the app opens is short; the next one is normal. A
+      // round that ends before this point keeps `_opening`, on purpose: at
+      // every start the settings listener restarts the first round while
+      // the settings load, and the second one must still be the opening
+      // round. Without a server, or after a failure, the first round that
+      // gets here is the opening round too.
+      final opening = _opening;
+      _opening = false;
+      _lastRoundAt = _now();
       final round = planRound(
         mailboxes,
-        next,
+        opening ? openingWindow : next,
         _ref.read(transportRandomProvider),
       );
       next = round.length;
+      _openingPending = opening ? round.requests.length : 0;
       final timer = _ref.read(transportTimerProvider);
       for (final r in round.requests) {
         _timers.add(
-          timer(r.at, () => _quietly(fetch(r.item.contact, r.item.mailbox))),
+          timer(r.at, () {
+            if (opening && _openingPending > 0) _openingPending--;
+            _quietly(fetch(r.item.contact, r.item.mailbox));
+          }),
         );
       }
     } catch (_) {

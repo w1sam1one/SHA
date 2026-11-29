@@ -59,13 +59,14 @@ abstract final class ContactCode {
     }
     if (parts[1] == '1') {
       throw const ContactCodeException(
-        'Koden kommer från en äldre version av SHA. Be din kontakt uppdatera '
+        'Koden kommer från en äldre version av SHA. Be den andra uppdatera '
         'appen.',
       );
     }
     if (parts[1] != '$version') {
       throw const ContactCodeException(
-        'Koden kommer från en version av SHA som inte stöds.',
+        'Koden kommer från en version av SHA som inte stöds. Uppdatera '
+        'appen, eller be den andra uppdatera sin.',
       );
     }
     if (parts.length != 3) throw const ContactCodeException(_damaged);

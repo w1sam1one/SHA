@@ -138,7 +138,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         ),
         const SizedBox(height: 6),
         const Text(
-          'Appen hämtar bara när den är öppen. Inga notiser.',
+          'Appen hämtar bara när den är öppen: en gång när du öppnar den, '
+          'och sedan så ofta du väljer här. Inga notiser.',
           style: TextStyle(color: ShaColors.textSecondary),
         ),
         RadioGroup<FetchInterval>(
@@ -159,7 +160,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         ),
         const SizedBox(height: 28),
         const Text(
-          'Spara meddelanden',
+          'Historik',
           style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
         ),
         const SizedBox(height: 6),
