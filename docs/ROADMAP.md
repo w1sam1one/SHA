@@ -328,6 +328,14 @@ och på hemsidan, och APK:ns SHA-256 i releasen och på hemsidan (0014,
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-11-28 – CI, helhetsgranskningen (allvarligt fynd f-1): README.md,
+  SECURITY.md och `docs/hemsida.md` räknades som dokument, så Flutter-jobbet
+  kördes inte när de ändrades, fast `fingerprint_test.dart` läser just dem.
+  Ett fel fingeravtryck inskrivet i G9 hade passerat CI. De tre körs nu
+  Flutter-jobbet för, och `test-ci-scripts.sh` kontrollerar att varje fil
+  som ett test namnger gör det. Dessutom: JDK 17 låses på GitHubs runners och skrivs
+  ut i Android-jobben, `.gitignore` tar alla nyckelformat och `key.properties`
+  överallt, och en oanvänd variabel i `spike-android.yml` är borttagen.
 - 2026-11-28 – Historiken i chatten, helhetsgranskningen (allvarligt fynd
   d-A1): inställningen sa "tas bort ur appen när tiden har gått", men bara
   valvposterna togs bort. Chatten visade meddelandena tills appen startades
