@@ -82,20 +82,37 @@ List<String> websiteProblems(String text, {required bool agpl}) {
   ];
 }
 
+/// More wording of the same promises (review of #82).
+const bannedMore = [
+  'loggar inte',
+  'does not log',
+  "doesn't log",
+  'no logging',
+  'knows your ip',
+  'hides your ip',
+];
+
 /// The other public documents (helhetsgranskningen 2026-11, d-6): the same
-/// banned words in the whole file, except on a line that cites the rule
-/// itself (0002), which may name the words it bans. Open source is not
-/// checked here: README and SECURITY.md describe the licence plan.
+/// banned words in the whole file. A line that cites the rule itself (0002)
+/// may quote the words it bans, so what stands in double quotes on such a
+/// line is left out; the rest of the line is checked. Lines are joined
+/// first, so a phrase broken over two lines is found too. Open source is
+/// not checked here: README and SECURITY.md describe the licence plan.
 List<String> documentProblems(String text) {
-  final found = <String>[];
-  for (final (i, line) in text.split('\n').indexed) {
-    if (line.contains('0002')) continue;
-    final lower = line.toLowerCase();
-    for (final b in [...banned, ...bannedSwedish, ...bannedEnglish]) {
-      if (lower.contains(b)) found.add('line ${i + 1}: "$b"');
-    }
-  }
-  return found;
+  final lines = [
+    for (final line in text.split('\n'))
+      line.contains('0002') ? line.replaceAll(RegExp(r'"[^"]*"'), '') : line,
+  ];
+  final joined = lines.join(' ').replaceAll(RegExp(r'\s+'), ' ').toLowerCase();
+  return {
+    for (final b in {
+      ...banned,
+      ...bannedSwedish,
+      ...bannedEnglish,
+      ...bannedMore,
+    })
+      if (joined.contains(b)) '"$b"',
+  }.toList();
 }
 
 /// The documents a user or a reviewer reads before trusting the app.
@@ -148,11 +165,21 @@ void main() {
         isNotEmpty,
         reason: '$path: in English too',
       );
+      // A phrase broken over two lines, as markdown wraps at 72 columns.
+      expect(
+        documentProblems('$text\nServern kan inte se din\nIP-adress.\n'),
+        contains('"inte se din ip"'),
+        reason: '$path: over a line break',
+      );
     }
-    // A line that cites the rule may name the words.
+    // A line that cites the rule may quote the words, and nothing else.
     expect(
       documentProblems('Ord som "anonym" används inte (0002).\n'),
       isEmpty,
+    );
+    expect(
+      documentProblems('Appen är helt anonym (0002).\n'),
+      contains('"anonym"'),
     );
   });
 

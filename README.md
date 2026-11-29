@@ -107,7 +107,8 @@ jämför en 20-siffrig kontrollkod innan kontakten läggs till.
 
 Ett paket är `3 || brevlåde-id || Olm-typ || Olm-meddelande` (0004 §5).
 Brevlåde-id:t är en pseudonym som byts varje dygn och skiljer sig per
-konversation och riktning; servern ser aldrig vem som skickar till vem.
+konversation och riktning; servern ser inte vem du är eller vem du skriver
+till, bara brevlåde-id:n, tider och IP-adresser.
 Texten fylls ut till fem fasta storlekar innan Olm krypterar den. Detaljer i
 `lib/crypto/README.md` och `relay/README.md`.
 
