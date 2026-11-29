@@ -1,7 +1,13 @@
 allprojects {
     repositories {
         google()
-        mavenCentral()
+        // Flutter's engine (io.flutter) is only in Flutter's own repository,
+        // which the Flutter Gradle plugin adds after these two. Gradle asked
+        // Maven Central first and got "429 Too Many Requests" on busy days,
+        // which failed the arm64 build in CI (helhetsgranskningen 2026-11).
+        mavenCentral {
+            content { excludeGroup("io.flutter") }
+        }
     }
 }
 
