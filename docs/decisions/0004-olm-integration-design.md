@@ -974,11 +974,13 @@ Det här måste finnas och vara grönt i CI innan inkopplingen får mergas:
    - **Gjort 2026-11-29:** första uppdateringen för hand. Dependabot
      öppnade #69 för spiken (`flutter_vodozemac` och `vodozemac` 0.9.1 →
      0.9.2) och räknade låsfilen rätt med 3.47.7, men appen måste följa med
-     (`olm_versions_test`), så båda uppdaterades i en PR med Flutter
-     3.47.7, och #69 stängdes. Olm-craten är kvar på 0.11.2; 0.9.2 byter
-     pluginets hjälpfunktioner till samma RustCrypto-paket som craten
-     använder, uppdaterar Rust-beroendena och tar bort det färdigbyggda
-     iOS/macOS-ramverket ur paketet. Appen använder inte hjälpfunktionerna.
+     (`olm_versions_test`), så båda uppdaterades i #75 med Flutter
+     3.47.7, och #69 stängs när #75 är mergad. Olm-craten är kvar på
+     0.11.2; 0.9.2 byter pluginets hjälpfunktioner till samma
+     RustCrypto-paket som craten använder, uppdaterar Rust-beroendena och
+     tar bort det färdigbyggda iOS/macOS-ramverket ur paketet. Appen
+     använder inte hjälpfunktionerna. 0.9.2 har ingen säkerhetsrättelse;
+     ägaren valde att inte vänta (val A, 2026-11-29).
    - **Förslag:** versionsuppdateringarna för appen är avstängda tills en
      Dependabot-PR har visat att låsfilen räknas fram med 3.47.7: en
      säkerhets-PR, eller en provomgång där ägaren sätter
