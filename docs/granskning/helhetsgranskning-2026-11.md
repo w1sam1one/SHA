@@ -257,6 +257,14 @@ f-5, plus resten av a-1 och e-8 ovan.
 - **f-små i koden:** `check-manifest.py` kontrollerar inte `allowBackup`,
   `usesCleartextTraffic` och `exported`; `check-docs.py` ser inte trasiga
   länkar när en fil tas bort.
+- **Sett under granskningen (CI):** det nya arm64-jobbet (#57) föll två
+  gånger på `429 Too Many Requests` från Maven Central, en gång trots tre
+  försök med en minuts väntan, när sju körningar gick samtidigt. Gradle
+  frågar Maven Central efter Flutters motor (`io.flutter:arm64_v8a_debug`),
+  som inte finns där, innan den frågar Flutters eget förråd. Rättelse:
+  repository content filtering för gruppen `io.flutter` i
+  `android/settings.gradle.kts`, så att den bara söks i Flutters förråd
+  (ingen ny beroende), och gärna en egen Gradle-cache för arm64-jobbet.
 
 ## Småsaker
 
