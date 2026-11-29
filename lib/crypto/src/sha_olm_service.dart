@@ -910,7 +910,7 @@ final class ShaOlmService implements OlmService {
   /// Sorts a library error into a fixed kind by its wording (vodozemac
   /// 0.11.2, `src/olm/session/mod.rs:83-87`). The text is not kept.
   static OlmReceiveFailure _classify(Object error) {
-    final text = error.toString();
+    final text = error.toString(); // wording only: never kept or shown
     if (text.contains("can't be created")) return OlmReceiveFailure.tooLate;
     if (text.contains('message gap was too big')) {
       return OlmReceiveFailure.gapTooBig;

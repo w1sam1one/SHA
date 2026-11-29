@@ -172,8 +172,10 @@ Allt under "Före första utdelning" nedan ska då också vara gjort.
     som räknar ett meddelande som redan ligger i lagret som dubblett och tar
     det ur inkorgen utan `keep` (bara när det befintliga har ett annat
     `savedId`);
-  - a-6: en global felhanterare som slänger texten, och bredare regler i
-    `no_logging_test.dart` (`lib/crypto`, `System.out` i Kotlin);
+  - ~~a-6: en global felhanterare som slänger texten, och bredare regler i
+    `no_logging_test.dart` (`lib/crypto`, `System.out` i Kotlin)~~ (gjort
+    2026-11-29; kvar: var Rusts stderr hamnar på Android är inte
+    verifierat);
   - a-1 (resten): fasta testvektorer för brevlåde-ID (0004 §11.4) och för
     kopian av kontrollkoden i `sha_crypto_service.dart`;
   - e-12: angriparna från utdelningen enligt 0014 i `hotmodell.md`;
@@ -378,6 +380,13 @@ och på hemsidan, och APK:ns SHA-256 i releasen och på hemsidan (0014,
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-11-29 – F16 a-6: fel som ingen fångar slängs utan text
+  (`dropUncaughtErrors` i `main()`: `FlutterError.onError` och
+  `PlatformDispatcher.onError`), så ingen bibliotekstext med nycklar hamnar
+  i loggen; appen har ingen fellogg alls. `no_logging_test` täcker nu också
+  `lib/crypto` för felobjekt i texter (ett ställe som bara läser texten för
+  att sortera felet är märkt och räknat) och `System.out`/`System.err` i
+  Kotlin. Två tester, fyra mutationer.
 - 2026-11-29 – Ägarens besked: 5 och 30 sekunder i öppningsrundan godkända
   (0004 §9), servertexten "Servern kan inte läsa dina meddelanden" godkänd
   ("Före första utdelning"), och 0.10.0 av Olm-paketen tas in i appen när

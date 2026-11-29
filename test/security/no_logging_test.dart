@@ -44,18 +44,27 @@ void main() {
     // Error texts from Olm and from the network can contain keys, mailbox
     // IDs or addresses. They are turned into fixed texts, never shown. (The
     // app's own exceptions with a Swedish `message`, such as
-    // ContactCodeException, are fine.)
+    // ContactCodeException, are fine.) lib/crypto is covered too
+    // (helhetsgranskningen 2026-11, a-6); the one place that reads a
+    // library text to sort it into a fixed kind is marked "wording only".
     final banned = RegExp(
       r'\$\{?(e|err|error|exception|stack|stackTrace)\b|'
       r'\b(e|err|error|exception)\.toString\b',
     );
+    const allowed = '// wording only';
     final offenders = [
       for (final file in dartFiles('lib'))
-        if (!file.path.startsWith('lib/crypto/'))
-          for (final (i, line) in file.readAsLinesSync().indexed)
-            if (banned.hasMatch(line)) '${file.path}:${i + 1}: $line',
+        for (final (i, line) in file.readAsLinesSync().indexed)
+          if (banned.hasMatch(line) && !line.contains(allowed))
+            '${file.path}:${i + 1}: $line',
     ];
     expect(offenders, isEmpty);
+    final marked = [
+      for (final file in dartFiles('lib'))
+        for (final line in file.readAsLinesSync())
+          if (line.contains(allowed)) line,
+    ];
+    expect(marked, hasLength(1), reason: 'one classifier, no more');
   });
 
   test('the texts a user sees hold no key material (0004 §10)', () {
@@ -86,7 +95,9 @@ void main() {
   });
 
   test('native Keystore code does not log', () {
-    final banned = RegExp(r'\bLog\.|println\(|printStackTrace\(');
+    final banned = RegExp(
+      r'\bLog\.|println\(|printStackTrace\(|System\.(out|err)\b',
+    );
     final offenders = [
       for (final f in Directory(
         'android/app/src/main/kotlin',
