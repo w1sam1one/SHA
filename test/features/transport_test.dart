@@ -442,12 +442,13 @@ void main() {
     final (alice, _) = await met();
     alice.transport.resume();
     await pumpEventQueue();
-    // Three mailboxes for the one contact, and the next round.
+    // Three mailboxes for the one contact, and the next round. The first
+    // round after the app opens is short (the owner, 2026-11-29).
     expect(alice.timers, hasLength(4));
-    final round = alice.timers.last;
-    expect(round.after, FetchInterval.five.duration);
+    final opening = alice.timers.last;
+    expect(opening.after, Transport.openingWindow);
     for (final t in alice.timers.take(3)) {
-      expect(t.after, lessThan(FetchInterval.five.duration));
+      expect(t.after, lessThan(Transport.openingWindow));
     }
     final fetches = alice.relay.fetches;
     for (final t in alice.timers.take(3)) {
@@ -456,9 +457,18 @@ void main() {
     await pumpEventQueue();
     expect(alice.relay.fetches, fetches + 3);
 
-    round.fire();
+    opening.fire();
     await pumpEventQueue();
     expect(alice.timers, hasLength(8));
+    // Then the chosen interval, each mailbox at its own time inside it.
+    final round = alice.timers.last;
+    expect(round.after, FetchInterval.five.duration);
+    for (final t in alice.timers.skip(4).take(3)) {
+      expect(t.after, lessThan(FetchInterval.five.duration));
+    }
+    round.fire();
+    await pumpEventQueue();
+    expect(alice.timers, hasLength(12));
 
     alice.transport.pause();
     expect(alice.timers.where((t) => t.isActive), isEmpty);
@@ -577,6 +587,86 @@ void main() {
     await expectLater(store.ready, throwsA(isA<CryptoException>()));
     await store.ready;
     expect(bob.contacts.single.name, 'Alice');
+  });
+
+  test('the app opens: one round within seconds, then the interval; a '
+      'pause and resume within 30 s does not start another opening round '
+      '(ägaren 2026-11-29, b-B3)', () async {
+    final (alice, _) = await met();
+    alice.transport.resume();
+    await pumpEventQueue();
+    expect(alice.timers.last.after, Transport.openingWindow);
+    // The opening round's fetches fire; then the screen turns off and on
+    // 10 s later: no new opening round, the normal round continues.
+    for (final t in alice.timers.take(3)) {
+      t.fire();
+    }
+    await pumpEventQueue();
+    alice.transport.pause();
+    alice.now = alice.now.add(const Duration(seconds: 10));
+    alice.transport.resume();
+    await pumpEventQueue();
+    expect(
+      alice.timers.where((t) => t.isActive).last.after,
+      FetchInterval.five.duration,
+    );
+    // Opened again after a long pause: an opening round again.
+    alice.transport.pause();
+    alice.now = alice.now.add(const Duration(minutes: 20));
+    alice.transport.resume();
+    await pumpEventQueue();
+    expect(
+      alice.timers.where((t) => t.isActive).last.after,
+      Transport.openingWindow,
+    );
+    // A changed interval starts a normal round at once.
+    final settings = await alice.container.read(
+      transportSettingsProvider.future,
+    );
+    await alice.container
+        .read(transportSettingsProvider.notifier)
+        .save(settings.copyWith(interval: FetchInterval.sixty));
+    await pumpEventQueue();
+    expect(
+      alice.timers.where((t) => t.isActive).last.after,
+      FetchInterval.sixty.duration,
+    );
+  });
+
+  test('a visit shorter than the opening window, and a return within 30 s: '
+      'the opening round is run again, since its fetches never fired '
+      '(review of #73)', () async {
+    final (alice, _) = await met();
+    alice.transport.resume();
+    await pumpEventQueue();
+    expect(alice.timers, hasLength(4));
+    expect(alice.timers.last.after, Transport.openingWindow);
+    // One of the three fetches fires, then the app is left for 10 s.
+    final fetches = alice.relay.fetches;
+    alice.timers.first.fire();
+    await pumpEventQueue();
+    expect(alice.relay.fetches, fetches + 1);
+    alice.transport.pause();
+    alice.now = alice.now.add(const Duration(seconds: 10));
+    alice.transport.resume();
+    await pumpEventQueue();
+    final again = alice.timers.where((t) => t.isActive).toList();
+    expect(again, hasLength(4));
+    expect(again.last.after, Transport.openingWindow);
+    // Once every fetch has fired, the guard holds.
+    for (final t in again.take(3)) {
+      t.fire();
+    }
+    await pumpEventQueue();
+    expect(alice.relay.fetches, fetches + 4);
+    alice.transport.pause();
+    alice.now = alice.now.add(const Duration(seconds: 10));
+    alice.transport.resume();
+    await pumpEventQueue();
+    expect(
+      alice.timers.where((t) => t.isActive).last.after,
+      FetchInterval.five.duration,
+    );
   });
 
   test('a pause and resume during a round gives one set of timers', () async {
