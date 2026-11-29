@@ -376,8 +376,8 @@ class _Bubble extends StatelessWidget {
             const SizedBox(height: 2),
             Text(
               message.pending
-                  ? 'Inte skickat än · ${formatTime(message.sentAt)}'
-                  : formatTime(message.sentAt),
+                  ? 'Inte skickat än · ${formatWhen(message.sentAt, DateTime.now())}'
+                  : formatWhen(message.sentAt, DateTime.now()),
               style: TextStyle(
                 fontSize: 11,
                 color: out

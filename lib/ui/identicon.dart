@@ -22,7 +22,7 @@ class Identicon extends StatelessWidget {
     }
 
     return Semantics(
-      label: 'Bild som är unik för identiteten',
+      label: 'Bild som räknas fram ur identiteten',
       child: SizedBox.square(
         dimension: size,
         child: Column(

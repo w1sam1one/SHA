@@ -62,7 +62,7 @@ class ChatsScreen extends ConsumerWidget {
                           : '${t.messages.length} meddelanden',
                     ),
                     trailing: Text(
-                      formatTime(t.messages.last.sentAt),
+                      formatWhen(t.messages.last.sentAt, DateTime.now()),
                       style: const TextStyle(
                         fontSize: 12,
                         color: ShaColors.textMuted,

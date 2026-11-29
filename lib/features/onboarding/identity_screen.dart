@@ -86,7 +86,9 @@ class IdentityScreen extends ConsumerWidget {
                   ),
                   const _Point(
                     icon: Icons.people_alt_outlined,
-                    text: 'Kontakter läggs bara till när ni ses på riktigt',
+                    text:
+                        'Kontakter läggs bara till genom att ni skannar varandras '
+                        'QR-koder. Gör det när ni ses på riktigt.',
                   ),
                   Align(
                     alignment: Alignment.centerLeft,
@@ -141,10 +143,10 @@ class IdentityScreen extends ConsumerWidget {
       builder: (context) => const Padding(
         padding: EdgeInsets.fromLTRB(24, 0, 24, 32),
         child: Text(
-          'Din identitet är ett unikt fingeravtryck av din nyckel. Det är '
+          'Din identitet är ett fingeravtryck av en av dina nycklar. Det är '
           'inte hemligt – det är din adress i SHA och det som din QR-kod '
-          'visar. När ni ses jämför ni koderna, så att ni vet att nyckeln '
-          'tillhör rätt person.',
+          'visar. När ni ses jämför ni kontrollkoden (20 siffror), så att ni '
+          'vet att nyckeln som krypterar meddelandena tillhör rätt person.',
           style: TextStyle(fontSize: 15, height: 1.5),
         ),
       ),
@@ -276,11 +278,12 @@ class _Point extends StatelessWidget {
 String describeProtection(KeyProtection p) {
   final where = switch (p.level) {
     KeyProtectionLevel.strongBox =>
-      'Nyckeln skyddas av ett separat säkerhetschip',
+      'Nyckeln sparas krypterad med en nyckel i ett separat säkerhetschip',
     KeyProtectionLevel.trustedEnvironment =>
-      'Nyckeln skyddas i telefonens isolerade säkerhetsmiljö',
+      'Nyckeln sparas krypterad med en nyckel i telefonens isolerade '
+          'säkerhetsmiljö',
     KeyProtectionLevel.secureHardware =>
-      'Nyckeln skyddas i telefonens säkerhetshårdvara',
+      'Nyckeln sparas krypterad med en nyckel i telefonens säkerhetshårdvara',
     KeyProtectionLevel.software || KeyProtectionLevel.unknown =>
       'Varning: telefonen saknar säkerhetshårdvara för nyckeln',
   };

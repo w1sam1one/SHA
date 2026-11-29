@@ -370,6 +370,17 @@ och på hemsidan, och APK:ns SHA-256 i releasen och på hemsidan (0014,
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-11-29 – Texterna i appen enligt ägarens beslut efter
+  helhetsgranskningen: identitetstexten säger att kontrollkoden gäller
+  nyckeln som krypterar (d-A2), "Teknisk information" säger att
+  kontrollkoden inte omfattar X25519-nyckeln, vad "Spara inte" betyder
+  (a-3) och att bara X25519-nyckeln kommer från de två slumpkällorna (d-3);
+  "Nyckeln sparas krypterad med en nyckel i …" (d-1); "Kontakter läggs bara
+  till genom att ni skannar varandras QR-koder. Gör det när ni ses på
+  riktigt." (d-10); brevlåde-id per kontakt och riktning i butikstexterna
+  och policyn (d-2, e-9); och småsakerna: rubriken "Historik", "be den
+  andra", återställningstexten, PIN-kod/mönster/lösenord, datum på äldre
+  meddelanden, "utvecklingsversion", licenssidans rubriker på svenska.
 - 2026-11-28 – **Helhetsgranskningen** av hela repot på ägarens begäran,
   före G2 och G3: sex oberoende granskare (kryptot och lagringen, hela
   flödet, relayn, appens texter, dokumenten, bygget och CI), rapport i

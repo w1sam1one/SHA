@@ -33,8 +33,8 @@ class _HomeShellState extends ConsumerState<HomeShell> {
         ? null
         : !protection.deviceSecure
         ? 'Telefonen har inget skärmlås. Utan skärmlås kan den som har '
-              'telefonen i handen läsa dina meddelanden. Ställ in PIN-kod '
-              'eller lösenord.'
+              'telefonen i handen läsa dina meddelanden. Ställ in en PIN-kod, '
+              'ett mönster eller ett lösenord.'
         : !protection.isHardwareBacked
         ? 'Telefonen saknar säkerhetshårdvara för nycklar. Din nyckel '
               'skyddas bara av mjukvara.'
