@@ -782,9 +782,9 @@ fortfarande öppen.
 **en runda när appen öppnas**, efter en slumpad fördröjning på några
 sekunder, sedan slumpade tider som i (b). Med (b) ensamt började rundan om
 vid varje återkomst, och med "Varje timme" och ett besök på två minuter
-hämtades en viss brevlåda med cirka 3 % sannolikhet. Siffrorna är Claudes
-val inom beslutet, och ägaren kan ändra dem: varje brevlåda hämtas vid en
-slumpad tid inom 5 sekunder när appen öppnas (`Transport.openingWindow`),
+hämtades en viss brevlåda med cirka 3 % sannolikhet. Siffrorna var Claudes
+val inom beslutet och godkändes av ägaren 2026-11-29: varje brevlåda hämtas
+vid en slumpad tid inom 5 sekunder när appen öppnas (`Transport.openingWindow`),
 och en paus och återkomst inom 30 sekunder efter den senaste rundan, till
 exempel när skärmen släcks och tänds, startar ingen ny öppningsrunda
 (`openingGuard`). Undantaget är när pausen kom innan öppningsrundans
@@ -975,12 +975,17 @@ Det här måste finnas och vara grönt i CI innan inkopplingen får mergas:
      öppnade #69 för spiken (`flutter_vodozemac` och `vodozemac` 0.9.1 →
      0.9.2) och räknade låsfilen rätt med 3.47.7, men appen måste följa med
      (`olm_versions_test`), så båda uppdaterades i #75 med Flutter
-     3.47.7, och #69 stängs när #75 är mergad. Olm-craten är kvar på
+     3.47.7, och #69 stängdes. Olm-craten är kvar på
      0.11.2; 0.9.2 byter pluginets hjälpfunktioner till samma
      RustCrypto-paket som craten använder, uppdaterar Rust-beroendena och
      tar bort det färdigbyggda iOS/macOS-ramverket ur paketet. Appen
      använder inte hjälpfunktionerna. 0.9.2 har ingen säkerhetsrättelse;
      ägaren valde att inte vänta (val A, 2026-11-29).
+   - **Ägarens besked 2026-11-29 om 0.10.0** (en ompublicering av 0.9.2
+     som minor-version, publicerad 2026-11-24): när Dependabot öppnar PR:en
+     för spiken görs samma uppdatering i appen, på samma sätt som 0.9.2.
+     Det vill säga som i #75: båda i en PR med Flutter 3.47.7, `rust.txt`
+     på nytt, oberoende granskning, Dependabots PR stängs.
    - **Förslag:** versionsuppdateringarna för appen är avstängda tills en
      Dependabot-PR har visat att låsfilen räknas fram med 3.47.7: en
      säkerhets-PR, eller en provomgång där ägaren sätter
