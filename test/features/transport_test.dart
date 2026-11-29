@@ -324,10 +324,7 @@ void main() {
     await bob.container
         .read(transportSettingsProvider.notifier)
         .save(settings.copyWith(history: HistoryLength.week));
-    // Bob opens the chat 20 days later: kept today, t is 20 days old. (No
-    // restoreSaved() before the chat: with the message already in the store
-    // from fetchAll, it would count as a duplicate and leave the inbox
-    // without being kept, which a real start never does.)
+    // Bob opens the chat 20 days later: kept today, t is 20 days old.
     bob.now = bob.now.add(const Duration(days: 20));
     final sub = bob.container.listen(chatProvider(bob.peer.id), (_, _) {});
     await pumpEventQueue();
@@ -830,6 +827,58 @@ void main() {
     expect(alice.status, ServerStatus.notConfigured);
     await alice.transport.sendPending();
     expect(relay.dropped, isEmpty);
+  });
+  // F16 a-5 (helhetsgranskningen 2026-11): a call that threw may still have
+  // saved (olm_service.dart). What it saved is read back and shown now.
+  test('a receive that saved but threw: the message is shown now, not at '
+      'the next start (a-5)', () async {
+    final relay = FakeRelay();
+    final alice = await App(relay).start();
+    final bobVault = FailingVault();
+    final bob = await App(relay, bobVault).start();
+    await exchange(alice, bob);
+    await alice.send('landade');
+    bobVault.throwAfterNextWrite = true;
+    await expectLater(bob.fetchAll(), throwsA(isA<CryptoException>()));
+    expect(await bob.crypto.olm.inbox(), hasLength(1), reason: 'it landed');
+    expect(bob.texts, ['landade']);
+  });
+
+  test('the same inbox entry read again is no duplicate: it stays until '
+      'the chat has shown it, and is kept then (a-5, review of #62)', () async {
+    final (alice, bob) = await met();
+    await alice.send('en gång');
+    await bob.fetchAll(); // in the inbox and in the chat
+    await bob.transport.reloadSaved();
+    expect(await bob.crypto.olm.inbox(), hasLength(1), reason: 'not taken');
+    expect(bob.texts, ['en gång']);
+    final sub = bob.container.listen(chatProvider(bob.peer.id), (_, _) {});
+    await pumpEventQueue();
+    expect(await bob.crypto.olm.inbox(), isEmpty);
+    expect(await bob.crypto.olm.history(), hasLength(1), reason: 'kept');
+    sub.close();
+  });
+
+  test('an encrypt that saved but threw: the message is shown and sent '
+      'anyway (a-5)', () async {
+    final relay = FakeRelay();
+    final alice = await App(relay).start();
+    final bobVault = FailingVault();
+    final bob = await App(relay, bobVault).start();
+    await exchange(alice, bob);
+    final sub = bob.container.listen(chatProvider(bob.peer.id), (_, _) {});
+    final chat = bob.container.read(chatProvider(bob.peer.id).notifier);
+    bobVault.throwAfterNextWrite = true;
+    await expectLater(
+      chat.send('landade ändå'),
+      throwsA(isA<CryptoException>()),
+    );
+    await pumpEventQueue();
+    expect(bob.texts, ['landade ändå'], reason: 'read back from the outbox');
+    // Sent at once (sendSoon), not in the next round: no round is started.
+    await alice.fetchAll();
+    expect(alice.texts, ['landade ändå']);
+    sub.close();
   });
 }
 

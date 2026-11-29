@@ -167,11 +167,13 @@ Allt under "Före första utdelning" nedan ska då också vara gjort.
   "Kvar som paketet F16"). Varje punkt i en egen PR, tester först:
   - a-4: återställningsskärmen också för ett skadat Olm-tillstånd
     (`corrupt`, `keyInvalidated`), inte bara för en oläsbar identitet;
-  - a-5: `restoreSaved` igen efter ett fel vid sparandet, och ett test där
-    skrivningen landar men kastar; samtidigt dubblettvägen i `_addIncoming`,
-    som räknar ett meddelande som redan ligger i lagret som dubblett och tar
-    det ur inkorgen utan `keep` (bara när det befintliga har ett annat
-    `savedId`);
+  - ~~a-5: `restoreSaved` igen efter ett fel vid sparandet, och
+    dubblettvägen i `_addIncoming`~~ (gjort 2026-11-29:
+    `Transport.reloadSaved()` efter ett fel från `receive` och `encrypt`;
+    dubblett bara när det befintliga har ett annat `savedId`);
+  - a-5 (resten, granskningen av #78): `markSent` och `addContact` som
+    sparade men kastade: meddelandet visas som väntande, respektive
+    kontakten syns, först vid nästa start;
   - a-6: en global felhanterare som slänger texten, och bredare regler i
     `no_logging_test.dart` (`lib/crypto`, `System.out` i Kotlin);
   - ~~a-1 (resten): fasta testvektorer för brevlåde-ID (0004 §11.4) och för
@@ -186,9 +188,8 @@ Allt under "Före första utdelning" nedan ska då också vara gjort.
   - b-små: `byId` i skannern väntar på `ready`; c-små: relayns tester
     använder storlekar från format 3; f-små: `check-manifest.py`
     kontrollerar `allowBackup`, `usesCleartextTraffic` och `exported`;
-  - a-2 (ägarens ok 2026-11-29; rör Olm-lagret): städning av oanvända
-    engångsnycklar i `removeOldSessions()`, med samma mönster som
-    sessionerna (nytt konto ur pickeln per försök);
+  - ~~a-2 (ägarens ok 2026-11-29; rör Olm-lagret): städning av oanvända
+    engångsnycklar i `removeOldSessions()`~~ (gjort 2026-11-29);
   - **efter G3:** engelska systemtexter (d-7, ett SDK-paket, eget litet
     beslutsunderlag);
   - beslutade 2026-11-29 och gjorda i egna PR:er efter granskningen, inte
@@ -383,6 +384,22 @@ Nyast först. En rad per paket eller körning som ändrar något.
   RFC 7748:s X25519-nycklar och räknade på sidan med Pythons `cryptography`
   (`test/crypto/fixed_vectors_test.dart`). Samma ID på båda sidor, olika
   per riktning och dag; de två kopiorna av sifferfunktionen ger samma kod.
+- 2026-11-29 – F16 a-2 (ägarens ok): visade engångsnycklar som ingen
+  använt på 30 dagar tas bort i varje runda (`removeOldSessions`), inte
+  bara när QR-koden visas igen. Samma kod som vid visningen (ett försök per
+  nyckel på ett nytt konto ur pickeln); pickle-nyckeln läses bara när någon
+  nyckel har gått ut. Tre tester, en mutation.
+- 2026-11-29 – F16 a-5: ett anrop som kastar kan ändå ha sparat
+  (`olm_service.dart`). Efter ett fel från `receive` i hämtningen och från
+  `encrypt` i chatten läser transporten in- och utkorgen igen
+  (`Transport.reloadSaved()`), så meddelandet visas direkt och inte först
+  vid nästa start; ett utgående skickas också direkt. En omläsning väntar
+  på en pågående läsning och gör sedan om den. Samtidigt dubblettvägen i
+  `_addIncoming`: en inkorgspost
+  som redan ligger i chatten med samma `savedId` är ingen dubblett och
+  stannar i inkorgen tills chatten visat den, så att den sparas i historiken;
+  förut togs den bort utan `keep`. Testvalvet kan låta en skrivning landa
+  och sedan kasta. Tre tester, fyra mutationer.
 - 2026-11-29 – Ägarens besked: 5 och 30 sekunder i öppningsrundan godkända
   (0004 §9), servertexten "Servern kan inte läsa dina meddelanden" godkänd
   ("Före första utdelning"), och 0.10.0 av Olm-paketen tas in i appen när

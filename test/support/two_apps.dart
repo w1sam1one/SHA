@@ -185,6 +185,10 @@ final class App {
 final class FailingVault extends InMemoryVault {
   bool failWrites = false;
 
+  /// The next write lands, and then throws anyway, once: like a failed fsync
+  /// of the directory after the file was written.
+  bool throwAfterNextWrite = false;
+
   /// The next read throws, once.
   bool failNextRead = false;
 
@@ -217,6 +221,13 @@ final class FailingVault extends InMemoryVault {
       throw const CryptoException('crash', CryptoErrorKind.unavailable);
     }
     await super.write(name, value);
+    if (throwAfterNextWrite) {
+      throwAfterNextWrite = false;
+      throw const CryptoException(
+        'crash after the write',
+        CryptoErrorKind.unavailable,
+      );
+    }
   }
 }
 

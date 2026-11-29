@@ -163,7 +163,7 @@ utdelningen.
   engångsnycklar som redan har gett en session. En engångsnyckel ger högst en
   session (0006).
 - **Visade engångsnycklar** som ingen har använt tas bort efter 30 dagar
-  (0004 §8 (a)).
+  (0004 §8 (a)), i varje runda (`removeOldSessions`) och när koden visas.
 - **Gamla sessioner** raderas enligt (iv) i 0009, med 24 h marginal för
   klockor (OGRANSKAT, 0009). En session raderas först när kontakten har
   skrivit på en annan session mer än 72 h efter vårt senaste paket på den,
