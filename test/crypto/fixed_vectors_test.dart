@@ -57,14 +57,17 @@ void main() {
   test(
     'the X25519 public keys of RFC 7748 come out of the private keys',
     () async {
-      final alice = await _person(_aliceSecret, _alicePublic);
-      expect((await alice.loadIdentity())!.publicKey, _alicePublic);
-      // The identity is read from the vault; the public key of the secret is
-      // the same (recovery path in _load writes it when it is missing).
-      final vault = InMemoryVault();
-      await vault.write(ShaCryptoService.privateKeyName, _bobSecret);
-      final bob = ShaCryptoService(vault: vault);
-      expect((await bob.loadIdentity())!.publicKey, _bobPublic);
+      // Only the private key in the vault: the recovery path in _load
+      // computes the public key, so this goes through publicKeyOf.
+      for (final (secret, public) in [
+        (_aliceSecret, _alicePublic),
+        (_bobSecret, _bobPublic),
+      ]) {
+        final vault = InMemoryVault();
+        await vault.write(ShaCryptoService.privateKeyName, secret);
+        final service = ShaCryptoService(vault: vault);
+        expect((await service.loadIdentity())!.publicKey, public);
+      }
     },
   );
 
@@ -119,6 +122,7 @@ void main() {
       expect(aliceReads, bobSends);
       expect(bobSends, isNot(aliceSends), reason: 'per direction');
     }
+    expect(toBob[0], isNot(toBob[20785]), reason: 'per day');
     alice.forget(a);
     bob.forget(b);
   });
