@@ -174,8 +174,10 @@ Allt under "Före första utdelning" nedan ska då också vara gjort.
   - a-5 (resten, granskningen av #78): `markSent` och `addContact` som
     sparade men kastade: meddelandet visas som väntande, respektive
     kontakten syns, först vid nästa start;
-  - a-6: en global felhanterare som slänger texten, och bredare regler i
-    `no_logging_test.dart` (`lib/crypto`, `System.out` i Kotlin);
+  - ~~a-6: en global felhanterare som slänger texten, och bredare regler i
+    `no_logging_test.dart` (`lib/crypto`, `System.out` i Kotlin)~~ (gjort
+    2026-11-29; kvar: var Rusts stderr hamnar på Android är inte
+    verifierat);
   - ~~a-1 (resten): fasta testvektorer för brevlåde-ID (0004 §11.4) och för
     kopian av kontrollkoden i `sha_crypto_service.dart`~~ (gjort 2026-11-29);
   - e-12: angriparna från utdelningen enligt 0014 i `hotmodell.md`;
@@ -379,6 +381,14 @@ och på hemsidan, och APK:ns SHA-256 i releasen och på hemsidan (0014,
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-11-29 – F16 a-6: fel som ingen fångar slängs utan text
+  (`dropUncaughtErrors` i `main()`: `FlutterError.onError`,
+  `PlatformDispatcher.onError` och `ErrorWidget.builder` med en fast text),
+  så ingen bibliotekstext med nycklar hamnar i loggen eller på skärmen;
+  appen har ingen fellogg alls. `no_logging_test` täcker nu också
+  `lib/crypto` för felobjekt i texter (ett ställe som bara läser texten för
+  att sortera felet är märkt och räknat), `FlutterError.presentError` och
+  `System.out`/`System.err` i Kotlin. Tre tester, sex mutationer.
 - 2026-11-29 – F16 a-1 (resten): fasta testvektorer för brevlåde-ID (0004
   §11.4) och för kopian av kontrollkoden i `sha_crypto_service.dart`, från
   RFC 7748:s X25519-nycklar och räknade på sidan med Pythons `cryptography`
