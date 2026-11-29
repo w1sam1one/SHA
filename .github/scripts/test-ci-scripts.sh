@@ -135,8 +135,13 @@ if (cd "$repo" && "$here/changed-files.sh" 0000000000000000000000000000000000000
   failed=1
 fi
 
-# check-manifest.py: only CAMERA, INTERNET and USE_BIOMETRIC, and no required
-# feature.
+# check-manifest.py: only CAMERA, INTERNET and USE_BIOMETRIC, no required
+# feature, no backup, no cleartext, and only the launcher activity exported.
+# The arguments go inside <manifest>; APP_ATTRS and APP_BODY change the
+# application element (F16 f-small).
+APP_ATTRS='android:allowBackup="false" android:usesCleartextTraffic="false"'
+APP_BODY=''
+launcher='<activity android:name=".MainActivity" android:exported="true"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity>'
 manifest() {
   printf '%s\n' '<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="io.github.w1sam1one.sha">' \
     '<uses-permission android:name="android.permission.CAMERA"/>' \
@@ -144,7 +149,7 @@ manifest() {
     '<uses-permission android:name="android.permission.USE_BIOMETRIC"/>' \
     '<uses-permission android:name="io.github.w1sam1one.sha.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"/>' \
     '<uses-feature android:name="android.hardware.camera" android:required="false"/>' \
-    "$@" '</manifest>'
+    "$@" "<application $APP_ATTRS>$launcher$APP_BODY</application>" '</manifest>'
 }
 check_manifest() { # expect_ok extra-xml...
   local want="$1"
@@ -166,6 +171,14 @@ check_manifest bad '<uses-permission-sdk-23 android:name="android.permission.REA
 check_manifest bad '<uses-feature android:name="android.hardware.camera.any"/>'
 check_manifest bad '<uses-feature android:name="android.hardware.camera.any" android:required="true"/>'
 check_manifest ok '<uses-feature android:name="android.hardware.camera.any" android:required="false"/>'
+# The application element (f-small): backup, cleartext and exported.
+APP_ATTRS='android:allowBackup="true" android:usesCleartextTraffic="false"' check_manifest bad
+APP_ATTRS='android:usesCleartextTraffic="false"' check_manifest bad
+APP_ATTRS='android:allowBackup="false" android:usesCleartextTraffic="true"' check_manifest bad
+APP_BODY='<receiver android:name=".Boot" android:exported="true"/>' check_manifest bad
+APP_BODY='<service android:name=".Sync"/>' check_manifest bad
+APP_BODY='<receiver android:name=".Boot" android:exported="false"/>' check_manifest ok
+APP_BODY='<provider android:name="androidx.startup.InitializationProvider" android:exported="false"/>' check_manifest ok
 printf '%s\n' '<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="io.github.w1sam1one.sha">' \
   '<uses-permission android:name="android.permission.INTERNET"/>' '</manifest>' > "$tmp/manifest.xml"
 if python3 -I "$here/check-manifest.py" "$tmp/manifest.xml" > /dev/null; then
@@ -185,7 +198,7 @@ printf '%s\n' '<manifest xmlns:android="http://schemas.android.com/apk/res/andro
   '<uses-permission android:name="android.permission.INTERNET"/>' \
   '<uses-permission android:name="android.permission.USE_BIOMETRIC"/>' \
   '<uses-permission android:name="io.github.w1sam1one.sha.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"/>' \
-  '</manifest>' > "$tmp/manifest.xml"
+  "<application $APP_ATTRS>$launcher</application>" '</manifest>' > "$tmp/manifest.xml"
 if ! python3 -I "$here/check-manifest.py" "$tmp/manifest.xml" io.github.w1sam1one.sha > /dev/null; then
   echo "FAIL check-manifest: the application id argument must be used"
   failed=1

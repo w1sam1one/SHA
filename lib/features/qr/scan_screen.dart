@@ -71,9 +71,11 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
           _showError('Det där är din egen kod.');
           return;
         }
-        existing = ref
+        existing = await ref
             .read(contactsProvider.notifier)
-            .byId(_hex(await crypto.sha256(scanned.bundle.identityKey)));
+            .byIdWhenReady(
+              _hex(await crypto.sha256(scanned.bundle.identityKey)),
+            );
         if (existing != null) {
           // The addressing key must be the saved one, as in addContact:
           // otherwise the code is not this contact's.

@@ -191,9 +191,10 @@ Allt under "Före första utdelning" nedan ska då också vara gjort.
     och `data-safety.md`~~ (gjort 2026-11-29);
   - ~~CI: arm64-jobbet ska inte fråga Maven Central efter Flutters motor~~
     (gjort 2026-11-29, `android/build.gradle.kts`);
-  - b-små: `byId` i skannern väntar på `ready`; c-små: relayns tester
+  - ~~b-små: `byId` i skannern väntar på `ready`; c-små: relayns tester
     använder storlekar från format 3; f-små: `check-manifest.py`
-    kontrollerar `allowBackup`, `usesCleartextTraffic` och `exported`;
+    kontrollerar `allowBackup`, `usesCleartextTraffic` och `exported`~~
+    (gjort 2026-11-29);
   - ~~a-2 (ägarens ok 2026-11-29; rör Olm-lagret): städning av oanvända
     engångsnycklar i `removeOldSessions()`~~ (gjort 2026-11-29);
   - **efter G3:** engelska systemtexter (d-7, ett SDK-paket, eget litet
@@ -385,6 +386,13 @@ och på hemsidan, och APK:ns SHA-256 i releasen och på hemsidan (0014,
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-11-29 – F16 småsakerna i koden: skannern väntar på att de sparade
+  kontakterna lästs innan den avgör om en kod är en känd kontakt
+  (`ContactsStore.byIdWhenReady`, två tester); relayns minnestest använder
+  format 3:s paketstorlekar ur konstanterna; `check-manifest.py` kräver
+  `allowBackup="false"`, `usesCleartextTraffic="false"`, `exported` på varje
+  komponent och bara startaktiviteten exporterad, med sju nya fall i
+  `test-ci-scripts.sh`.
 - 2026-11-29 – F16 f-4: `cryptography` är låst exakt (2.9.0) i
   `pubspec.yaml`, som Olm-paketen, med en egen Dependabot-grupp, och ett
   test kräver det (`build_pins_test`). Låsfilen är oförändrad. f-5
