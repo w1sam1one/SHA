@@ -596,8 +596,12 @@ void main() {
     alice.transport.resume();
     await pumpEventQueue();
     expect(alice.timers.last.after, Transport.openingWindow);
-    // The screen turns off and on 10 s later: no new opening round, the
-    // normal round continues.
+    // The opening round's fetches fire; then the screen turns off and on
+    // 10 s later: no new opening round, the normal round continues.
+    for (final t in alice.timers.take(3)) {
+      t.fire();
+    }
+    await pumpEventQueue();
     alice.transport.pause();
     alice.now = alice.now.add(const Duration(seconds: 10));
     alice.transport.resume();
@@ -626,6 +630,42 @@ void main() {
     expect(
       alice.timers.where((t) => t.isActive).last.after,
       FetchInterval.sixty.duration,
+    );
+  });
+
+  test('a visit shorter than the opening window, and a return within 30 s: '
+      'the opening round is run again, since its fetches never fired '
+      '(review of #73)', () async {
+    final (alice, _) = await met();
+    alice.transport.resume();
+    await pumpEventQueue();
+    expect(alice.timers, hasLength(4));
+    expect(alice.timers.last.after, Transport.openingWindow);
+    // One of the three fetches fires, then the app is left for 10 s.
+    final fetches = alice.relay.fetches;
+    alice.timers.first.fire();
+    await pumpEventQueue();
+    expect(alice.relay.fetches, fetches + 1);
+    alice.transport.pause();
+    alice.now = alice.now.add(const Duration(seconds: 10));
+    alice.transport.resume();
+    await pumpEventQueue();
+    final again = alice.timers.where((t) => t.isActive).toList();
+    expect(again, hasLength(4));
+    expect(again.last.after, Transport.openingWindow);
+    // Once every fetch has fired, the guard holds.
+    for (final t in again.take(3)) {
+      t.fire();
+    }
+    await pumpEventQueue();
+    expect(alice.relay.fetches, fetches + 4);
+    alice.transport.pause();
+    alice.now = alice.now.add(const Duration(seconds: 10));
+    alice.transport.resume();
+    await pumpEventQueue();
+    expect(
+      alice.timers.where((t) => t.isActive).last.after,
+      FetchInterval.five.duration,
     );
   });
 

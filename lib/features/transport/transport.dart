@@ -155,11 +155,16 @@ class Transport {
   /// helhetsgranskningen, b-B3: with "Varje timme" a short visit fetched
   /// almost nothing). A pause and resume within [openingGuard] of the last
   /// round, such as the screen turning off and on, does not start another
-  /// one: the normal round continues instead.
+  /// one: the normal round continues instead. Except when the opening round
+  /// itself was cut short by the pause, before every fetch had fired: then
+  /// it is run again at the resume, since nothing was fetched yet.
   static const Duration openingWindow = Duration(seconds: 5);
   static const Duration openingGuard = Duration(seconds: 30);
   bool _opening = false;
   DateTime? _lastRoundAt;
+
+  /// Fetches of the opening round that have not fired yet.
+  int _openingPending = 0;
   DateTime? _busyUntil;
   Future<void>? _sending;
   bool _sendAgain = false;
@@ -175,7 +180,9 @@ class Transport {
     if (_running) return;
     _running = true;
     final last = _lastRoundAt;
-    _opening = last == null || _now().difference(last) >= openingGuard;
+    if (last == null || _now().difference(last) >= openingGuard) {
+      _opening = true;
+    }
     _restart();
   }
 
@@ -183,6 +190,10 @@ class Transport {
   /// let finish.
   void pause() {
     _running = false;
+    // An opening round cut short is run again at the next resume, whatever
+    // the guard says: its fetches never fired (review of #73).
+    if (_openingPending > 0) _opening = true;
+    _openingPending = 0;
     _cancelTimers();
   }
 
@@ -368,20 +379,29 @@ class Transport {
         }
       }
       if (!current()) return;
-      // The round when the app opens is short; the next one is normal.
-      final window = _opening ? openingWindow : next;
+      // The round when the app opens is short; the next one is normal. A
+      // round that ends before this point keeps `_opening`, on purpose: at
+      // every start the settings listener restarts the first round while
+      // the settings load, and the second one must still be the opening
+      // round. Without a server, or after a failure, the first round that
+      // gets here is the opening round too.
+      final opening = _opening;
       _opening = false;
       _lastRoundAt = _now();
       final round = planRound(
         mailboxes,
-        window,
+        opening ? openingWindow : next,
         _ref.read(transportRandomProvider),
       );
       next = round.length;
+      _openingPending = opening ? round.requests.length : 0;
       final timer = _ref.read(transportTimerProvider);
       for (final r in round.requests) {
         _timers.add(
-          timer(r.at, () => _quietly(fetch(r.item.contact, r.item.mailbox))),
+          timer(r.at, () {
+            if (opening && _openingPending > 0) _openingPending--;
+            _quietly(fetch(r.item.contact, r.item.mailbox));
+          }),
         );
       }
     } catch (_) {
