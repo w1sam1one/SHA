@@ -106,7 +106,8 @@ Future<void> showTechnicalInfoSheet(BuildContext context) {
                       'kan ändå se och spara trafiken.',
                   'Vi rekommenderar VPN om du inte vill att servern ska se din '
                       'IP-adress.',
-                  'Appen hämtar bara när den är öppen, varje brevlåda vid en '
+                  'Appen hämtar bara när den är öppen: en gång inom några '
+                      'sekunder när du öppnar den, och sedan varje brevlåda vid en '
                       'egen slumpad tid i varje runda. En runda är det intervall '
                       'du har valt, eller längre om du har många kontakter.',
                 ],

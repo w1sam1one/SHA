@@ -119,7 +119,8 @@ final failureTickProvider = NotifierProvider<FailureTick, int>(FailureTick.new);
 /// - **Fetching:** each round, every mailbox (today's, yesterday's and the
 ///   day before's per contact, [MessagingService.inboxMailboxes]) is fetched
 ///   once, at its own random time in the interval, with its own connection
-///   ([planRound]).
+///   ([planRound]). The round when the app opens is [openingWindow] long,
+///   so a short visit fetches everything once.
 /// - **Sending:** right after a message is saved, and again each round. A
 ///   packet leaves the outbox only when the server answered `204`, and a
 ///   retry sends the same bytes (0004 §6).
@@ -147,6 +148,18 @@ class Transport {
   /// Counts rounds: a round started before a restart schedules nothing.
   int _generation = 0;
   bool _restored = false;
+
+  /// The round that starts when the app opens fetches every mailbox within
+  /// [openingWindow], each at a random moment in it, and the next round
+  /// then follows the chosen interval (the owner's decision 2026-11-29 after
+  /// helhetsgranskningen, b-B3: with "Varje timme" a short visit fetched
+  /// almost nothing). A pause and resume within [openingGuard] of the last
+  /// round, such as the screen turning off and on, does not start another
+  /// one: the normal round continues instead.
+  static const Duration openingWindow = Duration(seconds: 5);
+  static const Duration openingGuard = Duration(seconds: 30);
+  bool _opening = false;
+  DateTime? _lastRoundAt;
   DateTime? _busyUntil;
   Future<void>? _sending;
   bool _sendAgain = false;
@@ -161,6 +174,8 @@ class Transport {
   void resume() {
     if (_running) return;
     _running = true;
+    final last = _lastRoundAt;
+    _opening = last == null || _now().difference(last) >= openingGuard;
     _restart();
   }
 
@@ -353,9 +368,13 @@ class Transport {
         }
       }
       if (!current()) return;
+      // The round when the app opens is short; the next one is normal.
+      final window = _opening ? openingWindow : next;
+      _opening = false;
+      _lastRoundAt = _now();
       final round = planRound(
         mailboxes,
-        next,
+        window,
         _ref.read(transportRandomProvider),
       );
       next = round.length;

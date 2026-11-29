@@ -61,7 +61,7 @@ riktiga testet: en kontakt som läggs till så är inte verifierad i person.
 | 4.5 | Skicka ett långt meddelande (flera stycken) | Kommer fram | |
 | 4.6 | Lås B:s telefon i mer än 5 minuter medan A skriver. Lås upp och öppna SHA | SHA är låst (5 minuter är gränsen). Lås upp och öppna chatten: meddelandet visas först nu. Att inget hämtades medan appen var i bakgrunden syns inte här; det syns i relayns räknare (`fetched`, hämtade paket, ökar inte; `relay/DRIFT.md` avsnitt 5) | |
 | 4.7 | Slå av nätet på A och skriv | "Inte skickat än" står kvar. Slå på nätet: det skickas vid nästa runda | |
-| 4.8 | Välj "Varje timme" på B. Låt A skriva. Öppna B:s app i två minuter | Meddelandet kommer med cirka 3 % sannolikhet: varje brevlåda hämtas vid en slumpad tid i intervallet, och rundan börjar om varje gång appen öppnas. Skriv upp om det kom. Med "Varje minut" kommer det inom en minut. (Väljer ägaren en runda direkt när appen öppnas, beslut 10 i helhetsgranskningen, blir förväntningen den motsatta) | |
+| 4.8 | Välj "Varje timme" på B. Låt A skriva. Stäng B:s app helt, vänta en minut, öppna den och vänta tio sekunder | Meddelandet kommer inom några sekunder: när appen öppnas hämtas varje brevlåda vid en slumpad tid inom 5 sekunder, och först sedan följer intervallet (0004 §9, ägarens beslut 2026-11-29). Släck och tänd skärmen inom 30 sekunder: ingen ny hämtning då | |
 
 ## 5. Omstart
 

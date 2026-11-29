@@ -776,6 +776,19 @@ inte att läsa.
 löser fråga (a), eftersom relayn fortfarande ser IP-adressen. Fråga (a) är
 fortfarande öppen.
 
+**Ägarens beslut 2026-11-29 (efter helhetsgranskningen, b-B3):** (b) plus
+**en runda när appen öppnas**. Med (b) ensamt började rundan om vid varje
+återkomst, och med "Varje timme" och ett besök på två minuter hämtades en
+viss brevlåda med cirka 3 % sannolikhet. Nu hämtas varje brevlåda vid en
+slumpad tid inom 5 sekunder när appen öppnas (`Transport.openingWindow`),
+och sedan följer rundorna intervallet som i (b). En paus och återkomst inom
+30 sekunder efter den senaste rundan, till exempel när skärmen släcks och
+tänds, startar ingen ny öppningsrunda (`openingGuard`). Servern ser alltså
+ett anrop per brevlåda vid varje öppning, från samma IP inom några sekunder;
+det kopplar ihop brevlådorna lika mycket som (b) redan gör (fråga (a)).
+Spamgränsen hålls av `planRound` också här: med fler än cirka 8 brevlådor
+blir öppningsrundan längre än 5 sekunder (högst 100 anrop per minut).
+
 **Testa:**
 - intervallet följs;
 - ingen hämtning när appen är stängd eller telefonen låst;
