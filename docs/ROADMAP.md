@@ -378,8 +378,8 @@ och på hemsidan, och APK:ns SHA-256 i releasen och på hemsidan (0014,
 Nyast först. En rad per paket eller körning som ändrar något.
 
 - 2026-11-29 – Ägarens beslut efter helhetsgranskningen, inskrivna:
-  identitetstexten och de övriga texterna godkända (egen PR), tre brevlådor
-  behålls, en runda när appen öppnas (egen PR, 0004 §9), frågan om
+  identitetstexten och de övriga texterna godkända (#72), tre brevlådor
+  behålls, en runda när appen öppnas (#73, 0004 §9), frågan om
   adresseringsnyckeln märkt viktig i `fragor.md`, Rust och cargokits
   Dart-paket godtagna för prototypen (0004 §13 punkt 10), kontaktadressen i
   integritetspolicyn, a-2 in i F16, d-7 efter G3. Förslaget till `CLAUDE.md`
