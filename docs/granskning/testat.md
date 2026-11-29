@@ -95,11 +95,12 @@ helhetsgranskningen 2026-11 (#57 och senare).
 - Kedjeindex från 2 097 152 (4 byte).
 - Hela storlekstabellen på Android; R7 kontrollerar tre rader där.
 - TLS mot relayn i kedjetesterna (nginx provades för hand, P5).
-- En fast testvektor för brevlåde-ID (0004 §11.4), och för kopian av
-  kontrollkoden i `sha_crypto_service.dart`, som räknar från egna nycklar:
-  att den och `sha_olm_service.dart` ger samma siffror är bara läst
-  (helhetsgranskningen 2026-11, a-1). Kontrollkodens 20 siffror har en
-  vektor sedan #67 (`test/crypto/verification_digits_test.dart`).
+- ~~En fast testvektor för brevlåde-ID (0004 §11.4), och för kopian av
+  kontrollkoden i `sha_crypto_service.dart`~~: finns sedan 2026-11-29 i
+  `test/crypto/fixed_vectors_test.dart`, räknade på sidan med Pythons
+  `cryptography` från RFC 7748:s X25519-nycklar, och de två kopiorna av
+  sifferfunktionen ger samma kod (F16 a-1). Kontrollkodens 20 siffror har
+  en vektor sedan #67 (`test/crypto/verification_digits_test.dart`).
 - TalkBack (F6).
 - Skannern med en riktig kamera: att kameran startar, stängs och läser en
   kod på en telefon, och hur fort (G3). Emulatorn i CI har ingen kamera.

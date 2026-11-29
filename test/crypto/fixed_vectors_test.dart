@@ -76,6 +76,13 @@ void main() {
       const code = '64009396714143352364';
       expect(await alice.verificationCode(PublicIdentity(_bobPublic)), code);
       expect(await bob.verificationCode(PublicIdentity(_alicePublic)), code);
+      // The Olm service's digit function gives the same digits from the
+      // same digest: the two copies agree (docs/granskning/testat.md).
+      final digest = (await Sha256().hash([
+        ...'SHA/v2/verification-code'.codeUnits,
+        ...ShaOlmService.sortedConcat(_alicePublic, _bobPublic),
+      ])).bytes;
+      expect(ShaOlmService.verificationDigits(digest), code);
     },
   );
 

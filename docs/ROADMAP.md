@@ -174,8 +174,8 @@ Allt under "Före första utdelning" nedan ska då också vara gjort.
     `savedId`);
   - a-6: en global felhanterare som slänger texten, och bredare regler i
     `no_logging_test.dart` (`lib/crypto`, `System.out` i Kotlin);
-  - a-1 (resten): fasta testvektorer för brevlåde-ID (0004 §11.4) och för
-    kopian av kontrollkoden i `sha_crypto_service.dart`;
+  - ~~a-1 (resten): fasta testvektorer för brevlåde-ID (0004 §11.4) och för
+    kopian av kontrollkoden i `sha_crypto_service.dart`~~ (gjort 2026-11-29);
   - e-12: angriparna från utdelningen enligt 0014 i `hotmodell.md`;
   - f-4, f-5: `cryptography` låst exakt med egen Dependabot-grupp, och
     `distributionSha256Sum` för Gradle;
@@ -378,6 +378,11 @@ och på hemsidan, och APK:ns SHA-256 i releasen och på hemsidan (0014,
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-11-29 – F16 a-1 (resten): fasta testvektorer för brevlåde-ID (0004
+  §11.4) och för kopian av kontrollkoden i `sha_crypto_service.dart`, från
+  RFC 7748:s X25519-nycklar och räknade på sidan med Pythons `cryptography`
+  (`test/crypto/fixed_vectors_test.dart`). Samma ID på båda sidor, olika
+  per riktning och dag; de två kopiorna av sifferfunktionen ger samma kod.
 - 2026-11-29 – Ägarens besked: 5 och 30 sekunder i öppningsrundan godkända
   (0004 §9), servertexten "Servern kan inte läsa dina meddelanden" godkänd
   ("Före första utdelning"), och 0.10.0 av Olm-paketen tas in i appen när
