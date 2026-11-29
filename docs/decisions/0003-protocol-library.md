@@ -40,8 +40,8 @@ Resten av dokumentet är underlaget som beslutet bygger på, oförändrat.
 
 | Vad | Version | Licens | Källa |
 | --- | --- | --- | --- |
-| `flutter_vodozemac` (Flutter-plugin, famedly.com) | **0.9.1**, publicerad 2026-11-12 | **AGPL-3.0** (`LICENSE` i arkivet) | pub.dev API; arkivets SHA-256 `9a3503ce…` stämmer |
-| `vodozemac` (Dart-paket, famedly.com) | **0.9.1**, publicerad 2026-11-12 | **AGPL-3.0** (`LICENSE` i arkivet) | pub.dev API; SHA-256 `4099e870…` stämmer |
+| `flutter_vodozemac` (Flutter-plugin, famedly.com) | **0.9.1**, publicerad 2026-11-12; **0.9.2** sedan 2026-11-29 | **AGPL-3.0** (`LICENSE` i arkivet) | pub.dev API; arkivets SHA-256 `9a3503ce…` stämmer |
+| `vodozemac` (Dart-paket, famedly.com) | **0.9.1**, publicerad 2026-11-12; **0.9.2** sedan 2026-11-29 | **AGPL-3.0** (`LICENSE` i arkivet) | pub.dev API; SHA-256 `4099e870…` stämmer |
 | `flutter_rust_bridge` | 2.13.0 | MIT | pub.dev API |
 | `vodozemac` (Rust-crate, matrix-org) | **0.11.2**, 2026-11-05 | **Apache-2.0** | crates.io API; GitHub `Cargo.toml`, `LICENSE` |
 
@@ -252,7 +252,8 @@ Bara beskrivning, ingen kod.
 
 - **Inget skydd mot kvantdatorer.** Olm bygger på Curve25519 (X25519). Den
   som spelar in trafik nu kan avkryptera den med en framtida kvantdator.
-- **Under 1.0.** Pluginet är 0.9.1 och craten 0.11.2. Cratens CHANGELOG
+- **Under 1.0.** Pluginet är 0.9.2 (0.9.1 när beslutet togs) och craten
+  0.11.2. Cratens CHANGELOG
   har redan nya **BREAKING**-ändringar under "Unreleased".
 - **Granskningen gällde Rust-kärnan** och gjordes före 2024-08-09. Den
   omfattar inte:
