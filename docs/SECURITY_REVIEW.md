@@ -1,5 +1,10 @@
 # Säkerhetsgranskning – SHA MVP
 
+**Historisk.** Granskningen gjordes 2026-10-15 av MVP:n, före Olm, relayn,
+app-låset och historiken. Rekommendationerna nedan (Double Ratchet, en pool
+av reläer, krypterad lagring) är antingen gjorda på annat sätt eller inte
+längre aktuella. Det som gäller nu står i [`docs/granskning/`](granskning/README.md).
+
 Prioritet: säkerhet och anonymitet. Förutsättning: krypterade paket skickas
 till en pool av ”dumma” relä-servrar som vidarebefordrar dem till mottagaren.
 Reläerna betraktas som **opålitliga och avlyssnande**: de kan spara, kopiera,

@@ -6,9 +6,11 @@ bara via `package:sha/crypto/crypto.dart`. Modulen importerar inget UI,
 Riverpod eller app-kod – enda Flutter-importen är `services.dart` för
 plattformskanalen (kontrolleras av `test/security/no_logging_test.dart`).
 
-Bibliotek: [`cryptography`](https://pub.dev/packages/cryptography) för alla
-primitiver i Dart, `javax.crypto` + Android Keystore i Kotlin. Inga primitiver
-är egenimplementerade.
+Bibliotek: Olm via [`flutter_vodozemac`](https://pub.dev/packages/flutter_vodozemac)
+(vodozemac i Rust) för meddelandena sedan P6 (0003, 0004),
+[`cryptography`](https://pub.dev/packages/cryptography) för X25519, HKDF,
+SHA-256 och det gamla formatet 2 i Dart, `javax.crypto` + Android Keystore i
+Kotlin. Inga primitiver är egenimplementerade.
 
 ## Filer
 
@@ -25,7 +27,9 @@ primitiver i Dart, `javax.crypto` + Android Keystore i Kotlin. Inga primitiver
 | `src/key_agreement.dart` | X25519 + HKDF-SHA256, riktningsnycklar. |
 | `src/aes_gcm.dart` | AES-256-GCM. |
 | `src/padding.dart` | Utfyllnad till fasta storlekar. |
-| `src/wire_format.dart` | Paketformatet som skickas till reläerna. |
+| `src/wire_format.dart` | Paketformat 2 (används inte av appen sedan P6; bara brevlådenycklarna och `epochOf`). |
+| `src/olm_wire_format.dart`, `src/olm_padding.dart` | Paketformat 3 och utfyllnaden till Olm-meddelandena (0004 §4–§5). |
+| `src/olm_service.dart`, `src/sha_olm_service.dart` | Olm: konto, sessioner, in- och utkorg, historik (0004). |
 | `src/hashing.dart`, `src/wipe.dart` | SHA-256/HMAC, nollställning av minne. |
 | `kotlin/.../KeystoreVault.kt` | Keystore-nyckel och krypterade filer. |
 | `kotlin/.../KeystoreChannel.kt` | Kanal mellan Dart och `KeystoreVault`. |
@@ -222,7 +226,11 @@ Varje riktning har egen meddelandenyckel och egen brevlådenyckel. Ett paket
 som ett relä skickar tillbaka till avsändaren går därför inte att dekryptera
 (reflektionsattack).
 
-## Paket till reläerna
+## Paket till reläerna (format 2, används inte sedan P6)
+
+Appen skickar paketformat 3 (`olm_wire_format.dart`, 0004 §5). Det här
+avsnittet beskriver det gamla formatet 2, som finns kvar i koden för
+brevlådenycklarna och `epochOf`.
 
 ```
 version (1) || brevlåde-id (16) || nonce (12) || chiffertext || GCM-tagg (16)
@@ -249,10 +257,14 @@ nyckel som ger samma kod på några sekunder; med 66 bitar är det inte möjligt
 
 ## Kända begränsningar
 
-- **Ingen forward secrecy än.** Nycklarna bygger på två långlivade
-  identitetsnycklar. Om en identitetsnyckel läcker kan alla paket som ett relä
-  sparat dekrypteras. Innan riktig trafik bör en granskad Double Ratchet
-  (t.ex. libsignal) användas – inte en egen implementation.
+- **Meddelandena går med Olm (vodozemac) sedan P6.** Olm är en dubbelratchet
+  som ger forward secrecy för meddelandena; sessionstillståndet och
+  historiken ligger ändå krypterade i valvet på disk. Inkopplingen är inte
+  granskad av en kryptoexpert (`OGRANSKAT`, `docs/granskning/ogranskat.md`,
+  G6).
+- **Brevlåde-ID:n har ingen forward secrecy.** De härleds från de långlivade
+  X25519-nycklarna (0004 §3 (A)): läcker en nyckel går det att räkna ut
+  vilka brevlådor som hörde till kontakten, men inte att läsa paketen.
 - **Nyckelavtalet sker i appens minne.** Keystore skyddar nyckeln i vila men
   stöder inte X25519 på alla Android-versioner, så den packas upp kort i Dart.
 - **Dart kan inte garantera nollställning.** Vi skriver över de buffertar vi

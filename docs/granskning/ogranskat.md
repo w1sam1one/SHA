@@ -103,9 +103,9 @@ som är valt, var det finns, och vad granskaren ska ta ställning till.
     (tillstånd från före F2), `:872` (varje skrivning kör regeln)
   - `lib/crypto/src/olm_service.dart:189`, `:266`
   - Appen lämnar K:s tid `t` från JSON-texten
-    (`lib/features/chat/messaging_service.dart:76`,
-    `lib/features/transport/transport.dart:256`), och varje runda kör regeln
-    (`transport.dart:286`).
+    (`writtenAt` i `lib/features/chat/messaging_service.dart`, som
+    `lib/features/transport/transport.dart` anropar), och varje runda kör
+    regeln (`removeOldSessions` i `_round`, `transport.dart`).
 - **Granska:**
   - argumentet i 0009 för att inget meddelande går förlorat;
   - luckorna: en klocka som går mer än 24 h fel, vår egen klocka som
@@ -115,7 +115,7 @@ som är valt, var det finns, och vad granskaren ska ta ställning till.
   utan att regeln ses över:
   - utkorgen skickar i ordning per kontakt: en full brevlåda (507) hoppar
     över resten för den kontakten, och andra fel stoppar allt
-    (`lib/features/transport/transport.dart:193`);
+    (`sendPending` i `lib/features/transport/transport.dart`);
   - tiden `t` sätts innan texten krypteras
     (`lib/features/chat/messaging_service.dart:40`), så den är aldrig
     senare än krypteringen.

@@ -12,7 +12,9 @@ tillagt.
 
 - **Lagring: (A).** Hela tillståndet sparas i en enda valvpost, med kraven
   under "Om ägaren väljer (A) och (i)".
-- **Meddelanden: (i).** De sparas bara tills de har visats.
+- **Meddelanden: (i).** De sparas bara tills de har visats. (Ändrat i F3:
+  sedan 0010 (B) sparas visade meddelanden i historiken så länge användaren
+  valt, 30 dagar som standard.)
 - **Gränsen 300 ms** för en skrivning gäller. Tar en skrivning längre tid i
   mätningen stannar Claude och tar frågan tillbaka till ägaren.
 

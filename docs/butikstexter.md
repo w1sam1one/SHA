@@ -18,7 +18,8 @@ eller Google Play. Längderna nedan är Plays och gäller bara där.
   kontrollerar längderna.
 - Längderna är de som Play Console brukar ha: namn högst 30 tecken, kort
   beskrivning högst 80 och fullständig beskrivning högst 4 000. **Ej
-  kontrollerat** mot Googles egna sidor (F9, `docs/play-krav.md`).
+  kontrollerat** mot Googles egna sidor; Play är uppskjutet (0014,
+  `docs/play-krav.md`).
 
 ## Kontrollera före släppet
 
@@ -135,5 +136,5 @@ flutter drive --driver=test_driver/screenshots.dart \
   eller tom.
 - **Inte med än:** en chatt med meddelanden. Den kräver en andra telefon
   eller en låtsasserver i testet.
-- **Ej kontrollerat:** vilka storlekar och hur många bilder Play kräver
-  (F9).
+- **Ej kontrollerat:** vilka storlekar och hur många bilder Play kräver,
+  om Play blir aktuellt (0014).
