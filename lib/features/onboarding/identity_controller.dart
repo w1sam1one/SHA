@@ -19,6 +19,11 @@ class IdentityController extends AsyncNotifier<IdentityState> {
     final crypto = ref.watch(cryptoServiceProvider);
     final existing = await crypto.loadIdentity();
     if (existing != null) {
+      // What Olm saved must open too, or the app would run with an empty
+      // contact list and rounds that fail quietly (helhetsgranskningen
+      // 2026-11, a-4). It fails like a lost identity key does, so the
+      // recovery screen is offered.
+      await crypto.olm.checkSaved();
       return IdentityState(identity: existing, firstLaunch: false);
     }
     return IdentityState(
