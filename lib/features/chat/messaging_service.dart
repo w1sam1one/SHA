@@ -78,6 +78,7 @@ class MessagingService {
       outgoing: h.outgoing,
       sentAt: (p?.sentAt ?? h.at).toLocal(),
       text: p?.text,
+      keptAt: h.at,
     );
   }
 
