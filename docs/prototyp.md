@@ -137,8 +137,9 @@ den. I den nya måste ni träffas och skanna varandra igen.
    - Texten i appen säger "Kontrollera att …s telefon visar exakt samma 20
      siffror", men båda telefonerna kan inte visa koden samtidigt. Det tas
      vidare i F6.
-3. **Meddelanden:** öppna kontakten och skriv. Appen skickar direkt och
-   hämtar vid en slumpad tid inom intervallet, bara när appen är öppen.
+3. **Meddelanden:** öppna kontakten och skriv. Appen skickar direkt. Den
+   hämtar alla brevlådor en gång inom några sekunder när den öppnas, och
+   sedan vid en slumpad tid inom intervallet, bara när appen är öppen.
 4. **Omstart:** stäng appen helt och öppna den igen. Identiteten och
    kontakterna ska finnas kvar, och ni ska kunna skriva vidare utan att
    skanna igen (fas 1, "Klart när" punkt 2). Meddelanden som har skickats

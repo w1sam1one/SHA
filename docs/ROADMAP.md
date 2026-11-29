@@ -374,6 +374,12 @@ Nyast först. En rad per paket eller körning som ändrar något.
   Inget nytt beroende (F16, CI-punkten). Testet av CI-skripten läser hela
   svaret från `changed-jobs.sh` innan det söker i det: `grep -q` stängde
   röret i förtid och `pipefail` gjorde det till ett fel (#70).
+- 2026-11-29 – En runda när appen öppnas (ägarens beslut efter
+  helhetsgranskningen, b-B3): varje brevlåda hämtas vid en slumpad tid inom
+  5 sekunder när appen öppnas, sedan följer rundorna intervallet som förut.
+  En paus och återkomst inom 30 sekunder startar ingen ny öppningsrunda.
+  0004 §9, "Teknisk information", inställningarnas text och testprotokollets
+  4.8 är uppdaterade; två tester.
 - 2026-11-29 – Texterna i appen enligt ägarens beslut efter
   helhetsgranskningen: identitetstexten säger att kontrollkoden gäller
   nyckeln som krypterar (d-A2), "Teknisk information" säger att
