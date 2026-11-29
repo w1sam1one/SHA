@@ -34,10 +34,20 @@ final class CrashingVault extends InMemoryVault {
   /// file does on Android (`KeystoreVault`, "CORRUPT").
   final Set<String> unreadable = {};
 
+  /// Entries a locked phone will not give out yet (`KeystoreVault`,
+  /// "LOCKED").
+  final Set<String> locked = {};
+
   @override
   Future<Uint8List?> read(String name) async {
     if (unreadable.contains(name)) {
       throw const CryptoException('damaged', CryptoErrorKind.corrupt);
+    }
+    if (locked.contains(name)) {
+      throw const CryptoException(
+        'Device is locked',
+        CryptoErrorKind.deviceLocked,
+      );
     }
     return super.read(name);
   }
