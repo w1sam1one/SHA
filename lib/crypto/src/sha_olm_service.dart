@@ -214,6 +214,14 @@ final class ShaOlmService implements OlmService {
   });
 
   @override
+  Future<void> checkSaved() => _serial(() async {
+    final state = await _load();
+    if (state == null) return;
+    final (_, key) = await _require();
+    _account(state, key);
+  });
+
+  @override
   Future<String> verificationCode(List<int> peerIdentityKey) =>
       _serial(() async {
         final (state, _) = await _require();
