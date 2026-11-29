@@ -324,14 +324,18 @@ void main() {
     await bob.container
         .read(transportSettingsProvider.notifier)
         .save(settings.copyWith(history: HistoryLength.week));
-    // Bob opens the chat 20 days later: kept today, t is 20 days old.
+    // Bob opens the chat 20 days later: kept today, t is 20 days old. (No
+    // restoreSaved() before the chat: with the message already in the store
+    // from fetchAll, it would count as a duplicate and leave the inbox
+    // without being kept, which a real start never does.)
     bob.now = bob.now.add(const Duration(days: 20));
-    await bob.transport.restoreSaved(); // so no round restores it later
     final sub = bob.container.listen(chatProvider(bob.peer.id), (_, _) {});
     await pumpEventQueue();
     expect(bob.texts, ['skrivet för länge sedan']);
+    expect(await bob.crypto.olm.history(), hasLength(1), reason: 'kept');
     // Two rounds the same day: kept today, so it stays in the chat and on
-    // disk. Pruned by t it would go in the first round and never come back.
+    // disk. Pruned by t it would go in the first round, come back from the
+    // history in the same round, and go for good in the second.
     for (var round = 0; round < 2; round++) {
       bob.transport.resume();
       await pumpEventQueue();
