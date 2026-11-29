@@ -154,7 +154,7 @@ koden visas (punkt 6 och 8).
   (`contacts_store.dart:21`), så inget behöver flyttas.
 - Den nya appen läser bara `shaid:2`.
 - En `shaid:1`-kod ger texten "Koden kommer från en äldre version av SHA.
-  Be din kontakt uppdatera appen." Dagens text för okänd version finns i
+  Be den andra uppdatera appen." Dagens text för okänd version finns i
   `contact_code.dart:39-43`.
 
 **Testa:**

@@ -31,7 +31,8 @@ Inställningar. Servern kan inte läsa dem. SHA:s serverprogram tar bara emot
 och lämnar ut krypterade paket, och raderar ett paket efter högst 48 timmar.
 En server med ett annat program kan spara mer.
 
-**Vad servern ser:** ett brevlåde-ID som byts varje dygn, paketets storlek,
+**Vad servern ser:** ett brevlåde-ID per kontakt och riktning, som byts
+varje dygn, paketets storlek,
 när det kom, när du hämtar och din IP-adress. Brevlådor som hämtas från
 samma IP-adress vid ungefär samma tid kan kopplas ihop. SHA:s serverprogram
 sparar inte din IP-adress på disk eller i loggar; för spamgränsen finns den
@@ -72,7 +73,8 @@ Settings. The server cannot read them. SHA's server program only receives
 and hands out encrypted packets, and deletes a packet after at most 48
 hours. A server running another program may keep more.
 
-**What the server sees:** a mailbox ID that changes every day, the packet's
+**What the server sees:** a mailbox ID per contact and direction, which
+changes every day, the packet's
 size, when it arrived, when you fetch, and your IP address. Mailboxes
 fetched from the same IP address at about the same time can be linked.
 SHA's server program does not store your IP address on disk or in logs; for
