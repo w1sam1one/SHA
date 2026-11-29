@@ -219,6 +219,11 @@ final class ShaOlmService implements OlmService {
     if (state == null) return;
     final (_, key) = await _require();
     _account(state, key);
+    for (final contact in state.contacts.values) {
+      for (final session in contact.sessions) {
+        _session(session, key);
+      }
+    }
   });
 
   @override

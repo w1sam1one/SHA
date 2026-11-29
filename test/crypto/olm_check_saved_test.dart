@@ -58,15 +58,47 @@ void main() {
     );
   });
 
-  test('a locked phone is passed on as it is, not as damage', () async {
-    final p = await Person().start();
-    p.vault.unreadable.add(stateName);
-    p.restart();
-    // CrashingVault reports an unreadable entry as corrupt, like Android;
-    // any other kind is passed through unchanged.
-    await expectLater(
-      p.olm.checkSaved(),
-      failsAs(CryptoErrorKind.corrupt, 'damaged'),
+  test('a damaged session pickle: corrupt, not the library text', () async {
+    final alice = await Person().start();
+    final bob = await Person().start();
+    await scan(alice, bob);
+    final state = alice.savedState;
+    final contact =
+        (state['contacts']! as Map).values.single as Map<String, Object?>;
+    ((contact['sessions']! as List).single as Map)['pickle'] = 'skadad';
+    alice.vault.values[stateName] = Uint8List.fromList(
+      utf8.encode(jsonEncode(state)),
     );
+    alice.restart();
+    await expectLater(
+      alice.olm.checkSaved(),
+      failsAs(CryptoErrorKind.corrupt, 'Saved Olm session cannot be read'),
+    );
+  });
+
+  test(
+    "the vault's own error is passed on as it is: a damaged entry",
+    () async {
+      final p = await Person().start();
+      p.vault.unreadable.add(stateName);
+      p.restart();
+      await expectLater(
+        p.olm.checkSaved(),
+        failsAs(CryptoErrorKind.corrupt, 'damaged'),
+      );
+    },
+  );
+
+  test('a locked phone is passed on as it is, never as damage', () async {
+    for (final name in [stateName, pickleKeyName]) {
+      final p = await Person().start();
+      p.vault.locked.add(name);
+      p.restart();
+      await expectLater(
+        p.olm.checkSaved(),
+        failsAs(CryptoErrorKind.deviceLocked, 'Device is locked'),
+        reason: name,
+      );
+    }
   });
 }

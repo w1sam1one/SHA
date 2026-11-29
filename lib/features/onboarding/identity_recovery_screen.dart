@@ -79,10 +79,10 @@ class _IdentityRecoveryScreenState
               ),
               const SizedBox(height: 12),
               const Text(
-                'Nyckeln som skyddar din identitet i telefonen finns inte '
-                'längre eller kan inte läsas, eller så är det som sparats '
-                'med den skadat. Det går inte att återskapa. Du kan försöka '
-                'igen, eller skapa en ny identitet.',
+                'Antingen finns nyckeln som skyddar din identitet i '
+                'telefonen inte längre, eller så är det som sparats med den '
+                'skadat. Det går inte att få tillbaka. Du kan försöka igen, '
+                'eller skapa en ny identitet.',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 15,

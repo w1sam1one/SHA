@@ -226,7 +226,8 @@ abstract interface class OlmService {
   Future<List<OlmContact>> contacts();
 
   /// Checks that what is saved can still be used: the state decodes, the
-  /// pickle key is there and the account opens with it. Does nothing when
+  /// pickle key is there, and the account and every session open with it.
+  /// Does nothing when
   /// there is no account yet. Throws [CryptoException] with
   /// [CryptoErrorKind.corrupt] or [CryptoErrorKind.keyInvalidated], so the
   /// app can offer to start over instead of running with an empty contact

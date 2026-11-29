@@ -379,10 +379,11 @@ Nyast först. En rad per paket eller körning som ändrar något.
 - 2026-11-29 – F16 a-4: ett skadat Olm-tillstånd har en väg ut. När
   identiteten läses vid start kontrolleras också att det Olm sparat går att
   öppna (`OlmService.checkSaved()`: tillståndet avkodas, pickle-nyckeln
-  finns och kontot öppnas med den). Går det inte visas återställningsskärmen,
-  som förut bara visades för en oläsbar identitetsnyckel; tidigare blev
-  kontaktlistan tom utan fel och rundorna misslyckades tyst. Skärmens text
-  nämner att det sparade kan vara skadat. Sex enhetstester och tre
+  finns och kontot och sessionerna öppnas med den). Går det inte visas
+  återställningsskärmen, som förut bara visades för en oläsbar
+  identitetsnyckel; tidigare blev kontaktlistan tom utan fel och rundorna
+  misslyckades tyst. En låst telefon ger "Försök igen" som förut. Skärmens
+  text nämner att det sparade kan vara skadat. Åtta enhetstester och tre
   widgettester.
 - 2026-11-29 – `flutter_vodozemac` och `vodozemac` 0.9.1 → 0.9.2 i appen och
   spiken tillsammans (ägarens val A efter Dependabots #69, som bara gällde
