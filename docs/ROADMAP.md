@@ -180,7 +180,8 @@ Allt under "Före första utdelning" nedan ska då också vara gjort.
     verifierat);
   - ~~a-1 (resten): fasta testvektorer för brevlåde-ID (0004 §11.4) och för
     kopian av kontrollkoden i `sha_crypto_service.dart`~~ (gjort 2026-11-29);
-  - e-12: angriparna från utdelningen enligt 0014 i `hotmodell.md`;
+  - ~~e-12: angriparna från utdelningen enligt 0014 i `hotmodell.md`~~
+    (gjort 2026-11-29);
   - f-4, f-5: `cryptography` låst exakt med egen Dependabot-grupp, och
     `distributionSha256Sum` för Gradle;
   - ~~d-6: ordtestet läser också integritetspolicyn, README, SECURITY.md
@@ -381,6 +382,11 @@ och på hemsidan, och APK:ns SHA-256 i releasen och på hemsidan (0014,
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-11-29 – F16 e-12: hotmodellen har angriparna från utdelningen
+  enligt 0014: en falsk APK på en falsk sida, en läckt eller förlorad
+  signeringsnyckel och ett kapat GitHub-konto, med vad var och en kan och
+  inte kan, och vad som skyddar (certifikatets fingeravtryck, nyckeln bara
+  hos ägaren, kontots skydd som ägarens sak).
 - 2026-11-29 – F16 d-6: ordtestet (`store_texts_test`) läser också
   integritetspolicyn, README, SECURITY.md och `data-safety.md` mot 0002:s
   förbjudna ord på svenska och engelska (en rad som citerar regeln får
