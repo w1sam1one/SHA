@@ -3,7 +3,8 @@
 Den här filen styr vad Claude bygger härnäst, enligt [`CLAUDE.md`](../CLAUDE.md).
 Paketen görs i ordning, fas för fas, utom enligt sista punkten nedan. En
 grind betyder att ägaren måste göra något innan arbetet med det som beror på
-grinden fortsätter. "Klart när" i `CLAUDE.md` ("Målet") betyder fas 1.
+grinden fortsätter. `CLAUDE.md` ("Målet") hänvisar hit: "Klart när" står
+under varje fas.
 
 Arbetssätt (ägarens instruktion 2026-11-16, utöver `CLAUDE.md`):
 - `CLAUDE.md` gäller i allt. Inget här ändrar "Aldrig", utom PR:en vid G8,
