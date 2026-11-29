@@ -338,6 +338,12 @@ och på hemsidan, och APK:ns SHA-256 i releasen och på hemsidan (0014,
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-11-28 – Testprotokollet och `docs/prototyp.md`, helhetsgranskningen
+  (område b, e-3): appen låser direkt efter **Fortsätt** (1.2 och
+  prototypen), Kontakter visas efter upplåsning (5b.3, 5b.7), 4.6 säger
+  vad som går att se, 5.5 nämner utkorgen, en ny punkt 4.8 om "Varje
+  timme", 3.5 och 3.6 stämmer med knapparna, ordningen 5b.8/5b.9, och
+  raden i avsnitt 8 om visade meddelanden följer 0010.
 - 2026-11-28 – Dokumenten, helhetsgranskningen (område e, delar av f och
   a): F15 står som pausat av ägaren; README lovar inte mer om nätet än vad
   som är kontrollerat och pekar på `docs/granskning/`; `SECURITY_REVIEW.md`

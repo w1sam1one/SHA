@@ -98,7 +98,8 @@ release-bygge blir dessutom osignerat utan `key.properties`
 (`android/app/build.gradle.kts`).
 
 Det är en **debug-APK**. Den har två hjälpmedel för att prova utan kamera:
-kopiera koden på **Min QR** och **Ange kod manuellt** på skannerskärmen. En
+kopiera koden på **Min QR** och **Ange kod manuellt (debug)** på
+skannerskärmen. En
 kontakt som läggs till på det sättet är inte verifierad i person.
 
 ## 3. Installera på båda telefonerna
@@ -107,7 +108,9 @@ kontakt som läggs till på det sättet är inte verifierad i person.
    `adb install -r build/app/outputs/flutter-apk/app-debug.apk`.
 2. Öppna filen i appen **Filer** och tillåt installation från den när
    Android frågar.
-3. Öppna SHA. Appen skapar din identitet första gången.
+3. Öppna SHA. Appen skapar din identitet första gången. Tryck **Fortsätt**:
+   appen låser sig direkt och frågar efter telefonens eget lås (0011). Lås
+   upp, så visas Kontakter.
 
 **En ny APK:** bygg den på samma dator. Den signeras då med samma
 debugnyckel (`~/.android/debug.keystore`), och appen kan uppdateras utan att
