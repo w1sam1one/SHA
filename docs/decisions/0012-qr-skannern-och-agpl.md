@@ -40,7 +40,7 @@ så ML Kit kan nå nätet.
   modellen hämtas via Google Play-tjänster (paketets README). Appens
   `android/gradle.properties` sätter inte det valet. Dessutom CameraX 1.6.1
   och kotlinx-coroutines 1.11.0.
-- `flutter_vodozemac` 0.9.1 och `vodozemac` 0.9.1 (Dart, Famedly), och
+- `flutter_vodozemac` 0.9.2 och `vodozemac` 0.9.2 (Dart, Famedly), och
   pluginets Rust-kod (`rust/LICENSE`): AGPL-3.0, utan tilläggstillstånd.
   Rust-biblioteket `vodozemac` 0.11.2 under dem har Apache-2.0.
 - `android/app/src/main/AndroidManifest.xml` begär `CAMERA` och `INTERNET`.

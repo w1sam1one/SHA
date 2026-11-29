@@ -70,7 +70,8 @@ för det just nu". **Ägaren godkände texterna i §10 den 2026-11-16,** med tv�
 - **Källor** står inom parentes: fil och rad i repot, eller URL och datum.
   - `crate/…` betyder vodozemac-craten 0.11.2, som pluginets `Cargo.lock`
     hämtar.
-  - `api.dart` betyder Dart-paketet `vodozemac` 0.9.1, `lib/src/api.dart`.
+  - `api.dart` betyder Dart-paketet `vodozemac` 0.9.1, `lib/src/api.dart`
+    (oförändrad i 0.9.2).
   - Båda är lästa 2026-11-13 och 2026-11-14.
 - **"Ej verifierat"** betyder att det inte är kört eller läst.
 
@@ -510,7 +511,8 @@ vilken typ av Olm-meddelande det är.
        craten kommer felen innan engångsnyckeln tas bort
        (`crate/src/olm/account/mod.rs:257-324`). Men Dart-bindningen kan
        ge ett fel efter att nyckeln redan är borttagen, när klartexten
-       inte är giltig UTF-8 (`flutter_vodozemac-0.9.1/rust/src/bindings.rs:654-672`).
+       inte är giltig UTF-8 (`flutter_vodozemac-0.9.1/rust/src/bindings.rs:654-672`,
+       samma rader i 0.9.2).
        Då är kontot i minnet ändrat, och sessionen finns inte.
    - **Varför felet inte får en egen text:** `unknown one-time key` betyder
      oftast att nyckeln redan är använd, alltså att meddelandet hör till en
@@ -920,7 +922,7 @@ Det här måste finnas och vara grönt i CI innan inkopplingen får mergas:
 - **Rust i Android-bygget är inte låst.** Pluginets cargokit bygger med
   `rustup run stable` och utan `--locked`
   (`flutter_vodozemac-0.9.1/cargokit/build_tool/lib/src/builder.dart:150-180`,
-  läst 2026-11-14). Android-bygget använder alltså CI-maskinens
+  läst 2026-11-14; samma fil i 0.9.2). Android-bygget använder alltså CI-maskinens
   förinstallerade stabila Rust, vars version skrivs i loggen, och cargo
   följer pluginets `Cargo.lock` men tvingas inte följa den.
   - Det går inte att ändra från appen. Cargokit läser byggval bara ur
@@ -969,6 +971,16 @@ Det här måste finnas och vara grönt i CI innan inkopplingen får mergas:
      bör Dependabot räkna fram låsfilen med 3.47.7 även för appen, också för
      säkerhets-PR:er. **Ej verifierat:** det syns först när Dependabot
      öppnar en PR.
+   - **Gjort 2026-11-29:** första uppdateringen för hand. Dependabot
+     öppnade #69 för spiken (`flutter_vodozemac` och `vodozemac` 0.9.1 →
+     0.9.2) och räknade låsfilen rätt med 3.47.7, men appen måste följa med
+     (`olm_versions_test`), så båda uppdaterades i #75 med Flutter
+     3.47.7, och #69 stängs när #75 är mergad. Olm-craten är kvar på
+     0.11.2; 0.9.2 byter pluginets hjälpfunktioner till samma
+     RustCrypto-paket som craten använder, uppdaterar Rust-beroendena och
+     tar bort det färdigbyggda iOS/macOS-ramverket ur paketet. Appen
+     använder inte hjälpfunktionerna. 0.9.2 har ingen säkerhetsrättelse;
+     ägaren valde att inte vänta (val A, 2026-11-29).
    - **Förslag:** versionsuppdateringarna för appen är avstängda tills en
      Dependabot-PR har visat att låsfilen räknas fram med 3.47.7: en
      säkerhets-PR, eller en provomgång där ägaren sätter

@@ -376,6 +376,11 @@ och på hemsidan, och APK:ns SHA-256 i releasen och på hemsidan (0014,
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-11-29 – `flutter_vodozemac` och `vodozemac` 0.9.1 → 0.9.2 i appen och
+  spiken tillsammans (ägarens val A efter Dependabots #69, som bara gällde
+  spiken; 0004 §12 punkt 4). Olm-craten är kvar på 0.11.2; inga ändringar i
+  Dart-API:t. Låsfilerna räknade om med Flutter 3.47.7, `rust.txt` skapad
+  på nytt ur pluginets nya `Cargo.lock`.
 - 2026-11-29 – Ägarens beslut efter helhetsgranskningen, inskrivna:
   identitetstexten och de övriga texterna godkända (#72), tre brevlådor
   behålls, en runda när appen öppnas (#73, 0004 §9), frågan om
