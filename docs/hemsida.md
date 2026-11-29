@@ -17,7 +17,7 @@ i [integritetspolicyn](integritetspolicy.md).
 
 *Anteckning, publiceras inte: texten från `docs/butikstexter.md` ("Så
 fungerar det", "Vad servern ser" och "Bra att veta") läggs in här när ägaren
-har godkänt den (G11). Den filen är ett internt utkast och ska inte länkas
+har godkänt den (G10, när hemsidan publiceras). Den filen är ett internt utkast och ska inte länkas
 från hemsidan.*
 
 ## Ladda ner
