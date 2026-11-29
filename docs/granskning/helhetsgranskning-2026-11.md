@@ -330,7 +330,8 @@ Rekommendationen står efter varje punkt.
   slumpkällorna): godkända som föreslagna. 8 ("ses på riktigt") blir:
   "Kontakter läggs bara till genom att ni skannar varandras QR-koder. Gör
   det när ni ses på riktigt."
-- 7 (servertexten): inte beslutad än; kvar under "Före första utdelning" i
+- 7 (servertexten): godkänd av ägaren senare samma dag (2026-11-29), efter
+  att det stod som obeslutat här; inskrivet under "Före första utdelning" i
   `docs/ROADMAP.md`.
 - 9 (engelska systemtexter): efter G3.
 - 10 (hämtningen vid korta besök): ja, en runda när appen öppnas efter en
