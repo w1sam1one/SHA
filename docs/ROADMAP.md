@@ -188,9 +188,8 @@ Allt under "Före första utdelning" nedan ska då också vara gjort.
   - b-små: `byId` i skannern väntar på `ready`; c-små: relayns tester
     använder storlekar från format 3; f-små: `check-manifest.py`
     kontrollerar `allowBackup`, `usesCleartextTraffic` och `exported`;
-  - a-2 (ägarens ok 2026-11-29; rör Olm-lagret): städning av oanvända
-    engångsnycklar i `removeOldSessions()`, med samma mönster som
-    sessionerna (nytt konto ur pickeln per försök);
+  - ~~a-2 (ägarens ok 2026-11-29; rör Olm-lagret): städning av oanvända
+    engångsnycklar i `removeOldSessions()`~~ (gjort 2026-11-29);
   - **efter G3:** engelska systemtexter (d-7, ett SDK-paket, eget litet
     beslutsunderlag);
   - beslutade 2026-11-29 och gjorda i egna PR:er efter granskningen, inte
@@ -380,6 +379,11 @@ och på hemsidan, och APK:ns SHA-256 i releasen och på hemsidan (0014,
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-11-29 – F16 a-2 (ägarens ok): visade engångsnycklar som ingen
+  använt på 30 dagar tas bort i varje runda (`removeOldSessions`), inte
+  bara när QR-koden visas igen. Samma kod som vid visningen (ett försök per
+  nyckel på ett nytt konto ur pickeln); pickle-nyckeln läses bara när någon
+  nyckel har gått ut. Tre tester, en mutation.
 - 2026-11-29 – F16 a-5: ett anrop som kastar kan ändå ha sparat
   (`olm_service.dart`). Efter ett fel från `receive` i hämtningen och från
   `encrypt` i chatten läser transporten in- och utkorgen igen
