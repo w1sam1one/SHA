@@ -16,6 +16,7 @@ void main() {
   test('lib/ contains no logging calls', () {
     final banned = RegExp(
       r'\b(print|debugPrint|debugPrintStack)\s*\(|'
+      r'\bFlutterError\.(presentError|dumpErrorToConsole)\b|'
       r"\blog\s*\(|dart:developer|package:logging|stdout\.|stderr\.",
     );
     final offenders = [

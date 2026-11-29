@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 
 /// Drops every uncaught error without keeping or showing its text.
 ///
@@ -16,4 +17,8 @@ void dropUncaughtErrors() {
   // so the platform does not print it either.
   PlatformDispatcher.instance.onError = (Object error, StackTrace stack) =>
       true;
+  // A build that throws is replaced by this widget; the default shows the
+  // error's text on the screen in a debug build (review of #81).
+  ErrorWidget.builder = (FlutterErrorDetails details) =>
+      ErrorWidget.withDetails(message: 'Något gick fel i appen.');
 }

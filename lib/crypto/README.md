@@ -144,7 +144,8 @@ utdelningen.
 - **Bibliotekets feltext sparas, visas eller loggas aldrig**, eftersom den kan
   innehålla nycklar. Fel blir en fast `OlmReceiveFailure` eller ett fast
   `CryptoException`. Ett fel som ingen fångar slängs av `dropUncaughtErrors`
-  i `main()` utan att loggas (F16 a-6), så appen har ingen fellogg alls.
+  i `main()` utan att loggas, och den röda felrutan i en utvecklingsversion
+  visar en fast text (F16 a-6), så appen har ingen fellogg alls.
 - **Testat:**
   - R1–R7 från spiken mot appens klasser, krascher enligt §6 och
     `resetIdentity()`: `test/crypto/olm_service_cases.dart`;
