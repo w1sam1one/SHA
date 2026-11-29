@@ -19,8 +19,7 @@ Innan det publiceras:
 
 ## Svenska
 
-**Vem:** SHA utvecklas av Wisam Husein. Kontakt: ______ (fylls i av
-ägaren).
+**Vem:** SHA utvecklas av Wisam Husein. Kontakt: sha@wsam.se.
 
 **Inga konton.** SHA har inga konton, inget telefonnummer och ingen e-post.
 Din identitet skapas på din telefon.
@@ -60,8 +59,7 @@ telefonen. Hos SHA:s serverprogram raderas paketen efter högst 48 timmar.
 
 ## English
 
-**Who:** SHA is developed by Wisam Husein. Contact: ______ (to be filled in
-by the owner).
+**Who:** SHA is developed by Wisam Husein. Contact: sha@wsam.se.
 
 **No accounts.** SHA has no accounts, no phone number and no e-mail. Your
 identity is created on your phone.

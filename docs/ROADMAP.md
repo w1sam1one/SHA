@@ -187,11 +187,14 @@ Allt under "Före första utdelning" nedan ska då också vara gjort.
   - b-små: `byId` i skannern väntar på `ready`; c-små: relayns tester
     använder storlekar från format 3; f-små: `check-manifest.py`
     kontrollerar `allowBackup`, `usesCleartextTraffic` och `exported`;
-  - **efter ägarens ok** (rör Olm-lagret): a-2, städning av oanvända
-    engångsnycklar i `removeOldSessions()`;
-  - **efter ägarens beslut:** texterna i appen (identitetstexten d-A2,
-    "Spara inte", "säkerhetschip", brevlåde-id, småsakerna), hämtningen vid
-    korta besök (b-B3) och engelska systemtexter (d-7).
+  - a-2 (ägarens ok 2026-11-29; rör Olm-lagret): städning av oanvända
+    engångsnycklar i `removeOldSessions()`, med samma mönster som
+    sessionerna (nytt konto ur pickeln per försök);
+  - **efter G3:** engelska systemtexter (d-7, ett SDK-paket, eget litet
+    beslutsunderlag).
+  - Beslutade 2026-11-29 och gjorda i egna PR:er efter granskningen:
+    texterna i appen (d-A2, a-3, d-1, d-2, d-3, d-10, småsakerna) och en
+    runda när appen öppnas (b-B3).
 
 ### Grindar (bara ägaren)
 
@@ -276,11 +279,12 @@ någon annan än ägaren (0003, 0004 §13):
     `camera-core` (libyuv). Inget plugin har beroenden som filer
     (`files()`) i dag.
 - Spiken och appen är körda på en riktig arm64-telefon (G3, F6).
-- Rust i Android-bygget är låst och cargo körs med `--locked`, eller så har
-  ägaren, efter granskningen av bygget, godtagit att det inte är det (0004
-  §12, §13). I
-  dag bygger cargokit med CI-maskinens `stable`, och att ändra det kräver
-  ett ändrat plugin.
+- Rust i Android-bygget är låst och cargo körs med `--locked`, och
+  cargokits byggverktyg hämtar sina Dart-paket låsta, eller så har ägaren
+  accepterat risken skriftligt i 0004 §13 punkt 10. För prototypen godtog
+  ägaren båda 2026-11-29. I dag bygger cargokit med CI-maskinens `stable`
+  och verktygets paket utan låsfil, och att ändra det kräver ett ändrat
+  plugin.
 
 ## Fas 3 – Version 1.0 som APK
 
@@ -370,6 +374,13 @@ och på hemsidan, och APK:ns SHA-256 i releasen och på hemsidan (0014,
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-11-29 – Ägarens beslut efter helhetsgranskningen, inskrivna:
+  identitetstexten och de övriga texterna godkända (egen PR), tre brevlådor
+  behålls, en runda när appen öppnas (egen PR, 0004 §9), frågan om
+  adresseringsnyckeln märkt viktig i `fragor.md`, Rust och cargokits
+  Dart-paket godtagna för prototypen (0004 §13 punkt 10), kontaktadressen i
+  integritetspolicyn, a-2 in i F16, d-7 efter G3. Förslaget till `CLAUDE.md`
+  ligger i en PR som ägaren mergar.
 - 2026-11-28 – **Helhetsgranskningen** av hela repot på ägarens begäran,
   före G2 och G3: sex oberoende granskare (kryptot och lagringen, hela
   flödet, relayn, appens texter, dokumenten, bygget och CI), rapport i
