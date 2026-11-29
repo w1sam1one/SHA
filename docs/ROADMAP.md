@@ -260,11 +260,12 @@ någon annan än ägaren (0003, 0004 §13):
   Godkända 2026-11-29 (helhetsgranskningen, "Ägarens beslut"):
   identitetstexten, "Spara inte", "säkerhetschip", brevlåde-id i
   butikstexterna och policyn, slumpkällorna, "ses på riktigt",
-  hämtningstexterna och småsakerna. Kvar: historikens texter (F3, 0010),
+  hämtningstexterna, småsakerna, servertexten "Servern kan inte läsa dina
+  meddelanden" (0002 hade den som förslag) och 5 respektive 30 sekunder i
+  öppningsrundan (0004 §9). Kvar: historikens texter (F3, 0010),
   butikstexterna i helhet och hemsidan (F11, F13, `docs/butikstexter.md`
-  har en ruta för det), ändringsloggen (F12), servertexten "Servern kan
-  inte läsa dina meddelanden" (0002 har den som förslag) och
-  integritetspolicyn med GDPR-delarna (G10; kontaktadressen är inskriven).
+  har en ruta för det), ändringsloggen (F12) och integritetspolicyn med
+  GDPR-delarna (G10; kontaktadressen är inskriven).
 - Någon som kan upphovsrätt har kontrollerat licensfrågan (0012, "Att
   göra"), oavsett alternativ.
 - Varje bibliotek i APK:n går att dela ut under AGPL-3.0 tillsammans med
@@ -376,6 +377,11 @@ och på hemsidan, och APK:ns SHA-256 i releasen och på hemsidan (0014,
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-11-29 – Ägarens besked: 5 och 30 sekunder i öppningsrundan godkända
+  (0004 §9), servertexten "Servern kan inte läsa dina meddelanden" godkänd
+  ("Före första utdelning"), och 0.10.0 av Olm-paketen tas in i appen när
+  Dependabot öppnar PR:en för spiken (0004 §12 punkt 4). F16 påbörjas;
+  ägaren kör G3 under tiden.
 - 2026-11-29 – `flutter_vodozemac` och `vodozemac` 0.9.1 → 0.9.2 i appen och
   spiken tillsammans (ägarens val A efter Dependabots #69, som bara gällde
   spiken; 0004 §12 punkt 4). Olm-craten är kvar på 0.11.2; inga ändringar i
