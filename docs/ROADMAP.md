@@ -167,7 +167,10 @@ Allt under "Före första utdelning" nedan ska då också vara gjort.
   - a-4: återställningsskärmen också för ett skadat Olm-tillstånd
     (`corrupt`, `keyInvalidated`), inte bara för en oläsbar identitet;
   - a-5: `restoreSaved` igen efter ett fel vid sparandet, och ett test där
-    skrivningen landar men kastar;
+    skrivningen landar men kastar; samtidigt dubblettvägen i `_addIncoming`,
+    som räknar ett meddelande som redan ligger i lagret som dubblett och tar
+    det ur inkorgen utan `keep` (bara när det befintliga har ett annat
+    `savedId`);
   - a-6: en global felhanterare som slänger texten, och bredare regler i
     `no_logging_test.dart` (`lib/crypto`, `System.out` i Kotlin);
   - a-1 (resten): fasta testvektorer för brevlåde-ID (0004 §11.4) och för

@@ -227,7 +227,12 @@ f-5, plus resten av a-1 och e-8 ovan.
   och utkorgen, trots avtalet i `olm_service.dart`. Landade skrivningen men
   gav fel (fsync av mappen) visas meddelandet först vid nästa kallstart.
   Rättelse: `restoreSaved` igen efter ett fel, och ett test där skrivningen
-  sparas och sedan kastar.
+  sparas och sedan kastar. **Hör ihop med dubblettvägen i `_addIncoming`**
+  (granskningen av #62): ett meddelande som redan ligger i lagret räknas som
+  dubblett och tas ur inkorgen utan att sparas i historiken. Det händer i
+  dag bara om `restoreSaved` misslyckas halvvägs och körs om, men varje
+  omkörning enligt a-5 skulle utlösa det. Rättelse: räkna bara som dubblett
+  när det befintliga meddelandet har ett annat `savedId` än inkorgspostens.
 - **a-6.** `no_logging_test.dart` täcker inte `lib/crypto` för felobjekt i
   texter, det finns ingen global felhanterare (`PlatformDispatcher.onError`),
   Kotlin-regeln fångar inte `System.out`, och var Rusts stderr hamnar på
@@ -292,6 +297,9 @@ Rättade i #63, #64, #65, #66 och #67 om inget annat sägs.
   `API_LEVEL` i `spike-android.yml` användes inte; `DRIFT.md` skriver Go
   1.27.4. Kvar: README "Kom igång" nämner inte Rust 1.97.0 för värdbygget
   (spikens README gör det).
+- **Känd begränsning (b):** en mottagare som inte har skannat avsändaren
+  hämtar aldrig; avsändarens meddelande ser skickat ut och går ut efter 48
+  timmar. Kontaktbladet varnar för det (`add_contact_sheet.dart`).
 - **Varken bedömda eller rättade** (osäkra fynd, kvar till F16 eller G3):
   `app.dart` ger inget lås när identiteten ger fel vid kallstart, så
   "Skapa ny identitet" nås utan lås men inget innehåll visas (a); en
@@ -311,8 +319,8 @@ Rekommendationen står efter varje punkt.
    fler `GET` och cirka 40 kontakter vid 1 minut i stället för 60.
    *Rekommendation: behåll rättelsen. Ett tyst förlorat meddelande bryter
    mot "Klart när".*
-3. **README om nätet (e-2, rättat i #65).** "Ingen annan kod som är appens
-   egen använder nätet (läst, inte testat). Vad Googles bibliotek CameraX och
+3. **README om nätet (e-2, rättat i #65).** "Ingen annan av appens egen
+   kod använder nätet (läst, inte testat). Vad Googles bibliotek CameraX och
    media3 gör är inte kontrollerat." *Rekommendation: godkänn.*
 4. **"Spara inte"-texten (a-3).** "Väljer du "Spara inte" finns ett
    meddelande bara i appens arbetsminne tills appen stängs." Men ett mottaget
@@ -360,22 +368,22 @@ Rekommendationen står efter varje punkt.
 12. **Småsakerna i appens texter (d).** Listan under "Småsaker (d)".
     *Rekommendation: godkänn förslagen i granskarens rapport i klump, så
     görs de i en PR.*
-15. **Slumpkällorna i "Teknisk information" (d-3).** *Rekommendation:*
+13. **Slumpkällorna i "Teknisk information" (d-3).** *Rekommendation:*
     "X25519-nyckelparet skapas från två slumpkällor, Dart och Android, som
     blandas med HKDF-SHA256. Olm-kontots nycklar skapas av Olm-biblioteket
     (vodozemac)."
-16. **"Hur du gör står på hemsidan" (d-9).** *Rekommendation: en kort
+14. **"Hur du gör står på hemsidan" (d-9).** *Rekommendation: en kort
     instruktion på hemsidan om `apksigner` (ingår i Android SDK:s
     build-tools) och ett verifieringsverktyg, skriven i F15 eller G11; tills
     dess "Hur du gör kommer att stå på hemsidan".*
-17. **Hemsidans innehåll (d-8).** *Rekommendation: lägg in "Så fungerar
+15. **Hemsidans innehåll (d-8).** *Rekommendation: lägg in "Så fungerar
     det", "Vad servern ser" och "Bra att veta" från butikstexterna när du
-    har godkänt dem (G11), och länka integritetspolicyn.*
-13. **Cargokits olåsta Dart-paket (f-2) och Rust (0004 §13 punkt 10).**
+    har godkänt dem (G10). Länken till integritetspolicyn finns sedan #65.*
+16. **Cargokits olåsta Dart-paket (f-2) och Rust (0004 §13 punkt 10).**
     *Rekommendation: godta det för prototypen och skriv in det i 0004; före
     första utdelningen byts till ett plugin som bygger låst, eller så
     accepteras risken skriftligt.*
-14. **Engångsnycklarna (a-2).** Städningen i `removeOldSessions()` rör
+17. **Engångsnycklarna (a-2).** Städningen i `removeOldSessions()` rör
     Olm-lagret. *Rekommendation: ja, i F16, med samma mönster som sessionerna
     (nytt konto ur pickeln per försök).*
 
