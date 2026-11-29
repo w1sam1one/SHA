@@ -14,9 +14,12 @@ SHA är en Android-app för säkra meddelanden där förtroendet skapas när tv�
 personer möts och skannar varandras QR-koder. Säkerhet och anonymitet går
 före bekvämlighet.
 
-Målet för den här fasen är en **intern prototyp**: två telefoner som har
-mötts kan skicka krypterade meddelanden till varandra via relayn. Exakt vad
-"klar" betyder står i `docs/ROADMAP.md` under "Klart när".
+Målet är **version 1.0 som APK** från hemsidan och GitHub Releases (0014):
+två telefoner som har mötts kan skicka krypterade meddelanden till varandra
+via relayn, och appen delas ut först när grindarna i `docs/ROADMAP.md` är
+passerade (kryptoexperten, AGPL, signeringsnyckeln). Tills dess är den en
+intern prototyp som bara ägaren provar. Exakt vad "klar" betyder står i
+`docs/ROADMAP.md` under "Klart när" för varje fas.
 
 Ägarens fasta val (källa inom parentes):
 
@@ -47,8 +50,8 @@ Gäller från och med att den här filen finns på `main`.
    "assistenten mergar aldrig" i 0004 §12.
 3. **Claude mergar också PR:er som förbereder utdelningen** (2026-11-19),
    enligt "Merge" nedan. Det gäller till exempel `docs/release.md`,
-   integritetspolicyn, Data safety, Play-kraven, butikstexter och
-   versionsnummer. Själva utdelningen, och det som står sist under
+   integritetspolicyn, hemsidans och releasens texter, butikstexter,
+   versionsnummer och ändringsloggen (Google Play är uppskjutet, 0014). Själva utdelningen, och det som står sist under
    **Aldrig**, gör fortfarande bara ägaren.
 
 ## Aldrig
