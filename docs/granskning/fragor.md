@@ -7,7 +7,7 @@ Numren följer listan "Kräver granskning av kryptoexpert" sist i 0004.
    (ägaren 2026-11-29, efter helhetsgranskningen d-A2): i dag märks en
    utbytt adresseringsnyckel inte av koden, så en angripare kan se och
    flytta trafiken men inte läsa den. Appens text säger det sedan
-   2026-11-29.
+   2026-11-29 (#72).
 2. **Kontrollkoden** (§1): räcker 20 siffror ur SHA-256 av de två
    Olm-identitetsnycklarna?
 3. **Utfyllnad utanför Olm** (§4 C): byggs inte. Behövs den med ett yttre

@@ -191,10 +191,10 @@ Allt under "Före första utdelning" nedan ska då också vara gjort.
     engångsnycklar i `removeOldSessions()`, med samma mönster som
     sessionerna (nytt konto ur pickeln per försök);
   - **efter G3:** engelska systemtexter (d-7, ett SDK-paket, eget litet
-    beslutsunderlag).
-  - Beslutade 2026-11-29 och gjorda i egna PR:er efter granskningen:
-    texterna i appen (d-A2, a-3, d-1, d-2, d-3, d-10, småsakerna) och en
-    runda när appen öppnas (b-B3).
+    beslutsunderlag);
+  - beslutade 2026-11-29 och gjorda i egna PR:er efter granskningen, inte
+    här: texterna i appen (d-A2, a-3, d-1, d-2, d-3, d-10, småsakerna; #72)
+    och en runda när appen öppnas (b-B3; #73).
 
 ### Grindar (bara ägaren)
 
@@ -257,12 +257,15 @@ någon annan än ägaren (0003, 0004 §13):
 - Planen för säkerhetsuppdateringar (0004 §12) är godkänd, och Dependabot
   alerts och security updates är påslagna (G7).
 - `LICENSE` är bytt till AGPL-3.0 (G8).
-- Ägaren har godkänt texterna som användaren ser och som lovar något:
-  historikens texter (F3, 0010), butikstexterna och hemsidan (F11, F13,
-  `docs/butikstexter.md` har en ruta för det), ändringsloggen (F12),
-  servertexten "Servern kan inte läsa dina meddelanden" (0002 har den som
-  förslag) och integritetspolicyn med kontaktuppgift och GDPR-delarna
-  (G10). Inget godkännande finns i repot än (helhetsgranskningen 2026-11).
+- Ägaren har godkänt texterna som användaren ser och som lovar något.
+  Godkända 2026-11-29 (helhetsgranskningen, "Ägarens beslut"):
+  identitetstexten, "Spara inte", "säkerhetschip", brevlåde-id i
+  butikstexterna och policyn, slumpkällorna, "ses på riktigt",
+  hämtningstexterna och småsakerna. Kvar: historikens texter (F3, 0010),
+  butikstexterna i helhet och hemsidan (F11, F13, `docs/butikstexter.md`
+  har en ruta för det), ändringsloggen (F12), servertexten "Servern kan
+  inte läsa dina meddelanden" (0002 har den som förslag) och
+  integritetspolicyn med GDPR-delarna (G10; kontaktadressen är inskriven).
 - Någon som kan upphovsrätt har kontrollerat licensfrågan (0012, "Att
   göra"), oavsett alternativ.
 - Varje bibliotek i APK:n går att dela ut under AGPL-3.0 tillsammans med
