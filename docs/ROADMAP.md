@@ -261,8 +261,9 @@ någon annan än ägaren (0003, 0004 §13):
   identitetstexten, "Spara inte", "säkerhetschip", brevlåde-id i
   butikstexterna och policyn, slumpkällorna, "ses på riktigt",
   hämtningstexterna, småsakerna, servertexten "Servern kan inte läsa dina
-  meddelanden" (0002 hade den som förslag) och 5 respektive 30 sekunder i
-  öppningsrundan (0004 §9). Kvar: historikens texter (F3, 0010),
+  meddelanden" (0002 hade en liknande mening som förslag; nu beslutad där)
+  och 5 respektive 30 sekunder i öppningsrundan (0004 §9). Kvar:
+  historikens texter (F3, 0010),
   butikstexterna i helhet och hemsidan (F11, F13, `docs/butikstexter.md`
   har en ruta för det), ändringsloggen (F12) och integritetspolicyn med
   GDPR-delarna (G10; kontaktadressen är inskriven).
