@@ -181,7 +181,9 @@ Allt under "Före första utdelning" nedan ska då också vara gjort.
   - ~~a-1 (resten): fasta testvektorer för brevlåde-ID (0004 §11.4) och för
     kopian av kontrollkoden i `sha_crypto_service.dart`~~ (gjort 2026-11-29);
   - ~~e-12: angriparna från utdelningen enligt 0014 i `hotmodell.md`~~
-    (gjort 2026-11-29);
+    (gjort 2026-11-29); e-12 (resten, granskningen av #83): ett steg i
+    `docs/release.md` att läsa diffen sedan förra releasen innan bygget,
+    eftersom den som ändrar koden i repot annars får ägarens signatur;
   - f-4, f-5: `cryptography` låst exakt med egen Dependabot-grupp, och
     `distributionSha256Sum` för Gradle;
   - ~~d-6: ordtestet läser också integritetspolicyn, README, SECURITY.md
