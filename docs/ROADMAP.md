@@ -160,6 +160,38 @@ Allt under "Före första utdelning" nedan ska då också vara gjort.
     version 1.
 - [ ] **F8 – Rätta alla fynd** från granskningarna (G6) och telefontesterna
   (G3).
+- [ ] **F16 – Rättningar efter helhetsgranskningen 2026-11** som inte
+  gjordes i granskningens egna PR:er
+  ([`docs/granskning/helhetsgranskning-2026-11.md`](granskning/helhetsgranskning-2026-11.md),
+  "Kvar som paketet F16"). Varje punkt i en egen PR, tester först:
+  - a-4: återställningsskärmen också för ett skadat Olm-tillstånd
+    (`corrupt`, `keyInvalidated`), inte bara för en oläsbar identitet;
+  - a-5: `restoreSaved` igen efter ett fel vid sparandet, och ett test där
+    skrivningen landar men kastar; samtidigt dubblettvägen i `_addIncoming`,
+    som räknar ett meddelande som redan ligger i lagret som dubblett och tar
+    det ur inkorgen utan `keep` (bara när det befintliga har ett annat
+    `savedId`);
+  - a-6: en global felhanterare som slänger texten, och bredare regler i
+    `no_logging_test.dart` (`lib/crypto`, `System.out` i Kotlin);
+  - a-1 (resten): fasta testvektorer för brevlåde-ID (0004 §11.4) och för
+    kopian av kontrollkoden i `sha_crypto_service.dart`;
+  - e-12: angriparna från utdelningen enligt 0014 i `hotmodell.md`;
+  - f-4, f-5: `cryptography` låst exakt med egen Dependabot-grupp, och
+    `distributionSha256Sum` för Gradle;
+  - d-6: ordtestet läser också integritetspolicyn, README, SECURITY.md och
+    `data-safety.md`;
+  - CI: arm64-jobbet ska inte fråga Maven Central efter Flutters motor
+    (repository content filtering för `io.flutter` i
+    `android/settings.gradle.kts`); `429` fällde jobbet två gånger under
+    granskningen trots omkörningen;
+  - b-små: `byId` i skannern väntar på `ready`; c-små: relayns tester
+    använder storlekar från format 3; f-små: `check-manifest.py`
+    kontrollerar `allowBackup`, `usesCleartextTraffic` och `exported`;
+  - **efter ägarens ok** (rör Olm-lagret): a-2, städning av oanvända
+    engångsnycklar i `removeOldSessions()`;
+  - **efter ägarens beslut:** texterna i appen (identitetstexten d-A2,
+    "Spara inte", "säkerhetschip", brevlåde-id, småsakerna), hämtningen vid
+    korta besök (b-B3) och engelska systemtexter (d-7).
 
 ### Grindar (bara ägaren)
 
@@ -338,6 +370,16 @@ och på hemsidan, och APK:ns SHA-256 i releasen och på hemsidan (0014,
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-11-28 – **Helhetsgranskningen** av hela repot på ägarens begäran,
+  före G2 och G3: sex oberoende granskare (kryptot och lagringen, hela
+  flödet, relayn, appens texter, dokumenten, bygget och CI), rapport i
+  `docs/granskning/helhetsgranskning-2026-11.md`. Sju allvarliga fynd: sex
+  rättade i egna PR:er (#59 relayns minnesräkning, #60 hämtfönstret, #62
+  historiken i chatten, #64 CI för filerna testerna läser, #65 F15 och
+  README), ett väntar på ägaren (identitetstexten). Bör rättas: 36 fynd,
+  17 rättade (#61, #63, #65–#67 med flera), 11 väntar på ägaren, 8 är
+  paketet F16. Dessutom #57 (arm64-bygget i CI) och #58 (Dependabot) på ägarens
+  begäran. Inget hindrar G2 eller G3 när PR:erna är mergade.
 - 2026-11-28 – Testprotokollet och `docs/prototyp.md`, helhetsgranskningen
   (område b, e-3): appen låser direkt efter **Fortsätt** (1.2 och
   prototypen), Kontakter visas efter upplåsning (5b.3, 5b.7), 4.6 säger
