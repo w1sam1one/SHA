@@ -82,6 +82,30 @@ List<String> websiteProblems(String text, {required bool agpl}) {
   ];
 }
 
+/// The other public documents (helhetsgranskningen 2026-11, d-6): the same
+/// banned words in the whole file, except on a line that cites the rule
+/// itself (0002), which may name the words it bans. Open source is not
+/// checked here: README and SECURITY.md describe the licence plan.
+List<String> documentProblems(String text) {
+  final found = <String>[];
+  for (final (i, line) in text.split('\n').indexed) {
+    if (line.contains('0002')) continue;
+    final lower = line.toLowerCase();
+    for (final b in [...banned, ...bannedSwedish, ...bannedEnglish]) {
+      if (lower.contains(b)) found.add('line ${i + 1}: "$b"');
+    }
+  }
+  return found;
+}
+
+/// The documents a user or a reviewer reads before trusting the app.
+const publicDocuments = [
+  'docs/integritetspolicy.md',
+  'README.md',
+  'SECURITY.md',
+  'docs/data-safety.md',
+];
+
 void main() {
   final doc = File('docs/butikstexter.md').readAsStringSync();
   final website = File('docs/hemsida.md').readAsStringSync();
@@ -104,6 +128,30 @@ void main() {
     expect(
       websiteProblems('$website\nKällkoden är öppen.\n', agpl: false),
       isNotEmpty,
+    );
+  });
+
+  test('the privacy policy, README, SECURITY.md and data-safety.md keep to '
+      '0002', () {
+    for (final path in publicDocuments) {
+      final text = File(path).readAsStringSync();
+      expect(text, isNotEmpty, reason: path);
+      expect(documentProblems(text), isEmpty, reason: path);
+      expect(
+        documentProblems('$text\nHelt anonymt, ingen ser att du är här.\n'),
+        hasLength(2),
+        reason: '$path: the check finds the words',
+      );
+      expect(
+        documentProblems('$text\nSHA leaves no trace.\n'),
+        isNotEmpty,
+        reason: '$path: in English too',
+      );
+    }
+    // A line that cites the rule may name the words.
+    expect(
+      documentProblems('Ord som "anonym" används inte (0002).\n'),
+      isEmpty,
     );
   });
 

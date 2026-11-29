@@ -34,6 +34,7 @@ while IFS= read -r f; do
   seen=true
   case "$f" in
     docs/butikstexter.md | docs/hemsida.md | CHANGELOG.md | README.md | SECURITY.md) ;;
+    docs/integritetspolicy.md | docs/data-safety.md) ;;
     *.md) continue ;;
   esac
   docs_only=false

@@ -181,8 +181,8 @@ Allt under "Före första utdelning" nedan ska då också vara gjort.
   - e-12: angriparna från utdelningen enligt 0014 i `hotmodell.md`;
   - f-4, f-5: `cryptography` låst exakt med egen Dependabot-grupp, och
     `distributionSha256Sum` för Gradle;
-  - d-6: ordtestet läser också integritetspolicyn, README, SECURITY.md och
-    `data-safety.md`;
+  - ~~d-6: ordtestet läser också integritetspolicyn, README, SECURITY.md
+    och `data-safety.md`~~ (gjort 2026-11-29);
   - ~~CI: arm64-jobbet ska inte fråga Maven Central efter Flutters motor~~
     (gjort 2026-11-29, `android/build.gradle.kts`);
   - b-små: `byId` i skannern väntar på `ready`; c-små: relayns tester
@@ -379,6 +379,11 @@ och på hemsidan, och APK:ns SHA-256 i releasen och på hemsidan (0014,
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-11-29 – F16 d-6: ordtestet (`store_texts_test`) läser också
+  integritetspolicyn, README, SECURITY.md och `data-safety.md` mot 0002:s
+  förbjudna ord på svenska och engelska (en rad som citerar regeln får
+  nämna orden). En ändring i policyn eller `data-safety.md` kör nu
+  Flutter-jobbet i CI, som README och SECURITY.md redan gjorde.
 - 2026-11-29 – F16 a-1 (resten): fasta testvektorer för brevlåde-ID (0004
   §11.4) och för kopian av kontrollkoden i `sha_crypto_service.dart`, från
   RFC 7748:s X25519-nycklar och räknade på sidan med Pythons `cryptography`
