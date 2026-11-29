@@ -15,7 +15,8 @@
 #   where, as in docs/hemsida.md, the signing certificate's fingerprint is
 #   checked (test/release/fingerprint_test.dart, F13). Before the audit of 2026-11
 #   those three counted as documentation, so a wrong fingerprint written in
-#   G9 would have passed CI.
+#   G9 would have passed CI. docs/integritetspolicy.md and
+#   docs/data-safety.md are read by the wording test too (F16 d-6).
 # - Anything else runs "flutter": its tests also read files outside lib/ and
 #   test/ (android/app/src/main/kotlin, spike/vodozemac/pubspec.yaml, relay/).
 # - "android" (the emulator): lib/, test/ (integration_test/ imports from
