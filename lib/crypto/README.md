@@ -138,6 +138,9 @@ utdelningen.
   - **QR-koden:** den nya engångsnyckeln sparas innan den visas.
 - **Varje försök börjar från den sparade pickeln.** Ett misslyckat försök
   kastas och sparas aldrig, så det kan inte ändra det som är sparat.
+- **Vid start** öppnas kontot och sessionerna från de sparade picklarna
+  (`checkSaved`, F16 a-4). Går det inte, eller saknas pickle-nyckeln, visas
+  återställningsskärmen i stället för en tom kontaktlista.
 - **Bibliotekets feltext sparas, visas eller loggas aldrig**, eftersom den kan
   innehålla nycklar. Fel blir en fast `OlmReceiveFailure` eller ett fast
   `CryptoException`. Ett fel som ingen fångar slängs av `dropUncaughtErrors`
@@ -164,7 +167,7 @@ utdelningen.
   engångsnycklar som redan har gett en session. En engångsnyckel ger högst en
   session (0006).
 - **Visade engångsnycklar** som ingen har använt tas bort efter 30 dagar
-  (0004 §8 (a)).
+  (0004 §8 (a)), i varje runda (`removeOldSessions`) och när koden visas.
 - **Gamla sessioner** raderas enligt (iv) i 0009, med 24 h marginal för
   klockor (OGRANSKAT, 0009). En session raderas först när kontakten har
   skrivit på en annan session mer än 72 h efter vårt senaste paket på den,

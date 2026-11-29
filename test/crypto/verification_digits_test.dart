@@ -5,8 +5,7 @@
 // Python's hashlib on the side (helhetsgranskningen 2026-11, a-1), so a
 // change to the function or to the byte order is caught. The same digits
 // are also computed in ShaCryptoService.verificationCode, from the X25519
-// keys; that copy takes its own keys and has no fixed vector yet
-// (docs/granskning/testat.md).
+// keys; that copy has its own vector in fixed_vectors_test.dart.
 import 'dart:typed_data';
 
 import 'package:cryptography/cryptography.dart';

@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -209,5 +210,49 @@ void main() {
     await tester.tap(find.text(_understood));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
+  });
+
+  // F16 a-4 (helhetsgranskningen 2026-11): the identity itself is fine, but
+  // what Olm saved cannot be opened. Without the check the app opened with
+  // an empty contact list and rounds that failed quietly.
+  Future<InMemoryVault> identityWithOlm() async {
+    final vault = InMemoryVault();
+    final crypto = ShaCryptoService(vault: vault);
+    await crypto.createIdentity();
+    await crypto.olm.ensureAccount();
+    return vault;
+  }
+
+  testWidgets('a damaged Olm state offers the recovery screen', (tester) async {
+    final vault = await identityWithOlm();
+    vault.values['olm.state.v1'] = Uint8List.fromList(utf8.encode('{"v":1}'));
+    await _launch(tester, vault);
+    expect(find.text(_title), findsOneWidget);
+    expect(find.text(_startOver), findsOneWidget);
+    expect(find.text('Chattar'), findsNothing);
+  });
+
+  testWidgets('a lost Olm pickle key offers the recovery screen', (
+    tester,
+  ) async {
+    final vault = await identityWithOlm();
+    vault.values.remove('olm.pickle-key.v1');
+    await _launch(tester, vault);
+    expect(find.text(_title), findsOneWidget);
+    expect(find.text(_startOver), findsOneWidget);
+  });
+
+  testWidgets('a healthy Olm state, or none yet, opens the app', (
+    tester,
+  ) async {
+    await _launch(tester, await identityWithOlm());
+    expect(find.text(_title), findsNothing);
+    expect(find.text('Chattar'), findsOneWidget);
+
+    final vault = InMemoryVault();
+    await ShaCryptoService(vault: vault).createIdentity();
+    await _launch(tester, vault);
+    expect(find.text(_title), findsNothing);
+    expect(find.text('Chattar'), findsOneWidget);
   });
 }

@@ -225,6 +225,15 @@ abstract interface class OlmService {
   /// Saved contacts, by name.
   Future<List<OlmContact>> contacts();
 
+  /// Checks that what is saved can still be used: the state decodes, the
+  /// pickle key is there, and the account and every session open with it.
+  /// Does nothing when
+  /// there is no account yet. Throws [CryptoException] with
+  /// [CryptoErrorKind.corrupt] or [CryptoErrorKind.keyInvalidated], so the
+  /// app can offer to start over instead of running with an empty contact
+  /// list and rounds that fail quietly (helhetsgranskningen 2026-11, a-4).
+  Future<void> checkSaved();
+
   /// The 20-digit code both people compare (0004 §1), from the two Olm
   /// identity keys. OGRANSKAT (0004 §1).
   Future<String> verificationCode(List<int> peerIdentityKey);
@@ -261,9 +270,10 @@ abstract interface class OlmService {
   });
 
   /// Removes the sessions that rule (iv) in 0009 allows, and returns how
-  /// many. Every save does the same; this is for the times when nothing
-  /// else is saved. A contact that is silent keeps all its sessions.
-  /// OGRANSKAT (0009).
+  /// many. Every save removes old sessions too; this is for the times when
+  /// nothing else is saved. A contact that is silent keeps all its
+  /// sessions. Then forgets the shown one-time keys nobody used in time
+  /// (0004 §8 (a)), as showing the QR code does. OGRANSKAT (0009).
   Future<int> removeOldSessions();
 
   /// Messages read and saved but not yet shown.
