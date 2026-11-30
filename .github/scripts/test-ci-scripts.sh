@@ -161,7 +161,7 @@ check_manifest() { # expect_ok extra-xml...
     got=bad
   fi
   if [ "$got" != "$want" ]; then
-    echo "FAIL check-manifest: $* -> $got (want $want)"
+    echo "FAIL check-manifest: $* ${APP_ATTRS:+APP_ATTRS=$APP_ATTRS }${APP_BODY:+APP_BODY=$APP_BODY }-> $got (want $want)"
     failed=1
   fi
 }

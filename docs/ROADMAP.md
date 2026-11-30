@@ -392,7 +392,10 @@ Nyast först. En rad per paket eller körning som ändrar något.
   format 3:s paketstorlekar ur konstanterna; `check-manifest.py` kräver
   `allowBackup="false"`, `usesCleartextTraffic="false"`, `exported` på varje
   komponent och bara startaktiviteten exporterad, med sju nya fall i
-  `test-ci-scripts.sh`.
+  `test-ci-scripts.sh`. Appens manifest tar därför bort androidx:s
+  exporterade `ProfileInstallReceiver` (profilinstallation via adb, som
+  appen inte använder), och skannern visar ett fel också när en sparad
+  kontakt inte går att läsa.
 - 2026-11-29 – F16 f-4: `cryptography` är låst exakt (2.9.0) i
   `pubspec.yaml`, som Olm-paketen, med en egen Dependabot-grupp, och ett
   test kräver det (`build_pins_test`). Låsfilen är oförändrad. f-5

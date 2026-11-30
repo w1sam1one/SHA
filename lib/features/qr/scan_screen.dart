@@ -102,6 +102,11 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
               : describeError(e),
         );
         return;
+      } catch (e) {
+        // Anything else, e.g. a saved contact that cannot be read: the user
+        // is told, not left with nothing (review of #85).
+        _showError(describeError(e));
+        return;
       }
       final code = await crypto.olm.verificationCode(
         scanned.bundle.identityKey,

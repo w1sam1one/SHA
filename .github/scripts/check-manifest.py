@@ -15,10 +15,10 @@ which no other app can hold; it is allowed.
 
 The application element must keep allowBackup="false" and
 usesCleartextTraffic="false" (README, 0002), and the only component other
-apps may start is the launcher activity: every activity, service, receiver
-and provider says exported explicitly, and only the one with the
-MAIN/LAUNCHER intent filter may say "true" (helhetsgranskningen 2026-11,
-f-small).
+apps may start is the launcher activity: every activity, activity-alias,
+service, receiver and provider says exported explicitly, and only a
+component with the MAIN/LAUNCHER intent filter may say "true"
+(helhetsgranskningen 2026-11, f-small).
 
 Usage: check-manifest.py MANIFEST.xml [APPLICATION_ID]
 The merged release manifest from Gradle. APPLICATION_ID defaults to the
