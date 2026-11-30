@@ -20,6 +20,7 @@ import 'package:sha/features/settings/server_settings_page.dart';
 import 'package:sha/features/settings/settings_screen.dart';
 import 'package:sha/features/transport/transport.dart';
 import 'package:sha/features/transport/transport_settings.dart';
+import 'package:sha/l10n/texts_sv.dart';
 import 'package:sha/ui/technical_info_sheet.dart';
 
 import '../support/in_memory_vault.dart';
@@ -69,6 +70,8 @@ final class _Signature implements AppSignaturePlatform {
     debuggable: false,
   );
 }
+
+const sv = SvTexts();
 
 Future<({_RecordingSettings settings, ProviderContainer container})> pump(
   WidgetTester tester,
@@ -120,10 +123,10 @@ void main() {
     await pump(tester, const SettingsScreen());
     for (final (title, page) in [
       (ServerSettingsPage.title, ServerSettingsPage),
-      (PrivacySettingsPage.title, PrivacySettingsPage),
-      (HistorySettingsPage.title, HistorySettingsPage),
+      (sv.privacyTitle, PrivacySettingsPage),
+      (sv.historyTitle, HistorySettingsPage),
       (ChatsSettingsPage.title, ChatsSettingsPage),
-      (AboutPage.title, AboutPage),
+      (sv.aboutTitle, AboutPage),
     ]) {
       await tester.tap(find.text(title));
       await tester.pumpAndSettle();
@@ -222,8 +225,8 @@ void main() {
       tester,
       const PrivacySettingsPage(),
     );
-    expect(find.text(PrivacySettingsPage.keyboard), findsOneWidget);
-    expect(find.text(PrivacySettingsPage.lock), findsOneWidget);
+    expect(find.text(sv.keyboardText), findsOneWidget);
+    expect(find.text(sv.lockText), findsOneWidget);
     final keyboard = tester.widget<SwitchListTile>(find.byType(SwitchListTile));
     expect(keyboard.value, isTrue);
     for (final label in [
@@ -256,7 +259,7 @@ void main() {
       tester,
       const HistorySettingsPage(),
     );
-    expect(find.text(HistorySettingsPage.intro), findsOneWidget);
+    expect(find.text(sv.historyIntro), findsOneWidget);
     final labels = tester
         .widgetList<RadioListTile<HistoryLength>>(
           find.byType(RadioListTile<HistoryLength>),
@@ -367,10 +370,10 @@ void main() {
     final hold = Completer<AppVersion>();
     await tester.pumpWidget(const SizedBox());
     await pump(tester, const AboutPage(), version: () => hold.future);
-    expect(find.text(AboutPage.reading), findsOneWidget);
+    expect(find.text(sv.versionReading), findsOneWidget);
     hold.completeError(StateError('not a version'));
     await tester.pumpAndSettle();
-    expect(find.text(AboutPage.unreadable), findsOneWidget);
+    expect(find.text(sv.versionUnreadable), findsOneWidget);
   });
 
   test('the version from Android is checked before it is shown', () {

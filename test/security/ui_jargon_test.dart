@@ -10,7 +10,9 @@ void main() {
   test('no crypto jargon in user-visible strings', () {
     final jargon = RegExp(r'SHA-256|\bAES\b|StrongBox|\bTEE\b');
     final hash = RegExp('hash', caseSensitive: false);
-    final literal = RegExp(r"'((?:[^'\\]|\\.)*)'");
+    // Single and double quotes: the English texts use double quotes
+    // around an apostrophe (0022 (B2), review of #109).
+    final literal = RegExp(r""""((?:[^"\\]|\\.)*)"|'((?:[^'\\]|\\.)*)'""");
     final interpolation = RegExp(r'\$\{[^}]*\}|\$\w+');
     final offenders = <String>[];
     for (final f in Directory('lib').listSync(recursive: true)) {
@@ -30,7 +32,10 @@ void main() {
         debugIndent = line.contains('kDebugMode') ? indent : null;
         if (debugIndent != null) continue;
         for (final m in literal.allMatches(line)) {
-          final text = m.group(1)!.replaceAll(interpolation, '');
+          final text = (m.group(1) ?? m.group(2)!).replaceAll(
+            interpolation,
+            '',
+          );
           if (jargon.hasMatch(text) || hash.hasMatch(text)) {
             offenders.add('${f.path}:${i + 1}: $text');
           }

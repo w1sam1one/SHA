@@ -11,6 +11,7 @@ import '../features/onboarding/identity_recovery_screen.dart';
 import '../features/onboarding/identity_screen.dart';
 import '../features/transport/transport.dart';
 import '../features/transport/transport_settings.dart';
+import '../l10n/app_texts.dart';
 import 'theme.dart';
 
 class ShaApp extends ConsumerWidget {
@@ -27,9 +28,13 @@ class ShaApp extends ConsumerWidget {
       debugShowCheckedModeBanner: false,
       // Flutter's own texts in Swedish, whatever the phone's language is
       // (0022 (A)): the license page, and what TalkBack reads for the
-      // back button, copy and paste. The app's own texts are Swedish as
-      // before.
-      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      // back button, copy and paste. The app's own texts come from
+      // `lib/l10n` (0022 (B2)). Swedish only, until every text is there
+      // and the owner has approved the English ones.
+      localizationsDelegates: const [
+        AppTexts.delegate,
+        ...GlobalMaterialLocalizations.delegates,
+      ],
       supportedLocales: const [Locale('sv')],
       theme: buildShaTheme(ShaColors.light),
       darkTheme: buildShaTheme(ShaColors.dark),
