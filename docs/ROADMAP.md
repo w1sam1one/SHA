@@ -271,9 +271,9 @@ när ägaren har godkänt dem. Video tas senare.
   `docs/brand/sha-ikon.svg`, adaptiv ikon som VectorDrawable med
   monokromt lager, notisikon, Flutters standardikoner borttagna, inga nya
   beroenden.
-- [ ] **F22 – Lasttest av relayn** med Go:s egna verktyg: anrop per sekund
+- [x] **F22 – Lasttest av relayn** med Go:s egna verktyg: anrop per sekund
   och processorkärna, och byte per tom hämtning över HTTPS, i
-  `relay/DRIFT.md` med vad som är mätt och vad som är uppskattat.
+  `relay/DRIFT.md` med vad som är mätt och vad som är uppskattat. (Gjort 2026-11-30.)
 - [x] **F23 – Beslutsunderlag för DEL 2** (0015–0021): eget namn och bild,
   long polling och samlad hämtning, bilder, röstmeddelanden, Tor via
   Orbot, introduktion via en vän och flytt till ny telefon. Varje
@@ -465,6 +465,17 @@ och på hemsidan, och APK:ns SHA-256 i releasen och på hemsidan (0014,
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-11-30 – F22: lasttest av relayn med Go:s egna verktyg
+  (`relay/load_test.go`, bara standardbiblioteket, körs bara med `-bench`)
+  och resultatet i `relay/DRIFT.md`, avsnitt 8. Mätt i molnmaskinen: en tom
+  hämtning med ny TLS-anslutning, som appen gör, kostar relayn 270–390 µs
+  CPU-tid (2 500–3 800 per sekund och kärna) och 2 138 byte TLS med testets
+  certifikat (cirka 3 000 byte med TCP- och IP-huvud, räknat); ett kort
+  paket tar 450–470 byte minne. Uppskattat: en VPS med 1 kärna och 1 GB
+  klarar cirka 1 000 tomma hämtningar per sekund, alltså minst 600
+  samtidigt öppna appar, och processorn tar slut före minnet. Inte mätt:
+  nginx framför, en riktig VPS, appens egen TLS-klient och long polling
+  (0016).
 - 2026-11-30 – Hotmodellen rättad: ett Olm-meddelande av typ 0 (allt före
   det första svaret) bär avsändarens identitetsnyckel, basnyckeln och
   mottagarens engångsnyckel i klartext (vodozemac 0.11.2,
