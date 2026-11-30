@@ -28,11 +28,13 @@ const kept =
 
 /// What the server can see in the first messages to a contact.
 const firstMessages =
-    'I de första meddelandena till en kontakt, tills kontakten har svarat, '
-    'står din Olm-identitetsnyckel okrypterad i paketet (så fungerar Olm). '
-    'Servern kan då se att de kommer från samma person, också i olika '
-    'brevlådor och från olika IP-adresser. Nyckeln är inte ditt namn, men den '
-    'finns också i din QR-kod.';
+    'I de första meddelandena till en kontakt, och efter varje ny skanning, '
+    'tills kontakten har svarat, står din Olm-identitetsnyckel okrypterad i '
+    'paketet (så fungerar Olm). Servern kan då se att de kommer från samma '
+    'person och hör till samma samtal, också i olika brevlådor, på olika dygn '
+    'och från olika IP-adresser. Nyckeln är inte ditt namn, men den står i din '
+    'QR-kod. Har servern sett båda era QR-koder kan den se vem som skriver '
+    'till vem.';
 
 final class _Settings extends TransportSettingsStore {
   @override

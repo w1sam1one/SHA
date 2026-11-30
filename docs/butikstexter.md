@@ -62,7 +62,7 @@ Så fungerar det
 • Appen hämtar nya meddelanden bara när den är öppen, så ofta du väljer: varje minut, var 5:e eller 15:e minut, eller varje timme. Har du många kontakter kan det gå längre tid mellan hämtningarna. Det finns inga notiser.
 
 Vad servern ser
-Servern kan inte läsa dina meddelanden. Den ser din IP-adress, brevlåde-id (olika för varje kontakt och riktning, och nya varje dygn), när du skickar och hämtar, och hur stora paketen är. Brevlådor som hämtas från samma IP-adress vid ungefär samma tid kan kopplas ihop. I de första meddelandena till en ny kontakt, tills den har svarat, ser servern också din offentliga nyckel, som också finns i din QR-kod. SHA:s serverprogram sparar inte din IP-adress på disk eller i loggar, men den som driver servern kan ändå se och spara trafiken. Vi rekommenderar VPN om du inte vill att servern ska se din IP-adress.
+Servern kan inte läsa dina meddelanden. Den ser din IP-adress, brevlåde-id (olika för varje kontakt och riktning, och nya varje dygn), när du skickar och hämtar, och hur stora paketen är. Brevlådor som hämtas från samma IP-adress vid ungefär samma tid kan kopplas ihop. I de första meddelandena till en kontakt, tills den har svarat, ser servern också en offentlig nyckel som står i din QR-kod, så de meddelandena kan kopplas ihop. SHA:s serverprogram sparar inte din IP-adress på disk eller i loggar, men den som driver servern kan ändå se och spara trafiken. Vi rekommenderar VPN om du inte vill att servern ska se din IP-adress.
 
 Bra att veta
 • Historiken sparas i 30 dagar om du inte väljer något annat: Spara inte, 7 dagar, 30 dagar eller 1 år.
@@ -97,7 +97,7 @@ How it works
 • The app fetches new messages only while it is open, as often as you choose: every minute, every 5 or 15 minutes, or every hour. With many contacts, the time between fetches can be longer. There are no notifications.
 
 What the server sees
-The server cannot read your messages. It sees your IP address, mailbox IDs (different for each contact and direction, new every day), when you send and fetch, and how large the packets are. Mailboxes fetched from the same IP address at about the same time can be linked. In the first messages to a new contact, until they have replied, the server also sees your public key, which is also in your QR code. SHA's server program does not store your IP address on disk or in logs, but whoever runs the server can still see and save the traffic. We recommend a VPN if you do not want the server to see your IP address.
+The server cannot read your messages. It sees your IP address, mailbox IDs (different for each contact and direction, new every day), when you send and fetch, and how large the packets are. Mailboxes fetched from the same IP address at about the same time can be linked. In the first messages to a contact, until they have replied, the server also sees a public key that is in your QR code, so those messages can be linked. SHA's server program does not store your IP address on disk or in logs, but whoever runs the server can still see and save the traffic. We recommend a VPN if you do not want the server to see your IP address.
 
 Good to know
 • The history is kept for 30 days unless you choose otherwise: not at all, 7 days, 30 days or 1 year.
