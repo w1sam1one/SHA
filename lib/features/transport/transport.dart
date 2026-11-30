@@ -230,16 +230,21 @@ class Transport {
     // chosen time keeps, even if a round could not prune.
     final length = (await _ref.read(transportSettingsProvider.future)).history;
     final from = length.oldestKept(_now());
+    // A contact removed after its messages were read here is not put back
+    // in a chat (F17, review of #107).
+    final removed = _ref.read(contactsProvider.notifier).isRemoved;
     for (final h in await olm.history()) {
       if (!length.keeps || (from != null && h.at.isBefore(from))) continue;
-      store.add(await _contactId(h.peer), _messaging.historyMessage(h));
+      final id = await _contactId(h.peer);
+      if (!removed(id)) store.add(id, _messaging.historyMessage(h));
     }
     for (final m in await olm.inbox()) {
       await _addIncoming(await _contactId(m.peer), m);
     }
     for (final o in await olm.outbox()) {
       final message = _messaging.outgoingMessage(o);
-      if (message != null) store.add(await _contactId(o.peer), message);
+      final id = await _contactId(o.peer);
+      if (message != null && !removed(id)) store.add(id, message);
     }
     _restored = true; // only after it worked: a failure is tried again
   }
@@ -293,6 +298,9 @@ class Transport {
     final running = _restoring;
     if (running != null) await running.catchError((_) {});
     final contacts = _ref.read(contactsProvider.notifier);
+    // The whole map is written: a setting saved between this read and the
+    // write below would be lost. Only the settings pages save, and the one
+    // that removes a contact is busy meanwhile (review of #107).
     final settings = (await _ref.read(transportSettingsProvider.future))
         .withoutContact(contact.id);
     contacts.remove(contact.id);
@@ -373,15 +381,8 @@ class Transport {
     final cleared = _outboxCleared;
     final removed = _ref.read(contactsProvider.notifier).isRemoved;
     for (final out in await _crypto.olm.outbox()) {
-      // "Radera alla chattar" emptied the outbox while this was sending:
-      // the rest of what was read from it is not sent (F17, G15).
-      if (cleared != _outboxCleared) {
-        _sendAgain = true; // what was written after it is still sent
-        return;
-      }
       final contact = _contactFor(contacts, out.peer);
       if (contact == null || full.contains(contact.id)) continue;
-      if (removed(contact.id)) continue;
       // A blocked contact's messages wait in the outbox until it is
       // unblocked (F17). Read for each message, so that a block saved
       // while this loop sends stops the rest (review of #98).
@@ -390,6 +391,14 @@ class Transport {
         await _messaging.outgoingMailbox(contact),
         out.packet,
       );
+      // Last, with nothing awaited between this and the request (review of
+      // #107). "Radera alla chattar" emptied the outbox while this was
+      // sending: the rest of what was read from it is not sent (F17, G15).
+      if (cleared != _outboxCleared) {
+        _sendAgain = true; // what was written after it is still sent
+        return;
+      }
+      if (removed(contact.id)) continue;
       final error = await _call(
         () => client.drop(packet.sublist(1, 17), packet),
       );

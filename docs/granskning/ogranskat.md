@@ -170,7 +170,7 @@ annat ändras. Märkt `OGRANSKAT (G15)`.
   - `lib/crypto/src/sha_olm_service.dart:566` (`clearOutbox`), `:584`
     (`removeContact`)
   - `lib/crypto/src/olm_service.dart:235`, `:271`
-  - `lib/features/transport/transport.dart:257` (`deleteAllChats`), `:290`
+  - `lib/features/transport/transport.dart:262` (`deleteAllChats`), `:295`
     (`deleteContact`)
 - **Granska:**
   - **Paket som aldrig skickas.** Ett paket i utkorgen är redan krypterat,
@@ -180,8 +180,12 @@ annat ändras. Märkt `OGRANSKAT (G15)`.
     flera gånger?
   - **0009 (iv), villkor 2.** En session med ett paket i utkorgen raderas
     inte. När utkorgen töms faller det skyddet för de paketen. De skickas
-    aldrig, så kontakten kan inte svara på dem, men `sent` och `qualified`
-    rörs inte. Stämmer resonemanget?
+    inte, så kontakten kan inte svara på dem, och `sent` och `qualified`
+    rörs inte. Undantaget är ett paket som redan är på väg till relayn när
+    utkorgen töms: det kan komma fram, `markSent` hittar det sedan inte,
+    och sessionen räknas då inte som skickad på. En session som inte är
+    den valda och redan har varit gammal i 72 timmar kan i det läget
+    raderas fast kontakten kan svara på paketet. Är det godtagbart?
   - **De använda engångsnycklarna försvinner med kontakten.** Samma
     QR-kod som redan gav en session kan därför ge en till efter
     raderingen, om någon har sparat en bild av den. Kontakten har då
