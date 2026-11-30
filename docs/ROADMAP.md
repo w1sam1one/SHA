@@ -79,8 +79,8 @@ Allt under "Före första utdelning" nedan ska då också vara gjort.
     `no_logging_test.dart` (`lib/crypto`, `System.out` i Kotlin)~~ (gjort
     2026-11-29; kvar: var Rusts stderr hamnar på Android är inte
     verifierat);
-  - **efter G3:** engelska systemtexter (d-7, ett SDK-paket, eget litet
-    beslutsunderlag); beslutat i 0022 (A), byggs i F17 (Språk);
+  - ~~engelska systemtexter (d-7)~~ (gjort 2026-11-30 enligt 0022 (A),
+    se F17 Språk);
   - beslutade 2026-11-29 och gjorda i egna PR:er efter granskningen, inte
     här: texterna i appen (d-A2, a-3, d-1, d-2, d-3, d-10, småsakerna; #72)
     och en runda när appen öppnas (b-B3; #73).
@@ -116,8 +116,8 @@ godkänner ägaren i varje PR, som listar dem.
     att "Radera alla chattar" också tar bort det som väntar i utkorgen,
     kräver nya anrop i Olm-lagret (G15, ägarens ja 2026-11-30). Anropen
     märks `OGRANSKAT (G15)` och står under "Före första utdelning";
-  - Språk enligt 0022: först (A), Flutters egna texter på svenska (d-7 i
-    F16), i en egen liten PR; sedan (B2), valet Språk med svenska och
+  - Språk enligt 0022: (A), Flutters egna texter på svenska (d-7 i
+    F16), **byggt 2026-11-30**; sedan (B2), valet Språk med svenska och
     engelska i egna Dart-tabeller, engelska när telefonen har ett annat
     språk, och "Som telefonen" som standard;
   - Notiser: väntar (0023 (D)). När relayn är i drift (G2) skriver Claude

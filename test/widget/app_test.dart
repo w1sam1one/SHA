@@ -33,4 +33,32 @@ void main() {
     expect(find.text('Inga kontakter än'), findsOneWidget);
     expect(find.byType(NavigationBar), findsOneWidget);
   });
+
+  // 0022 (A), d-7 in F16: Flutter's own texts are Swedish, also on a phone
+  // set to another language.
+  testWidgets("Flutter's own texts are in Swedish on an English phone", (
+    tester,
+  ) async {
+    tester.platformDispatcher.localesTestValue = const [Locale('en', 'US')];
+    addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          keyVaultProvider.overrideWithValue(InMemoryVault()),
+          appLockPlatformProvider.overrideWithValue(const NoScreenLock()),
+        ],
+        child: const ShaApp(),
+      ),
+    );
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 200)),
+    );
+    await tester.pumpAndSettle();
+    final context = tester.element(find.text('Din identitet är skapad'));
+    expect(Localizations.localeOf(context), const Locale('sv'));
+    final texts = MaterialLocalizations.of(context);
+    expect(texts.licensesPageTitle, 'Licenser');
+    expect(texts.backButtonTooltip, 'Tillbaka');
+    expect(texts.copyButtonLabel, 'Kopiera');
+  });
 }

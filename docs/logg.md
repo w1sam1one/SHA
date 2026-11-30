@@ -5,6 +5,13 @@ Loggen över paket och körningar, flyttad hit ur
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-11-30 – F17 Språk (A), d-7 i F16 (0022): Flutters egna texter är
+  på svenska, också på en telefon med ett annat språk
+  (`flutter_localizations` ur Flutter 3.47.7, `supportedLocales: [sv]`).
+  `intl` 0.20.3 står i låsfilen som indirekt beroende; raden är skriven
+  för hand med kontrollsumman från pub.dev, och CI:s
+  `flutter pub get --enforce-lockfile` är beviset. Inga nya texter i
+  appen. Ej mätt: hur mycket större APK:n blir.
 - 2026-11-30 – F25a, appens del (0016): appen hämtar varje brevlåda från
   den sparade markören (`fetchAfter`) och sparar relayns nya markör när
   alla paket är lästa och sparade, bara om något kom. Markörerna ligger i
