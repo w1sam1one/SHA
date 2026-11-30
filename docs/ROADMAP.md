@@ -259,11 +259,11 @@ när ägaren har godkänt dem. Video tas senare.
     länkförhandsvisningar.
 - [ ] **F18 – Tema per chatt:** standard eller svartvitt (mörkare). Efter
   Utseende i F17.
-- [ ] **F19 – Hämtintervall:** 5 s, 10 s, 30 s, 1, 5, 15 och 60 minuter och
+- [x] **F19 – Hämtintervall:** 5 s, 10 s, 30 s, 1, 5, 15 och 60 minuter och
   ett eget värde (minst 5 s), med en varning när intervallet är för tätt
   för antalet kontakter (3 brevlådor per kontakt och 120 anrop i minuten
   per IP: ungefär 3 kontakter vid 5 s, 6 vid 10 s, 20 vid 30 s och 40 vid
-  1 minut). Väntar på G16.
+  1 minut). Gjort 2026-11-30, efter G16.
 - [ ] **F20 – Inbyggd serveradress i release-bygget**, som går att ändra
   under Inställningar. Efter G2.
 - [ ] **F21 – Appikonen "Länkade ringar":** källan i
@@ -292,8 +292,8 @@ när ägaren har godkänt dem. Video tas senare.
   sessioner, och att tömma utkorgen, kräver nya anrop i
   `lib/crypto/src/sha_olm_service.dart` (ingen ny kryptografi, bara att
   ta bort sparat). Ägarens ok behövs, som för a-2.
-- **G16 – Hämtintervallen i `CLAUDE.md`.** Claude föreslår ändringen i
-  "Målet" i en PR som bara ägaren mergar.
+- **G16 – Hämtintervallen i `CLAUDE.md`. Klar 2026-11-30:** ägaren mergade
+  #89.
 - **G17 – DEL 2.** Ägaren godkänner underlagen 0015–0021, ett i taget
   eller alla, och de byggs i ordningen a–g. Introduktion via en vän (f)
   kräver kryptoexperten före bygget.
@@ -452,6 +452,15 @@ och på hemsidan, och APK:ns SHA-256 i releasen och på hemsidan (0014,
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-11-30 – F19: hämtintervallen 5, 10 och 30 sekunder, 1, 5, 15 och 60
+  minuter och ett eget värde (5 sekunder till ett dygn), efter G16 (#89).
+  Valet sparas som `fetch` och `fetchSeconds`; ett val sparat före F19
+  (minuter under `interval`) läses fortfarande. Under Server och hämtning
+  varnar appen när intervallet är för tätt för antalet kontakter (3
+  brevlådor per kontakt, högst 100 anrop i minuten från appen, under
+  serverns 120) och säger hur ofta den hämtar i stället; rundan blir längre
+  som förut (`planRound`). 0002, 0004 §9, ändringsloggen och butikstexterna
+  (behöver ägarens ok) säger det. 0016 i #93 kan ändra snabbläget senare.
 - 2026-11-30 – Olm 0.10.0 i appen och spiken, enligt ägarens besked
   2026-11-29 (0004 §12 punkt 4): Dependabots #86 gällde bara spiken, så
   båda uppdaterades här med Flutter 3.47.7 och #86 stängs. 0.10.0 är 0.9.2

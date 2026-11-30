@@ -99,6 +99,7 @@ riktiga testet: en kontakt som läggs till så är inte verifierad i person.
 | 5c.5 | **Historik › För alltid**, stäng SHA helt och öppna igen | Gamla meddelanden finns kvar | |
 | 5c.6 | **Chattar › Radera alla chattar** › **Radera** | Alla chattar är tomma, kontakterna finns kvar, och ni kan skriva vidare | |
 | 5c.7 | **Om SHA** | Versionen är samma som `version:` i `pubspec.yaml`, och fingeravtrycket och licenserna syns | |
+| 5c.7b | **Server och hämtning › Var 5:e sekund** med tre kontakter, sedan **Eget värde** 45 | Med tre kontakter säger appen att den hämtar mer sällan (ungefär var 6:e sekund). Med 45 sekunder kommer ett meddelande fram inom ungefär 45 sekunder | |
 ## 6. Tillgänglighet (TalkBack)
 
 | # | Gör | Förväntat | Resultat |

@@ -8,6 +8,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sha/core/providers.dart';
+import 'package:sha/crypto/crypto.dart';
+import 'package:sha/features/contacts/contacts_store.dart';
 import 'package:sha/features/app_info/app_signature.dart';
 import 'package:sha/features/app_info/app_version.dart';
 import 'package:sha/features/settings/about_page.dart';
@@ -113,6 +115,71 @@ void main() {
     }
     expect(find.text('Ingen server är inställd'), findsOneWidget);
     expect(find.text('30 dagar'), findsOneWidget);
+  });
+
+  testWidgets('Server och hämtning: the eight choices, a value of its own '
+      'with at least 5 seconds, and the warning when it is too often for the '
+      'contacts (F19)', (tester) async {
+    final (:settings, :container) = await pump(
+      tester,
+      const ServerSettingsPage(),
+    );
+    for (final i in FetchInterval.values) {
+      await tester.scrollUntilVisible(
+        find.text(i.label),
+        100,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text(i.label), findsOneWidget, reason: i.label);
+    }
+    // A value of its own: 4 is refused, 45 is saved.
+    final custom = find.byType(RadioListTile<FetchInterval>).last;
+    await tester.ensureVisible(custom);
+    await tester.pumpAndSettle();
+    await tester.tap(custom);
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsOneWidget);
+    await tester.enterText(find.byType(TextField).last, '4');
+    await tester.tap(find.text('Spara'));
+    await tester.pumpAndSettle();
+    expect(find.text(ServerSettingsPage.customError), findsOneWidget);
+    expect(settings.saved, isEmpty);
+    await tester.enterText(find.byType(TextField).last, '45');
+    await tester.tap(find.text('Spara'));
+    await tester.pumpAndSettle();
+    expect(settings.saved.last.interval, FetchInterval.custom);
+    expect(settings.saved.last.fetchEvery, const Duration(seconds: 45));
+    expect(find.text('Var 45:e sekund'), findsOneWidget);
+    // Changed again with the button: a chosen radio does not answer.
+    await tester.tap(find.byTooltip('Ändra eget värde'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, '120');
+    await tester.tap(find.text('Spara'));
+    await tester.pumpAndSettle();
+    expect(settings.saved.last.fetchEvery, const Duration(minutes: 2));
+
+    // Every 5 seconds with 3 contacts: too often, and the page says so.
+    await tester.tap(find.text('Var 5:e sekund'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('hämtar appen mer sällan'), findsNothing);
+    for (var i = 0; i < 3; i++) {
+      container
+          .read(contactsProvider.notifier)
+          .add(
+            Contact(
+              identity: PublicIdentity(List.generate(32, (j) => j + i * 40)),
+              name: 'K$i',
+              verifiedAt: DateTime(2026),
+            ),
+          );
+    }
+    await tester.pumpAndSettle();
+    expect(
+      find.text(
+        ServerSettingsPage.tooOften(3, const Duration(milliseconds: 5400)),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('Integritet: the incognito keyboard is on from the start, and '

@@ -2,15 +2,96 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sha/features/transport/transport_settings.dart';
 
 void main() {
-  test('the four intervals of 0002, 5 minutes by default', () {
-    expect(FetchInterval.values.map((i) => i.duration.inMinutes), [
-      1,
+  test('the intervals: 5, 10 and 30 seconds, 1, 5, 15 and 60 minutes and a '
+      'value of its own, 5 minutes by default (CLAUDE.md, 2026-11-30)', () {
+    expect(FetchInterval.values.map((i) => i.duration?.inSeconds), [
       5,
-      15,
+      10,
+      30,
       60,
+      300,
+      900,
+      3600,
+      null,
     ]);
+    expect(FetchInterval.values.last.label, 'Eget värde');
     expect(const TransportSettings().interval, FetchInterval.five);
+    expect(const TransportSettings().fetchEvery, const Duration(minutes: 5));
     expect(const TransportSettings().server, isNull);
+  });
+
+  test('a value of its own: at least 5 seconds and at most a day, kept '
+      'through the saved map; anything else falls back (F19)', () {
+    const s = TransportSettings(
+      interval: FetchInterval.custom,
+      customInterval: Duration(seconds: 45),
+    );
+    expect(s.fetchEvery, const Duration(seconds: 45));
+    final back = TransportSettings.fromMap(s.toMap());
+    expect(back.interval, FetchInterval.custom);
+    expect(back.fetchEvery, const Duration(seconds: 45));
+    for (final bad in ['4', '0', '-5', '86401', 'x', '']) {
+      final read = TransportSettings.fromMap({
+        'fetch': 'custom',
+        'fetchSeconds': bad,
+      });
+      expect(read.interval, FetchInterval.five, reason: bad);
+    }
+    expect(
+      TransportSettings.fromMap({'fetch': 'custom', 'fetchSeconds': '5'})
+          .fetchEvery,
+      const Duration(seconds: 5),
+    );
+    expect(
+      TransportSettings.fromMap({'fetch': 's10'}).fetchEvery,
+      const Duration(seconds: 10),
+    );
+  });
+
+  test(
+    'a choice saved before F19 (minutes under "interval") is still read',
+    () {
+      expect(
+        TransportSettings.fromMap({'interval': '15'}).interval,
+        FetchInterval.fifteen,
+      );
+      expect(
+        TransportSettings.fromMap({'interval': '60'}).interval,
+        FetchInterval.sixty,
+      );
+    },
+  );
+
+  test('how an interval is said', () {
+    expect(describeInterval(const Duration(seconds: 5)), 'Var 5:e sekund');
+    expect(describeInterval(const Duration(seconds: 1)), 'Varje sekund');
+    expect(describeInterval(const Duration(seconds: 21)), 'Var 21:a sekund');
+    expect(describeInterval(const Duration(seconds: 22)), 'Var 22:a sekund');
+    expect(describeInterval(const Duration(seconds: 11)), 'Var 11:e sekund');
+    expect(describeInterval(const Duration(seconds: 12)), 'Var 12:e sekund');
+    expect(describeInterval(const Duration(minutes: 1)), 'Varje minut');
+    expect(describeInterval(const Duration(minutes: 2)), 'Var 2:a minut');
+    expect(describeInterval(const Duration(seconds: 90)), 'Var 90:e sekund');
+  });
+
+  test('the warning: 3 mailboxes per contact and at most 100 calls a minute '
+      'give 2 contacts at 5 s, 5 at 10 s, 16 at 30 s and 33 at 1 minute '
+      '(F19; the server allows 120)', () {
+    for (final (every, most) in [
+      (const Duration(seconds: 5), 2),
+      (const Duration(seconds: 10), 5),
+      (const Duration(seconds: 30), 16),
+      (const Duration(minutes: 1), 33),
+    ]) {
+      expect(stretchedRound(most, every), isNull, reason: '$most at $every');
+      expect(stretchedRound(most + 1, every), isNotNull, reason: '$every');
+    }
+    expect(stretchedRound(0, const Duration(seconds: 5)), isNull);
+    // 4 contacts at 5 s: 12 calls a round, at most 100 a minute: 7.2 s.
+    expect(
+      stretchedRound(4, const Duration(seconds: 5)),
+      const Duration(milliseconds: 7200),
+    );
   });
 
   test('round-trips through the saved map', () {
@@ -21,7 +102,8 @@ void main() {
     );
     expect(s.toMap(), {
       'server': 'https://server.example.se',
-      'interval': '60',
+      'fetch': 'sixty',
+      'fetchSeconds': '120',
       'history': '365',
       'lock': '5',
       'incognitoKeyboard': 'true',

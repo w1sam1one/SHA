@@ -1,18 +1,66 @@
+import 'fetch_plan.dart';
 import 'relay_client.dart';
 
-/// How often the app fetches while it is open (0002): 1, 5, 15 or 60
-/// minutes.
+/// How often the app fetches while it is open: 5, 10 or 30 seconds, 1, 5,
+/// 15 or 60 minutes, or a value of its own of at least 5 seconds (CLAUDE.md
+/// "Målet", the owner's decision 2026-11-30, F19; before: 0002).
 enum FetchInterval {
+  s5(Duration(seconds: 5), 'Var 5:e sekund'),
+  s10(Duration(seconds: 10), 'Var 10:e sekund'),
+  s30(Duration(seconds: 30), 'Var 30:e sekund'),
   one(Duration(minutes: 1), 'Varje minut'),
   five(Duration(minutes: 5), 'Var 5:e minut'),
   fifteen(Duration(minutes: 15), 'Var 15:e minut'),
-  sixty(Duration(minutes: 60), 'Varje timme');
+  sixty(Duration(minutes: 60), 'Varje timme'),
+
+  /// [TransportSettings.customInterval].
+  custom(null, 'Eget värde');
 
   const FetchInterval(this.duration, this.label);
 
-  final Duration duration;
+  /// Null for [custom].
+  final Duration? duration;
   final String label;
+
+  /// The shortest an interval may be (CLAUDE.md "Målet").
+  static const Duration shortest = Duration(seconds: 5);
+
+  /// The longest value of its own: a day.
+  static const Duration longest = Duration(days: 1);
 }
+
+/// "Var 45:e sekund", "Var 2:a minut", "Varje minut": how an interval is
+/// said in the app.
+String describeInterval(Duration every) {
+  final seconds = every.inSeconds;
+  final (n, unit) = seconds % 60 == 0
+      ? (seconds ~/ 60, 'minut')
+      : (seconds, 'sekund');
+  if (n == 1) return 'Varje $unit';
+  final suffix = (n % 10 == 1 || n % 10 == 2) && n % 100 != 11 && n % 100 != 12
+      ? 'a'
+      : 'e';
+  return 'Var $n:$suffix $unit';
+}
+
+/// When the interval is too short for the number of contacts (F19): 3
+/// mailboxes per contact are fetched each round, and the app keeps to
+/// [fetchesPerMinute] calls a minute (the server takes 120 from one IP
+/// address, `relay/limits.go`), so it makes the round longer. Gives the
+/// round's real length then, or null when the interval holds.
+Duration? stretchedRound(int contacts, Duration every) {
+  final calls = contacts * mailboxesPerContact;
+  if (calls == 0) return null;
+  final needed = Duration(
+    microseconds: (calls * Duration.microsecondsPerMinute / fetchesPerMinute)
+        .ceil(),
+  );
+  return needed > every ? needed : null;
+}
+
+/// Today's, yesterday's and the day before's mailbox per contact
+/// (`MessagingService.inboxMailboxes`).
+const int mailboxesPerContact = 3;
 
 /// How long the history is kept (0010 (B), F3): the owner's choices, with
 /// 30 days as the default. With [none] nothing is kept after it is shown or
@@ -70,25 +118,36 @@ final class ServerAddressException implements Exception {
 }
 
 /// The app's settings, saved in the Olm state entry (0005, item 9) as one
-/// map, so all of them are here: the server address, the fetch interval,
+/// map, so all of them are here: the server address, the fetch interval
+/// (and a value of its own),
 /// how long the history is kept, when the app locks again and whether the
 /// keyboard is asked not to learn.
 final class TransportSettings {
   const TransportSettings({
     this.server,
     this.interval = defaultInterval,
+    this.customInterval = defaultCustomInterval,
     this.history = defaultHistory,
     this.lockAfter = defaultLockAfter,
     this.incognitoKeyboard = true,
   });
 
   static const FetchInterval defaultInterval = FetchInterval.five;
+  static const Duration defaultCustomInterval = Duration(minutes: 2);
   static const HistoryLength defaultHistory = HistoryLength.month;
   static const LockAfter defaultLockAfter = LockAfter.five;
 
   /// Null until the user has set one: then nothing is sent or fetched.
   final Uri? server;
   final FetchInterval interval;
+
+  /// Used when [interval] is [FetchInterval.custom]: from
+  /// [FetchInterval.shortest] to [FetchInterval.longest].
+  final Duration customInterval;
+
+  /// How often the app fetches.
+  Duration get fetchEvery => interval.duration ?? customInterval;
+
   final HistoryLength history;
   final LockAfter lockAfter;
 
@@ -101,12 +160,14 @@ final class TransportSettings {
   TransportSettings copyWith({
     Uri? server,
     FetchInterval? interval,
+    Duration? customInterval,
     HistoryLength? history,
     LockAfter? lockAfter,
     bool? incognitoKeyboard,
   }) => TransportSettings(
     server: server ?? this.server,
     interval: interval ?? this.interval,
+    customInterval: customInterval ?? this.customInterval,
     history: history ?? this.history,
     lockAfter: lockAfter ?? this.lockAfter,
     incognitoKeyboard: incognitoKeyboard ?? this.incognitoKeyboard,
@@ -114,7 +175,8 @@ final class TransportSettings {
 
   Map<String, String> toMap() => {
     if (server != null) 'server': server.toString(),
-    'interval': '${interval.duration.inMinutes}',
+    'fetch': interval.name,
+    'fetchSeconds': '${customInterval.inSeconds}',
     'history': history.stored,
     'lock': '${lockAfter.duration.inMinutes}',
     'incognitoKeyboard': '$incognitoKeyboard',
@@ -125,16 +187,29 @@ final class TransportSettings {
   factory TransportSettings.fromMap(Map<String, String> map) {
     final raw = map['server'];
     final server = raw == null ? null : Uri.tryParse(raw);
+    // Before F19 the interval was saved as minutes under `interval`.
     final minutes = int.tryParse(map['interval'] ?? '');
+    final customSeconds = int.tryParse(map['fetchSeconds'] ?? '');
+    final custom = customSeconds == null
+        ? null
+        : Duration(seconds: customSeconds);
     final lockMinutes = int.tryParse(map['lock'] ?? '');
     return TransportSettings(
       server: server != null && HttpRelayClient.isAllowedServer(server)
           ? server
           : null,
-      interval: FetchInterval.values.firstWhere(
-        (i) => i.duration.inMinutes == minutes,
-        orElse: () => defaultInterval,
-      ),
+      interval: map.containsKey('fetch')
+          ? FetchInterval.values.firstWhere(
+              (i) =>
+                  i.name == map['fetch'] &&
+                  (i != FetchInterval.custom || isAllowedCustom(custom)),
+              orElse: () => defaultInterval,
+            )
+          : FetchInterval.values.firstWhere(
+              (i) => i.duration != null && i.duration!.inMinutes == minutes,
+              orElse: () => defaultInterval,
+            ),
+      customInterval: isAllowedCustom(custom) ? custom! : defaultCustomInterval,
       history: HistoryLength.values.firstWhere(
         (h) => h.stored == map['history'],
         orElse: () => defaultHistory,
@@ -146,6 +221,13 @@ final class TransportSettings {
       incognitoKeyboard: map['incognitoKeyboard'] != 'false',
     );
   }
+
+  /// A value of its own from [FetchInterval.shortest] to
+  /// [FetchInterval.longest].
+  static bool isAllowedCustom(Duration? every) =>
+      every != null &&
+      every >= FetchInterval.shortest &&
+      every <= FetchInterval.longest;
 
   /// The address as typed. `https://` is added when there is no scheme.
   static Uri parseServer(String text) {

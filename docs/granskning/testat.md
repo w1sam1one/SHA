@@ -56,8 +56,8 @@ Alla tester körs i CI på varje PR (`.github/workflows/ci.yml`):
 | Slumptal för långlivade nycklar (`entropy.dart`) | 3 | `test/crypto/entropy_test.dart` | Datorn |
 | X25519, HKDF och brevlåde-ID (används för §3 (A)), och det gamla formatet 2 | 19 | `test/crypto/crypto_service_test.dart` | Datorn |
 | AES-256-GCM och utfyllnaden i format 2 | 9 | `test/crypto/aes_gcm_test.dart`, `test/crypto/padding_test.dart` | Datorn |
-| Serverns adress, intervallet, historikens längd (också "För alltid"), låstiden och tangentbordet | 6 | `test/features/transport_settings_test.dart` | Datorn |
-| Inställningarnas sidor (F17): en per område, Integritet, Historik med "För alltid", "Radera alla chattar" som frågar först, Om SHA med versionen | 7 | `test/widget/settings_test.dart` | Datorn |
+| Serverns adress, intervallen (F19: 5 s till 60 min, eget värde 5 s till ett dygn, val sparade före F19), varningen för för många kontakter, historikens längd (också "För alltid"), låstiden och tangentbordet | 10 | `test/features/transport_settings_test.dart` | Datorn |
+| Inställningarnas sidor (F17): en per område, Integritet, Historik med "För alltid", "Radera alla chattar" som frågar först, Om SHA med versionen, Server och hämtning med åtta val, eget värde och varningen (F19) | 8 | `test/widget/settings_test.dart` | Datorn |
 | "Radera alla chattar" (F17): historiken, det lästa men inte visade och chattarna tas bort, det som väntar på att skickas blir kvar och skickas; "För alltid" tar inte bort något efter tio år, och ett meddelande som kommer under raderingen blir kvar | 2 | `test/features/transport_test.dart` | Datorn |
 | Inkognitotangentbordet (F17): varje textfält sätter `enableIMEPersonalizedLearning`; chatten, namnet och sökningen följer inställningen, och sökningen är inkognito medan inställningarna läses och när de inte går att läsa | 5 | `test/security/keyboard_test.dart`, `test/widget/chat_screen_test.dart` | Datorn |
 | Versionen från Android (F17) | 1 | `integration_test/app_signature_test.dart` | Emulatorn |

@@ -31,7 +31,9 @@ nu enligt 0004 och [`docs/ROADMAP.md`](../ROADMAP.md).*
 - Servern har bara två funktioner: **lämna** ett paket och **hämta** paket.
 - Inga konton, ingen inloggning, inga pushnotiser och ingen FCM.
 - Appen ska senare hämta själv, bara medan den är öppen, med ett fast val
-  av intervall: 1, 5, 15 eller 60 minuter.
+  av intervall: 1, 5, 15 eller 60 minuter. **Ändrat av ägaren 2026-11-30**
+  (`CLAUDE.md` "Målet", #89): 5, 10 eller 30 sekunder, 1, 5, 15 eller 60
+  minuter, eller ett eget värde på minst 5 sekunder. Byggt i F19.
 - VPN är en rekommendation till användaren, inte en funktion i appen.
 - Tor eller liknande är uppskjutet.
 
