@@ -1,8 +1,10 @@
 # 0011 – App-lås med PIN eller biometri (F4)
 
 Status: **Beslutat av ägaren 2026-11-18: (B).** Steg 1 i version 1, med 5
-minuter i bakgrunden; byggt i F4 2026-11-19. Steg 2 först efter
-telefontester och kryptoexpertens granskning (G6). Skrivet 2026-11-17.
+minuter i bakgrunden; byggt i F4 2026-11-19. Ägaren beslutade 2026-11-30
+att tiden kan väljas: direkt, 1, 5 eller 15 minuter (byggt i F17). Steg 2
+först efter telefontester och kryptoexpertens granskning (G6). Skrivet
+2026-11-17.
 
 Underlag för F4 i [`docs/ROADMAP.md`](../ROADMAP.md) (README, "Nästa
 steg").
@@ -82,6 +84,10 @@ av kryptoexpert**.
 - [x] **(B)**, beslutat 2026-11-18.
 - [x] Steg 1 ingår i version 1: appen låses när den öppnas och efter **5
   minuter** i bakgrunden.
+- [x] Tiden i bakgrunden kan väljas under Inställningar › Integritet:
+  **direkt**, **1**, **5** eller **15 minuter**, med 5 minuter från början.
+  Beslutat 2026-11-30, byggt i F17. Medan inställningarna inte är lästa
+  låses appen direkt när den kommer tillbaka, så aldrig senare än valt.
 - [x] Steg 2 (valvets nyckel kräver upplåsning) kommer först efter
   telefontester och kryptoexpertens granskning (G6).
 

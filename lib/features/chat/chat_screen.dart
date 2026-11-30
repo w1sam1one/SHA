@@ -144,8 +144,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                       maxLines: 5,
                       maxLength: MessagingService.maxTextLength,
                       buildCounter: _hideCounter,
-                      // Ask the keyboard not to learn from what is typed.
-                      enableIMEPersonalizedLearning: false,
+                      // Ask the keyboard not to learn from what is typed,
+                      // unless the user has turned it off (F17).
+                      enableIMEPersonalizedLearning: !ref.watch(
+                        incognitoKeyboardProvider,
+                      ),
                       textCapitalization: TextCapitalization.sentences,
                       onSubmitted: (_) => _send(),
                       decoration: InputDecoration(

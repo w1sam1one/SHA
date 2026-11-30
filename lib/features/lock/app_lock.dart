@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/theme.dart';
+import '../transport/transport.dart';
 
 /// What the phone said when asked to unlock.
 enum UnlockResult {
@@ -85,8 +86,11 @@ enum AppLockState {
   covered,
 }
 
-/// Locked when the app opens, and again after [backgroundLimit] in the
-/// background (0011, the owner's decision). An error from the phone keeps
+/// Locked when the app opens, and again after the time in the background
+/// that the settings say ([TransportSettings.lockAfter]: at once, or 1, 5
+/// or 15 minutes, 5 by default; 0011, the owner's decisions 2026-11-18 and
+/// 2026-11-30). While the settings are not read, it locks at once: never
+/// later than the user chose. An error from the phone keeps
 /// the app locked; only "no screen lock" opens it without a prompt, and then
 /// the home screen already warns that the phone has none.
 ///
@@ -94,8 +98,6 @@ enum AppLockState {
 /// phone to be unlocked (setUnlockedDeviceRequired, KeystoreVault.kt); that
 /// it also requires a recent unlock by the user is step 2, after G6 (0011).
 class AppLock extends Notifier<AppLockState> {
-  static const Duration backgroundLimit = Duration(minutes: 5);
-
   static const String promptTitle = 'Lås upp SHA';
   static const String promptText = 'Använd telefonens skärmlås.';
 
@@ -109,6 +111,9 @@ class AppLock extends Notifier<AppLockState> {
 
   @override
   AppLockState build() {
+    // Read from the start, so the time is known when the app comes back. A
+    // listen, not a watch: a new choice must not rebuild the lock.
+    ref.listen(transportSettingsProvider, (_, _) {});
     scheduleMicrotask(_check);
     return AppLockState.checking;
   }
@@ -162,7 +167,10 @@ class AppLock extends Notifier<AppLockState> {
     final since = await _awayAt;
     final now = await _elapsed();
     if (!ref.mounted || state != AppLockState.covered || !_inFront) return;
-    if (since == null || now == null || now - since >= backgroundLimit) {
+    final limit =
+        ref.read(transportSettingsProvider).value?.lockAfter.duration ??
+        Duration.zero;
+    if (since == null || now == null || now - since >= limit) {
       state = AppLockState.locked;
       await unlock();
     } else {

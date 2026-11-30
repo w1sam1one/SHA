@@ -77,7 +77,8 @@ class TransportSettingsStore extends AsyncNotifier<TransportSettings> {
       await olm.clearHistory();
       return;
     }
-    final cutoff = now.subtract(length.duration);
+    final cutoff = length.oldestKept(now);
+    if (cutoff == null) return; // [HistoryLength.forever]
     await olm.pruneHistory(cutoff);
     store.removeFinishedBefore(cutoff);
   }
@@ -87,6 +88,14 @@ final transportSettingsProvider =
     AsyncNotifierProvider<TransportSettingsStore, TransportSettings>(
       TransportSettingsStore.new,
     );
+
+/// Whether the text fields ask the keyboard not to learn
+/// ([TransportSettings.incognitoKeyboard], F17). On while the settings are
+/// not read.
+final incognitoKeyboardProvider = Provider<bool>(
+  (ref) =>
+      ref.watch(transportSettingsProvider).value?.incognitoKeyboard ?? true,
+);
 
 class ServerStatusNotifier extends Notifier<ServerStatus> {
   /// Neutral until the server has answered: the chat says "no server"
@@ -216,9 +225,9 @@ class Transport {
     // in the inbox or the outbox, after a crash, is shown once. Only what the
     // chosen time keeps, even if a round could not prune.
     final length = (await _ref.read(transportSettingsProvider.future)).history;
-    final from = _now().subtract(length.duration);
+    final from = length.oldestKept(_now());
     for (final h in await olm.history()) {
-      if (!length.keeps || h.at.isBefore(from)) continue;
+      if (!length.keeps || (from != null && h.at.isBefore(from))) continue;
       store.add(await _contactId(h.peer), _messaging.historyMessage(h));
     }
     for (final m in await olm.inbox()) {
@@ -229,6 +238,35 @@ class Transport {
       if (message != null) store.add(await _contactId(o.peer), message);
     }
     _restored = true; // only after it worked: a failure is tried again
+  }
+
+  /// "Radera alla chattar" (F17): removes the whole history, the messages
+  /// read but not yet shown (as shown and not kept), and what the chats
+  /// show. Kept: what still waits to be sent, which is sent and then kept
+  /// as the history says, and a message that arrives while this runs. The
+  /// contacts and their sessions stay. Only existing calls of the Olm layer
+  /// are used.
+  ///
+  /// A restore that is running is waited for first, so it cannot add back
+  /// what was read before. The history goes last, after the inbox, so that
+  /// a message the chat keeps while this runs goes too.
+  Future<void> deleteAllChats() async {
+    final olm = _crypto.olm;
+    final running = _restoring;
+    if (running != null) await running.catchError((_) {});
+    final removed = <String>{};
+    for (final m in await olm.inbox()) {
+      await olm.markShown(m.id);
+      removed.add(m.id);
+    }
+    await olm.clearHistory();
+    _ref
+        .read(messageStoreProvider.notifier)
+        .removeWhere(
+          (m) => m.outgoing
+              ? !m.pending
+              : m.savedId == null || removed.contains(m.savedId),
+        );
   }
 
   /// Reads the inbox and the outbox again, also after [restoreSaved] has
@@ -431,7 +469,8 @@ class Transport {
       // every start the settings listener restarts the first round while
       // the settings load, and the second one must still be the opening
       // round. Without a server, or after a failure, the first round that
-      // gets here is the opening round too.
+      // gets here is the opening round too. (Since F17 the app lock reads
+      // the settings at start, so they are often read before this.)
       final opening = _opening;
       _opening = false;
       _lastRoundAt = _now();
