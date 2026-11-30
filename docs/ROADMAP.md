@@ -232,6 +232,72 @@ Allt under "Före första utdelning" nedan ska då också vara gjort.
   och licenserna för Android-biblioteken på licenssidan tas fram efter
   det.
 
+## Fas 2b – Ägarens beställning 2026-11-30
+
+Efter G3, provat lokalt med två telefoner, beställde ägaren mer i appen.
+DEL 1 byggs nu, ett paket i taget och utan att röra kryptot. DEL 2 blir
+först beslutsunderlag ("Proposed – owner decides"), och byggs i ordning
+när ägaren har godkänt dem. Video tas senare.
+
+### Paket
+
+- [ ] **F17 – Inställningar**, i flera PR:er:
+  - ~~en sida per område; Integritet med inkognitotangentbordet (på från
+    början) och låset direkt, efter 1, 5 eller 15 minuter (0011);
+    Historik med "För alltid" sist (0010); Chattar med "Radera alla
+    chattar"; Om SHA med versionen, fingeravtrycket och licenserna~~ (gjort
+    2026-11-30);
+  - Utseende: tema (system, ljust, mörkt) och textstorlek;
+  - Chattar: blockera och radera en kontakt. Att radera en kontakt, och
+    att "Radera alla chattar" också tar bort det som väntar i utkorgen,
+    kräver nya anrop i Olm-lagret (G15);
+  - Språk: beslutsunderlag först (G13);
+  - Notiser: beslutsunderlag först (G14). Av från början, "Visa inte
+    innehåll" som standard när de slås på, och en tydlig text om att de
+    bara fungerar medan appen kör;
+  - med flit inte: läskvitton, "skriver…", "senast online" och
+    länkförhandsvisningar.
+- [ ] **F18 – Tema per chatt:** standard eller svartvitt (mörkare). Efter
+  Utseende i F17.
+- [ ] **F19 – Hämtintervall:** 5 s, 10 s, 30 s, 1, 5, 15 och 60 minuter och
+  ett eget värde (minst 5 s), med en varning när intervallet är för tätt
+  för antalet kontakter (3 brevlådor per kontakt och 120 anrop i minuten
+  per IP: ungefär 3 kontakter vid 5 s, 6 vid 10 s, 20 vid 30 s och 40 vid
+  1 minut). Väntar på G16.
+- [ ] **F20 – Inbyggd serveradress i release-bygget**, som går att ändra
+  under Inställningar. Efter G2.
+- [ ] **F21 – Appikonen "Länkade ringar":** källan i
+  `docs/brand/sha-ikon.svg`, adaptiv ikon som VectorDrawable med
+  monokromt lager, notisikon, Flutters standardikoner borttagna, inga nya
+  beroenden.
+- [ ] **F22 – Lasttest av relayn** med Go:s egna verktyg: anrop per sekund
+  och processorkärna, och byte per tom hämtning över HTTPS, i
+  `relay/DRIFT.md` med vad som är mätt och vad som är uppskattat.
+- [ ] **F23 – Beslutsunderlag för DEL 2** (0015–0021): eget namn och bild,
+  long polling och samlad hämtning, bilder, röstmeddelanden, Tor via
+  Orbot, introduktion via en vän och flytt till ny telefon. Varje
+  underlag med nya beroenden och vad kryptoexperten behöver granska.
+
+### Grindar (bara ägaren)
+
+- **G13 – Språk.** Ett eget litet beslutsunderlag (tillsammans med d-7 i
+  F16): vilka beroenden (`flutter_localizations` ur SDK:n), och de
+  engelska texterna, som ägaren godkänner.
+- **G14 – Notiser.** Beslutsunderlag: en ny behörighet
+  (`POST_NOTIFICATIONS`), och om appen ska hämta medan den är i
+  bakgrunden. I dag hämtar den bara när den är öppen ("Målet" i
+  `CLAUDE.md` och 0002), så notiser kan bara komma medan appen är framme
+  om inte det ändras.
+- **G15 – Radering i Olm-lagret.** Att radera en kontakt med dess
+  sessioner, och att tömma utkorgen, kräver nya anrop i
+  `lib/crypto/src/sha_olm_service.dart` (ingen ny kryptografi, bara att
+  ta bort sparat). Ägarens ok behövs, som för a-2.
+- **G16 – Hämtintervallen i `CLAUDE.md`.** Claude föreslår ändringen i
+  "Målet" i en PR som bara ägaren mergar.
+- **G17 – DEL 2.** Ägaren godkänner underlagen 0015–0021, ett i taget
+  eller alla, och de byggs i ordningen a–g. Introduktion via en vän (f)
+  kräver kryptoexperten före bygget.
+
 ## Före första utdelning
 
 Inget av detta behövs för prototypen, men allt behövs innan appen ges till
@@ -400,6 +466,21 @@ Nyast först. En rad per paket eller körning som ändrar något.
   ihop en konversations brevlådor mellan dygn tills ett svar har lästs.
   Kommentaren i `olm_wire_format.dart` som sade att servern bara ser
   brevlåde-ID och storlek är rättad. Ingen logik ändras, bara texter.
+- 2026-11-30 – Ägarens beställning efter G3 i fas 2b (F17–F23, G13–G17).
+  F17, första delen: Inställningar har en sida per område. Integritet:
+  inkognitotangentbordet (på från början; chatten, kontaktens namn och
+  sökningen följer det, och ett test kräver att varje textfält säger
+  något om det) och låset direkt, efter 1, 5 eller 15 minuter (0011),
+  som låser direkt medan inställningarna inte är lästa. Historik: "För
+  alltid" sist (0010), som inte tar bort något efter tid. Chattar:
+  "Radera alla chattar" tar bort historiken, det lästa men inte visade och
+  chattarna med Olm-lagrets befintliga anrop; det som väntar i utkorgen
+  blir kvar, skickas och sparas sedan enligt Historik, och dialogen säger
+  det. Om SHA: versionen från
+  Android, fingeravtrycket och licenserna. Texterna i "Teknisk
+  information", ändringsloggen, butikstexterna (behöver ägarens ok igen),
+  integritetspolicyn, Data safety, README, hotmodellen och
+  testprotokollet stämmer med det.
 - 2026-11-29 – F16 småsakerna i koden: skannern väntar på att de sparade
   kontakterna lästs innan den avgör om en kod är en känd kontakt
   (`ContactsStore.byIdWhenReady`, två tester); relayns minnestest använder

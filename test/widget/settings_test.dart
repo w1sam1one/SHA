@@ -1,0 +1,244 @@
+// F17: Inställningar as one page per area. Integritet (the keyboard, the
+// lock, 0011 2026-11-30), Historik with "För alltid" last (0010,
+// 2026-11-30), Chattar with "Radera alla chattar", and Om SHA with the
+// version, the fingerprint and the licenses.
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:sha/core/providers.dart';
+import 'package:sha/features/app_info/app_signature.dart';
+import 'package:sha/features/app_info/app_version.dart';
+import 'package:sha/features/settings/about_page.dart';
+import 'package:sha/features/settings/chats_settings_page.dart';
+import 'package:sha/features/settings/history_settings_page.dart';
+import 'package:sha/features/settings/privacy_settings_page.dart';
+import 'package:sha/features/settings/server_settings_page.dart';
+import 'package:sha/features/settings/settings_screen.dart';
+import 'package:sha/features/transport/transport.dart';
+import 'package:sha/features/transport/transport_settings.dart';
+import 'package:sha/ui/technical_info_sheet.dart';
+
+import '../support/in_memory_vault.dart';
+
+/// Settings in memory. [saved] records each save.
+final class _RecordingSettings extends TransportSettingsStore {
+  final List<TransportSettings> saved = [];
+
+  @override
+  Future<TransportSettings> build() async => const TransportSettings();
+
+  @override
+  Future<void> save(TransportSettings settings) async {
+    saved.add(settings);
+    state = AsyncData(settings);
+  }
+}
+
+final class _RecordingTransport extends Transport {
+  _RecordingTransport(super.ref);
+
+  int deletes = 0;
+
+  @override
+  Future<void> deleteAllChats() async => deletes++;
+}
+
+final class _Version implements AppVersionPlatform {
+  _Version(this.answer);
+
+  final Future<AppVersion> Function() answer;
+
+  @override
+  Future<AppVersion> read() => answer();
+}
+
+final class _Signature implements AppSignaturePlatform {
+  @override
+  Future<AppSignature> read() async => const AppSignature(
+    sha256: [
+      'AB:CD:EF:01:23:45:67:89:AB:CD:EF:01:23:45:67:89:'
+          'AB:CD:EF:01:23:45:67:89:AB:CD:EF:01:23:45:67:89',
+    ],
+    debuggable: false,
+  );
+}
+
+Future<({_RecordingSettings settings, ProviderContainer container})> pump(
+  WidgetTester tester,
+  Widget home, {
+  Future<AppVersion> Function()? version,
+}) async {
+  final settings = _RecordingSettings();
+  final container = ProviderContainer(
+    overrides: [
+      keyVaultProvider.overrideWithValue(InMemoryVault()),
+      transportSettingsProvider.overrideWith(() => settings),
+      transportProvider.overrideWith(_RecordingTransport.new),
+      appVersionPlatformProvider.overrideWithValue(
+        _Version(
+          version ?? () async => const AppVersion(name: '1.0.0', code: 1),
+        ),
+      ),
+      appSignaturePlatformProvider.overrideWithValue(_Signature()),
+    ],
+  );
+  addTearDown(container.dispose);
+  await tester.pumpWidget(
+    UncontrolledProviderScope(
+      container: container,
+      child: MaterialApp(home: home),
+    ),
+  );
+  await tester.pumpAndSettle();
+  return (settings: settings, container: container);
+}
+
+void main() {
+  testWidgets('one entry per area, each opening its page', (tester) async {
+    await pump(tester, const SettingsScreen());
+    for (final (title, page) in [
+      (ServerSettingsPage.title, ServerSettingsPage),
+      (PrivacySettingsPage.title, PrivacySettingsPage),
+      (HistorySettingsPage.title, HistorySettingsPage),
+      (ChatsSettingsPage.title, ChatsSettingsPage),
+      (AboutPage.title, AboutPage),
+    ]) {
+      await tester.tap(find.text(title));
+      await tester.pumpAndSettle();
+      expect(find.byType(page), findsOneWidget, reason: title);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+    }
+    expect(find.text('Ingen server är inställd'), findsOneWidget);
+    expect(find.text('30 dagar'), findsOneWidget);
+  });
+
+  testWidgets('Integritet: the incognito keyboard is on from the start, and '
+      'the lock offers at once, 1, 5 and 15 minutes, 5 chosen', (tester) async {
+    final (:settings, container: _) = await pump(
+      tester,
+      const PrivacySettingsPage(),
+    );
+    expect(find.text(PrivacySettingsPage.keyboard), findsOneWidget);
+    expect(find.text(PrivacySettingsPage.lock), findsOneWidget);
+    final keyboard = tester.widget<SwitchListTile>(find.byType(SwitchListTile));
+    expect(keyboard.value, isTrue);
+    for (final label in [
+      'Direkt',
+      'Efter 1 minut',
+      'Efter 5 minuter',
+      'Efter 15 minuter',
+    ]) {
+      expect(find.text(label), findsOneWidget);
+    }
+    expect(
+      tester
+          .widget<RadioGroup<LockAfter>>(find.byType(RadioGroup<LockAfter>))
+          .groupValue,
+      LockAfter.five,
+    );
+
+    await tester.tap(find.text('Inkognitotangentbord'));
+    await tester.pumpAndSettle();
+    expect(settings.saved.last.incognitoKeyboard, isFalse);
+    await tester.tap(find.text('Direkt'));
+    await tester.pumpAndSettle();
+    expect(settings.saved.last.lockAfter, LockAfter.now);
+    expect(settings.saved.last.incognitoKeyboard, isFalse);
+  });
+
+  testWidgets('Historik: the five choices with "För alltid" last and the '
+      'owner\'s text, 30 days chosen, and a choice is saved', (tester) async {
+    final (:settings, container: _) = await pump(
+      tester,
+      const HistorySettingsPage(),
+    );
+    expect(find.text(HistorySettingsPage.intro), findsOneWidget);
+    final labels = tester
+        .widgetList<RadioListTile<HistoryLength>>(
+          find.byType(RadioListTile<HistoryLength>),
+        )
+        .map((t) => (t.title! as Text).data)
+        .toList();
+    expect(labels, ['Spara inte', '7 dagar', '30 dagar', '1 år', 'För alltid']);
+    expect(
+      find.text(
+        'Meddelandena sparas krypterade på telefonen tills du raderar dem '
+        'själv, under Chattar.',
+      ),
+      findsOneWidget,
+    );
+    expect(
+      tester
+          .widget<RadioGroup<HistoryLength>>(
+            find.byType(RadioGroup<HistoryLength>),
+          )
+          .groupValue,
+      HistoryLength.month,
+    );
+    await tester.tap(find.text('För alltid'));
+    await tester.pumpAndSettle();
+    expect(settings.saved.single.history, HistoryLength.forever);
+  });
+
+  testWidgets('Chattar: "Radera alla chattar" asks first; "Avbryt" removes '
+      'nothing, "Radera" removes', (tester) async {
+    final (settings: _, :container) = await pump(
+      tester,
+      const ChatsSettingsPage(),
+    );
+    final transport = container.read(transportProvider) as _RecordingTransport;
+    final button = find.widgetWithText(OutlinedButton, 'Radera alla chattar');
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    expect(find.text(ChatsSettingsPage.confirmTitle), findsOneWidget);
+    expect(find.text(ChatsSettingsPage.confirmText), findsOneWidget);
+    await tester.tap(find.text('Avbryt'));
+    await tester.pumpAndSettle();
+    expect(transport.deletes, 0);
+
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Radera'));
+    await tester.pumpAndSettle();
+    expect(transport.deletes, 1);
+    expect(find.text(ChatsSettingsPage.done), findsOneWidget);
+  });
+
+  testWidgets('Om SHA: the version, the fingerprint and the licenses', (
+    tester,
+  ) async {
+    await pump(tester, const AboutPage());
+    expect(find.text('1.0.0 (1)'), findsOneWidget);
+    expect(find.text(AppSignatureSection.title), findsOneWidget);
+    expect(find.text('Licenser'), findsOneWidget);
+    expect(find.text('Teknisk information'), findsOneWidget);
+  });
+
+  testWidgets('Om SHA: a version that cannot be read says so', (tester) async {
+    final hold = Completer<AppVersion>();
+    await tester.pumpWidget(const SizedBox());
+    await pump(tester, const AboutPage(), version: () => hold.future);
+    expect(find.text(AboutPage.reading), findsOneWidget);
+    hold.completeError(StateError('not a version'));
+    await tester.pumpAndSettle();
+    expect(find.text(AboutPage.unreadable), findsOneWidget);
+  });
+
+  test('the version from Android is checked before it is shown', () {
+    expect(
+      AppVersion.parse(const {'name': '1.2.3', 'code': 7}).label,
+      '1.2.3 (7)',
+    );
+    for (final bad in [
+      const <String, Object>{},
+      const {'name': '1.2', 'code': 7},
+      const {'name': '1.2.3', 'code': '7'},
+      const {'name': '1.2.3-x', 'code': 7},
+    ]) {
+      expect(() => AppVersion.parse(bad), throwsStateError, reason: '$bad');
+    }
+  });
+}

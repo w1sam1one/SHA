@@ -27,10 +27,10 @@ på telefonen; gör det sist.**
 
 | # | Gör | Förväntat | Resultat |
 | --- | --- | --- | --- |
-| 2.1 | **Inställningar** innan adressen är satt | Fältet "Serverns adress" är tomt. (Texten "Ingen server är inställd än …" i en chatt provas på B i 3.8.) | |
-| 2.2 | **Inställningar** › skriv `http://` + din domän › **Spara adressen** | Ett fel: adressen måste börja med `https://` | |
+| 2.1 | **Inställningar › Server och hämtning** innan adressen är satt | Fältet "Serverns adress" är tomt. (Texten "Ingen server är inställd än …" i en chatt provas på B i 3.8.) | |
+| 2.2 | **Inställningar › Server och hämtning** › skriv `http://` + din domän › **Spara adressen** | Ett fel: adressen måste börja med `https://` | |
 | 2.3 | Skriv din domän utan `https://` › **Spara adressen** | "Adressen är sparad." och `https://` läggs till | |
-| 2.4 | Välj **Varje minut** | Valet sitter kvar när fliken öppnas igen | |
+| 2.4 | Välj **Varje minut** | Valet sitter kvar när sidan öppnas igen | |
 | 2.5 | Vänta med B. B sparar sin adress först i 3.9 | – | |
 
 ## 3. Mötet
@@ -71,7 +71,7 @@ riktiga testet: en kontakt som läggs till så är inte verifierad i person.
 | 5.2 | Skriv till B | Det fungerar utan ny skanning | |
 | 5.3 | Låt B skriva medan A:s app är stängd. Öppna A | Meddelandet visas | |
 | 5.4 | Starta om telefonen A och öppna SHA | Som 5.1–5.2 | |
-| 5.5 | Välj "Spara inte" under Inställningar på A, stäng SHA helt och öppna igen | Chatten är tom, utom meddelanden som inte har visats än och meddelanden som inte har skickats än (utkorgen). Innan omstarten visade chatten fortfarande det gamla: det finns i minnet tills appen stängs | |
+| 5.5 | Välj "Spara inte" under Inställningar › Historik på A, stäng SHA helt och öppna igen | Chatten är tom, utom meddelanden som inte har visats än och meddelanden som inte har skickats än (utkorgen). Innan omstarten visade chatten fortfarande det gamla: det finns i minnet tills appen stängs | |
 
 ## 5b. App-låset (F4, 0011 (B))
 
@@ -87,6 +87,18 @@ riktiga testet: en kontakt som läggs till så är inte verifierad i person.
 | 5b.8 | På en telefon utan fingeravtrycksläsare, gärna Android 10 | Låset frågar efter PIN-kod och går att låsa upp | |
 | 5b.9 | Lägg till en kontakt med TalkBack på, gå till telefonens hemskärm i mer än 5 minuter och tillbaka | Notisen "… är tillagd." syns inte och läses inte upp på låsskärmen | |
 
+
+## 5c. Inställningar (F17)
+
+| # | Gör | Förväntat | Resultat |
+| --- | --- | --- | --- |
+| 5c.1 | **Inställningar › Integritet › Lås appen › Direkt**, gå till hemskärmen och tillbaka direkt | Appen är låst och frågar | |
+| 5c.2 | Bara Android 9–10, med **Direkt**: lås upp med telefonens PIN | Det fungerar, och appen låses inte igen av PIN-skärmen | |
+| 5c.3 | **Efter 15 minuter**: gå till hemskärmen i 10 minuter och tillbaka | Appen är inte låst | |
+| 5c.4 | Skriv ett ovanligt påhittat ord i en chatt med Gboard, med **Inkognitotangentbord** på | Gboard visar inkognitoläge och föreslår inte ordet senare. Notera tangentbordet och om det följer flaggan | |
+| 5c.5 | **Historik › För alltid**, stäng SHA helt och öppna igen | Gamla meddelanden finns kvar | |
+| 5c.6 | **Chattar › Radera alla chattar** › **Radera** | Alla chattar är tomma, kontakterna finns kvar, och ni kan skriva vidare | |
+| 5c.7 | **Om SHA** | Versionen är samma som `version:` i `pubspec.yaml`, och fingeravtrycket och licenserna syns | |
 ## 6. Tillgänglighet (TalkBack)
 
 | # | Gör | Förväntat | Resultat |
