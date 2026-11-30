@@ -67,7 +67,7 @@ class _ContactsScreenState extends ConsumerState<ContactsScreen> {
                       Padding(
                         padding: const EdgeInsets.fromLTRB(20, 4, 20, 4),
                         child: Text(
-                          verifiedSectionTitle(context, contacts.length),
+                          verifiedHeading(context, contacts.length),
                           style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w700,

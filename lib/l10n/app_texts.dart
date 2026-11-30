@@ -102,7 +102,8 @@ abstract class AppTexts {
       ? formatTime(t)
       : '${day(t)} ${formatTime(t)}';
 
-  // "Verified in person": read only by `lib/ui/trust_display.dart`
+  // The words for a contact met in person: read only by
+  // `lib/ui/trust_display.dart`
   // (test/security/trust_display_test.dart).
   String get verifiedInPerson;
 

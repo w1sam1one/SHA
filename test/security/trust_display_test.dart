@@ -19,29 +19,64 @@ void main() {
     expect(offenders(RegExp(r'verified:\s*(true|false)')), isEmpty);
   });
 
-  // The words are in the text tables (0022 (B2)), and only $trustFile
-  // reads them.
+  // The words are in the text tables (0022 (B2)), in four named members,
+  // and only $trustFile reads them.
+  const tables = {'lib/l10n/texts_sv.dart', 'lib/l10n/texts_en.dart'};
+  final words = RegExp(r'Verifierad|\bVerified\b');
+  final members = RegExp(
+    r'\b(verifiedInPerson|verifiedSpoken|metOn|verifiedSectionTitle)\b',
+  );
+
+  /// The lines of a table that may hold the words or name the members:
+  /// the four declarations, and the one line where the spoken form is put
+  /// together.
+  final declared = RegExp(
+    r'^\s*String (get )?'
+    r'(verifiedInPerson|verifiedSpoken|metOn|verifiedSectionTitle)\b',
+  );
+  final spoken = RegExp(
+    r"^\s*'\$verifiedInPerson, (möttes|met) \$\{day\(verifiedAt\)\}';$",
+  );
+
+  List<String> tableOffenders(Map<String, String> sources) => [
+    for (final MapEntry(key: path, value: source) in sources.entries)
+      for (final (i, line) in source.split('\n').indexed)
+        if ((words.hasMatch(line) || members.hasMatch(line)) &&
+            !declared.hasMatch(line) &&
+            !spoken.hasMatch(line))
+          '$path:${i + 1}: ${line.trim()}',
+  ];
+
   test("'Verifierad' and 'Verified' appear only in the text tables", () {
+    expect(offenders(words, allowed: tables), isEmpty);
+  });
+
+  test('in the tables the words stand only in the four named members', () {
     expect(
-      offenders(RegExp('Verifierad'), allowed: {'lib/l10n/texts_sv.dart'}),
+      tableOffenders({for (final t in tables) t: File(t).readAsStringSync()}),
       isEmpty,
     );
+    // Mutations: a new text with the words, and one that borrows them.
     expect(
-      offenders(RegExp('Verified'), allowed: {'lib/l10n/texts_en.dart'}),
-      isEmpty,
+      tableOffenders({'a': "  String get x => 'Verifierad kontakt';"}),
+      hasLength(1),
+    );
+    expect(
+      tableOffenders({'a': "  String get x => 'Verified contact';"}),
+      hasLength(1),
+    );
+    expect(
+      tableOffenders({'a': r"  String get x => '$verifiedInPerson!';"}),
+      hasLength(1),
     );
   });
 
   test('the words for "verified in person" are read only in $trustFile', () {
     expect(
       offenders(
-        RegExp(r'\.(verifiedInPerson|verifiedSpoken|metOn)\b'),
-        allowed: {trustFile},
+        members,
+        allowed: {trustFile, 'lib/l10n/app_texts.dart', ...tables},
       ),
-      isEmpty,
-    );
-    expect(
-      offenders(RegExp(r'\.verifiedSectionTitle\b'), allowed: {trustFile}),
       isEmpty,
     );
   });

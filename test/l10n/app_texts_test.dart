@@ -162,11 +162,11 @@ void main() {
       (SvTexts(), 'Varning:'),
       (EnTexts(), 'Warning:'),
     ]) {
-      for (final level in [
-        KeyProtectionLevel.software,
-        KeyProtectionLevel.unknown,
-      ]) {
-        expect(
+      final [software, unknown] = [
+        for (final level in [
+          KeyProtectionLevel.software,
+          KeyProtectionLevel.unknown,
+        ])
           t.keyProtection(
             KeyProtection(
               level: level,
@@ -174,9 +174,9 @@ void main() {
               unlockedDeviceRequired: true,
             ),
           ),
-          startsWith(warning),
-        );
-      }
+      ];
+      expect(software, startsWith(warning));
+      expect(unknown, software);
     }
   });
 

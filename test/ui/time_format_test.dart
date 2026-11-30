@@ -10,7 +10,7 @@ void main() {
     final now = DateTime(2026, 11, 29, 14, 5);
     expect(sv.timeOrDay(DateTime(2026, 11, 29, 9, 4), now), '09:04');
     expect(sv.timeOrDay(DateTime(2026, 11, 28, 23, 59), now), '28 nov 23:59');
-    // The same day a year ago is another day.
+    // The history keeps messages for up to a year.
     expect(sv.timeOrDay(DateTime(2025, 12, 1, 14, 5), now), '1 dec 14:05');
     expect(
       const EnTexts().timeOrDay(DateTime(2026, 10, 12, 10, 4), now),

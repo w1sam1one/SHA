@@ -15,10 +15,10 @@ Color _verifiedColor(BuildContext context) => context.sha.success;
 const IconData _verifiedIcon = Icons.verified_rounded;
 
 /// Section header above the contact list.
-String verifiedSectionTitle(BuildContext context, int count) =>
+String verifiedHeading(BuildContext context, int count) =>
     AppTexts.of(context).verifiedSectionTitle(count);
 
-/// Icon + "Verifierad i person · Möttes 12 okt".
+/// The icon, the words and the day they met, on one line.
 class VerifiedInPerson extends StatelessWidget {
   const VerifiedInPerson({
     super.key,
