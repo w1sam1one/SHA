@@ -26,6 +26,14 @@ const kept =
     'efter det senaste. Den som driver servern, och den som hyr ut den, kan '
     'ändå se och spara trafiken.';
 
+/// What the server can see in the first messages to a contact.
+const firstMessages =
+    'I de första meddelandena till en kontakt, tills kontakten har svarat, '
+    'står din Olm-identitetsnyckel okrypterad i paketet (så fungerar Olm). '
+    'Servern kan då se att de kommer från samma person, också i olika '
+    'brevlådor och från olika IP-adresser. Nyckeln är inte ditt namn, men den '
+    'finns också i din QR-kod.';
+
 final class _Settings extends TransportSettingsStore {
   @override
   Future<TransportSettings> build() async => const TransportSettings();
@@ -80,5 +88,8 @@ void main() {
     );
     expect(find.text(vpn), findsOneWidget);
     expect(find.text(kept), findsOneWidget);
+    // Olm's pre-key message carries the sender's identity key in the clear
+    // (docs/granskning/hotmodell.md, 2026-11-30).
+    expect(find.text(firstMessages), findsOneWidget);
   });
 }

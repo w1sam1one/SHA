@@ -102,6 +102,12 @@ Future<void> showTechnicalInfoSheet(BuildContext context) {
                       'brevlåde-id, paketets storlek, när paketet kom fram, när '
                       'du hämtar och din IP-adress. Brevlådor som hämtas från '
                       'samma IP-adress vid ungefär samma tid kan kopplas ihop.',
+                  'I de första meddelandena till en kontakt, tills kontakten '
+                      'har svarat, står din Olm-identitetsnyckel okrypterad i '
+                      'paketet (så fungerar Olm). Servern kan då se att de '
+                      'kommer från samma person, också i olika brevlådor och '
+                      'från olika IP-adresser. Nyckeln är inte ditt namn, men '
+                      'den finns också i din QR-kod.',
                   'SHA:s serverprogram sparar inte din IP-adress på disk eller '
                       'i loggar. För spamgränsen finns den i serverns minne så '
                       'länge det kommer anrop från den, även från andra på '

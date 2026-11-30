@@ -386,6 +386,16 @@ och på hemsidan, och APK:ns SHA-256 i releasen och på hemsidan (0014,
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-11-30 – Hotmodellen rättad: ett Olm-meddelande av typ 0 (allt före
+  det första svaret) bär avsändarens identitetsnyckel, basnyckeln och
+  mottagarens engångsnyckel i klartext (vodozemac 0.11.2,
+  `pre_key.rs:111-127`). Servern kan alltså känna igen samma avsändare i
+  flera brevlådor tills svaret kommit. Hittat under arbetet med 0015–0021.
+  Hotmodellen, frågan till kryptoexperten (`fragor.md` 4), `ogranskat.md`,
+  "Teknisk information", README, integritetspolicyn och butikstexterna
+  (som behöver ägarens ok) säger det nu; kommentaren i
+  `olm_wire_format.dart` som sade att servern bara ser brevlåde-ID och
+  storlek är rättad. Ingen kod ändras.
 - 2026-11-29 – F16 småsakerna i koden: skannern väntar på att de sparade
   kontakterna lästs innan den avgör om en kod är en känd kontakt
   (`ContactsStore.byIdWhenReady`, två tester); relayns minnestest använder
