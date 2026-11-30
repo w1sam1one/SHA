@@ -67,7 +67,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                   liveRegion: true,
                   child: Text(
                     _error!,
-                    style: const TextStyle(color: ShaColors.danger),
+                    style: TextStyle(color: context.sha.danger),
                   ),
                 ),
               ),
@@ -117,7 +117,7 @@ class SettingsText extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: 6),
-    child: Text(text, style: const TextStyle(color: ShaColors.textSecondary)),
+    child: Text(text, style: TextStyle(color: context.sha.textSecondary)),
   );
 }
 

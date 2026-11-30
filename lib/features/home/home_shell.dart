@@ -51,21 +51,21 @@ class _HomeShellState extends ConsumerState<HomeShell> {
               bottom: false,
               child: Container(
                 width: double.infinity,
-                color: ShaColors.warningContainer,
+                color: context.sha.warningContainer,
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.warning_amber_rounded,
-                      color: ShaColors.warning,
+                      color: context.sha.warning,
                     ),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Text(
                         warning,
-                        style: const TextStyle(
-                          color: ShaColors.warning,
+                        style: TextStyle(
+                          color: context.sha.warning,
                           fontSize: 13.5,
                         ),
                       ),

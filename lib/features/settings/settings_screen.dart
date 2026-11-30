@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/theme.dart';
 import '../transport/transport.dart';
 import 'about_page.dart';
+import 'appearance_settings_page.dart';
 import 'chats_settings_page.dart';
 import 'history_settings_page.dart';
 import 'privacy_settings_page.dart';
@@ -33,6 +34,14 @@ class SettingsScreen extends ConsumerWidget {
                 ? 'Ingen server är inställd'
                 : '${server.host} · ${settings!.interval.label.toLowerCase()}',
             page: const ServerSettingsPage(),
+          ),
+          _Entry(
+            icon: Icons.palette_outlined,
+            title: AppearanceSettingsPage.title,
+            subtitle: settings == null
+                ? 'Tema och textstorlek'
+                : '${settings.theme.label} · text ${settings.textSize.label.toLowerCase()}',
+            page: const AppearanceSettingsPage(),
           ),
           const _Entry(
             icon: Icons.shield_outlined,
@@ -80,7 +89,7 @@ class _Entry extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ListTile(
     contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
-    leading: Icon(icon, color: ShaColors.primary),
+    leading: Icon(icon, color: context.sha.primary),
     title: Text(title),
     subtitle: subtitle.isEmpty ? null : Text(subtitle),
     trailing: const Icon(Icons.chevron_right_rounded),

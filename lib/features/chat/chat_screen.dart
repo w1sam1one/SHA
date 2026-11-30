@@ -85,7 +85,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     return Scaffold(
       appBar: AppBar(
         titleSpacing: 0,
-        shape: const Border(bottom: BorderSide(color: ShaColors.divider)),
+        shape: Border(bottom: BorderSide(color: context.sha.divider)),
         title: Row(
           children: [
             ContactAvatar(
@@ -154,7 +154,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                       decoration: InputDecoration(
                         hintText: 'Skriv ett meddelande',
                         filled: true,
-                        fillColor: ShaColors.surfaceHigh,
+                        fillColor: context.sha.surfaceHigh,
                         contentPadding: const EdgeInsets.symmetric(
                           horizontal: 20,
                           vertical: 14,
@@ -222,27 +222,27 @@ class _StatusNotice extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      color: ShaColors.surface,
+      color: context.sha.surface,
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Padding(
-            padding: EdgeInsets.only(top: 1),
+          Padding(
+            padding: const EdgeInsets.only(top: 1),
             child: Icon(
               Icons.info_outline_rounded,
               size: 18,
-              color: ShaColors.textSecondary,
+              color: context.sha.textSecondary,
             ),
           ),
           const SizedBox(width: 12),
           Expanded(
             child: Text(
               text,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13,
                 height: 18 / 13,
-                color: ShaColors.textSecondary,
+                color: context.sha.textSecondary,
               ),
             ),
           ),
@@ -266,16 +266,16 @@ class _ChatNotice extends StatelessWidget {
         margin: const EdgeInsets.only(top: 6),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         decoration: BoxDecoration(
-          color: ShaColors.navBar,
+          color: context.sha.navBar,
           borderRadius: BorderRadius.circular(14),
         ),
         child: Text(
           text,
           textAlign: TextAlign.center,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 12.5,
             height: 18 / 12.5,
-            color: ShaColors.textSecondary,
+            color: context.sha.textSecondary,
           ),
         ),
       ),
@@ -295,18 +295,18 @@ class _E2eNotice extends StatelessWidget {
         constraints: const BoxConstraints(maxWidth: 300),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         decoration: BoxDecoration(
-          color: ShaColors.navBar,
+          color: context.sha.navBar,
           borderRadius: BorderRadius.circular(14),
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Padding(
-              padding: EdgeInsets.only(top: 2),
+            Padding(
+              padding: const EdgeInsets.only(top: 2),
               child: Icon(
                 Icons.lock_outline_rounded,
                 size: 14,
-                color: ShaColors.textSecondary,
+                color: context.sha.textSecondary,
               ),
             ),
             const SizedBox(width: 8),
@@ -316,10 +316,10 @@ class _E2eNotice extends StatelessWidget {
                 children: [
                   Text(
                     'Meddelanden är krypterade. Bara du och $name kan läsa dem.',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12.5,
                       height: 18 / 12.5,
-                      color: ShaColors.textSecondary,
+                      color: context.sha.textSecondary,
                     ),
                   ),
                   TextButton(
@@ -356,7 +356,7 @@ class _Bubble extends StatelessWidget {
         margin: const EdgeInsets.only(top: 6),
         padding: const EdgeInsets.fromLTRB(14, 10, 14, 8),
         decoration: BoxDecoration(
-          color: out ? ShaColors.primaryContainer : ShaColors.surfaceHigh,
+          color: out ? context.sha.primaryContainer : context.sha.surfaceHigh,
           borderRadius: BorderRadius.only(
             topLeft: const Radius.circular(20),
             topRight: const Radius.circular(20),
@@ -373,7 +373,7 @@ class _Bubble extends StatelessWidget {
                 fontSize: 15,
                 height: 21 / 15,
                 fontStyle: failed ? FontStyle.italic : null,
-                color: out ? ShaColors.bubbleOutgoingText : ShaColors.text,
+                color: out ? context.sha.bubbleOutgoingText : context.sha.text,
               ),
             ),
             const SizedBox(height: 2),
@@ -384,8 +384,8 @@ class _Bubble extends StatelessWidget {
               style: TextStyle(
                 fontSize: 11,
                 color: out
-                    ? ShaColors.bubbleOutgoingMeta
-                    : ShaColors.bubbleIncomingMeta,
+                    ? context.sha.bubbleOutgoingMeta
+                    : context.sha.bubbleIncomingMeta,
               ),
             ),
           ],

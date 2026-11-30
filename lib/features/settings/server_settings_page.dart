@@ -89,22 +89,22 @@ class _ServerSettingsPageState extends ConsumerState<ServerSettingsPage> {
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
       children: [
         const SettingsHeading('Server', first: true),
-        const Text(
+        Text(
           'Meddelanden går via servern på den här adressen.',
-          style: TextStyle(color: ShaColors.textSecondary),
+          style: TextStyle(color: context.sha.textSecondary),
         ),
         const SizedBox(height: 6),
         // What the server sees, and the VPN sentence the owner approved
         // (0002, 0008). Only SHA's own server program is known not to keep
         // the address: the user can enter any server.
-        const Text(
+        Text(
           'Servern kan inte läsa dina meddelanden. Den ser din IP-adress, när '
           'du skickar och hämtar, och hur stora paketen är. SHA:s '
           'serverprogram sparar inte din IP-adress på disk eller i loggar, men '
           'den som driver servern kan ändå se och spara trafiken. Vi '
           'rekommenderar VPN om du inte vill att servern ska se din '
           'IP-adress.',
-          style: TextStyle(color: ShaColors.textSecondary),
+          style: TextStyle(color: context.sha.textSecondary),
         ),
         const SizedBox(height: 12),
         TextField(
@@ -130,10 +130,10 @@ class _ServerSettingsPageState extends ConsumerState<ServerSettingsPage> {
           ),
         ),
         const SettingsHeading('Hämta nya meddelanden'),
-        const Text(
+        Text(
           'Appen hämtar bara när den är öppen: en gång när du öppnar den, '
           'och sedan så ofta du väljer här. Inga notiser.',
-          style: TextStyle(color: ShaColors.textSecondary),
+          style: TextStyle(color: context.sha.textSecondary),
         ),
         RadioGroup<FetchInterval>(
           groupValue: current.interval,
