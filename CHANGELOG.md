@@ -35,6 +35,8 @@ en kryptoexpert har granskat kryptot (G6) och koden har licensen AGPL-3.0
 - Om SHA visar versionen, appens fingeravtryck och licenserna.
 - Ljust eller mörkt tema, eller som telefonen (från början), och fyra
   textstorlekar utöver telefonens egen, under Inställningar › Utseende.
+- Varje chatt kan visas i sitt eget tema: Standard eller Svartvitt (mörkare),
+  i chattens meny.
 - QR-koden läses på telefonen, utan Googles ML Kit.
 - Appen kräver Android 9 eller senare.
 - Skärmdumpar är avstängda i appen.
