@@ -80,6 +80,8 @@ Det som pågår och är kvar står i `ROADMAP.md`, och loggen i
   - alla OGRANSKAT-punkter, med fil och rad;
   - vad som är testat och hur;
   - öppna frågor till kryptoexperten.
+
+  Ett motsvarande paket för granskningen av Flutter/Dart-lagret och bygget.
 - [x] **F2 – Radering av gamla sessioner** enligt (iv) i
   [0009](decisions/0009-radering-av-gamla-sessioner.md), med 24 h marginal
   för klockor, märkt `OGRANSKAT (0009)`. Granskas av kryptoexperten (G6).

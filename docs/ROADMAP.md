@@ -44,7 +44,6 @@ Prototypen är klar när allt detta gäller:
 
 Alla klara, se [`roadmap-arkiv.md`](roadmap-arkiv.md).
 
-
 ### Grindar (bara ägaren)
 
 - **G1 – Aktivera.** Merga PR:en med `CLAUDE.md`. Innan dess gör den
@@ -70,8 +69,6 @@ Allt under "Före första utdelning" nedan ska då också vara gjort.
 
 ### Paket
 
-
-  Ett motsvarande paket för granskningen av Flutter/Dart-lagret och bygget.
 - [ ] **F8 – Rätta alla fynd** från granskningarna (G6) och telefontesterna
   (G3).
 - [ ] **F16 – Rättningar efter helhetsgranskningen 2026-11** som inte
