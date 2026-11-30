@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/theme.dart';
 import '../../core/providers.dart';
-import '../../crypto/crypto.dart';
+import '../../l10n/app_texts.dart';
 import '../../ui/hash_format.dart';
 import '../../ui/identicon.dart';
 import '../../ui/technical_info_sheet.dart';
@@ -18,6 +18,7 @@ class IdentityScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final identity = ref.watch(ownIdentityProvider);
+    final t = AppTexts.of(context);
     return Scaffold(
       body: SafeArea(
         child: Column(
@@ -50,16 +51,17 @@ class IdentityScreen extends ConsumerWidget {
                     ),
                   ),
                   const SizedBox(height: 18),
-                  const Text(
-                    'Din identitet är skapad',
+                  Text(
+                    t.welcomeTitle,
                     textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 28, fontWeight: FontWeight.w700),
+                    style: const TextStyle(
+                      fontSize: 28,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'SHA har skapat en unik nyckel åt dig, direkt i telefonen. '
-                    'Den hemliga delen lämnar aldrig enheten – det är bara du '
-                    'som äger den.',
+                    t.welcomeText,
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 15,
@@ -76,25 +78,23 @@ class IdentityScreen extends ConsumerWidget {
                   _Point(
                     icon: Icons.memory_rounded,
                     text: switch (ref.watch(keyProtectionProvider)) {
-                      AsyncData(:final value) => describeProtection(value),
-                      _ => 'Kontrollerar telefonens säkra lagring …',
+                      AsyncData(:final value) => t.keyProtection(value),
+                      _ => t.keyProtectionChecking,
                     },
                   ),
-                  const _Point(
+                  _Point(
                     icon: Icons.phonelink_erase_rounded,
-                    text: 'Inget telefonnummer eller e-post behövs',
+                    text: t.welcomeNoNumber,
                   ),
-                  const _Point(
+                  _Point(
                     icon: Icons.people_alt_outlined,
-                    text:
-                        'Kontakter läggs bara till genom att ni skannar varandras '
-                        'QR-koder. Gör det när ni ses på riktigt.',
+                    text: t.welcomeContacts,
                   ),
                   Align(
                     alignment: Alignment.centerLeft,
                     child: TextButton(
                       onPressed: () => showTechnicalInfoSheet(context),
-                      child: const Text('Teknisk information'),
+                      child: Text(t.technicalInfo),
                     ),
                   ),
                 ],
@@ -111,11 +111,11 @@ class IdentityScreen extends ConsumerWidget {
                     onPressed: () => ref
                         .read(identityProvider.notifier)
                         .completeOnboarding(),
-                    child: const Text('Fortsätt'),
+                    child: Text(t.continueButton),
                   ),
                   TextButton(
                     onPressed: () => _explainHash(context),
-                    child: const Text('Vad är min identitet?'),
+                    child: Text(t.whatIsIdentity),
                   ),
                 ],
               ),
@@ -140,14 +140,11 @@ class IdentityScreen extends ConsumerWidget {
       context: context,
       showDragHandle: true,
       backgroundColor: context.sha.navBar,
-      builder: (context) => const Padding(
-        padding: EdgeInsets.fromLTRB(24, 0, 24, 32),
+      builder: (context) => Padding(
+        padding: const EdgeInsets.fromLTRB(24, 0, 24, 32),
         child: Text(
-          'Din identitet är ett fingeravtryck av en av dina nycklar. Det är '
-          'inte hemligt. När ni ses jämför ni kontrollkoden (20 siffror), så '
-          'att ni vet att nyckeln som krypterar meddelandena tillhör rätt '
-          'person.',
-          style: TextStyle(fontSize: 15, height: 1.5),
+          AppTexts.of(context).identityExplained,
+          style: const TextStyle(fontSize: 15, height: 1.5),
         ),
       ),
     );
@@ -202,7 +199,7 @@ class _HashCard extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  'DIN IDENTITET',
+                  AppTexts.of(context).identityHeading,
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
@@ -276,20 +273,4 @@ class _Point extends StatelessWidget {
       ),
     );
   }
-}
-
-/// Honest description of where the identity key is protected.
-String describeProtection(KeyProtection p) {
-  final where = switch (p.level) {
-    KeyProtectionLevel.strongBox =>
-      'Nyckeln sparas krypterad med en nyckel i ett separat säkerhetschip',
-    KeyProtectionLevel.trustedEnvironment =>
-      'Nyckeln sparas krypterad med en nyckel i telefonens isolerade '
-          'säkerhetsmiljö',
-    KeyProtectionLevel.secureHardware =>
-      'Nyckeln sparas krypterad med en nyckel i telefonens säkerhetshårdvara',
-    KeyProtectionLevel.software || KeyProtectionLevel.unknown =>
-      'Varning: telefonen saknar säkerhetshårdvara för nyckeln',
-  };
-  return p.deviceSecure ? where : '$where – men skärmlås saknas';
 }

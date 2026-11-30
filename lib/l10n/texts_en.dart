@@ -35,6 +35,87 @@ final class EnTexts extends AppTexts {
   String get close => 'Close';
 
   @override
+  String get tryAgain => 'Try again';
+
+  @override
+  String get welcomeTitle => 'Your identity has been created';
+  @override
+  String get welcomeText =>
+      'SHA has created a unique key for you, right on the phone. The secret '
+      'part never leaves the device – only you own it.';
+  @override
+  String keyProtection(KeyProtection protection) {
+    final where = switch (protection.level) {
+      KeyProtectionLevel.strongBox =>
+        'The key is stored encrypted with a key in a separate security chip',
+      KeyProtectionLevel.trustedEnvironment =>
+        'The key is stored encrypted with a key in the phone\'s isolated '
+            'security environment',
+      KeyProtectionLevel.secureHardware =>
+        'The key is stored encrypted with a key in the phone\'s security '
+            'hardware',
+      KeyProtectionLevel.software || KeyProtectionLevel.unknown =>
+        'Warning: the phone has no security hardware for the key',
+    };
+    return protection.deviceSecure
+        ? where
+        : '$where – but there is no screen lock';
+  }
+
+  @override
+  String get keyProtectionChecking => 'Checking the phone\'s secure storage …';
+  @override
+  String get welcomeNoNumber => 'No phone number or email needed';
+  @override
+  String get welcomeContacts =>
+      'Contacts are only added when you scan each other\'s QR codes. Do it '
+      'when you meet in person.';
+  @override
+  String get continueButton => 'Continue';
+  @override
+  String get whatIsIdentity => 'What is my identity?';
+  @override
+  String get identityExplained =>
+      'Your identity is a fingerprint of one of your keys. It is not '
+      'secret. When you meet, you compare the verification code (20 '
+      'digits), so that you know the key that encrypts the messages belongs '
+      'to the right person.';
+  @override
+  String get identityHeading => 'YOUR IDENTITY';
+
+  @override
+  String get recoveryTitle => 'Your identity cannot be opened';
+  @override
+  String get recoveryText =>
+      'Either the key that protects your identity is no longer on the '
+      'phone, or what was saved with it is damaged. It cannot be brought '
+      'back. You can try again, or create a new identity.';
+  @override
+  String get recoveryWorking => 'Deleting and creating a new identity';
+  @override
+  String get recoveryStartOver => 'Create a new identity…';
+  @override
+  String get recoveryConfirmTitle => 'Delete and create a new identity?';
+  @override
+  String get recoveryConfirmText =>
+      'Your identity, your contacts and your messages are deleted from '
+      'this phone. You will have to meet again and scan each other\'s QR '
+      'codes. This cannot be undone.';
+  @override
+  String get recoveryUnderstood =>
+      'I understand that my contacts will have to meet me again';
+  @override
+  String get recoveryConfirm => 'Delete and create new';
+
+  @override
+  String get lockedTitle => 'SHA is locked';
+  @override
+  String get lockedText =>
+      'Unlock with the phone\'s own lock, for example fingerprint or PIN.';
+  @override
+  String get unlock => 'Unlock';
+
+  @override
   String get homeNoScreenLock =>
       'The phone has no screen lock. Without one, whoever holds the phone '
       'can read your messages. Set a PIN, a pattern or a password.';

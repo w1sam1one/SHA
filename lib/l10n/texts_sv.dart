@@ -33,6 +33,88 @@ final class SvTexts extends AppTexts {
   String get close => 'Stäng';
 
   @override
+  String get tryAgain => 'Försök igen';
+
+  @override
+  String get welcomeTitle => 'Din identitet är skapad';
+  @override
+  String get welcomeText =>
+      'SHA har skapat en unik nyckel åt dig, direkt i telefonen. '
+      'Den hemliga delen lämnar aldrig enheten – det är bara du '
+      'som äger den.';
+  @override
+  String keyProtection(KeyProtection protection) {
+    final where = switch (protection.level) {
+      KeyProtectionLevel.strongBox =>
+        'Nyckeln sparas krypterad med en nyckel i ett separat säkerhetschip',
+      KeyProtectionLevel.trustedEnvironment =>
+        'Nyckeln sparas krypterad med en nyckel i telefonens isolerade '
+            'säkerhetsmiljö',
+      KeyProtectionLevel.secureHardware =>
+        'Nyckeln sparas krypterad med en nyckel i telefonens '
+            'säkerhetshårdvara',
+      KeyProtectionLevel.software || KeyProtectionLevel.unknown =>
+        'Varning: telefonen saknar säkerhetshårdvara för nyckeln',
+    };
+    return protection.deviceSecure ? where : '$where – men skärmlås saknas';
+  }
+
+  @override
+  String get keyProtectionChecking => 'Kontrollerar telefonens säkra lagring …';
+  @override
+  String get welcomeNoNumber => 'Inget telefonnummer eller e-post behövs';
+  @override
+  String get welcomeContacts =>
+      'Kontakter läggs bara till genom att ni skannar varandras '
+      'QR-koder. Gör det när ni ses på riktigt.';
+  @override
+  String get continueButton => 'Fortsätt';
+  @override
+  String get whatIsIdentity => 'Vad är min identitet?';
+  @override
+  String get identityExplained =>
+      'Din identitet är ett fingeravtryck av en av dina nycklar. Det är '
+      'inte hemligt. När ni ses jämför ni kontrollkoden (20 siffror), så '
+      'att ni vet att nyckeln som krypterar meddelandena tillhör rätt '
+      'person.';
+  @override
+  String get identityHeading => 'DIN IDENTITET';
+
+  @override
+  String get recoveryTitle => 'Din identitet kan inte öppnas';
+  @override
+  String get recoveryText =>
+      'Antingen finns nyckeln som skyddar din identitet i '
+      'telefonen inte längre, eller så är det som sparats med den '
+      'skadat. Det går inte att få tillbaka. Du kan försöka igen, '
+      'eller skapa en ny identitet.';
+  @override
+  String get recoveryWorking => 'Raderar och skapar ny identitet';
+  @override
+  String get recoveryStartOver => 'Skapa ny identitet…';
+  @override
+  String get recoveryConfirmTitle => 'Radera och skapa ny identitet?';
+  @override
+  String get recoveryConfirmText =>
+      'Din identitet, dina kontakter och dina meddelanden raderas från '
+      'den här telefonen. Ni måste träffas igen och skanna varandras '
+      'QR-koder. Det går inte att ångra.';
+  @override
+  String get recoveryUnderstood =>
+      'Jag förstår att mina kontakter måste träffa mig igen';
+  @override
+  String get recoveryConfirm => 'Radera och skapa ny';
+
+  @override
+  String get lockedTitle => 'SHA är låst';
+  @override
+  String get lockedText =>
+      'Lås upp med telefonens eget lås, till exempel '
+      'fingeravtryck eller PIN-kod.';
+  @override
+  String get unlock => 'Lås upp';
+
+  @override
   String get homeNoScreenLock =>
       'Telefonen har inget skärmlås. Utan skärmlås kan den som har '
       'telefonen i handen läsa dina meddelanden. Ställ in en PIN-kod, '

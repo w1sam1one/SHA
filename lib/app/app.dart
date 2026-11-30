@@ -113,7 +113,7 @@ class _Root extends ConsumerWidget {
                 const SizedBox(height: 16),
                 FilledButton(
                   onPressed: () => ref.invalidate(identityProvider),
-                  child: const Text('Försök igen'),
+                  child: Text(AppTexts.of(context).tryAgain),
                 ),
               ],
             ),
