@@ -1,7 +1,8 @@
 # 0015 – Eget namn och egen bild
 
 Status: **Proposed – owner decides**. Skrivet 2026-11-30, efter ägarens
-beställning samma dag (punkt a). Inget är byggt.
+beställning samma dag (punkt a). Rättat samma dag efter en oberoende
+granskning. Inget är byggt.
 
 ## Ägarens beställning (2026-11-30)
 
@@ -9,6 +10,10 @@ beställning samma dag (punkt a). Inget är byggt.
 > till servern. EXIF tas bort. I kontaktvyn (tryck på bilden i chatten)
 > visas först namnet jag gav personen, och under det personens eget namn
 > och bild.
+
+"Aldrig till servern" tolkas här som **bara krypterat genom servern**:
+namnet och bilden går som vanliga Olm-meddelanden genom servern, som inte
+kan läsa dem. Något annat sätt att nå kontakterna finns inte.
 
 ## Varför ett beslut behövs
 
@@ -27,7 +32,7 @@ beställning samma dag (punkt a). Inget är byggt.
 
 ## Fakta
 
-### Läst i repot (2026-11-30)
+### Läst i repot (2026-11-30, `main` efter #87)
 
 - **Kontakten har i dag bara namnet du skrev** vid mötet (`OlmContact.name`,
   `lib/crypto/src/olm_service.dart:44-65`; `Contact.name`,
@@ -53,11 +58,11 @@ beställning samma dag (punkt a). Inget är byggt.
   varje hämtning, tills de går ut efter 48 timmar (`relay/relay.go:120-163`,
   `relay/store.go:99-118`, `relay/limits.go:41`). Appen hämtar allt och
   känner igen dubbletterna först efter nedladdningen
-  (`lib/features/transport/transport.dart:321-345`).
+  (`lib/features/transport/transport.dart:359-383`).
 - **Kameran** används bara av skannern, med `enableAudio: false`
   (`lib/features/qr/qr_camera.dart:106`). Butikstexterna lovar "Kameran
-  används bara för att skanna QR-koder." (`docs/butikstexter.md:70`, `:105`),
-  och integritetspolicyn säger samma sak (`docs/integritetspolicy.md:52-53`).
+  används bara för att skanna QR-koder." (`docs/butikstexter.md:71`, `:106`),
+  och integritetspolicyn säger samma sak (`docs/integritetspolicy.md:53-54`).
 - **Valvet** krypterar varje post direkt med Keystore-nyckeln, i StrongBox om
   telefonen har det
   (`android/app/src/main/kotlin/se/sha/sha/keystore/KeystoreVault.kt:66-83`,
@@ -146,8 +151,10 @@ beställning samma dag (punkt a). Inget är byggt.
    och i alla texter med `<namn>` (0004 §10). Personens eget namn ersätter
    det aldrig.
 9. **Namnet rensas:** styrtecken och tecken som vänder textens riktning
-   (till exempel U+202E) tas bort, så att ett namn inte kan se ut som ett
-   annat.
+   (till exempel U+202E) tas bort. Det stoppar inte bokstäver som ser
+   likadana ut i olika alfabet, till exempel kyrilliskt "а" och latinskt
+   "a". Ett eget namn kan alltså ändå se ut som någon annans. Det är ett av
+   skälen till att det bara visas märkt, under namnet du gav.
 
 ## Alternativ
 
@@ -159,8 +166,10 @@ beställning samma dag (punkt a). Inget är byggt.
   `Bitmap.compress(JPEG)`.
   - Inget nytt beroende. Samma mönster som `AppSignatureChannel` och
     `AppLockChannel`.
-  - Avkodningen sker i Androids egen kod. Det är din egen bild, så det är
-    ingen ny yta för angrepp.
+  - Avkodningen sker i Androids egen kod. Bilden kommer från din egen
+    telefon och du väljer den själv, men väljaren kan lämna vilken fil som
+    helst, också från en molntjänst, och Androids avkodare läser den. Risken
+    är mindre än för filer från andra, men inte noll.
   - Kostnad: uppskattat 200–300 rader Kotlin och Dart, och ett test på
     emulatorn. Telefoner kan bete sig olika (format, orientering).
 - **(A2) `image` 4.13.1 i ren Dart** för omgörningen, och bildväljaren som i
@@ -187,6 +196,11 @@ beställning samma dag (punkt a). Inget är byggt.
   Namnet är fortfarande det du gav.
   - Lättare att känna igen. Men en kontakt kan välja en bild på någon
     annan, och den syns då där du väljer vem du skriver till.
+
+Ägaren skrev "tryck på bilden i chatten". Med (B1) är bilden i chattens
+huvud fortfarande initialerna, och kontaktvyn öppnas när man trycker på
+dem. Menade ägaren att kontaktens egen bild ska synas i chatten är det
+(B2).
 
 ### C. När profilen skickas
 
@@ -285,8 +299,10 @@ Frågor till listan i `docs/granskning/fragor.md` (G6):
 - **Manifestet:** ingenting nytt med (A1). Bildväljaren behöver ingen
   behörighet. Posten för Play-tjänsternas bakåtporterade väljare läggs
   **inte** till; Android 9 och 10 får `ACTION_OPEN_DOCUMENT` i stället.
-  `.github/scripts/check-manifest.py` läser bara behörigheter och
-  hårdvarukrav, så ett test bör också stoppa en `service` med det namnet.
+  `.github/scripts/check-manifest.py` kontrollerar sedan #85 också
+  `allowBackup`, `usesCleartextTraffic` och att varje komponent säger
+  `exported`, men en `service` med det namnet och `exported="false"` skulle
+  gå igenom. Ett eget test bör stoppa den.
 - **Integritetspolicyn** (`docs/integritetspolicy.md`), ett nytt stycke på
   svenska och engelska: ditt namn och din bild är frivilliga, skickas
   krypterade bara till dina kontakter, servern kan inte läsa dem, och bilden
@@ -342,10 +358,13 @@ grönt.
 - `no_logging_test` och `wording_test` gäller som förut, och läser de nya
   texterna.
 
-## Paket i färdplanen (förslag, ägaren lägger in dem)
+## Paket i färdplanen (förslag)
 
-- **F17a – Eget namn och kontaktvyn**, utan bild.
-- **F17b – Egen bild**, efter markören i 0016 (F18a).
+F17–F23 och G13–G17 är redan tagna i fas 2b. Numren fortsätter från F24, i
+ägarens ordning a–g, och förs in i färdplanen när underlaget är beslutat.
+
+- **F24a – Eget namn och kontaktvyn**, utan bild.
+- **F24b – Egen bild**, efter markören i 0016 (F25a).
 - Integritetspolicyn, `docs/data-safety.md` och "Teknisk information" i
   samma PR som respektive del.
 

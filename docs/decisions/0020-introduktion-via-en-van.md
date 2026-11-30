@@ -1,8 +1,9 @@
 # 0020 – Introduktion via en vän
 
 Status: **Proposed – owner decides**. Skrivet 2026-11-30, efter ägarens
-beställning samma dag (punkt f). Inget är byggt. **Bygget väntar på
-kryptoexperten**, som ägaren har bestämt.
+beställning samma dag (punkt f). Rättat samma dag efter en oberoende
+granskning. Inget är byggt. **Bygget väntar på kryptoexperten**, som
+ägaren har bestämt.
 
 ## Ägarens beställning (2026-11-30)
 
@@ -32,7 +33,7 @@ personen **N**.
 
 ## Fakta
 
-### Läst i repot (2026-11-30)
+### Läst i repot (2026-11-30, `main` efter #87)
 
 - **QR-koden `shaid:2`** innehåller Olm-identitetsnyckeln, en ny
   engångsnyckel och adresseringsnyckeln, 96 byte, 136 tecken, högst 160
@@ -53,18 +54,18 @@ personen **N**.
 - **Olm-kontot kan signera** med Ed25519 (`Account::sign`,
   `src/olm/account/mod.rs:169`). Det behövs inte i förslaget nedan.
 - **Typ 0 bär avsändarens identitetsnyckel i klartext**
-  (`src/olm/messages/pre_key.rs:111-127`; 0016, "Fakta").
+  (`src/olm/messages/pre_key.rs:111-127`; 0016, "Fakta"; PR #90).
 - **Texter som lovar att man ses:**
   - "Kontakter läggs bara till genom att ni skannar varandras QR-koder. Gör
     det när ni ses på riktigt." (`lib/features/onboarding/identity_screen.dart:90-91`,
     `lib/ui/technical_info_sheet.dart:65`);
   - "Ni blir kontakter genom att skanna varandras QR-koder när ni ses."
-    (`docs/butikstexter.md:55`, och `:58`, `:90`, `:93`);
+    (`docs/butikstexter.md:56`, och `:59`, `:91`, `:94`);
   - märket "Verifierad i person" visas för varje kontakt
     (`lib/ui/avatar.dart:16-17`, `lib/ui/trust_display.dart:27`, `:75`).
 - **En ny skanning av en känd kontakt** med en annan nyckel ger "Koden
   stämmer inte med den du har sparat som …"
-  (`lib/features/qr/scan_screen.dart:82`).
+  (`lib/features/qr/scan_screen.dart:85`).
 
 ### Ej verifierat
 
@@ -109,16 +110,17 @@ när N skannade.
    visar en QR-kod i 60 sekunder. Sedan döljs den och raderas från F:s
    telefon.
    - Koden har ett eget prefix, till exempel `shaintro:1:`, och innehåller
-     A:s 96 byte som i `shaid:2` och de första 8 byten av SHA-256 av F:s
-     identitetsnyckel, så att N:s app hittar F bland sina kontakter och kan
-     skriva "Introducerad av F". 104 byte blir 11 + 139 = 150 tecken, inom
-     dagens gräns på 160. De 8 byten är bara en hänvisning till ett namn,
-     inget skydd.
+     bara A:s 96 byte som i `shaid:2`: 11 + 128 = 139 tecken, inom dagens
+     gräns på 160.
+   - Ingen uppgift om F står i koden. En del av F:s nyckel där, till
+     exempel 8 byte av dess SHA-256, skulle låta N:s app hitta F själv,
+     men den som fotograferar koden skulle då få en uppgift som går att
+     följa (fråga 8 till kryptoexperten).
 6. **N skannar koden** från F:s skärm. N:s app ser att det är en
-   presentation och vem som visar den, skapar en Olm-session med A:s
-   engångsnyckel och skickar ett första meddelande till A:s brevlåda (som
-   N räknar ut ur adresseringsnycklarna). Är F inte N:s kontakt skriver N
-   själv namnet på den som visade koden.
+   presentation och frågar N vem som visade den: N väljer F bland sina
+   kontakter, eller skriver ett namn om F inte är N:s kontakt. Appen skapar
+   en Olm-session med A:s engångsnyckel och skickar ett första meddelande
+   till A:s brevlåda (som N räknar ut ur adresseringsnycklarna).
 7. **A:s app** tar emot meddelandet och anropar `create_inbound_session`
    med **N:s nyckel från F:s förfrågan**. Har meddelandet en annan nyckel
    avvisar Olm det. A ser: "N, som F presenterade, vill bli din kontakt."
@@ -211,7 +213,11 @@ vidare.
    börja?
 7. **Vad servern ser:** A:s app börjar hämta nya brevlådor direkt efter ett
    paket från F, och N:s identitetsnyckel syns i klartext i N:s första
-   meddelande. Är det godtagbart?
+   meddelande (#90). Är det godtagbart?
+8. **En uppgift om F i QR-koden:** ska koden ha en del av F:s nyckel (till
+   exempel 8 byte av SHA-256), så att N:s app hittar F utan att fråga? Den
+   som fotograferar koden får då en uppgift som pekar på F och går att
+   följa. Förslaget är att låta bli.
 
 ## Vad servern ser och lär sig
 
@@ -239,16 +245,19 @@ vidare.
 
 ## Texter i appen (förslag, ägaren godkänner)
 
+- **Hos N, när koden skannas:** "Vem visade koden?" och sedan "Väntar på
+  att A säger ja."
 - **Hos F:** "Presentera för …", sedan "Väntar på att A svarar.", "A har
   sagt ja. Visa koden för N nu. Den gäller i 1 minut.", "Koden har gått ut."
 - **Hos A, förfrågan:** "F vill presentera dig för N. Du blir kontakt med N
   först när N har skannat koden hos F, och du har sagt ja en gång till."
 - **Hos A, när N hör av sig:** "N, som F presenterade, vill bli din kontakt.
-  Ni har inte träffats, så kontakten är inte verifierad i person."
+  Ni har inte skannat varandras QR-koder, så kontakten är inte verifierad i
+  person."
 - **Märkningen:** "Introducerad av F" och "Inte verifierad i person", i
   stället för märket "Verifierad i person".
-- **I chatten:** "Ni har inte träffats. Träffas och skanna varandras
-  QR-koder för att verifiera kontakten."
+- **I chatten:** "Ni har inte skannat varandras QR-koder. Träffas och
+  skanna dem för att verifiera kontakten."
 - **Efter skanningen:** "Verifierad i person" som i dag.
 - **De nya meningarna om hur man blir kontakter:** "Kontakter läggs till när
   ni skannar varandras QR-koder, eller när en vän presenterar er. En
@@ -271,11 +280,18 @@ vidare.
 - **Krascher** i varje steg hos A, som i 0004 §6.
 - **Texterna** går igenom `wording_test.dart`.
 
-## Paket i färdplanen (förslag, ägaren lägger in dem)
+## Paket i färdplanen (förslag)
 
-- **G13 – Kryptoexperten granskar 0020** (grind). Inget byggs före den.
-- **F22 – Introduktion via en vän**, efter G13 och fynden därifrån.
-- **Ägarens ändring:** `CLAUDE.md` och 0001 D1, före F22.
+F17–F23 och G13–G17 är redan tagna i fas 2b. Numren fortsätter från F24 och
+G18, i ägarens ordning a–g, och förs in i färdplanen när underlaget är
+beslutat.
+
+- **G18 – Kryptoexperten granskar 0020** (grind). Inget byggs före den.
+- **G19 – Ägarens ändring** av `CLAUDE.md` ("En kontakt betyder verifierad i
+  person") och 0001 D1 (grind). Claude förbereder PR:en; bara ägaren
+  mergar.
+- **F29 – Introduktion via en vän**, efter G18, G19 och fynden från
+  granskningen.
 
 ## Ägaren beslutar
 

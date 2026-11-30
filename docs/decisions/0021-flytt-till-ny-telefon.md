@@ -1,8 +1,9 @@
 # 0021 – Flytt till ny telefon
 
 Status: **Proposed – owner decides**. Skrivet 2026-11-30, efter ägarens
-beställning samma dag (punkt g). **Bara underlag:** inget byggs nu, och
-inget av alternativen med nycklar byggs före kryptoexperten.
+beställning samma dag (punkt g). Rättat samma dag efter en oberoende
+granskning. **Bara underlag:** inget byggs nu, och inget av alternativen
+med nycklar byggs före kryptoexperten.
 
 ## Ägarens beställning (2026-11-30)
 
@@ -23,7 +24,7 @@ inget av alternativen med nycklar byggs före kryptoexperten.
 
 ## Fakta
 
-### Läst i repot (2026-11-30)
+### Läst i repot (2026-11-30, `main` efter #87)
 
 - **Vad som finns på telefonen** (`docs/granskning/hotmodell.md`,
   "Tillgångar"):
@@ -51,11 +52,15 @@ inget av alternativen med nycklar byggs före kryptoexperten.
   ny telefon med en ny identitet har en ny kod hos alla kontakter.
 - **Texter som berörs:** "Det finns ingen säkerhetskopia. Tappar du
   telefonen måste ni träffas och skanna varandras QR-koder igen."
-  (`docs/butikstexter.md:69`, engelska `:104`); identitetsskärmen och
+  (`docs/butikstexter.md:70`, engelska `:105`); identitetsskärmen och
   "Teknisk information" säger samma sak om att ses.
-- **Bitarna i 0017** kan bära stora mängder data som vanliga Olm-meddelanden.
+- **Bitarna i 0017** bär data som vanliga Olm-meddelanden, men med relayns
+  gränser: högst cirka 6,1 MB per brevlåda, alltså per riktning och
+  UTC-dygn, och 192 MiB för hela servern i driftinstruktionen (0017,
+  "Räknat"). Tillståndet (cirka 850 KiB) ryms; en historik med många bilder
+  ryms inte på ett dygn och skulle ta flera dygn, eller lämnas kvar.
 - **Typ 0 bär avsändarens identitetsnyckel i klartext**
-  (`src/olm/messages/pre_key.rs:111-127`; 0016).
+  (`src/olm/messages/pre_key.rs:111-127`; 0016; PR #90).
 
 ### Ej verifierat
 
@@ -77,7 +82,9 @@ Alla alternativ med flytt börjar likadant, öga mot öga:
 5. Den gamla telefonen frågar en sista gång: "Flytta allt till den här
    telefonen? Den här telefonen slutar då att fungera för SHA."
 6. Det som flyttas går som vanliga Olm-meddelanden mellan de två telefonerna,
-   i bitar (0017), genom servern. Ingen ny kryptografi för själva överföringen.
+   i bitar (0017), genom servern. Ingen ny kryptografi för själva
+   överföringen. Relayns gränser gäller: cirka 6,1 MB per dygn i en
+   riktning, så en stor historik kan inte flyttas på en gång.
 
 ## Alternativ
 
@@ -236,14 +243,19 @@ går som Olm-meddelanden i bitar (0017) genom servern.
 - **Mötet:** fel kontrollkod stoppar flytten; telefonens lås krävs.
 - **Avbrott:** ingenting raderas på den gamla telefonen förrän den nya har
   bekräftat; den nya slänger ett halvt tillstånd.
-- **Storleken:** en historik med bilder flyttas i bitar genom en riktig relay
-  i CI.
+- **Storleken:** tillståndet och en liten historik flyttas i bitar genom en
+  riktig relay i CI, och en historik som är större än relayns gräns per dygn
+  ger ett tydligt besked i stället för att flytten hänger.
 
-## Paket i färdplanen (förslag, ägaren lägger in dem)
+## Paket i färdplanen (förslag)
 
-- **G14 – Kryptoexperten granskar 0021** (grind), när ägaren vill gå vidare.
-- **F23 – Flytt till ny telefon**, efter G14, med det alternativ ägaren
-  väljer. (G3) skulle kunna byggas före G14, om ägaren vill.
+F17–F23 och G13–G17 är redan tagna i fas 2b. Numren fortsätter från F24 och
+G18, i ägarens ordning a–g, och förs in i färdplanen när underlaget är
+beslutat.
+
+- **G20 – Kryptoexperten granskar 0021** (grind), när ägaren vill gå vidare.
+- **F30 – Flytt till ny telefon**, efter G20, med det alternativ ägaren
+  väljer. (G3) skulle kunna byggas före G20, om ägaren vill.
 
 ## Ägaren beslutar
 
@@ -253,7 +265,8 @@ går som Olm-meddelanden i bitar (0017) genom servern.
 2. Ska (G3) byggas som ett första steg före granskningen? Ja eller nej.
    Rekommenderas: nej, tills ägaren vet om (G2) blir av.
 3. Ska historiken flyttas? Ja eller nej. Rekommenderas: ja, som användarens
-   val i flytten.
+   val i flytten, och bara så mycket som relayn rymmer på ett dygn (cirka
+   6 MB); det som inte ryms följer inte med.
 4. Ska en kontakt som godkänner ett byte (G2) behålla "verifierad i
    person"? Ja eller nej. Rekommenderas: nej, tills kryptoexperten har
    svarat.

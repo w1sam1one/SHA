@@ -1,7 +1,8 @@
 # 0017 – Bilder
 
 Status: **Proposed – owner decides**. Skrivet 2026-11-30, efter ägarens
-beställning samma dag (punkt c). Inget är byggt.
+beställning samma dag (punkt c). Rättat samma dag efter en oberoende
+granskning. Inget är byggt.
 
 ## Ägarens beställning (2026-11-30)
 
@@ -25,7 +26,7 @@ beställning samma dag (punkt c). Inget är byggt.
 
 ## Fakta
 
-### Läst i repot (2026-11-30)
+### Läst i repot (2026-11-30, `main` efter #87)
 
 - **Relayns gränser:**
   - största paket 65 712 byte (`relay/limits.go:32`, `PacketV3.maxPacketSize`
@@ -48,7 +49,7 @@ beställning samma dag (punkt c). Inget är byggt.
   måste kodas, till exempel som base64.
 - **Utkorgen** skickar i ordning. Svarar servern `507` för en kontakt väntar
   resten av den kontaktens paket, i samma ordning
-  (`lib/features/transport/transport.dart:301-305`).
+  (`lib/features/transport/transport.dart:339-343`).
 - **Olm sparar högst 40 överhoppade meddelandenycklar** per kedja. Kommer
   ett meddelande mer än 40 steg för tidigt går de hoppade förlorade, och den
   äldsta sparade nyckeln trängs ut när förrådet är fullt (vodozemac 0.11.2,
@@ -60,15 +61,16 @@ beställning samma dag (punkt c). Inget är byggt.
   0010, "Fakta"). Historiken ligger i egna valvposter med slumpade namn
   (0010 (B)).
 - **SHA-256** finns redan bakom `CryptoService` (`_crypto.sha256` i
-  `lib/features/transport/transport.dart:527`).
+  `lib/features/transport/transport.dart:566`).
 - Hur en bild väljs och görs om utan nya beroenden står i 0015 (A1).
 
 ### Räknat
 
 - **En bit:** 48 000 byte bild blir 64 000 tecken base64. Med resten av
   JSON-texten (högst cirka 1 500 byte) ryms det i 65 535 byte. Paketet blir
-  65 603 byte (typ 1, kedjeindex under 128), 65 604 byte (kedjeindex 128 och
-  uppåt) eller 65 710 byte (typ 0). Alla ryms i relayns 65 712.
+  65 603 byte (typ 1, kedjeindex under 128), 65 604 byte (kedjeindex
+  128–16 383), 65 605 byte (kedjeindex från 16 384) eller 65 710–65 712
+  byte (typ 0). Alla ryms i relayns 65 712.
 - **Per brevlåda:** varje bit kostar 65 667 byte i relayns räkning. 8 MiB
   rymmer **127 bitar**, alltså cirka **6,1 MB bild per kontakt, riktning
   och UTC-dygn**, minus det som textmeddelanden tar. Taket på 1 000 paket
@@ -90,8 +92,11 @@ beställning samma dag (punkt c). Inget är byggt.
   - För mottagaren ett eller två anrop med samlad hämtning (0016), eller
     lika många som i dag med en brevlåda åt gången, men med markören hämtas
     inget två gånger.
-  - 20 är hälften av Olms 40 sparade nycklar, så bitarna klarar att komma i
-    fel ordning.
+  - Olm klarar att den nyare av två brevlådor behandlas först, så länge den
+    äldre har högst 40 olästa meddelanden i samma kedja (se "Ordningen"
+    nedan). En bild som delas vid midnatt lägger högst 19 bitar i den äldre
+    brevlådan, och lämnar plats för minst 21 olästa meddelanden före
+    bilden.
   - En full brevlåda rymmer 6 sådana bilder per dygn och riktning.
 
 ### Läst på nätet (2026-11-30)
@@ -121,9 +126,15 @@ och paketen på pub.dev.
    följer inte med (testet i 0015). Originalet kopieras aldrig in i appen.
 3. **Dela i bitar** om 48 000 byte. Varje bit blir ett vanligt
    Olm-meddelande med texten
-   `{"v":3,"id":"<bildens id>","t":…,"k":"bild","i":<nummer>,"n":<antal>,"d":"<base64>"}`.
+   `{"v":3,"id":"<bitens id>","t":…,"k":"bild","b":"<bildens id>","i":<nummer>,"n":<antal>,"d":"<base64>"}`.
    Den första biten har också `"s":<storlek i byte>` och
    `"h":"<SHA-256 av hela filen, hex>"`.
+   - Varje bit har ett eget `id`, och bitarna hålls ihop av `b`. Appen
+     gömmer i dag ett andra meddelande med samma `id`
+     (`lib/features/transport/transport.dart:285-299`,
+     `lib/features/chat/message_store.dart:76`), så bitarna får aldrig gå
+     den vägen. De sätts ihop före chatten, och bara den hela bilden blir
+     ett meddelande i chatten, med `b` som id.
 4. **Kryptera alla bitar i ordning och spara innan något skickas** (0004
    §6). Paketen sparas i egna valvposter med slumpade namn, och sedan
    tillståndet med sessionens pickle och listan över posterna. Kraschar
@@ -135,7 +146,9 @@ och paketen på pub.dev.
 
 ### Mottagaren
 
-1. **Hämta med markören** (0016), äldsta brevlådan först.
+1. **Hämta med markören** (0016). I snabbläget kommer alla brevlådor i
+   samma svar och behandlas äldst först. Med de längre intervallen hämtas
+   de i slumpad ordning (se "Ordningen" nedan).
 2. **Avkryptera varje bit** som ett vanligt meddelande, och spara biten i en
    egen valvpost innan tillståndet sparas (samma ordning som ovan).
 3. **När alla `n` bitar finns:** sätt ihop dem, kontrollera storleken `s` och
@@ -151,6 +164,25 @@ och paketen på pub.dev.
 7. **Bitar som inte stämmer med varandra** (samma bild-id men olika `n`,
    `i` utanför `n`, samma `i` två gånger med olika innehåll, för stor bild)
    slängs alla, och chatten säger att bilden inte kunde visas.
+
+### Ordningen
+
+- Inom en brevlåda kommer paketen i den ordning de lämnades
+  (`relay/store.go:99-118`), och utkorgen skickar i ordning, även vid `507`.
+  Fel ordning kan bara uppstå mellan två brevlådor, alltså vid midnatt
+  (UTC), när den nyare brevlådan behandlas före den äldre.
+- Olm sparar då nycklarna för de meddelanden som hoppas över, högst 40 per
+  kedja (`receiver_chain.rs:50`, `:202-217`). Det som räknas är hur många
+  **olästa meddelanden i samma kedja som ligger i den äldre brevlådan**.
+  Är de fler än 40 går de äldsta förlorade. Meddelanden efter bitarna i den
+  nyare brevlådan spelar ingen roll, eftersom de läses i följd.
+- I snabbläget (0016) behandlas brevlådorna äldst först, och då uppstår
+  inte fel ordning.
+- Med de längre intervallen hämtas brevlådorna i slumpad ordning
+  (`lib/features/transport/fetch_plan.dart:27`). Då är marginalen ovan det
+  enda skyddet, om inte 0004 §9 (b) ändras så att varje kontakts tre
+  brevlådor hämtas äldst först (0016, fråga 10). Samma risk finns redan för
+  text i dag; bilder gör den större, eftersom de är många meddelanden i rad.
 
 ### Varför SHA-256 inte är ny kryptografi
 
@@ -208,7 +240,7 @@ får säga om den behövs (fråga 6 nedan).
 
 ## Rekommendation
 
-**(M1), (S1), (H2), (P1) och (R1).** Byggs efter markören i 0016 (F18a),
+**(M1), (S1), (H2), (P1) och (R1).** Byggs efter markören i 0016 (F25a),
 utan den hämtas varje bild om hundratals gånger (0016, "Räknat").
 
 (P1) är en kompromiss med serverns minne. Kryptoexperten får säga om
@@ -229,12 +261,13 @@ Kostnaden för att slippa dem är densamma: Kotlin-koden och ett emulatortest.
 Ingen ny primitiv och ingen ny nyckel: bitarna är vanliga Olm-meddelanden.
 Men formatet för bitarna och ordningen när de sparas är nya. **Det kan
 byggas med det rekommenderade alternativet, märkt `OGRANSKAT (0017)`, om
-ägaren säger ja i fråga 6 nedan** (samma regel som `CLAUDE.md`, "Ägarens
-beslut" 1). Punkten läggs då i `docs/granskning/ogranskat.md` och under
-"Före första utdelning". Frågor:
+ägaren säger ja i fråga 6 nedan.** `CLAUDE.md`, "Ägarens beslut" 1, gäller
+bara punkterna i 0004; förebilden här är 0009, som ägaren lät bygga märkt
+`OGRANSKAT (0009)` (`docs/granskning/ogranskat.md:3-5`). Punkten läggs då i
+`docs/granskning/ogranskat.md` och under "Före första utdelning". Frågor:
 
-1. **Blandade bitar.** Bitarna hålls ihop av ett bild-id inuti det
-   krypterade. Räcker det att bitar med samma id men olika `n` eller olika
+1. **Blandade bitar.** Bitarna hålls ihop av ett bild-id (`b`) inuti det
+   krypterade. Räcker det att bitar med samma `b` men olika `n` eller olika
    innehåll för samma `i` slängs?
 2. **Saknade bitar och trunkering.** Servern kan hålla inne de sista
    bitarna. `n`, `s` och `h` ligger inuti det krypterade, så en avkortad bild
@@ -243,9 +276,10 @@ beslut" 1). Punkten läggs då i `docs/granskning/ogranskat.md` och under
 3. **Återspelning.** Ett paket som lämnas igen känns igen på hashen i 72
    timmar, och efter det godtar Olm inte samma meddelandenyckel två gånger
    (0004 §10, raden "kom fram för sent"). Behövs något mer för bitar?
-4. **Ordningen.** Högst 20 bitar, äldsta brevlådan först, och Olms 40
-   sparade nycklar. Kan en avsändare som skickar många textmeddelanden mitt
-   i en bild tränga ut en bit?
+4. **Ordningen.** Högst 20 bitar och Olms 40 sparade nycklar. I
+   snabbläget behandlas brevlådorna äldst först, med de längre intervallen
+   i slumpad ordning. Räcker marginalen, eller ska 0004 §9 (b) ändras
+   (0016, fråga 10)?
 5. **Storleken.** Servern ser antalet bitar (bildens storlek i steg om
    48 000 byte), och när de kom. Är (P1) godtagbart, eller behövs (P2)?
 6. **Hashen.** Behövs SHA-256 över hela filen (H2) när varje bit redan är
@@ -310,11 +344,14 @@ beslut" 1). Punkten läggs då i `docs/granskning/ogranskat.md` och under
 - **Mutationer:** att hoppa över hashkontrollen, och att godta fler än 20
   bitar, får var sitt test att falla.
 
-## Paket i färdplanen (förslag, ägaren lägger in dem)
+## Paket i färdplanen (förslag)
 
-- **F19a – Bitar och lagring:** delning, hopsättning, kontroller och egna
-  valvposter, gemensamt för bilder och röst (0018). Efter F18a.
-- **F19b – Bilder:** välja, göra om, skicka och visa, med texterna,
+F17–F23 och G13–G17 är redan tagna i fas 2b. Numren fortsätter från F24, i
+ägarens ordning a–g, och förs in i färdplanen när underlaget är beslutat.
+
+- **F26a – Bitar och lagring:** delning, hopsättning, kontroller och egna
+  valvposter, gemensamt för bilder och röst (0018). Efter F25a.
+- **F26b – Bilder:** välja, göra om, skicka och visa, med texterna,
   integritetspolicyn och `docs/data-safety.md`.
 
 ## Ägaren beslutar

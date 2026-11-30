@@ -1,7 +1,8 @@
 # 0016 – Long polling och samlad hämtning
 
 Status: **Proposed – owner decides**. Skrivet 2026-11-30, efter ägarens
-beställning samma dag (punkt b). Inget är byggt.
+beställning samma dag (punkt b). Rättat samma dag efter en oberoende
+granskning. Inget är byggt.
 
 ## Ägarens beställning (2026-11-30)
 
@@ -25,13 +26,30 @@ kontakter vid 5 s, 6 vid 10 s, 20 vid 30 s och 40 vid 1 minut.
   öppningsrundan bygger på att varje brevlåda hämtas för sig.
 - **Servern får veta mer.** Brevlådor som hämtas i samma anrop hör ihop,
   oavsett IP-adress. Det rör den öppna frågan (a) i 0002 och krav 4 i 0004
-  §3.
-- **De nya intervallen** står i strid med `CLAUDE.md`, "Målet" ("med 1, 5,
-  15 eller 60 minuter") och med 0002. De avsnitten får bara ägaren ändra.
+  §3. Det gäller också kontakterna, som inte själva har valt läget.
+- **Det krockar med arbete som redan pågår** (se nästa avsnitt).
+
+## Pågående arbete som det här krockar med
+
+- **F19 – Hämtintervall** i färdplanen (fas 2b, från PR #87, mergad
+  2026-11-30): 5 s, 10 s, 30 s, 1, 5, 15 och 60 minuter och ett eget värde,
+  **med dagens sätt att hämta** och en varning när intervallet är för tätt
+  för antalet kontakter. F19 väntar på G16.
+- **PR #89 (grind G16, öppen):** föreslår 5 s, 10 s och 30 s i `CLAUDE.md`,
+  "Målet", som ägarens beslut 2026-11-30. Bara ägaren mergar den.
+- **Vad det betyder för det här underlaget:**
+  - Alternativ (B1) nedan är F19 som det står. Det fungerar för ett fåtal
+    kontakter, men med 5 s hämtas varje meddelande om tiotusentals gånger
+    (se "Räknat").
+  - Fråga 2 nedan föreslår att 5, 10 och 30 s ersätts av ett val, "Direkt".
+    Det ändrar ägarens beslut i #89 och F19. Säger ägaren ja ska #89 ändras
+    före merge.
+  - **F19 bör vänta på beslutet om det här underlaget**, eller byggas som
+    det står (dagens hämtning med varningen) och sedan byggas om.
 
 ## Fakta
 
-### Läst i repot (2026-11-30)
+### Läst i repot (2026-11-30, `main` efter #87)
 
 - **Tre brevlådor per kontakt: kontrollerat, stämmer.**
   `MessagingService.inboxMailboxes` ger dagens, gårdagens och förrgårdagens
@@ -39,27 +57,30 @@ kontakter vid 5 s, 6 vid 10 s, 20 vid 30 s och 40 vid 1 minut.
   (`lib/features/chat/messaging_service.dart:103-110`). Dagen är
   UTC-dygnet (`WireFormat.epochOf`, `lib/crypto/src/wire_format.dart:45-46`).
   Transporten hämtar alla tre för varje kontakt
-  (`lib/features/transport/transport.dart:424`).
+  (`lib/features/transport/transport.dart:462`).
 - **Gränsen per IP:** 120 anrop per minut och klient (`relay/limits.go:47-48`),
-  räknat per IPv4-adress och per IPv6-/64 (`relay/ratelimit.go:91-104`), i
-  fasta fönster på en minut (`relay/ratelimit.go:108-122`). Den gäller både
-  `POST` och `GET` (`relay/relay.go:79`, `:131`). Över gränsen: `429` med
-  `Retry-After` (`relay/relay.go:178-191`).
+  räknat per IPv4-adress och per IPv6-/64 (`clientKey`,
+  `relay/ratelimit.go:31-47`), i fasta fönster på en minut (`allow`,
+  `relay/ratelimit.go:49-65`). Den gäller både `POST` och `GET`
+  (`relay/relay.go:79`, `:131`). Över gränsen: `429` med `Retry-After`
+  (`relay/relay.go:178-191`).
 - **Appen håller sig under 100 anrop per minut** (`perMinute = 100`,
   `lib/features/transport/fetch_plan.dart:21-42`). Ryms inte alla brevlådor
-  i intervallet blir rundan längre.
+  i intervallet blir rundan längre. **Ordningen är slumpad**
+  (`fetch_plan.dart:27`).
 - **Varje hämtning är ett eget anrop med en ny anslutning**, utan
   återanvändning (`lib/features/transport/relay_client.dart:121-136`), och
   ger upp efter 30 sekunder (`:55`).
 - **Hämtning raderar inget.** `GET` lämnar ut alla paket i brevlådan, varje
   gång, tills de går ut efter 48 timmar (`relay/relay.go:120-163`,
   `relay/store.go:99-118`, `relay/limits.go:41`). Appen känner igen
-  dubbletterna först efter nedladdningen (`transport.dart:321-345`).
+  dubbletterna först efter nedladdningen (`transport.dart:359-383`).
 - **Öppningsrundan** hämtar alla brevlådor inom 5 sekunder när appen öppnas
-  (`transport.dart:161`), sedan följer rundorna intervallet.
+  (`transport.dart:170`), sedan följer rundorna intervallet.
 - **Intervallet sparas i hela minuter** (`'interval'` i
-  `lib/features/transport/transport_settings.dart:70`, läses på `:78-86`).
-  5 sekunder går inte att spara i dag. Standard är 5 minuter (`:50`).
+  `lib/features/transport/transport_settings.dart:117`, läses på
+  `:125-138`). 5 sekunder går inte att spara i dag. Standard är 5 minuter
+  (`:85`).
 - **Relayns tidsgränser:** läsning 30 s, skrivning 2 min, inaktiv anslutning
   60 s (`relay/limits.go:53-55`). Vid avstängning väntar relayn högst 10 s
   (`relay/limits.go:51`). **Antalet samtidiga anslutningar har inget tak**
@@ -69,16 +90,19 @@ kontakter vid 5 s, 6 vid 10 s, 20 vid 30 s och 40 vid 1 minut.
   (`relay/DRIFT.md:96-131`). Inget av det är mätt.
 - **Vad användarna har fått veta:** "Brevlådor som hämtas från samma
   IP-adress vid ungefär samma tid kan kopplas ihop."
-  (`docs/integritetspolicy.md:35-36`). README säger att servern inte ser
-  "vem du är eller vem du skriver till, bara brevlåde-id:n, tider och
-  IP-adresser" (`README.md:107-110`).
-- **Upptäckt under arbetet med underlaget:** ett Olm-meddelande av typ 0
-  bär avsändarens Olm-identitetsnyckel, basnyckeln och engångsnyckeln i
-  klartext (vodozemac 0.11.2, `src/olm/messages/pre_key.rs:111-127`). Alla
-  meddelanden före det första svaret är typ 0 (0004 §4). Servern kan alltså
-  redan i dag känna igen samma avsändare i de första meddelandena till olika
-  kontakter, oavsett IP-adress. Det står inte i `docs/granskning/hotmodell.md`
-  och bör läggas till där (ett eget litet paket).
+  (`docs/integritetspolicy.md:35-36`, engelska `:77-78`; samma i
+  `docs/butikstexter.md:64` och `:99`). Butikstexterna nämner intervallen
+  (`docs/butikstexter.md:61` och `:96`).
+- **Vad servern redan kan koppla ihop i dag**, utan IP-adressen. PR #90
+  (öppen) skriver in båda i hotmodellen, `fragor.md` (fråga 4) och README:
+  - **Typ 0** (alla meddelanden före det första svaret) bär avsändarens
+    Olm-identitetsnyckel, basnyckeln och engångsnyckeln i klartext
+    (vodozemac 0.11.2, `src/olm/messages/pre_key.rs:111-127`).
+  - **Typ 1** bär ratchet-nyckeln och kedjeindex i klartext
+    (`src/olm/messages/message.rs:253-261`). Samma ratchet-nyckel används
+    tills avsändaren har läst ett svar. Servern kan alltså redan i dag koppla
+    ihop en konversations brevlådor mellan dygn och mellan IP-adresser, så
+    länge den ena skriver utan att ha läst något svar.
 
 ### Räknat: ägarens siffror
 
@@ -106,8 +130,8 @@ Varje hämtning lämnar ut allt som ligger i brevlådan, i 48 timmar:
 | Ett kort textmeddelande (322 byte + 4) | cirka 11 MB | cirka 0,9 MB | cirka 0,19 MB |
 | En bild på 20 bitar (0017, 1,31 MB) | cirka 45 GB | cirka 3,8 GB | cirka 0,76 GB |
 
-Slutsats: **5 sekunder går inte utan en markör**, inte ens för text, och
-bilder (0017) går inte utan den med något intervall.
+Slutsats: **5 sekunder kostar mycket data utan en markör**, även för text,
+och bilder (0017) går inte utan den med något intervall.
 
 ### Ej verifierat
 
@@ -118,6 +142,7 @@ bilder (0017) går inte utan den med något intervall.
   Debian-paketet gick inte att läsa från molnmiljön 2026-11-30.
 - Hur länge mobiloperatörer håller en tyst anslutning öppen. Kan vara
   kortare än 25 s hos vissa (**ej mätt**).
+- Hur fort ett meddelande kommer fram i snabbläget (**ej mätt**).
 - Batteriet.
 
 ## Så skulle det fungera
@@ -142,17 +167,18 @@ bilder (0017) går inte utan den med något intervall.
    - Finns det paket efter markören i någon av brevlådorna svarar relayn
      direkt. Annars väntar den tills ett paket kommer till någon av dem,
      eller tills väntetiden har gått.
-   - Svaret: instansnumret (8 byte), och för varje brevlåda med nya paket:
-     ID (16), ny markör (8), antal (2) och paketen som i dag (4 byte längd
-     och paketet). En okänd och en tom brevlåda ger samma svar: ingenting.
+   - Svaret: instansnumret (8 byte), en flagga (1 byte) som säger om relayn
+     väntade som begärt, och för varje brevlåda med nya paket: ID (16), ny
+     markör (8), antal (2) och paketen som i dag (4 byte längd och paketet).
+     En okänd och en tom brevlåda ger samma svar: ingenting.
    - Högst 8 MiB per svar. Finns det mer stannar relayn vid en paketgräns,
      och appen frågar igen direkt.
 3. **Gränsen per IP:** ett anrop räknas en gång, när det kommer.
 4. **Tak för väntande anrop:** högst 2 000 totalt (ny flagga, till exempel
-   `-max-waiting`) och högst 50 per klient (IPv4-adress eller IPv6-/64). Över
-   taket svarar relayn direkt, utan att vänta, i stället för `429`. Då
-   stängs inte användare bakom en delad adress ute; deras app väntar sitt
-   intervall.
+   `-max-waiting`) och högst 50 per klient (IPv4-adress eller IPv6-/64).
+   Över taket svarar relayn direkt, utan att vänta och utan `429`, och
+   flaggan säger att den inte väntade. Då stängs inte användare bakom en
+   delad adress ute.
 5. **Avstängning** väcker alla väntande anrop, eftersom väntan (25 s) är
    längre än avstängningens 10 s.
 6. **nginx:** ett block för `/v2/fetch`, `proxy_read_timeout` längre än
@@ -163,18 +189,28 @@ bilder (0017) går inte utan den med något intervall.
 
 ### Appen
 
-- **Snabba intervall** (5 s, 10 s, 30 s och egna värden under 60 s): ett
-  anrop i taget med alla brevlådor och väntan 25 s, och ett nytt anrop
-  direkt efter varje svar. Ett meddelande kommer fram inom någon sekund
-  medan båda apparna är öppna (**ej mätt**).
+- **Snabbläget** (5 s, 10 s, 30 s och egna värden under 60 s): ett anrop i
+  taget med alla brevlådor och väntan 25 s.
+  - Ett nytt anrop görs direkt efter ett svar med paket, eller efter en
+    väntan som gick ut.
+  - Säger flaggan att relayn inte väntade, och svaret var tomt, pausar appen
+    i 30 sekunder före nästa anrop. Annars blir det en tät slinga mot
+    relayn som slutar i `429`.
 - **Längre intervall** (1, 5, 15, 60 minuter och egna värden från 60 s):
-  som i dag, varje brevlåda för sig vid en slumpad tid (0004 §9 (b)), men
-  med markören, så att inget hämtas två gånger.
+  som i dag, varje brevlåda för sig vid en slumpad tid i slumpad ordning
+  (0004 §9 (b)), men med markören, så att inget hämtas två gånger.
 - **Bara när appen är öppen**, som i dag. `pause()` avbryter anropet som
   väntar.
-- **Äldsta brevlådan först:** förrgårdagens, gårdagens, dagens. Då hamnar
-  inte en bild som delats vid midnatt utanför Olms 40 sparade nycklar
-  (0017).
+- **Ordningen paketen behandlas i:**
+  - I snabbläget kommer alla brevlådor i samma svar, och appen behandlar
+    dem äldst först: förrgårdagens, gårdagens, dagens.
+  - Med de längre intervallen hämtas brevlådorna i slumpad ordning
+    (`fetch_plan.dart:27`), och den nyare kan behandlas före den äldre.
+    Det enda skyddet då är Olms marginal på 40 sparade nycklar (0017). Ett
+    alternativ är att ändra 0004 §9 (b): tiderna slumpas som i dag, men
+    varje kontakts tre brevlådor får sina tider i ordningen äldst först.
+    Det gör ordningen mindre slumpad, och är ägarens och kryptoexpertens
+    sak (fråga 10 nedan).
 - **Markörerna sparas** med paketens hashar i samma skrivning (0004 §6,
   steg 3). Hasharna finns kvar som skydd mot dubbletter.
 - **Intervallet sparas i sekunder** under en ny nyckel. Gamla värden i
@@ -182,32 +218,40 @@ bilder (0017) går inte utan den med något intervall.
 
 ## Vad servern lär sig när brevlådorna hämtas tillsammans
 
-### I dag (0004 §9 (b) och öppningsrundan)
+### I dag
 
-- Varje brevlåda hämtas för sig. Servern kan koppla ihop dem genom
-  IP-adressen och tiden: vid varje öppning kommer alla brevlådor från samma
-  IP-adress inom 5 sekunder. Ägaren godtog det 2026-11-29.
-- Bakom en delad adress (VPN, operatörens NAT, Tor) är kopplingen osäker,
-  eftersom många användare kommer från samma adress.
-- Redan i dag: avsändarens Olm-identitetsnyckel syns i typ 0 (se "Fakta").
+- **Genom IP-adress och tid** (0004 §9 (b) och öppningsrundan): vid varje
+  öppning kommer alla brevlådor från samma IP-adress inom 5 sekunder. Ägaren
+  godtog det 2026-11-29. Bakom en delad adress (VPN, operatörens NAT, Tor)
+  är kopplingen osäker.
+- **Genom det Olm lämnar i klartext** (se "Fakta", PR #90), oberoende av
+  IP-adress:
+  - samma ratchet-nyckel i typ 1 binder ihop **en konversations**
+    brevlådor mellan dygn, tills ett svar har lästs;
+  - identitetsnyckeln i typ 0 visar samma avsändare i de första
+    meddelandena till olika kontakter.
 
-### Med samlad hämtning
+### Det nya med samlad hämtning
 
-1. **Säker gruppering.** Brevlådorna i ett anrop hör till samma app.
-   Servern vet hur många kontakter du har (antalet brevlådor delat med 3),
-   utan att gissa och oavsett IP-adress.
-2. **Från dag till dag.** Listan har dagens, gårdagens och förrgårdagens
-   brevlådor. Nästa dag är två tredjedelar av brevlådorna desamma. Servern
-   kan alltså följa samma användare, och varje kontakts brevlådor, från dag
-   till dag. Det är precis det krav 4 i 0004 §3 skulle förhindra ("ID:n kan
-   inte kopplas ihop mellan dagar"), när det gäller servern. I dag går det
-   genom IP-adress och tid, men inte säkert.
+1. **Säker gruppering av alla dina konversationer.** Brevlådorna i ett
+   anrop hör till samma app. Servern vet hur många kontakter du har
+   (antalet brevlådor delat med 3), och att de alla skriver till samma
+   person, utan att gissa och oavsett IP-adress. I dag binder Olm bara ihop
+   brevlådor inom en konversation.
+2. **Från dag till dag, för alla konversationer.** Listan har dagens,
+   gårdagens och förrgårdagens brevlådor, och nästa dag är två tredjedelar
+   desamma. Servern kan följa dig och varje kontakts brevlådor från dag till
+   dag, även när ett svar har lästs och ratchet-nyckeln har bytts. Krav 4 i
+   0004 §3 ("ID:n kan inte kopplas ihop mellan dagar") gäller då inte alls
+   mot servern i snabbläget. I dag är det redan försvagat av
+   ratchet-nyckeln.
 3. **Vem som pratar med vem.** När någon lämnar ett paket i brevlåda X, och
    ditt anrop innehåller X, vet servern att du tar emot det den personen
-   skickar. I dag ser servern samma sak genom IP-adresser. Med samlad
-   hämtning håller kopplingen även när din IP-adress byts: ny VPN-server, ny
+   skickar. Det håller även när din IP-adress byts: ny VPN-server, ny
    Tor-krets, från mobilnät till wifi.
-4. **När appen är öppen.** Ett anrop är öppet hela tiden, i stället för
+4. **Det gäller också dina kontakter.** Deras brevlådor till dig grupperas
+   och följs, fast det är du som har valt snabbläget.
+5. **När appen är öppen.** Ett anrop är öppet hela tiden, i stället för
    utspridda anrop.
 
 ### Vad som skulle kunna minska det
@@ -218,8 +262,9 @@ bilder (0017) går inte utan den med något intervall.
   paket. Kostar lite.
 - **Bara dagens brevlådor i det väntande anropet**, och de äldre för sig vid
   slumpade tider. Mindre koppling mellan dagar i ett och samma anrop, men
-  IP-adress och tid kopplar ändå. Ett paket som en avsändare med annan
-  klocka lämnar i gårdagens brevlåda kommer då fram senare.
+  IP-adress, tid och ratchet-nyckel kopplar ändå. Ett paket som en
+  avsändare med annan klocka lämnar i gårdagens brevlåda kommer då fram
+  senare.
 - **Ett anrop per kontakt.** Ingen gruppering mellan kontakter, men lika
   många anrop som kontakter, och de kopplas ändå genom IP-adressen.
 
@@ -231,7 +276,7 @@ bilder (0017) går inte utan den med något intervall.
   grupperingen eller mot kopplingen från dag till dag.
 - Allt går genom en krets åt gången. Att hålla isär kretsarna per brevlåda
   (0019, "Isolering") hjälper bara med de längre intervallen, där varje
-  brevlåda hämtas för sig.
+  brevlåda hämtas för sig, och inte mot det Olm lämnar i klartext.
 - Många Tor-användare delar få utgångsadresser. Se nästa avsnitt.
 
 ## Gränsen per IP när många delar samma adress
@@ -250,7 +295,8 @@ bilder (0017) går inte utan den med något intervall.
   angripare som använder Tor kan byta utgång och slippa gränsen. Bakom Tor
   skyddar gränsen per IP sämre åt båda håll (0019).
 - **Taket på 50 väntande anrop per adress** drabbar delade adresser först.
-  Därför svarar relayn direkt över taket, i stället för `429`.
+  Därför svarar relayn direkt över taket, i stället för `429`, och appen
+  pausar enligt flaggan.
 
 ## Resurser på en liten VPS
 
@@ -272,33 +318,41 @@ Uppskattat, **inte mätt**. En användare med ett väntande anrop kostar:
   `relay/DRIFT.md`.
 - **Mätning:** ett Go-test som öppnar 2 000 väntande anrop mot relayn och
   läser `runtime.MemStats`, och ett belastningsprov med nginx före G2.
+  Lasttestet i F22 kan ta med det.
 
 ## Alternativ
 
-- **(B1) Som i dag, med de nya intervallen.** Går inte: 2 kontakter vid 5 s,
-  och allt hämtas om (tabellerna ovan).
+- **(B1) Som i dag, med de nya intervallen och varningen** (F19 som det står
+  i färdplanen). Fungerar för 2–3 kontakter vid 5 s, men allt hämtas om:
+  cirka 11 MB per textmeddelande på 48 timmar vid 5 s, och bilder går inte.
 - **(B2) Bara markören**, varje brevlåda för sig. Inget hämtas om, men 5 s
   räcker fortfarande bara till 2–3 kontakter.
 - **(B3) Markören och samlad hämtning utan väntan:** ett anrop per
   intervall. 12 anrop i minuten vid 5 s, cirka 10 användare per adress.
   Servern lär sig grupperingen.
-- **(B4) Markören, samlad hämtning med väntan för de snabba intervallen, och
-  varje brevlåda för sig för 1 minut och längre.** Snabbt för den som vill,
-  och samma koppling som i dag för den som väljer ett längre intervall.
+- **(B4) Markören, samlad hämtning med väntan i snabbläget, och varje
+  brevlåda för sig från 1 minut.** Snabbt för den som vill, och samma
+  koppling som i dag för den som väljer ett längre intervall.
 - **(B5) Som (B4), men samlad hämtning för alla intervall.** Mindre kod.
   Servern lär sig grupperingen för alla.
 
 ## Rekommendation
 
-**(B4).** Den som väljer ett snabbt intervall får meddelanden direkt och
-accepterar att servern ser grupperingen; texten säger det. Standarden förblir
-5 minuter, med varje brevlåda för sig. **Markören byggs först** (F18a),
-eftersom bilden i 0015 och bitarna i 0017 behöver den.
+**(B4).** Standarden förblir 5 minuter, med varje brevlåda för sig.
+**Markören byggs först**, eftersom bilden i 0015 och bitarna i 0017
+behöver den, och den hjälper också (B1).
 
-Med väntande anrop beter sig 5 s, 10 s och 30 s likadant: meddelanden kommer
-fram direkt. Att visa tre val som gör samma sak vore missvisande. Förslaget
-är därför ett val som heter "Direkt (medan appen är öppen)" i stället för de
-tre, och att egna värden är minst 1 minut. Det står som fråga 2 nedan.
+Snabbläget är ett val som användaren gör åt sig själv, men det avslöjar
+också grupperingen av kontakternas brevlådor. Texten i appen säger det.
+Eftersom snabbläget släpper krav 4 i 0004 §3 mot servern föreslås det stå
+under "Före första utdelning" i färdplanen, som en punkt för
+kryptoexperten.
+
+Med väntande anrop beter sig 5 s, 10 s och 30 s likadant: appen hämtar så
+fort servern har något. Att visa tre val som gör samma sak vore missvisande.
+Förslaget är därför ett val, "Direkt (medan appen är öppen)", i stället för
+de tre, och att egna värden är minst 1 minut. Det ändrar ägarens lista i
+#89 och F19, och står som fråga 2 nedan.
 
 ## Nya beroenden
 
@@ -312,40 +366,44 @@ Kostnad: uppskattat 300–400 rader Go med tester, och 300 rader Dart.
 Men det här ändrar vad servern lär sig, och hör till hotmodellen. Frågor
 till `docs/granskning/fragor.md` (G6):
 
-1. Är det godtagbart att servern med samlad hämtning säkert kan koppla ihop
-   en användares brevlådor, och följa dem från dag till dag (krav 4 i 0004
-   §3)?
+1. I dag binder ratchet-nyckeln (typ 1) och identitetsnyckeln (typ 0) redan
+   ihop delar av trafiken (#90). Med samlad hämtning grupperar servern
+   dessutom **alla** en användares konversationer och följer dem från dag
+   till dag, även efter ett svar. Är det godtagbart i ett läge som
+   användaren väljer, när det också gäller kontakterna?
 2. Är det värt att fylla ut listan med slumpade brevlåde-ID:n?
 3. Ska gårdagens och förrgårdagens brevlådor hållas utanför det väntande
    anropet?
-4. Olm-identitetsnyckeln i klartext i typ 0 (se "Fakta"): hur allvarligt är
-   det, och påverkar det svaret på fråga 1?
+4. Med de längre intervallen: ska varje kontakts tre brevlådor hämtas i
+   ordningen äldst först (en ändring i 0004 §9 (b)), så att bitar i 0017
+   inte hamnar utanför Olms 40 sparade nycklar?
 
 ## Vad servern ser och lär sig
 
-Se avsnitten ovan. Kort: med de snabba intervallen vet servern vilka
-brevlådor som hör till samma app, hur många kontakter du har, och kan följa
-dem från dag till dag oberoende av IP-adress. Med de längre intervallen är
-det som i dag. Markören visar bara när du senast hämtade, vilket servern
-redan vet.
+Se avsnitten ovan. Kort: i snabbläget vet servern vilka brevlådor som hör
+till samma app, hur många kontakter du har, och kan följa alla dina
+konversationer från dag till dag oberoende av IP-adress. Med de längre
+intervallen är det som i dag. Markören visar bara när du senast hämtade,
+vilket servern redan vet.
 
 ## Manifestet, integritetspolicyn och Data safety
 
 - **Manifestet:** ingenting.
 - **Integritetspolicyn:** meningen om IP-adress och tid
-  (`docs/integritetspolicy.md:35-36`, och den engelska på `:76-77`) får ett
-  tillägg om snabbläget: att brevlådorna då hämtas i samma anrop, och att
-  servern ser att de hör ihop även när IP-adressen ändras.
-- **README:** meningen "servern ser inte vem du är eller vem du skriver
-  till" (`README.md:107-110`) stämmer inte med snabbläget, och knappt i dag
-  (typ 0). Den skrivs om.
+  (`docs/integritetspolicy.md:35-36`, engelska `:77-78`) får ett tillägg om
+  snabbläget: att brevlådorna då hämtas i samma anrop, och att servern ser
+  att de hör ihop även när IP-adressen ändras.
+- **Butikstexterna:** samma mening (`docs/butikstexter.md:64`, `:99`) och
+  intervallen (`:61`, `:96`).
+- **README:** meningen om vad servern ser (`README.md:110-112`) skrivs redan
+  om i #90. Snabbläget läggs till där.
 - **Data safety:** ingen ny sorts data. Raden om brevlåde-ID får samma
   tillägg som policyn.
-- **"Teknisk information"** (`lib/ui/technical_info_sheet.dart:113-116`) och
-  inställningarnas text (`lib/features/settings/settings_screen.dart:141-142`)
+- **"Teknisk information"** (`lib/ui/technical_info_sheet.dart:115-118`) och
+  inställningarnas text (`lib/features/settings/server_settings_page.dart:134-135`)
   skrivs om.
-- **`CLAUDE.md`, "Målet", och 0002:** intervallen. Bara ägaren ändrar dem;
-  Claude kan förbereda en PR som ägaren mergar.
+- **`CLAUDE.md`, "Målet", och 0002:** intervallen. PR #89 (G16) finns redan
+  för `CLAUDE.md`; bara ägaren mergar den.
 
 ## Texter i appen (förslag, ägaren godkänner)
 
@@ -354,9 +412,10 @@ redan vet.
   stället: "Var 5:e sekund", "Var 10:e sekund", "Var 30:e sekund" före
   "Varje minut".
 - **Under det snabba valet:** "Appen håller en fråga öppen hos servern och
-  hämtar alla dina brevlådor i samma fråga. Nya meddelanden kommer då fram
-  direkt medan appen är öppen. Servern ser att brevlådorna hör ihop, även om
-  din IP-adress ändras."
+  hämtar alla dina brevlådor i samma fråga. Nya meddelanden hämtas så fort
+  servern har dem, medan appen är öppen. Servern ser då att brevlådorna hör
+  ihop, även om din IP-adress ändras, och det gäller också dina kontakters
+  brevlådor till dig."
 - **Under de andra:** "Varje brevlåda hämtas för sig, vid en slumpad tid."
 - **Som i dag:** "Appen hämtar bara när den är öppen … Inga notiser."
 
@@ -369,7 +428,7 @@ redan vet.
   - ett väntande anrop svarar inom millisekunder när ett paket lämnas i en
     av dess brevlådor, och tomt när tiden har gått;
   - taken: 256 ID:n, 2 000 väntande, 50 per adress (svar utan väntan över
-    taket);
+    taket, med flaggan);
   - ett anrop räknas en gång mot gränsen per IP;
   - avstängningen väcker de väntande;
   - svaret delas vid 8 MiB och appen får resten i nästa anrop;
@@ -380,23 +439,30 @@ redan vet.
 - **Appen:**
   - intervallet sparas i sekunder, och gamla värden i minuter läses rätt;
   - snabbläget har ett anrop åt gången, och `pause()` avbryter det;
-  - äldsta brevlådan behandlas först;
+  - ett tomt svar med flaggan "väntade inte" ger en paus, inte ett nytt
+    anrop direkt. Mutation: utan pausen får testet att falla;
+  - i snabbläget behandlas äldsta brevlådan först;
   - markörerna sparas i samma skrivning som hasharna, och ett nytt
     instansnummer börjar om från noll;
   - de längre intervallen hämtar som i dag, med markör.
 - **Hela kedjan i CI** (som P7): två appinstanser i snabbläget mot en
   riktig relay. Ett meddelande kommer fram inom 2 sekunder.
 
-## Paket i färdplanen (förslag, ägaren lägger in dem)
+## Paket i färdplanen (förslag)
 
-- **F18a – Markören**, i relayn och appen. Före bilden i 0015.
-- **F18b – Samlad hämtning med väntan** i relayn, med nginx-exemplet och
+F17–F23 och G13–G17 är redan tagna i fas 2b. Numren nedan fortsätter från
+F24, i ägarens ordning a–g, och förs in i färdplanen när underlaget är
+beslutat.
+
+- **F25a – Markören**, i relayn och appen. Före bilden i 0015 (F24b).
+- **F25b – Samlad hämtning med väntan** i relayn, med nginx-exemplet och
   `relay/DRIFT.md`.
-- **F18c – Snabbläget och de nya intervallen** i appen, med texter,
-  integritetspolicyn och README.
-- **Ägarens ändring:** `CLAUDE.md`, "Målet", och 0002 får de nya
-  intervallen. Claude förbereder PR:en när ägaren ber om det.
-- **Hotmodellen:** identitetsnyckeln i typ 0 (eget litet paket).
+- **F25c – Snabbläget och de nya intervallen** i appen, med texter,
+  integritetspolicyn, butikstexterna och README. Ersätter F19, eller bygger
+  om den om F19 redan är byggd.
+- **G16 (#89):** finns redan för `CLAUDE.md`. 0002 behöver samma ändring.
+- **"Före första utdelning":** snabbläget och krav 4 i 0004 §3.
+- Hotmodellen: redan i #90.
 
 ## Ägaren beslutar
 
@@ -404,16 +470,22 @@ redan vet.
    **(B5)**? Rekommenderas: (B4).
 2. Ska 5 s, 10 s och 30 s, som beter sig likadant med väntande anrop,
    ersättas av ett val "Direkt (medan appen är öppen)", med egna värden från
-   1 minut? Ja eller nej. Rekommenderas: ja.
-3. Ska standarden vara kvar på 5 minuter? Ja eller nej. Rekommenderas: ja.
-4. Ska listan fyllas ut med slumpade brevlåde-ID:n? Ja eller nej.
+   1 minut? Ja eller nej. Rekommenderas: ja. Det ändrar #89 och F19.
+3. Ska F19 vänta på beslutet om det här underlaget? Ja, eller nej (byggs
+   som det står, med dagens hämtning och varningen). Rekommenderas: ja.
+4. Ska standarden vara kvar på 5 minuter? Ja eller nej. Rekommenderas: ja.
+5. Ska listan fyllas ut med slumpade brevlåde-ID:n? Ja eller nej.
    Rekommenderas: nej nu, frågan går till kryptoexperten.
-5. Ska gårdagens och förrgårdagens brevlådor hämtas utanför det väntande
+6. Ska gårdagens och förrgårdagens brevlådor hämtas utanför det väntande
    anropet? Ja eller nej. Rekommenderas: nej.
-6. Godkänns taken: väntan 25 s, 256 brevlådor per anrop, 2 000 väntande
-   anrop och 50 per adress? Ja eller nej.
-7. Ryms en hämtning som väntar i "bara lämna och hämta" (0002)? Ja eller
+7. Godkänns taken: väntan 25 s, 256 brevlådor per anrop, 2 000 väntande
+   anrop och 50 per adress, och pausen på 30 s? Ja eller nej.
+8. Ryms en hämtning som väntar i "bara lämna och hämta" (0002)? Ja eller
    nej.
-8. Ska Claude förbereda en PR som ändrar intervallen i `CLAUDE.md`, "Målet",
-   och i 0002, för ägaren att merga? Ja eller nej.
-9. Godkänns texterna i appen ovan? Ja eller nej.
+9. Ska snabbläget stå under "Före första utdelning", som en punkt för
+   kryptoexperten? Ja eller nej. Rekommenderas: ja.
+10. Med de längre intervallen: ska varje kontakts tre brevlådor hämtas äldst
+    först (ändring i 0004 §9 (b)), eller räcker Olms marginal? Svar:
+    **ordning** eller **marginal**. Rekommenderas: ordning, om
+    kryptoexperten inte invänder.
+11. Godkänns texterna i appen ovan? Ja eller nej.

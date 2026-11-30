@@ -1,7 +1,8 @@
 # 0018 – Röstmeddelanden
 
 Status: **Proposed – owner decides**. Skrivet 2026-11-30, efter ägarens
-beställning samma dag (punkt d). Inget är byggt.
+beställning samma dag (punkt d). Rättat samma dag efter en oberoende
+granskning. Inget är byggt.
 
 ## Ägarens beställning (2026-11-30)
 
@@ -20,23 +21,24 @@ beställning samma dag (punkt d). Inget är byggt.
 
 ## Fakta
 
-### Läst i repot (2026-11-30)
+### Läst i repot (2026-11-30, `main` efter #87)
 
 - **Mikrofonen tas bort i dag.** Kameraplugin lägger till `RECORD_AUDIO`,
   och appens manifest tar bort den med `tools:node="remove"`, med
   kommentaren "The app records no sound"
   (`android/app/src/main/AndroidManifest.xml:13-18`).
-- **CI stoppar den.** `.github/scripts/check-manifest.py:24-29` godtar bara
+- **CI stoppar den.** `.github/scripts/check-manifest.py:31-36` godtar bara
   `CAMERA`, `INTERNET` och `USE_BIOMETRIC`, och testet av skripten kräver
   att ett manifest med `RECORD_AUDIO` avvisas
-  (`.github/scripts/test-ci-scripts.sh:164`). `docs/release.md:39` säger
+  (`.github/scripts/test-ci-scripts.sh:169`). `docs/release.md:39` säger
   samma sak.
 - **Skannern spelar inte in ljud:** `enableAudio: false`
   (`lib/features/qr/qr_camera.dart:106`, kommentaren på `:14`). Inget test
   kontrollerar det i dag; det har räckt att behörigheten saknas.
 - **Löften i dokumenten:** "Inget ljud spelas in" (`docs/data-safety.md:61-62`,
-  `docs/integritetspolicy.md:53`, engelska `:95`), och README säger att
-  release-bygget bara begär `CAMERA`, `INTERNET` och `USE_BIOMETRIC`.
+  `docs/integritetspolicy.md:54`, engelska `:98`), och README säger att
+  release-bygget bara begär `CAMERA`, `INTERNET` och `USE_BIOMETRIC`
+  (`README.md:128`).
 - **Bitarna** följer 0017: 48 000 byte per bit, högst 20 bitar, alla i
   hinken 65 536, sparade i egna valvposter.
 - **`minSdk` är 28** (Android 9, `android/app/build.gradle.kts:76`).
@@ -68,19 +70,27 @@ beställning samma dag (punkt d). Inget är byggt.
 
 ### Räknat
 
-Med AAC LC, en kanal och 32 kbit/s blir det 4 000 byte per sekund:
+AAC LC, en kanal, 16 kHz och 32 kbit/s ger 4 000 byte ljud per sekund.
+ADTS lägger till ett huvud på 7 byte för varje ram om 1 024 samplingar,
+alltså 15,6 ramar och cirka 109 byte per sekund. Tillsammans cirka 4 109
+byte per sekund:
 
-| Längd | Byte | Bitar (48 000 byte) | Paket på servern |
-| --- | --- | --- | --- |
-| 12 s | 48 000 | 1 | 65 603 byte |
-| 1 min | 240 000 | 5 | cirka 328 KB |
-| 2 min | 480 000 | 10 | cirka 656 KB |
-| 4 min | 960 000 | 20 | cirka 1,31 MB |
+| Längd | Byte med ADTS | Bitar (48 000 byte) |
+| --- | --- | --- |
+| 12 s | 49 312 | 2 |
+| 1 min | 246 562 | 6 |
+| 2 min | 493 125 | 11 |
+| 3 min | 739 688 | 16 |
+| 3 min 53 s | 957 488 | 20 |
+| 4 min | 986 250 | 21, fler än 0017 godtar |
 
-- En bit är 12 sekunder ljud. Med 24 kbit/s (HE-AAC) 16 sekunder.
-- **4 minuter är samma största storlek som en bild** i 0017 (20 bitar), så
-  samma regler och gränser gäller: 6 sådana per kontakt, riktning och dygn,
-  och relayns minne delas med bilderna (0017, "Räknat").
+- En bit är cirka 11,7 sekunder ljud.
+- **Gränsen sätts i byte, inte i tid:** inspelningen stannar när filen når
+  960 000 byte, samma största storlek som en bild i 0017 (20 bitar). Med
+  32 kbit/s blir det cirka 3 minuter och 54 sekunder. Kodarens verkliga
+  bithastighet kan avvika något, så tiden är ungefärlig (**ej mätt**).
+- Samma regler och gränser som för bilder gäller: 6 sådana per kontakt,
+  riktning och dygn, och relayns minne delas med bilderna (0017, "Räknat").
 
 ### Ej verifierat
 
@@ -98,14 +108,18 @@ Med AAC LC, en kanal och 32 kbit/s blir det 4 000 byte per sekund:
    egen förklaring och sedan Androids fråga om mikrofonen. Ingen fråga
    innan dess, och ingen vid start.
 2. **Inspelningen sker i minnet:** `AudioRecord` läser ljudet och Androids
-   AAC-kodare (`MediaCodec`) gör om det, bit för bit. Ingen fil skrivs.
+   AAC-kodare (`MediaCodec`) gör om det, bit för bit. Inget skrivs
+   okrypterat till lagringen. Det som sparas (steg 5 och 7) ligger i
+   valvposter, som är filer krypterade med valvets nyckel
+   (`KeystoreVault.kt:33-34`).
 3. **Bara medan appen syns.** Går appen i bakgrunden, eller låses
    telefonen, avbryts inspelningen och slängs.
-4. **Högst 4 minuter.** Inspelningen stannar då av sig själv.
+4. **Högst 960 000 byte**, cirka 3 minuter och 54 sekunder. Inspelningen
+   stannar då av sig själv. Appen visar hur mycket som är kvar.
 5. **Skickas som bitar** enligt 0017, med `"k":"röst"` och längden i
    millisekunder i första biten. Ingen ny kryptografi.
 6. **Spelas upp från minnet** med `MediaPlayer` och en `MediaDataSource`.
-   Ingen fil skrivs.
+   Inget okrypterat skrivs till lagringen.
 7. **Sparas som historiken** (0010 (B)), i egna valvposter.
 8. **Skannern** spelar fortfarande inte in ljud (`enableAudio: false`),
    även när mikrofonen är tillåten. Ett test kontrollerar det.
@@ -142,9 +156,12 @@ Med AAC LC, en kanal och 32 kbit/s blir det 4 000 byte per sekund:
 
 ### L. Största längd
 
-- **(L1) 4 minuter** (20 bitar, som en bild).
-- **(L2) 2 minuter** (10 bitar).
-- **(L3) 1 minut** (5 bitar).
+- **(L1) 960 000 byte**, cirka 3 minuter och 54 sekunder (20 bitar, som
+  en bild).
+- **(L2) 480 000 byte**, cirka 1 minut och 57 sekunder (10 bitar).
+- **(L3) 240 000 byte**, knappt 1 minut (5 bitar).
+
+(L) beror på (M) i 0017: väljer ägaren 10 bitar där, går (L1) inte.
 
 ### B. När inspelningen avbryts
 
@@ -156,7 +173,7 @@ Med AAC LC, en kanal och 32 kbit/s blir det 4 000 byte per sekund:
 
 **(R1), (K1), (L1) och (B1).** Inget ljud i klartext på lagringen, inga nya
 beroenden, alla telefoner från Android 9, och samma gräns som bilder.
-Byggs efter bitarna i 0017 (F19a).
+Byggs efter bitarna i 0017 (F26a).
 
 ## Nya beroenden
 
@@ -183,9 +200,9 @@ som gäller där gäller här, och **röst kan byggas märkt `OGRANSKAT (0017)`
 om ägaren har sagt ja till det i 0017**. Frågor till
 `docs/granskning/fragor.md`:
 
-1. Servern ser antalet bitar, alltså längden i steg om 12 sekunder. Är det
-   godtagbart, eller ska röst alltid fyllas ut till ett fast antal bitar
-   (0017 (P2))?
+1. Servern ser antalet bitar, alltså längden i steg om cirka 12
+   sekunder. Är det godtagbart, eller ska röst alltid fyllas ut till ett
+   fast antal bitar (0017 (P2))?
 2. Inget annat än 0017:s frågor.
 
 ## Vad servern ser och lär sig
@@ -204,27 +221,28 @@ om ägaren har sagt ja till det i 0017**. Frågor till
   kommentar om varför. `WRITE_EXTERNAL_STORAGE`, `READ_EXTERNAL_STORAGE` och
   `ACCESS_NETWORK_STATE` tas fortfarande bort.
 - **CI:** `check-manifest.py` godtar `RECORD_AUDIO`, och raden i
-  `test-ci-scripts.sh:164` byts mot en annan behörighet som ska avvisas, så
+  `test-ci-scripts.sh:169` byts mot en annan behörighet som ska avvisas, så
   att testet är lika strängt. Det är en ändring i ett test som följer av
   ägarens beslut, inte en sänkning av kravet.
 - **Integritetspolicyn:** "Inget ljud spelas in" ersätts med att mikrofonen
-  bara används medan du spelar in ett röstmeddelande, att inget ljud sparas
-  som fil, och att meddelandet skickas krypterat till kontakten. Engelska
-  likadant.
+  bara används medan du spelar in ett röstmeddelande, att ljudet aldrig
+  sparas okrypterat, att det sparas krypterat som historiken, och att
+  meddelandet skickas krypterat till kontakten. Engelska likadant.
 - **Data safety:** "Ljud: röstinspelningar" skickas till kontakten,
   krypterade från telefon till telefon (samma fråga om Googles undantag).
   Behörigheten `RECORD_AUDIO` läggs till under "Behörigheter".
-- **README, SECURITY.md, `docs/release.md:39`** och kommentaren i
+- **README (`README.md:128-131`), `docs/release.md:39`** och kommentaren i
   `qr_camera.dart:14`: listan över behörigheter.
 
 ## Texter i appen (förslag, ägaren godkänner)
 
 - **Före Androids fråga:** "SHA behöver mikrofonen för att spela in
   röstmeddelanden. Den används bara medan du håller in knappen. Ljudet
-  skickas krypterat och sparas inte som en fil."
+  skickas och sparas bara krypterat."
 - **Om du har nekat:** "Mikrofonen är avstängd för SHA. Du kan ge behörighet
   i telefonens inställningar." (samma form som kamerans text).
-- **Under inspelningen:** "Spelar in … 0:12 av 4:00".
+- **Under inspelningen:** "Spelar in … 0:12" och en stapel som visar hur
+  mycket som är kvar. Ingen fast sluttid, eftersom gränsen är i byte.
 - **När appen gick i bakgrunden:** "Inspelningen avbröts och slängdes."
 - **Mottagna bitar som saknas, och bitar som inte stämmer:** samma texter
   som för bilder i 0017, med "röstmeddelande" i stället för "bild".
@@ -241,16 +259,21 @@ knapp som trycks en gång för start och en gång för stopp, ändras texten.
   Mutation: `true` får testet att falla.
 - **Behörigheten (widgettest med låtsastelefon):** ingen fråga vid start;
   förklaringen före Androids fråga; texten efter ett nej.
-- **Inspelningen (emulatorn):** 5 sekunder ger cirka 20 000 byte AAC i
-  ADTS; ingen fil i appens mappar efteråt; inspelningen stannar vid 4
-  minuter; den slängs vid `pause()`.
+- **Inspelningen (emulatorn):** 5 sekunder ger cirka 20 500 byte AAC i
+  ADTS; ingen okrypterad fil i appens mappar efteråt; inspelningen stannar
+  vid 960 000 byte och blir aldrig mer än 20 bitar; den slängs vid
+  `pause()`. Mutation: en gräns i tid (4:00) i stället för i byte får
+  testet att falla.
 - **Uppspelningen (emulatorn):** ett inspelat meddelande spelas upp från
-  minnet, och ingen fil skrivs.
+  minnet, och ingen okrypterad fil skrivs.
 - **Bitarna:** som i 0017, med 20 bitar röst genom en riktig relay i CI.
 
-## Paket i färdplanen (förslag, ägaren lägger in dem)
+## Paket i färdplanen (förslag)
 
-- **F20 – Röstmeddelanden**, efter F19a: behörigheten, inspelning och
+F17–F23 och G13–G17 är redan tagna i fas 2b. Numren fortsätter från F24, i
+ägarens ordning a–g, och förs in i färdplanen när underlaget är beslutat.
+
+- **F27 – Röstmeddelanden**, efter F26a: behörigheten, inspelning och
   uppspelning i Kotlin, manifestet och CI, texterna, integritetspolicyn och
   `docs/data-safety.md`.
 
@@ -261,8 +284,9 @@ knapp som trycks en gång för start och en gång för stopp, ändras texten.
    `just_audio` eller `audioplayers`? Rekommenderas: (R1).
 2. Format: **(K1)** AAC LC på alla telefoner, eller **(K2)** Opus från
    Android 10? Rekommenderas: (K1).
-3. Största längd: **(L1)** 4 minuter, **(L2)** 2 minuter eller **(L3)** 1
-   minut? Rekommenderas: (L1).
+3. Största längd: **(L1)** 960 000 byte (cirka 3:54), **(L2)** 480 000
+   byte (cirka 1:57) eller **(L3)** 240 000 byte (knappt 1 minut)?
+   Rekommenderas: (L1), om ägaren väljer 20 bitar i 0017.
 4. När appen går i bakgrunden: **(B1)** släng inspelningen, eller **(B2)**
    spara den som utkast? Rekommenderas: (B1).
 5. Håll in knappen för att spela in? Ja eller nej. Rekommenderas: ja.
