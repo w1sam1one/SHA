@@ -25,11 +25,11 @@ tillagt.
   [0004](0004-olm-integration-design.md) är godkänd av ägaren. (0004
   godkändes för en intern prototyp 2026-11-14.)
 
-**Uppdaterat 2026-11-29:** appen och spiken använder `flutter_vodozemac`
-och `vodozemac` **0.9.2** (publicerade 2026-11-23; SHA-256 `f9888e49…` och
-`d9e63062…`, kontrollerade mot pub.dev). Olm-craten är kvar på 0.11.2 och
-Dart-API:t är oförändrat (0004 §12 punkt 4). Underlaget nedan beskriver
-0.9.1.
+**Uppdaterat 2026-11-30:** appen och spiken använder `flutter_vodozemac`
+och `vodozemac` **0.10.0** (publicerade 2026-11-24; SHA-256 `2849dcd1…` och
+`dde988a4…`, kontrollerade mot pub.dev och samma som i Dependabots #86), en
+ompublicering av 0.9.2, som appen använde från 2026-11-29. Olm-craten är kvar på 0.11.2 och Dart-API:t är oförändrat
+(0004 §12 punkt 4). Underlaget nedan beskriver 0.9.1.
 
 Resten av dokumentet är underlaget som beslutet bygger på, oförändrat.
 

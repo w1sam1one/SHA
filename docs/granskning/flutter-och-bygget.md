@@ -19,7 +19,7 @@ incheckad.
 
 | Paket | Version | Varför |
 | --- | --- | --- |
-| `flutter_vodozemac`, `vodozemac` | 0.9.2 (exakt) | Olm (0003) |
+| `flutter_vodozemac`, `vodozemac` | 0.10.0 (exakt) | Olm (0003) |
 | `flutter_rust_bridge` | 2.13.0 (exakt) | Bindningarna till Rust |
 | `cryptography` | 2.9.0 (exakt sedan 2026-11-29, `build_pins_test.dart`) | AES-GCM, HKDF, SHA-256, X25519 |
 | `flutter_riverpod` | ^3.4.3 | Tillstånd i appen |
