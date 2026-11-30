@@ -87,7 +87,7 @@ Appen pratar bara med kryptot via `CryptoService` (`lib/crypto/crypto.dart`).
 Meddelanden krypteras med Olm. På disk ligger ett meddelande i Olm-tillståndet
 tills det har skickats eller visats (0005 (i)), och sedan i historiken så
 länge användaren har valt under Inställningar, 30 dagar som standard (0010
-(B)), eller tills användaren raderar den med "För alltid". Med "Spara inte"
+(B)), eller, med "För alltid", tills användaren raderar den. Med "Spara inte"
 finns texten bara i minnet tills appen stängs.
 
 Hotmodell, granskningar, det som är testat och det som väntar på

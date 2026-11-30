@@ -5,6 +5,7 @@ import '../../app/theme.dart';
 import '../../core/errors.dart';
 import '../transport/transport.dart';
 import '../transport/transport_settings.dart';
+import 'settings_page.dart';
 
 /// The server address and how often to fetch (P6, 0002), under
 /// Inställningar (F17).
@@ -87,11 +88,7 @@ class _ServerSettingsPageState extends ConsumerState<ServerSettingsPage> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
       children: [
-        const Text(
-          'Server',
-          style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
-        ),
-        const SizedBox(height: 6),
+        const SettingsHeading('Server', first: true),
         Text(
           'Meddelanden går via servern på den här adressen.',
           style: TextStyle(color: context.sha.textSecondary),
@@ -132,12 +129,7 @@ class _ServerSettingsPageState extends ConsumerState<ServerSettingsPage> {
             child: const Text('Spara adressen'),
           ),
         ),
-        const SizedBox(height: 28),
-        const Text(
-          'Hämta nya meddelanden',
-          style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
-        ),
-        const SizedBox(height: 6),
+        const SettingsHeading('Hämta nya meddelanden'),
         Text(
           'Appen hämtar bara när den är öppen: en gång när du öppnar den, '
           'och sedan så ofta du väljer här. Inga notiser.',

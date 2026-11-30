@@ -36,6 +36,7 @@ class AppSignatureChannel(private val context: Context) : MethodChannel.MethodCa
     }
 
     private fun version(): Map<String, Any> {
+        @Suppress("DEPRECATION") // the PackageInfoFlags form needs API 33
         val info = context.packageManager.getPackageInfo(context.packageName, 0)
         val name = info.versionName ?: throw IllegalStateException()
         return mapOf("name" to name, "code" to info.longVersionCode)

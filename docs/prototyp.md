@@ -117,6 +117,11 @@ debugnyckel (`~/.android/debug.keystore`), och appen kan uppdateras utan att
 identiteten och kontakterna försvinner. Byggs den på en annan dator måste
 appen avinstalleras först, och då måste ni skanna varandra igen.
 
+**Installera inte en äldre APK över en nyare.** I prototypen är versionCode
+alltid 1, så Android tillåter det. En version från före F17 (2026-11-30)
+känner till exempel inte igen historikvalet "För alltid": den går tillbaka
+till 30 dagar och tar bort äldre historik.
+
 **Byte av app-id (0014, 2026-11-25):** appen heter nu
 `io.github.w1sam1one.sha` för telefonen, i stället för `se.sha.sha`. En APK
 som byggts efter bytet installeras som en ny app bredvid den gamla. Den
