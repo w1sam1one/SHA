@@ -37,9 +37,11 @@ class ChatsSettingsPage extends ConsumerStatefulWidget {
   static String blockConfirm(String name) =>
       'Appen hämtar inga meddelanden från $name medan kontakten är '
       'blockerad. Det $name skickar under tiden ligger kvar på servern i högst '
-      '48 timmar och försvinner sedan. Det du har skrivit men inte skickat än '
-      'skickas först när du avblockerar. SHA säger inget till $name, men '
-      'servern kan se att brevlådorna inte hämtas.';
+      '48 timmar. När du avblockerar visas det som $name har skickat de '
+      'senaste 48 timmarna, och det som är äldre har försvunnit. Det du har '
+      'skrivit men inte skickat än skickas först när du avblockerar. SHA '
+      'säger inget till $name, men servern kan se att appen inte hämtar det '
+      '$name skickar.';
 
   @override
   ConsumerState<ChatsSettingsPage> createState() => _ChatsSettingsPageState();
@@ -88,8 +90,6 @@ class _ChatsSettingsPageState extends ConsumerState<ChatsSettingsPage> {
   }
 
   Future<void> _setBlocked(Contact contact, bool blocked) async {
-    final settings = ref.read(transportSettingsProvider).value;
-    if (settings == null) return;
     if (blocked) {
       final sure = await showDialog<bool>(
         context: context,
@@ -110,6 +110,10 @@ class _ChatsSettingsPageState extends ConsumerState<ChatsSettingsPage> {
       );
       if (sure != true || !mounted) return;
     }
+    // Read after the dialog, so that nothing saved meanwhile is undone
+    // (review of #98).
+    final settings = ref.read(transportSettingsProvider).value;
+    if (settings == null) return;
     setState(() {
       _busy = true;
       _error = null;
@@ -159,7 +163,7 @@ class _ChatsSettingsPageState extends ConsumerState<ChatsSettingsPage> {
         for (final c in ref.watch(contactsProvider))
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
-            title: Text(c.name),
+            title: Text(c.name, semanticsLabel: 'Blockera ${c.name}'),
             value:
                 ref.watch(transportSettingsProvider).value?.isBlocked(c.id) ??
                 false,

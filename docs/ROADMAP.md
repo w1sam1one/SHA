@@ -471,6 +471,9 @@ Nyast först. En rad per paket eller körning som ändrar något.
   i utkorgen skickas när kontakten avblockeras, och chatten visar att den är
   blockerad i stället för skrivfältet. Valet sparas i inställningarna
   (`blocked`, bara kontakt-ID:n). Att radera en kontakt väntar på G15.
+  Efter granskningen: blockeringen gäller också en hämtning eller sändning
+  som redan pågår, rundtestet prövar nu rundan, och dialogen säger att det
+  som skickats de senaste 48 timmarna visas när man avblockerar.
 - 2026-11-30 – F18: tema per chatt, Standard eller Svartvitt, i chattens
   meny (paletten-knappen överst). Svartvitt är en mörkare palett i grått,
   svart och vitt (`ShaColors.monochrome`); grönt för "verifierad i person",

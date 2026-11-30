@@ -225,6 +225,8 @@ void main() {
     expect(find.text(ChatsSettingsPage.blockText), findsOneWidget);
     final jonas = find.widgetWithText(SwitchListTile, 'Jonas');
     await tester.scrollUntilVisible(jonas, 100);
+    // TalkBack says what the switch does, not only the name (review of #98).
+    expect(find.bySemanticsLabel(RegExp('^Blockera Jonas')), findsOneWidget);
     await tester.tap(jonas);
     await tester.pumpAndSettle();
     expect(find.text(ChatsSettingsPage.blockTitle('Jonas')), findsOneWidget);
@@ -235,9 +237,16 @@ void main() {
 
     await tester.tap(jonas);
     await tester.pumpAndSettle();
+    // Something else is saved while the dialog is open: blocking keeps it
+    // (review of #98).
+    final now = await container.read(transportSettingsProvider.future);
+    await container
+        .read(transportSettingsProvider.notifier)
+        .save(now.copyWith(theme: ThemeChoice.dark));
     await tester.tap(find.widgetWithText(TextButton, 'Blockera'));
     await tester.pumpAndSettle();
     expect(settings.saved.last.isBlocked(peer.hash.hex), isTrue);
+    expect(settings.saved.last.theme, ThemeChoice.dark);
 
     await tester.tap(jonas);
     await tester.pumpAndSettle();

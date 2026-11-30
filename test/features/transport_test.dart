@@ -314,21 +314,20 @@ void main() {
     'round, and nothing is sent to it; after unblocking both work (F17)',
     () async {
       final (alice, bob) = await met();
-      Future<void> block(bool on) async {
-        final now = await bob.container.read(transportSettingsProvider.future);
-        await bob.container
-            .read(transportSettingsProvider.notifier)
-            .save(now.withBlocked(bob.peer.id, on));
-      }
+      Future<void> block(bool on) => setBlocked(bob, on);
 
       await block(true);
       await alice.send('blockerad');
       await bob.fetchAll();
       expect(bob.texts, isEmpty);
       final before = bob.relay.fetches;
+      var planned = bob.timers.length;
       bob.transport.resume();
       await pumpEventQueue();
       bob.transport.pause();
+      // The round plans no fetch of Alice's three mailboxes, only the next
+      // round (review of #98: before, this part tested nothing).
+      expect(bob.timers.length - planned, 1, reason: 'only the next round');
       expect(bob.relay.fetches, before, reason: 'no mailbox of Alice fetched');
       final dropped = bob.relay.dropped.length;
       await bob.send('väntar på avblockering');
@@ -337,6 +336,15 @@ void main() {
       expect(await bob.crypto.olm.outbox(), hasLength(1));
 
       await block(false);
+      planned = bob.timers.length;
+      bob.transport.resume();
+      await pumpEventQueue();
+      bob.transport.pause();
+      expect(
+        bob.timers.length - planned,
+        1 + (await bob.messaging.inboxMailboxes(bob.peer)).length,
+        reason: 'unblocked: her mailboxes and the next round',
+      );
       await bob.fetchAll();
       expect(bob.texts, contains('blockerad'));
       await bob.transport.sendPending();
@@ -345,6 +353,37 @@ void main() {
       expect(alice.texts, contains('väntar på avblockering'));
     },
   );
+
+  test('blocked while a fetch or a send is on its way: nothing fetched is '
+      'shown and the rest is not sent; after unblocking all of it comes '
+      '(review of #98)', () async {
+    final (alice, bob) = await met();
+    await alice.send('på väg');
+    bob.relay.duringFetch = () => setBlocked(bob, true);
+    await bob.fetchAll();
+    expect(bob.texts, isEmpty);
+
+    await setBlocked(bob, false);
+    await bob.fetchAll();
+    expect(bob.texts, ['på väg']);
+
+    // Two messages wait; the block comes while the first is sent.
+    for (final text in ['ett', 'två']) {
+      final (_, m) = await bob.messaging.send(contact: bob.peer, text: text);
+      bob.container.read(messageStoreProvider.notifier).add(bob.peer.id, m);
+    }
+    final dropped = bob.relay.dropped.length;
+    bob.relay.duringDrop = () => setBlocked(bob, true);
+    await bob.transport.sendPending();
+    expect(bob.relay.dropped.length, dropped + 1);
+    expect(await bob.crypto.olm.outbox(), hasLength(1));
+
+    await setBlocked(bob, false);
+    await bob.transport.sendPending();
+    expect(await bob.crypto.olm.outbox(), isEmpty);
+    await alice.fetchAll();
+    expect(alice.texts, containsAllInOrder(['ett', 'två']));
+  });
 
   test('"För alltid" removes nothing by time: ten years on, a round and a '
       'start still show it (the owner\'s decision 2026-11-30, 0010)', () async {
@@ -1017,4 +1056,12 @@ final class _UnreadableHistoryVault extends InMemoryVault {
     }
     return super.read(name);
   }
+}
+
+/// Blocks or unblocks [app]'s contact (F17).
+Future<void> setBlocked(App app, bool on) async {
+  final now = await app.container.read(transportSettingsProvider.future);
+  await app.container
+      .read(transportSettingsProvider.notifier)
+      .save(now.withBlocked(app.peer.id, on));
 }

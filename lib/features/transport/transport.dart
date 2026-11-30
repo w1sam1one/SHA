@@ -325,17 +325,14 @@ class Transport {
     final contacts = _ref.read(contactsProvider);
     final store = _ref.read(messageStoreProvider.notifier);
     final keep = (await _ref.read(transportSettingsProvider.future)).history;
-    // A blocked contact's messages wait in the outbox until it is unblocked
-    // (F17).
-    final blocked = await _blocked();
     final full = <String>{};
     for (final out in await _crypto.olm.outbox()) {
       final contact = _contactFor(contacts, out.peer);
-      if (contact == null ||
-          full.contains(contact.id) ||
-          blocked.contains(contact.id)) {
-        continue;
-      }
+      if (contact == null || full.contains(contact.id)) continue;
+      // A blocked contact's messages wait in the outbox until it is
+      // unblocked (F17). Read for each message, so that a block saved
+      // while this loop sends stops the rest (review of #98).
+      if ((await _blocked()).contains(contact.id)) continue;
       final packet = PacketV3.wrap(
         await _messaging.outgoingMailbox(contact),
         out.packet,
@@ -374,6 +371,10 @@ class Transport {
         null) {
       return;
     }
+    // Blocked while the fetch was on its way: nothing is read. Fetching
+    // removes nothing from the server, so the packets wait there as for
+    // any blocked contact (review of #98).
+    if ((await _blocked()).contains(contact.id)) return;
     for (final packet in packets) {
       try {
         await _receive(contact, olm.identityKey, packet);
