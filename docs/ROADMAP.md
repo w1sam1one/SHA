@@ -266,10 +266,10 @@ när ägaren har godkänt dem. Video tas senare.
   1 minut). Väntar på G16.
 - [ ] **F20 – Inbyggd serveradress i release-bygget**, som går att ändra
   under Inställningar. Efter G2.
-- [ ] **F21 – Appikonen "Länkade ringar":** källan i
+- [x] **F21 – Appikonen "Länkade ringar":** källan i
   `docs/brand/sha-ikon.svg`, adaptiv ikon som VectorDrawable med
   monokromt lager, notisikon, Flutters standardikoner borttagna, inga nya
-  beroenden.
+  beroenden. (Gjort 2026-11-30.)
 - [ ] **F22 – Lasttest av relayn** med Go:s egna verktyg: anrop per sekund
   och processorkärna, och byte per tom hämtning över HTTPS, i
   `relay/DRIFT.md` med vad som är mätt och vad som är uppskattat.
