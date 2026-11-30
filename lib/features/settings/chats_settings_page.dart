@@ -83,8 +83,9 @@ class _ChatsSettingsPageState extends ConsumerState<ChatsSettingsPage> {
         ).showSnackBar(const SnackBar(content: Text(ChatsSettingsPage.done)));
       }
     } catch (e) {
-      if (mounted)
+      if (mounted) {
         setState(() => _error = AppTexts.of(context).describeError(e));
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -124,8 +125,9 @@ class _ChatsSettingsPageState extends ConsumerState<ChatsSettingsPage> {
           .read(transportSettingsProvider.notifier)
           .save(settings.withBlocked(contact.id, blocked));
     } catch (e) {
-      if (mounted)
+      if (mounted) {
         setState(() => _error = AppTexts.of(context).describeError(e));
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }

@@ -44,8 +44,9 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       await ref.read(transportSettingsProvider.notifier).save(next);
       return true;
     } catch (e) {
-      if (mounted)
+      if (mounted) {
         setState(() => _error = AppTexts.of(context).describeError(e));
+      }
       return false;
     } finally {
       if (mounted) setState(() => _busy = false);

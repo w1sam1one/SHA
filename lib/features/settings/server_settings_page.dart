@@ -39,8 +39,9 @@ class _ServerSettingsPageState extends ConsumerState<ServerSettingsPage> {
           .read(transportSettingsProvider.notifier)
           .save(current.copyWith(server: server));
     } catch (e) {
-      if (mounted)
+      if (mounted) {
         setState(() => _error = AppTexts.of(context).describeError(e));
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
