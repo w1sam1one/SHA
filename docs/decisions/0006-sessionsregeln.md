@@ -62,7 +62,7 @@ bara status, inledningen och en rad under "Ägaren beslutar" ändrade.
 - **Olm skickar typ 0** tills sessionen har tagit emot ett meddelande från
   kontakten (`vodozemac-0.11.2/src/olm/session/mod.rs:377-399`). Dart-API:t
   visar det som `hasReceivedMessage` (`vodozemac-0.9.1/lib/src/api.dart:257`,
-  oförändrad i 0.9.2).
+  oförändrad i 0.9.2 och 0.10.0).
   - Det är sant så fort sessionen har en mottagande kedja
     (`session/mod.rs:377-379`). En session som skapas av ett inkommande
     första meddelande har en kedja från början (`session/mod.rs:339-362`).
