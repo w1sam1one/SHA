@@ -991,11 +991,13 @@ Det här måste finnas och vara grönt i CI innan inkopplingen får mergas:
      på nytt, oberoende granskning, Dependabots PR stängs.
    - **Gjort 2026-11-30:** Dependabot öppnade #86 för spiken (0.9.2 →
      0.10.0). Appen och spiken uppdaterades tillsammans i en egen PR med
-     Flutter 3.47.7, och #86 stängs. Jämfört med 0.9.2 (pub-cachen) är
-     `rust/`, `cargokit/`, `android/` och `lib/` i båda paketen
-     identiska; bara versionsnumren, ändringsloggarna, README och
-     iOS/macOS-ramverkets adress och kontrollsumma i `Package.swift`
-     skiljer. `rust.txt` blev oförändrad.
+     Flutter 3.47.7, och #86 stängs. Jämfört med 0.9.2 (pub-cachen och
+     arkiven på pub.dev) är `rust/` med `Cargo.lock`, `cargokit/`,
+     `android/` och `lib/` i `flutter_vodozemac` identiska, och `lib/` och
+     `android/` i `vodozemac`. Det som skiljer: versionsnumren (och
+     `vodozemac: ^0.10.0` i `flutter_vodozemac`), ändringsloggarna,
+     README i `vodozemac` och iOS/macOS-ramverkets adress och kontrollsumma
+     i `Package.swift`. `rust.txt` blev oförändrad.
    - **Förslag:** versionsuppdateringarna för appen är avstängda tills en
      Dependabot-PR har visat att låsfilen räknas fram med 3.47.7: en
      säkerhets-PR, eller en provomgång där ägaren sätter
