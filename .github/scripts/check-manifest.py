@@ -13,6 +13,13 @@ manifest removes them, and this check fails if one gets through.
 androidx.core adds the app's own DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION,
 which no other app can hold; it is allowed.
 
+The application element must keep allowBackup="false" and
+usesCleartextTraffic="false" (README, 0002), and the only component other
+apps may start is the launcher activity: every activity, activity-alias,
+service, receiver and provider says exported explicitly, and only a
+component with the MAIN/LAUNCHER intent filter may say "true"
+(helhetsgranskningen 2026-11, f-small).
+
 Usage: check-manifest.py MANIFEST.xml [APPLICATION_ID]
 The merged release manifest from Gradle. APPLICATION_ID defaults to the
 manifest's package attribute.
@@ -46,6 +53,38 @@ def problems(manifest, application_id=None):
         if element.get(ANDROID + "required", "true") != "false":
             name = element.get(ANDROID + "name", "?")
             out.append(f"feature required: {name}")
+    out.extend(application_problems(root))
+    return out
+
+
+def is_launcher(component):
+    """Whether the component has the MAIN/LAUNCHER intent filter."""
+    for f in component.iter("intent-filter"):
+        actions = {a.get(ANDROID + "name") for a in f.iter("action")}
+        categories = {c.get(ANDROID + "name") for c in f.iter("category")}
+        if ("android.intent.action.MAIN" in actions
+                and "android.intent.category.LAUNCHER" in categories):
+            return True
+    return False
+
+
+def application_problems(root):
+    out = []
+    app = root.find("application")
+    if app is None:
+        return ["application element missing"]
+    for attr in ("allowBackup", "usesCleartextTraffic"):
+        value = app.get(ANDROID + attr)
+        if value != "false":
+            out.append(f'application {attr} is {value!r}, not "false"')
+    for tag in ("activity", "activity-alias", "service", "receiver", "provider"):
+        for component in app.iter(tag):
+            name = component.get(ANDROID + "name", "?")
+            exported = component.get(ANDROID + "exported")
+            if exported is None:
+                out.append(f"{tag} {name}: exported not set")
+            elif exported == "true" and not is_launcher(component):
+                out.append(f"{tag} {name}: exported, but not the launcher")
     return out
 
 
@@ -57,7 +96,8 @@ def main(path, application_id=None):
     if not found:
         print(
             "manifest ok: only CAMERA, INTERNET and USE_BIOMETRIC, "
-            "no required feature"
+            "no required feature, no backup, no cleartext, "
+            "only the launcher exported"
         )
     return 1 if found else 0
 
