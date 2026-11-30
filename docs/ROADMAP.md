@@ -247,7 +247,8 @@ när ägaren har godkänt dem. Video tas senare.
     Historik med "För alltid" sist (0010); Chattar med "Radera alla
     chattar"; Om SHA med versionen, fingeravtrycket och licenserna~~ (gjort
     2026-11-30);
-  - Utseende: tema (system, ljust, mörkt) och textstorlek;
+  - ~~Utseende: tema (system, ljust, mörkt) och textstorlek~~ (gjort
+    2026-11-30);
   - Chattar: blockera och radera en kontakt. Att radera en kontakt, och
     att "Radera alla chattar" också tar bort det som väntar i utkorgen,
     kräver nya anrop i Olm-lagret (G15);
@@ -257,8 +258,8 @@ när ägaren har godkänt dem. Video tas senare.
     bara fungerar medan appen kör;
   - med flit inte: läskvitton, "skriver…", "senast online" och
     länkförhandsvisningar.
-- [ ] **F18 – Tema per chatt:** standard eller svartvitt (mörkare). Efter
-  Utseende i F17.
+- [x] **F18 – Tema per chatt:** standard eller svartvitt (mörkare). Efter
+  Utseende i F17. (Gjort 2026-11-30.)
 - [ ] **F19 – Hämtintervall:** 5 s, 10 s, 30 s, 1, 5, 15 och 60 minuter och
   ett eget värde (minst 5 s), med en varning när intervallet är för tätt
   för antalet kontakter (3 brevlådor per kontakt och 120 anrop i minuten
@@ -474,6 +475,21 @@ Nyast först. En rad per paket eller körning som ändrar något.
   samtidigt öppna appar, och processorn tar slut före minnet. Inte mätt:
   nginx framför, en riktig VPS, appens egen TLS-klient och long polling
   (0016).
+- 2026-11-30 – F18: tema per chatt, Standard eller Svartvitt, i chattens
+  meny (paletten-knappen överst). Svartvitt är en mörkare palett i grått,
+  svart och vitt (`ShaColors.monochrome`); grönt för "verifierad i person",
+  varning och fara behåller sina färger, eftersom de betyder något. Valet
+  sparas per kontakt i inställningarna (`monochromeChats`), bara kontakt-ID:n
+  läses. Kontrasttestet gäller också den paletten.
+- 2026-11-30 – F17, Utseende: tema som telefonen (från början), ljust
+  eller mörkt, och textstorleken Mindre, Normal, Större eller Störst
+  utöver telefonens egen. Färgerna är nu ett tema-tillägg (`ShaColors` med
+  `dark` och `light` i `lib/app/theme.dart`) som skärmarna läser med
+  `context.sha`; ett test stoppar en skärm som väljer palett själv, och
+  kontrasttestet gäller båda paletterna (4,5:1 för text, 3:1 för
+  fältkanter). De sista fasta färgerna utanför temat (identitetsskärmen,
+  skannerns ram) läses nu ur temat. QR-koden har en egen mörk färg i alla
+  teman, och skannern är alltid mörk (granskningen av #91).
 - 2026-11-30 – F23: beslutsunderlagen 0015–0021 för DEL 2 (Proposed –
   owner decides), med nya beroenden (inga föreslås; alternativen med
   version och licens), vad kryptoexperten behöver granska, och frågor till

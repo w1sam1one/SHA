@@ -9,6 +9,7 @@ import '../../ui/time_format.dart';
 import '../../ui/trust_display.dart';
 import '../contacts/contacts_store.dart';
 import '../transport/transport.dart';
+import '../transport/transport_settings.dart';
 import 'chat_controller.dart';
 import 'message_store.dart';
 import 'messaging_service.dart';
@@ -64,19 +65,59 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     }
   }
 
+  /// The chat's theme (F18): "Svartvitt" wraps the page in the black and
+  /// white palette; the rest of the app keeps its theme.
   @override
   Widget build(BuildContext context) {
+    // Everything the page shows is watched here, in the screen's own build,
+    // and handed to the page, which is built under the chat's theme (review
+    // of F18).
     final contact = ref.watch(
       contactsProvider.select(
         (all) => all.where((c) => c.id == widget.contactId).firstOrNull,
       ),
     );
-    if (contact == null) {
-      return const Scaffold(body: Center(child: Text('Kontakten finns inte.')));
-    }
     final view = ref.watch(chatProvider(widget.contactId));
     final status = ref.watch(serverStatusProvider);
     final settings = ref.watch(transportSettingsProvider).value;
+    final incognito = ref.watch(incognitoKeyboardProvider);
+    final mono = settings?.chatTheme(widget.contactId) == ChatTheme.monochrome;
+    // Always a Theme, so the page is not rebuilt from scratch when the
+    // choice changes.
+    return Theme(
+      data: mono ? buildShaTheme(ShaColors.monochrome) : Theme.of(context),
+      child: Builder(
+        builder: (context) =>
+            _page(context, contact, view, status, settings, incognito),
+      ),
+    );
+  }
+
+  Future<void> _setTheme(TransportSettings? settings, ChatTheme theme) async {
+    if (settings == null) return;
+    try {
+      await ref
+          .read(transportSettingsProvider.notifier)
+          .save(settings.withChatTheme(widget.contactId, theme));
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(describeError(e))));
+      }
+    }
+  }
+
+  Widget _page(
+    BuildContext context,
+    Contact? contact,
+    ChatView view,
+    ServerStatus status,
+    TransportSettings? settings,
+    bool incognito,
+  ) {
+    if (contact == null) {
+      return const Scaffold(body: Center(child: Text('Kontakten finns inte.')));
+    }
     final statusText = _statusText(
       noServer: settings != null && settings.server == null,
       status: status,
@@ -85,7 +126,22 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     return Scaffold(
       appBar: AppBar(
         titleSpacing: 0,
-        shape: const Border(bottom: BorderSide(color: ShaColors.divider)),
+        shape: Border(bottom: BorderSide(color: context.sha.divider)),
+        actions: [
+          PopupMenuButton<ChatTheme>(
+            tooltip: 'Chattens tema',
+            icon: const Icon(Icons.palette_outlined),
+            onSelected: (t) => _setTheme(settings, t),
+            itemBuilder: (_) => [
+              for (final t in ChatTheme.values)
+                CheckedPopupMenuItem<ChatTheme>(
+                  value: t,
+                  checked: settings?.chatTheme(widget.contactId) == t,
+                  child: Text(t.label),
+                ),
+            ],
+          ),
+        ],
         title: Row(
           children: [
             ContactAvatar(
@@ -146,15 +202,13 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                       buildCounter: _hideCounter,
                       // Ask the keyboard not to learn from what is typed,
                       // unless the user has turned it off (F17).
-                      enableIMEPersonalizedLearning: !ref.watch(
-                        incognitoKeyboardProvider,
-                      ),
+                      enableIMEPersonalizedLearning: !incognito,
                       textCapitalization: TextCapitalization.sentences,
                       onSubmitted: (_) => _send(),
                       decoration: InputDecoration(
                         hintText: 'Skriv ett meddelande',
                         filled: true,
-                        fillColor: ShaColors.surfaceHigh,
+                        fillColor: context.sha.surfaceHigh,
                         contentPadding: const EdgeInsets.symmetric(
                           horizontal: 20,
                           vertical: 14,
@@ -222,27 +276,27 @@ class _StatusNotice extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      color: ShaColors.surface,
+      color: context.sha.surface,
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Padding(
-            padding: EdgeInsets.only(top: 1),
+          Padding(
+            padding: const EdgeInsets.only(top: 1),
             child: Icon(
               Icons.info_outline_rounded,
               size: 18,
-              color: ShaColors.textSecondary,
+              color: context.sha.textSecondary,
             ),
           ),
           const SizedBox(width: 12),
           Expanded(
             child: Text(
               text,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13,
                 height: 18 / 13,
-                color: ShaColors.textSecondary,
+                color: context.sha.textSecondary,
               ),
             ),
           ),
@@ -266,16 +320,16 @@ class _ChatNotice extends StatelessWidget {
         margin: const EdgeInsets.only(top: 6),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         decoration: BoxDecoration(
-          color: ShaColors.navBar,
+          color: context.sha.navBar,
           borderRadius: BorderRadius.circular(14),
         ),
         child: Text(
           text,
           textAlign: TextAlign.center,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 12.5,
             height: 18 / 12.5,
-            color: ShaColors.textSecondary,
+            color: context.sha.textSecondary,
           ),
         ),
       ),
@@ -295,18 +349,18 @@ class _E2eNotice extends StatelessWidget {
         constraints: const BoxConstraints(maxWidth: 300),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         decoration: BoxDecoration(
-          color: ShaColors.navBar,
+          color: context.sha.navBar,
           borderRadius: BorderRadius.circular(14),
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Padding(
-              padding: EdgeInsets.only(top: 2),
+            Padding(
+              padding: const EdgeInsets.only(top: 2),
               child: Icon(
                 Icons.lock_outline_rounded,
                 size: 14,
-                color: ShaColors.textSecondary,
+                color: context.sha.textSecondary,
               ),
             ),
             const SizedBox(width: 8),
@@ -316,10 +370,10 @@ class _E2eNotice extends StatelessWidget {
                 children: [
                   Text(
                     'Meddelanden är krypterade. Bara du och $name kan läsa dem.',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12.5,
                       height: 18 / 12.5,
-                      color: ShaColors.textSecondary,
+                      color: context.sha.textSecondary,
                     ),
                   ),
                   TextButton(
@@ -356,7 +410,7 @@ class _Bubble extends StatelessWidget {
         margin: const EdgeInsets.only(top: 6),
         padding: const EdgeInsets.fromLTRB(14, 10, 14, 8),
         decoration: BoxDecoration(
-          color: out ? ShaColors.primaryContainer : ShaColors.surfaceHigh,
+          color: out ? context.sha.primaryContainer : context.sha.surfaceHigh,
           borderRadius: BorderRadius.only(
             topLeft: const Radius.circular(20),
             topRight: const Radius.circular(20),
@@ -373,7 +427,7 @@ class _Bubble extends StatelessWidget {
                 fontSize: 15,
                 height: 21 / 15,
                 fontStyle: failed ? FontStyle.italic : null,
-                color: out ? ShaColors.bubbleOutgoingText : ShaColors.text,
+                color: out ? context.sha.bubbleOutgoingText : context.sha.text,
               ),
             ),
             const SizedBox(height: 2),
@@ -384,8 +438,8 @@ class _Bubble extends StatelessWidget {
               style: TextStyle(
                 fontSize: 11,
                 color: out
-                    ? ShaColors.bubbleOutgoingMeta
-                    : ShaColors.bubbleIncomingMeta,
+                    ? context.sha.bubbleOutgoingMeta
+                    : context.sha.bubbleIncomingMeta,
               ),
             ),
           ],

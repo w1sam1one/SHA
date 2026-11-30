@@ -238,14 +238,14 @@ class _CameraError extends StatelessWidget {
       _Problem.failed => 'Kameran kunde inte startas.',
     };
     return ColoredBox(
-      color: ShaColors.background,
+      color: context.sha.background,
       child: Center(
         child: Padding(
           padding: const EdgeInsets.all(32),
           child: Text(
             message,
             textAlign: TextAlign.center,
-            style: const TextStyle(color: ShaColors.textSecondary),
+            style: TextStyle(color: context.sha.textSecondary),
           ),
         ),
       ),
