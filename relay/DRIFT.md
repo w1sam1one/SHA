@@ -525,8 +525,9 @@ per sekund:
 - **Klienten är Go, inte appen.** dart:io (BoringSSL) kan skicka en annan
   hälsning, använda X25519MLKEM768 (cirka 2 300 byte mer, mätt, och 1–30 % mer
   CPU i relayn, räknat körning för körning från mätta medianer). Det är
-  inte kontrollerat. Att den inte återupptar sessioner är prövat
-  (`test/chain/tls_resumption_test.dart`).
+  inte kontrollerat. Att den inte återupptar sessioner med biljetter är
+  prövat (`test/chain/tls_resumption_test.dart`, dart:io på datorn, inte
+  på en telefon).
 - **Certifikatet:** en riktig kedja är större än testets.
 - **Andra program** körde på maskinen under mätningen (se "Maskinen").
 - **Lasten är inte jämn:** många som öppnar appen på morgonen ger toppar.
