@@ -1,6 +1,7 @@
 package main
 
 import (
+	"crypto/rand"
 	"encoding/binary"
 	"encoding/hex"
 	"errors"
@@ -39,6 +40,7 @@ func defaultConfig(logger *log.Logger) config {
 // with no address, mailbox id or packet attached.
 type counters struct {
 	stored, fetched, health                  atomic.Int64
+	rejectedCursor                           atomic.Int64
 	rejectedID, rejectedSize, rejectedEmpty  atomic.Int64
 	rejectedRate, rejectedFull, rejectedHead atomic.Int64
 	expired, readErrors, writeErrors         atomic.Int64
@@ -46,21 +48,27 @@ type counters struct {
 }
 
 type relay struct {
-	cfg     config
-	store   *store
-	limiter *rateLimiter
-	ips     ipResolver
-	log     *log.Logger
-	stats   counters
+	cfg   config
+	store *store
+	// instance is random and new at every start (0016, F25a): markers from
+	// an earlier start mean nothing, and the packets are gone anyway.
+	instance [8]byte
+	limiter  *rateLimiter
+	ips      ipResolver
+	log      *log.Logger
+	stats    counters
 }
 
 func newRelay(cfg config) *relay {
+	var instance [8]byte
+	rand.Read(instance[:]) // never fails (crypto/rand, Go 1.24 and later)
 	return &relay{
-		cfg:     cfg,
-		store:   newStore(cfg.limits),
-		limiter: newRateLimiter(cfg.rateLimit, rateWindow),
-		ips:     ipResolver{trusted: cfg.trustedProxies},
-		log:     cfg.logger,
+		cfg:      cfg,
+		instance: instance,
+		store:    newStore(cfg.limits, cfg.now()),
+		limiter:  newRateLimiter(cfg.rateLimit, rateWindow),
+		ips:      ipResolver{trusted: cfg.trustedProxies},
+		log:      cfg.logger,
 	}
 }
 
@@ -120,6 +128,11 @@ func (r *relay) handlePost(w http.ResponseWriter, req *http.Request) {
 // GET /v1/mailbox/{id}: all stored packets, oldest first, each as a 4-byte
 // big-endian length followed by the packet. An unknown mailbox and an empty
 // one give the same response: 200 with an empty body.
+//
+// With ?after=<marker>&instance=<instance> (0016, F25a) only packets that
+// came after the marker are sent, if the instance is this start's;
+// otherwise all of them. Every 200 has the marker to ask with next time
+// (Sha-Cursor) and the instance (Sha-Instance), both as 16 hex digits.
 func (r *relay) handleGet(w http.ResponseWriter, req *http.Request) {
 	if req.Method == http.MethodHead {
 		// The mux lets HEAD through on GET routes; only GET is offered.
@@ -137,7 +150,13 @@ func (r *relay) handleGet(w http.ResponseWriter, req *http.Request) {
 		writeError(w, http.StatusBadRequest, "invalid mailbox id")
 		return
 	}
-	packets := r.store.get(id, r.cfg.now())
+	after, ok := r.parseAfter(req)
+	if !ok {
+		r.stats.rejectedCursor.Add(1)
+		writeError(w, http.StatusBadRequest, "invalid cursor")
+		return
+	}
+	packets, cursor := r.store.get(id, r.cfg.now(), after)
 	size := 0
 	for _, p := range packets {
 		size += 4 + len(p)
@@ -146,6 +165,8 @@ func (r *relay) handleGet(w http.ResponseWriter, req *http.Request) {
 	noStore(w)
 	h.Set("Content-Type", "application/octet-stream")
 	h.Set("Content-Length", strconv.Itoa(size))
+	h.Set(cursorHeader, hexUint64(cursor))
+	h.Set(instanceHeader, hex.EncodeToString(r.instance[:]))
 	w.WriteHeader(http.StatusOK)
 	var prefix [4]byte
 	for _, p := range packets {
@@ -238,11 +259,11 @@ func (r *relay) logCounters() {
 	s := r.store.stats()
 	c := &r.stats
 	r.log.Printf("counters: stored=%d fetched=%d health=%d rejected_id=%d rejected_size=%d "+
-		"rejected_empty=%d rejected_rate=%d rejected_full=%d rejected_head=%d expired=%d "+
+		"rejected_empty=%d rejected_rate=%d rejected_full=%d rejected_head=%d rejected_cursor=%d expired=%d "+
 		"read_errors=%d write_errors=%d server_errors=%d mailboxes=%d packets=%d bytes=%d",
 		c.stored.Load(), c.fetched.Load(), c.health.Load(), c.rejectedID.Load(),
 		c.rejectedSize.Load(), c.rejectedEmpty.Load(), c.rejectedRate.Load(),
-		c.rejectedFull.Load(), c.rejectedHead.Load(), c.expired.Load(),
+		c.rejectedFull.Load(), c.rejectedHead.Load(), c.rejectedCursor.Load(), c.expired.Load(),
 		c.readErrors.Load(), c.writeErrors.Load(), c.serverErrors.Load(),
 		s.mailboxes, s.packets, s.bytes)
 }
@@ -267,6 +288,56 @@ func parseMailboxID(s string) (mailboxID, bool) {
 		return id, false
 	}
 	return id, true
+}
+
+const (
+	cursorHeader   = "Sha-Cursor"
+	instanceHeader = "Sha-Instance"
+)
+
+// parseAfter reads ?after= and ?instance=. Both or neither: then the
+// marker, or 0 (everything) when the instance is another start's. False
+// for anything malformed.
+func (r *relay) parseAfter(req *http.Request) (uint64, bool) {
+	q := req.URL.Query()
+	after, hasAfter := q["after"]
+	inst, hasInst := q["instance"]
+	if !hasAfter && !hasInst {
+		return 0, true
+	}
+	if len(after) != 1 || len(inst) != 1 {
+		return 0, false
+	}
+	cursor, ok := parseHexUint64(after[0])
+	if !ok {
+		return 0, false
+	}
+	instance, ok := parseHexUint64(inst[0])
+	if !ok {
+		return 0, false
+	}
+	if instance != binary.BigEndian.Uint64(r.instance[:]) {
+		return 0, true
+	}
+	return cursor, true
+}
+
+// parseHexUint64 accepts exactly 16 hex digits, either case.
+func parseHexUint64(s string) (uint64, bool) {
+	var b [8]byte
+	if len(s) != 16 {
+		return 0, false
+	}
+	if _, err := hex.Decode(b[:], []byte(s)); err != nil {
+		return 0, false
+	}
+	return binary.BigEndian.Uint64(b[:]), true
+}
+
+func hexUint64(v uint64) string {
+	var b [8]byte
+	binary.BigEndian.PutUint64(b[:], v)
+	return hex.EncodeToString(b[:])
 }
 
 func noStore(w http.ResponseWriter) {
