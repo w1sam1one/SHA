@@ -31,12 +31,18 @@ Future<ProviderContainer> _pumpChat(
   WidgetTester tester, {
   ServerStatus status = ServerStatus.ok,
   Uri? server,
+  bool incognitoKeyboard = true,
 }) async {
   final container = ProviderContainer(
     overrides: [
       keyVaultProvider.overrideWithValue(InMemoryVault()),
       transportSettingsProvider.overrideWith(
-        () => _FixedSettings(TransportSettings(server: server)),
+        () => _FixedSettings(
+          TransportSettings(
+            server: server,
+            incognitoKeyboard: incognitoKeyboard,
+          ),
+        ),
       ),
     ],
   );
@@ -66,6 +72,16 @@ Future<ProviderContainer> _pumpChat(
 }
 
 void main() {
+  testWidgets('the incognito keyboard: on from the start, and off when the '
+      'user turns it off (F17)', (tester) async {
+    await _pumpChat(tester);
+    TextField field() => tester.widget<TextField>(find.byType(TextField));
+    expect(field().enableIMEPersonalizedLearning, isFalse);
+    await tester.pumpWidget(const SizedBox());
+    await _pumpChat(tester, incognitoKeyboard: false);
+    expect(field().enableIMEPersonalizedLearning, isTrue);
+  });
+
   testWidgets('without a server address the chat says so', (tester) async {
     await _pumpChat(tester);
     expect(find.text(_noServer), findsOneWidget);
@@ -137,6 +153,14 @@ void main() {
     );
     expect(find.text('App-låset'), findsOneWidget);
     expect(find.text(lockLimit), findsOneWidget);
+    // The time is the user's choice (F17, 0011 2026-11-30).
+    expect(
+      find.textContaining(
+        'bakgrunden så länge du har valt under Inställningar › Integritet, '
+        'från början 5 minuter.',
+      ),
+      findsOneWidget,
+    );
     const backup =
         'Ingen säkerhetskopia. Tappar du telefonen måste ni träffas och '
         'skanna varandras QR-koder på nytt.';

@@ -212,7 +212,8 @@ klartext i Olm = utfyllnad( {"v":3,"id","t","m"} )
 
 ### Inställningar och felräknare (P6)
 
-- **Inställningarna** (serverns adress och intervallet) sparas i samma
+- **Inställningarna** (serverns adress, intervallet, historikens längd,
+  låstiden och tangentbordet; F17) sparas i samma
   valvpost som allt annat (0005 (A), punkt 9): `appSettings` och
   `saveAppSettings`. De raderas av `resetIdentity()`.
 - **Felräknarna** visas samlade i chatten (0004 §10) och tas sedan bort med

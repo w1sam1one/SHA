@@ -44,7 +44,7 @@ Backup och enhetsöverföring är avstängda (`allowBackup="false"`,
 | Räknare för paket som inte gick att läsa | Tills appen har visat dem | `lib/crypto/src/sha_olm_service.dart` (`clearFailureCounts`) |
 | Kontakter: namnet användaren skriver, när ni möttes, kontaktens offentliga nycklar | Som ovan | `lib/crypto/src/sha_olm_service.dart` |
 | Meddelanden som inte har skickats eller visats | Tills de har skickats eller visats | 0005 (i), `lib/crypto/src/sha_olm_service.dart` |
-| Historiken: skickade och visade meddelanden | Den tid användaren väljer under Inställningar: Spara inte, 7 dagar, 30 dagar (standard) eller 1 år. Sedan tas de bort ur appen; kopior kan finnas kvar i telefonens minne tills appen avinstalleras | 0010 (B), `lib/crypto/src/sha_olm_service.dart` (`_keepInHistory`, `_pruneHistory`) |
+| Historiken: skickade och visade meddelanden | Den tid användaren väljer under Inställningar: Spara inte, 7 dagar, 30 dagar (standard), 1 år eller För alltid (tills användaren raderar dem, till exempel med "Radera alla chattar"). Sedan tas de bort ur appen; kopior kan finnas kvar i telefonens minne tills appen avinstalleras | 0010 (B), `lib/crypto/src/sha_olm_service.dart` (`_keepInHistory`, `_pruneHistory`), `lib/features/transport/transport.dart` (`deleteAllChats`) |
 | Serverns adress och hur ofta appen hämtar | Som identiteten | `lib/features/transport/transport_settings.dart` |
 | Hashar av hämtade paket (för att känna igen dubbletter) | Minst 72 timmar; de rensas vid nästa skrivning efter det | `lib/crypto/src/sha_olm_service.dart` (`keepHashes`) |
 

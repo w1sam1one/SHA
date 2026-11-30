@@ -23,21 +23,44 @@ void main() {
       'server': 'https://server.example.se',
       'interval': '60',
       'history': '365',
+      'lock': '5',
+      'incognitoKeyboard': 'true',
     });
     final back = TransportSettings.fromMap(s.toMap());
     expect(back.server, s.server);
     expect(back.interval, FetchInterval.sixty);
     expect(back.history, HistoryLength.year);
+
+    final other = TransportSettings.fromMap(
+      const TransportSettings(
+        history: HistoryLength.forever,
+        lockAfter: LockAfter.now,
+        incognitoKeyboard: false,
+      ).toMap(),
+    );
+    expect(other.history, HistoryLength.forever);
+    expect(other.lockAfter, LockAfter.now);
+    expect(other.incognitoKeyboard, isFalse);
   });
 
-  test('the history: the owner\'s four choices, 30 days by default '
-      '(0010 (B))', () {
+  test('the history: the owner\'s choices, "För alltid" last after "1 år", '
+      '30 days by default (0010 (B), 2026-11-30)', () {
     expect(HistoryLength.values.map((h) => h.label), [
       'Spara inte',
       '7 dagar',
       '30 dagar',
       '1 år',
+      'För alltid',
     ]);
+    expect(
+      TransportSettings.fromMap(const {'history': 'forever'}).history,
+      HistoryLength.forever,
+    );
+    expect(HistoryLength.forever.keeps, isTrue);
+    final now = DateTime.utc(2026, 11, 30);
+    expect(HistoryLength.forever.oldestKept(now), isNull);
+    expect(HistoryLength.none.oldestKept(now), now);
+    expect(HistoryLength.week.oldestKept(now), DateTime.utc(2026, 11, 23));
     expect(TransportSettings.fromMap(const {}).history, HistoryLength.month);
     expect(
       TransportSettings.fromMap(const {'history': '12'}).history,
@@ -55,10 +78,29 @@ void main() {
     final s = TransportSettings.fromMap({
       'server': 'http://server.example.se',
       'interval': '7',
+      'lock': '3',
+      'incognitoKeyboard': 'nej',
     });
     expect(s.server, isNull);
     expect(s.interval, FetchInterval.five);
-    expect(TransportSettings.fromMap({}).interval, FetchInterval.five);
+    expect(s.lockAfter, LockAfter.five);
+    expect(s.incognitoKeyboard, isTrue);
+    final empty = TransportSettings.fromMap({});
+    expect(empty.interval, FetchInterval.five);
+    expect(empty.lockAfter, LockAfter.five);
+    expect(empty.incognitoKeyboard, isTrue);
+  });
+
+  test('the lock: at once, or after 1, 5 or 15 minutes, 5 by default (0011, '
+      '2026-11-30)', () {
+    expect(LockAfter.values.map((l) => (l.duration.inMinutes, l.label)), [
+      (0, 'Direkt'),
+      (1, 'Efter 1 minut'),
+      (5, 'Efter 5 minuter'),
+      (15, 'Efter 15 minuter'),
+    ]);
+    expect(const TransportSettings().lockAfter, LockAfter.five);
+    expect(const TransportSettings().incognitoKeyboard, isTrue);
   });
 
   test('parseServer adds https:// and refuses anything else', () {
