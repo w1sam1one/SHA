@@ -27,6 +27,8 @@ incheckad.
 | `camera` | 0.12.2 (exakt) | Kameran för skannern (CameraX), 0012 (C1) |
 | `camera_platform_interface` | 2.15.1 (exakt, dev) | Låtsaskameran i skannertesterna (`test/widget/qr_camera_test.dart`); samma version som `camera` drar in |
 | `zxing2` | 0.2.4 (exakt) | Läsa QR-koden, i ren Dart, 0012 (C1) |
+| `flutter_localizations` | ur Flutter 3.47.7 | Flutters egna texter på svenska, 0022 (A) |
+| `intl` | 0.20.3 (indirekt, i låsfilen) | Dras in av `flutter_localizations`; appens kod använder det inte |
 | `flutter_lints` | ^6.0.0 (dev) | Lintreglerna i `analysis_options.yaml` |
 
 `test/security/olm_versions_test.dart` kontrollerar att Olm-paketen är

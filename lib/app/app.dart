@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/errors.dart';
@@ -24,6 +25,12 @@ class ShaApp extends ConsumerWidget {
     return MaterialApp(
       title: 'SHA',
       debugShowCheckedModeBanner: false,
+      // Flutter's own texts in Swedish, whatever the phone's language is
+      // (0022 (A)): the license page, and what TalkBack reads for the
+      // back button, copy and paste. The app's own texts are Swedish as
+      // before.
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      supportedLocales: const [Locale('sv')],
       theme: buildShaTheme(ShaColors.light),
       darkTheme: buildShaTheme(ShaColors.dark),
       themeMode: switch (settings?.theme ?? ThemeChoice.system) {
