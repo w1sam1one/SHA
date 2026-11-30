@@ -28,13 +28,50 @@ abstract class AppTexts {
 
   static const LocalizationsDelegate<AppTexts> delegate = _AppTextsDelegate();
 
+  /// [real] in whole seconds, rounded up, and the mailboxes per contact:
+  /// what [fetchTooOften] says in every language.
+  static Duration wholeSeconds(Duration real) =>
+      Duration(seconds: (real.inMilliseconds / 1000).ceil());
+  static int get mailboxes => mailboxesPerContact;
+
   // Inställningar: the list of areas.
   String get settingsTitle;
   String get settingsNoServer;
+  String settingsServerSummary(String host, Duration every);
   String get settingsAppearanceHint;
   String settingsAppearanceSummary(ThemeChoice theme, TextSize size);
   String get settingsPrivacyHint;
   String get settingsAboutHint;
+
+  // Server och hämtning.
+  String get serverTitle;
+  String get serverHeading;
+  String get serverIntro;
+
+  /// What the server sees, and the VPN sentence the owner approved (0002,
+  /// 0008).
+  String get serverSees;
+  String get serverAddressLabel;
+  String get serverAddressError;
+  String get serverSave;
+  String get serverSaved;
+  String get fetchHeading;
+  String get fetchText;
+  String fetchInterval(FetchInterval interval);
+
+  /// "Var 45:e sekund", "Var 2:a minut", "Varje minut": how an interval is
+  /// said in the app.
+  String describeInterval(Duration every);
+  String get customIntervalChange;
+  String get customIntervalTitle;
+  String get customIntervalHint;
+  String get customIntervalError;
+
+  /// The warning when the interval is too short for the contacts (F19).
+  /// The real interval is rounded up: never shorter than the app keeps to.
+  String fetchTooOften(int contacts, Duration real);
+  String get cancel;
+  String get save;
 
   // Utseende.
   String get appearanceTitle;

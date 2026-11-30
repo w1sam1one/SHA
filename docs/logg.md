@@ -5,6 +5,10 @@ Loggen över paket och körningar, flyttad hit ur
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-11-30 – F17 Språk (B2), del 2 (0022): Server och hämtning är
+  flyttad till `lib/l10n`, med hur ett intervall sägs ("Var 45:e sekund",
+  "Every 45 seconds"), varningen när appen hämtar för ofta och felet för en
+  ogiltig serveradress. Svenskan är oförändrad ord för ord.
 - 2026-11-30 – F17 Språk (B2), del 1 (0022): appens egna texter flyttas
   till tabeller i `lib/l10n` (`AppTexts` med `SvTexts` och `EnTexts`), ett
   område i taget. Först sidorna Utseende, Integritet, Historik och Om SHA

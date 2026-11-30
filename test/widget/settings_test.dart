@@ -122,7 +122,7 @@ void main() {
   testWidgets('one entry per area, each opening its page', (tester) async {
     await pump(tester, const SettingsScreen());
     for (final (title, page) in [
-      (ServerSettingsPage.title, ServerSettingsPage),
+      (sv.serverTitle, ServerSettingsPage),
       (sv.privacyTitle, PrivacySettingsPage),
       (sv.historyTitle, HistorySettingsPage),
       (ChatsSettingsPage.title, ChatsSettingsPage),
@@ -147,11 +147,11 @@ void main() {
     );
     for (final i in FetchInterval.values) {
       await tester.scrollUntilVisible(
-        find.text(i.label),
+        find.text(sv.fetchInterval(i)),
         100,
         scrollable: find.byType(Scrollable).first,
       );
-      expect(find.text(i.label), findsOneWidget, reason: i.label);
+      expect(find.text(sv.fetchInterval(i)), findsOneWidget, reason: i.name);
     }
     // A value of its own: 4 is refused, 45 is saved.
     final custom = find.byType(RadioListTile<FetchInterval>).last;
@@ -163,7 +163,7 @@ void main() {
     await tester.enterText(find.byType(TextField).last, '4');
     await tester.tap(find.text('Spara'));
     await tester.pumpAndSettle();
-    expect(find.text(ServerSettingsPage.customError), findsOneWidget);
+    expect(find.text(sv.customIntervalError), findsOneWidget);
     expect(settings.saved, isEmpty);
     await tester.enterText(find.byType(TextField).last, '45');
     await tester.tap(find.text('Spara'));
@@ -217,6 +217,33 @@ void main() {
       ),
       findsOneWidget,
     );
+  });
+
+  testWidgets('Server och hämtning: an address without https is refused '
+      'with the reason, and a good one is saved', (tester) async {
+    final (:settings, container: _) = await pump(
+      tester,
+      const ServerSettingsPage(),
+    );
+    await tester.enterText(
+      find.byType(TextField).first,
+      'http://server.example.se',
+    );
+    await tester.tap(find.text('Spara adressen'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text(
+        'Skriv serverns adress, till exempel https://server.example.se. '
+        'Adressen måste börja med https://.',
+      ),
+      findsOneWidget,
+    );
+    expect(settings.saved, isEmpty);
+    await tester.enterText(find.byType(TextField).first, 'server.example.se');
+    await tester.tap(find.text('Spara adressen'));
+    await tester.pumpAndSettle();
+    expect(settings.saved.last.server, Uri.parse('https://server.example.se'));
+    expect(find.text('Adressen är sparad.'), findsOneWidget);
   });
 
   testWidgets('Integritet: the incognito keyboard is on from the start, and '

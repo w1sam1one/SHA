@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/theme.dart';
 import '../../l10n/app_texts.dart';
 import '../transport/transport.dart';
-import '../transport/transport_settings.dart';
 import 'about_page.dart';
 import 'appearance_settings_page.dart';
 import 'chats_settings_page.dart';
@@ -32,10 +31,10 @@ class SettingsScreen extends ConsumerWidget {
         children: [
           _Entry(
             icon: Icons.dns_outlined,
-            title: ServerSettingsPage.title,
+            title: t.serverTitle,
             subtitle: server == null
                 ? t.settingsNoServer
-                : '${server.host} · ${describeInterval(settings!.fetchEvery).toLowerCase()}',
+                : t.settingsServerSummary(server.host, settings!.fetchEvery),
             page: const ServerSettingsPage(),
           ),
           _Entry(

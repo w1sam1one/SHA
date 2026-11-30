@@ -11,6 +11,9 @@ final class SvTexts extends AppTexts {
   @override
   String get settingsNoServer => 'Ingen server är inställd';
   @override
+  String settingsServerSummary(String host, Duration every) =>
+      '$host · ${describeInterval(every).toLowerCase()}';
+  @override
   String get settingsAppearanceHint => 'Tema och textstorlek';
   @override
   String settingsAppearanceSummary(ThemeChoice theme, TextSize size) =>
@@ -19,6 +22,85 @@ final class SvTexts extends AppTexts {
   String get settingsPrivacyHint => 'Tangentbordet och app-låset';
   @override
   String get settingsAboutHint => 'Version, fingeravtryck och licenser';
+
+  @override
+  String get serverTitle => 'Server och hämtning';
+  @override
+  String get serverHeading => 'Server';
+  @override
+  String get serverIntro => 'Meddelanden går via servern på den här adressen.';
+  @override
+  String get serverSees =>
+      'Servern kan inte läsa dina meddelanden. Den ser din IP-adress, när '
+      'du skickar och hämtar, och hur stora paketen är. SHA:s '
+      'serverprogram sparar inte din IP-adress på disk eller i loggar, men '
+      'den som driver servern kan ändå se och spara trafiken. Vi '
+      'rekommenderar VPN om du inte vill att servern ska se din '
+      'IP-adress.';
+  @override
+  String get serverAddressLabel => 'Serverns adress';
+  @override
+  String get serverAddressError =>
+      'Skriv serverns adress, till exempel https://server.example.se. '
+      'Adressen måste börja med https://.';
+  @override
+  String get serverSave => 'Spara adressen';
+  @override
+  String get serverSaved => 'Adressen är sparad.';
+  @override
+  String get fetchHeading => 'Hämta nya meddelanden';
+  @override
+  String get fetchText =>
+      'Appen hämtar bara när den är öppen: en gång när du öppnar den, '
+      'och sedan så ofta du väljer här. Inga notiser.';
+  @override
+  String fetchInterval(FetchInterval interval) => switch (interval) {
+    FetchInterval.s5 => 'Var 5:e sekund',
+    FetchInterval.s10 => 'Var 10:e sekund',
+    FetchInterval.s30 => 'Var 30:e sekund',
+    FetchInterval.one => 'Varje minut',
+    FetchInterval.five => 'Var 5:e minut',
+    FetchInterval.fifteen => 'Var 15:e minut',
+    FetchInterval.sixty => 'Varje timme',
+    FetchInterval.custom => 'Eget värde',
+  };
+  @override
+  String describeInterval(Duration every) {
+    final seconds = every.inSeconds;
+    final (n, unit) = seconds % 3600 == 0
+        ? (seconds ~/ 3600, 'timme')
+        : seconds % 60 == 0
+        ? (seconds ~/ 60, 'minut')
+        : (seconds, 'sekund');
+    if (n == 1) return 'Varje $unit';
+    final suffix =
+        (n % 10 == 1 || n % 10 == 2) && n % 100 != 11 && n % 100 != 12
+        ? 'a'
+        : 'e';
+    return 'Var $n:$suffix $unit';
+  }
+
+  @override
+  String get customIntervalChange => 'Ändra eget värde';
+  @override
+  String get customIntervalTitle => 'Eget värde';
+  @override
+  String get customIntervalHint => 'Antal sekunder, minst 5';
+  @override
+  String get customIntervalError =>
+      'Skriv ett antal sekunder, från 5 till 86 400 (ett dygn).';
+  @override
+  String fetchTooOften(int contacts, Duration real) =>
+      'Du har $contacts ${contacts == 1 ? 'kontakt' : 'kontakter'}. '
+      'Appen hämtar ${AppTexts.mailboxes} brevlådor per kontakt och håller '
+      'sig under serverns gräns på 120 anrop i minuten från samma '
+      'IP-adress, som du kan dela med andra på samma nät eller VPN. Därför '
+      'hämtar appen mer sällan än du har valt: ungefär '
+      '${describeInterval(AppTexts.wholeSeconds(real)).toLowerCase()}.';
+  @override
+  String get cancel => 'Avbryt';
+  @override
+  String get save => 'Spara';
 
   @override
   String get appearanceTitle => 'Utseende';
