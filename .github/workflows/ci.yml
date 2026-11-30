@@ -415,11 +415,12 @@ jobs:
           fi
           manifest="$manifests"
           echo "$manifest"
-          # Which library added each permission and feature (Gradle's merger
-          # report), so that a failure below says where it comes from.
+          # Which library added each permission, feature and component
+          # (Gradle's merger report), so that a failure below says where it
+          # comes from.
           report="$(find build/app/outputs/logs -name 'manifest-merger-release-report.txt' | head -n 1)"
           if [ -n "$report" ]; then
-            grep -A 3 -E '^(uses-permission|uses-permission-sdk-23|uses-feature)#' \
+            grep -A 3 -E '^(uses-permission|uses-permission-sdk-23|uses-feature|activity|activity-alias|service|receiver|provider)#' \
               "$report" || true
           fi
           python3 -I .github/scripts/check-manifest.py "$manifest" io.github.w1sam1one.sha

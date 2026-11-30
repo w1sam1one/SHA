@@ -9,6 +9,7 @@ import '../../core/providers.dart';
 import '../../crypto/crypto.dart';
 import '../contacts/contacts_store.dart';
 import '../onboarding/identity_controller.dart';
+import '../transport/transport.dart';
 import 'add_contact_sheet.dart';
 import 'contact_code.dart';
 import 'my_qr_screen.dart';
@@ -71,9 +72,11 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
           _showError('Det där är din egen kod.');
           return;
         }
-        existing = ref
+        existing = await ref
             .read(contactsProvider.notifier)
-            .byId(_hex(await crypto.sha256(scanned.bundle.identityKey)));
+            .byIdWhenReady(
+              _hex(await crypto.sha256(scanned.bundle.identityKey)),
+            );
         if (existing != null) {
           // The addressing key must be the saved one, as in addContact:
           // otherwise the code is not this contact's.
@@ -100,6 +103,11 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
               : describeError(e),
         );
         return;
+      } catch (e) {
+        // Anything else, e.g. a saved contact that cannot be read: the user
+        // is told, not left with nothing (review of #85).
+        _showError(describeError(e));
+        return;
       }
       final code = await crypto.olm.verificationCode(
         scanned.bundle.identityKey,
@@ -109,6 +117,7 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
         context,
         peer: scanned.addressingKey,
         verificationCode: code,
+        incognitoKeyboard: ref.read(incognitoKeyboardProvider),
       );
       if (accepted == null || !mounted) return;
       final Contact contact;
