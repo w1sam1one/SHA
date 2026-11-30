@@ -125,7 +125,8 @@ den. I den nya måste ni träffas och skanna varandra igen.
 
 ## 4. Prova
 
-1. **Servern:** gå till **Inställningar** på båda telefonerna, skriv
+1. **Servern:** gå till **Inställningar › Server och hämtning** på båda
+   telefonerna, skriv
    serverns adress, till exempel `https://server.example.se`, och tryck
    **Spara adressen**. Välj sedan hur ofta appen ska hämta. Välj **Varje
    minut** för att prova (standard är var 5:e minut).
@@ -144,7 +145,7 @@ den. I den nya måste ni träffas och skanna varandra igen.
    kontakterna ska finnas kvar, och ni ska kunna skriva vidare utan att
    skanna igen (fas 1, "Klart när" punkt 2). Meddelanden som har skickats
    eller visats finns kvar i 30 dagar, eller den tid du väljer under
-   Inställningar (0010 (B)).
+   Inställningar › Historik (0010 (B)).
 
 ## Vad du kan se
 

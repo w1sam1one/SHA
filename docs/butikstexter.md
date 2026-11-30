@@ -28,9 +28,10 @@ eller Google Play. Längderna nedan är Plays och gäller bara där.
   AGPL-3.0." och "• The source code is open under AGPL-3.0." Den står
   inte i texterna nu, så att den inte kan klistras in för tidigt
   (granskningen av #49).
-- [ ] Intervallen, historikens val och app-låsets 5 minuter stämmer med
+- [ ] Intervallen, historikens val och app-låsets tider stämmer med
   appen (`lib/features/transport/transport_settings.dart`,
-  `lib/features/lock/app_lock.dart`).
+  `lib/features/lock/app_lock.dart`). Raderna om historiken och låset
+  ändrades i F17 (2026-11-30) och behöver ägarens godkännande igen.
 - [ ] Att skärmdumpar är avstängda är provat på en riktig telefon
   (`docs/testprotokoll.md`, 1.4).
 - [ ] Ägaren har godkänt texterna.
@@ -63,8 +64,8 @@ Vad servern ser
 Servern kan inte läsa dina meddelanden. Den ser din IP-adress, brevlåde-id (olika för varje kontakt och riktning, och nya varje dygn), när du skickar och hämtar, och hur stora paketen är. Brevlådor som hämtas från samma IP-adress vid ungefär samma tid kan kopplas ihop. SHA:s serverprogram sparar inte din IP-adress på disk eller i loggar, men den som driver servern kan ändå se och spara trafiken. Vi rekommenderar VPN om du inte vill att servern ska se din IP-adress.
 
 Bra att veta
-• Historiken sparas i 30 dagar om du inte väljer något annat: Spara inte, 7 dagar, 30 dagar eller 1 år.
-• Har telefonen ett skärmlås, låses appen med det när den öppnas och när den har varit i bakgrunden i 5 minuter. Låset döljer skärmen.
+• Historiken sparas i 30 dagar om du inte väljer något annat: Spara inte, 7 dagar, 30 dagar, 1 år eller För alltid, tills du raderar den själv.
+• Har telefonen ett skärmlås, låses appen med det när den öppnas och när den har varit i bakgrunden så länge du väljer: direkt, efter 1, 5 eller 15 minuter (från början 5). Låset döljer skärmen.
 • Skärmdumpar är avstängda i appen.
 • Det finns ingen säkerhetskopia. Tappar du telefonen måste ni träffas och skanna varandras QR-koder igen.
 • Kameran används bara för att skanna QR-koder.
@@ -98,8 +99,8 @@ What the server sees
 The server cannot read your messages. It sees your IP address, mailbox IDs (different for each contact and direction, new every day), when you send and fetch, and how large the packets are. Mailboxes fetched from the same IP address at about the same time can be linked. SHA's server program does not store your IP address on disk or in logs, but whoever runs the server can still see and save the traffic. We recommend a VPN if you do not want the server to see your IP address.
 
 Good to know
-• The history is kept for 30 days unless you choose otherwise: not at all, 7 days, 30 days or 1 year.
-• If the phone has a screen lock, the app is locked with it when it opens and after 5 minutes in the background. The lock hides the screen.
+• The history is kept for 30 days unless you choose otherwise: not at all, 7 days, 30 days, 1 year or forever, until you delete it yourself.
+• If the phone has a screen lock, the app is locked with it when it opens and after the time you choose in the background: at once, or after 1, 5 or 15 minutes (5 to begin with). The lock hides the screen.
 • Screenshots are turned off in the app.
 • There is no backup. If you lose your phone, you need to meet and scan each other's QR codes again.
 • The camera is used only to scan QR codes.

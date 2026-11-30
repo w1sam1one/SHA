@@ -1,5 +1,6 @@
 // F4, step 1 of (B) in 0011: the app is locked with the phone's own lock
-// when it opens and after 5 minutes in the background. The phone's prompt and
+// when it opens and after the chosen time in the background, 5 minutes by
+// default (the owner's decision 2026-11-30: at once, 1, 5 or 15 minutes). The phone's prompt and
 // its clock are fakes here; on a phone they are BiometricPrompt or
 // KeyguardManager, and SystemClock.elapsedRealtime.
 import 'dart:async';
@@ -11,6 +12,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sha/app/app.dart';
 import 'package:sha/core/providers.dart';
 import 'package:sha/features/lock/app_lock.dart';
+import 'package:sha/features/transport/transport.dart';
+import 'package:sha/features/transport/transport_settings.dart';
 
 import '../support/in_memory_vault.dart';
 
@@ -57,12 +60,37 @@ final class FakeLock implements AppLockPlatform {
   }
 }
 
+/// The settings in memory. [read] completes the first read: until then
+/// the settings are not known.
+final class FakeSettings extends TransportSettingsStore {
+  FakeSettings(this.lockAfter, {this.read});
+
+  final LockAfter lockAfter;
+  final Completer<void>? read;
+
+  @override
+  Future<TransportSettings> build() async {
+    await read?.future;
+    return TransportSettings(lockAfter: lockAfter);
+  }
+}
+
 /// The lock around the whole navigator, as in the app: a page opened on
 /// top of the first one is behind it too.
-Future<void> pumpGate(WidgetTester tester, FakeLock lock) async {
+Future<void> pumpGate(
+  WidgetTester tester,
+  FakeLock lock, {
+  LockAfter lockAfter = LockAfter.five,
+  Completer<void>? settingsRead,
+}) async {
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [appLockPlatformProvider.overrideWithValue(lock)],
+      overrides: [
+        appLockPlatformProvider.overrideWithValue(lock),
+        transportSettingsProvider.overrideWith(
+          () => FakeSettings(lockAfter, read: settingsRead),
+        ),
+      ],
       child: MaterialApp(
         builder: (context, child) => AppLockGate(child: child!),
         home: Scaffold(
@@ -122,9 +150,18 @@ const toFront = [
   AppLifecycleState.resumed,
 ];
 
-Future<FakeLock> unlocked(WidgetTester tester) async {
+Future<FakeLock> unlocked(
+  WidgetTester tester, {
+  LockAfter lockAfter = LockAfter.five,
+  Completer<void>? settingsRead,
+}) async {
   final lock = FakeLock();
-  await pumpGate(tester, lock);
+  await pumpGate(
+    tester,
+    lock,
+    lockAfter: lockAfter,
+    settingsRead: settingsRead,
+  );
   lock.asked.single.complete(UnlockResult.unlocked);
   await tester.pumpAndSettle();
   return lock;
@@ -179,6 +216,50 @@ void main() {
     expect(content, findsNothing);
     expect(locked, findsOneWidget);
     expect(lock.asked, hasLength(2));
+  });
+
+  testWidgets('"Direkt": locks again at every trip to the background', (
+    tester,
+  ) async {
+    final lock = await unlocked(tester, lockAfter: LockAfter.now);
+    await lifecycle(tester, toBackground);
+    await lifecycle(tester, toFront);
+    expect(content, findsNothing);
+    expect(locked, findsOneWidget);
+    expect(lock.asked, hasLength(2));
+  });
+
+  testWidgets('"Efter 15 minuter": not after 10 minutes, but after 15', (
+    tester,
+  ) async {
+    final lock = await unlocked(tester, lockAfter: LockAfter.fifteen);
+    await lifecycle(tester, toBackground);
+    lock.now += const Duration(minutes: 10);
+    await lifecycle(tester, toFront);
+    expect(content, findsOneWidget);
+    expect(lock.asked, hasLength(1));
+
+    await lifecycle(tester, toBackground);
+    lock.now += const Duration(minutes: 15);
+    await lifecycle(tester, toFront);
+    expect(locked, findsOneWidget);
+    expect(lock.asked, hasLength(2));
+  });
+
+  testWidgets('settings not read yet: it locks on return, never later than '
+      'the user chose', (tester) async {
+    final read = Completer<void>();
+    final lock = await unlocked(
+      tester,
+      lockAfter: LockAfter.fifteen,
+      settingsRead: read,
+    );
+    await lifecycle(tester, toBackground);
+    lock.now += const Duration(seconds: 1);
+    await lifecycle(tester, toFront);
+    expect(locked, findsOneWidget);
+    expect(lock.asked, hasLength(2));
+    read.complete();
   });
 
   testWidgets('a page opened on top is hidden when the app locks again, and '

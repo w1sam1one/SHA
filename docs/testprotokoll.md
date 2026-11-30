@@ -27,8 +27,8 @@ på telefonen; gör det sist.**
 
 | # | Gör | Förväntat | Resultat |
 | --- | --- | --- | --- |
-| 2.1 | **Inställningar** innan adressen är satt | Fältet "Serverns adress" är tomt. (Texten "Ingen server är inställd än …" i en chatt provas på B i 3.8.) | |
-| 2.2 | **Inställningar** › skriv `http://` + din domän › **Spara adressen** | Ett fel: adressen måste börja med `https://` | |
+| 2.1 | **Inställningar › Server och hämtning** innan adressen är satt | Fältet "Serverns adress" är tomt. (Texten "Ingen server är inställd än …" i en chatt provas på B i 3.8.) | |
+| 2.2 | **Inställningar › Server och hämtning** › skriv `http://` + din domän › **Spara adressen** | Ett fel: adressen måste börja med `https://` | |
 | 2.3 | Skriv din domän utan `https://` › **Spara adressen** | "Adressen är sparad." och `https://` läggs till | |
 | 2.4 | Välj **Varje minut** | Valet sitter kvar när fliken öppnas igen | |
 | 2.5 | Vänta med B. B sparar sin adress först i 3.9 | – | |
@@ -71,7 +71,7 @@ riktiga testet: en kontakt som läggs till så är inte verifierad i person.
 | 5.2 | Skriv till B | Det fungerar utan ny skanning | |
 | 5.3 | Låt B skriva medan A:s app är stängd. Öppna A | Meddelandet visas | |
 | 5.4 | Starta om telefonen A och öppna SHA | Som 5.1–5.2 | |
-| 5.5 | Välj "Spara inte" under Inställningar på A, stäng SHA helt och öppna igen | Chatten är tom, utom meddelanden som inte har visats än och meddelanden som inte har skickats än (utkorgen). Innan omstarten visade chatten fortfarande det gamla: det finns i minnet tills appen stängs | |
+| 5.5 | Välj "Spara inte" under Inställningar › Historik på A, stäng SHA helt och öppna igen | Chatten är tom, utom meddelanden som inte har visats än och meddelanden som inte har skickats än (utkorgen). Innan omstarten visade chatten fortfarande det gamla: det finns i minnet tills appen stängs | |
 
 ## 5b. App-låset (F4, 0011 (B))
 

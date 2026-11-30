@@ -47,7 +47,8 @@ inget säkerhetskopieras. Hur väl nyckeln skyddas beror på telefonen; appen
 visar det under Teknisk information. Meddelanden som har skickats eller
 visats sparas så länge du väljer under Inställningar (30 dagar om du inte
 väljer något annat) och tas sedan bort ur appen. Väljer du "Spara inte"
-sparas de inte.
+sparas de inte. Väljer du "För alltid" sparas de tills du raderar dem
+själv, till exempel med "Radera alla chattar".
 
 **Kameran** används bara för att skanna QR-koder, och bara medan skannern
 är öppen. Appen läser bilden och sparar den inte. Inget ljud spelas in.
@@ -89,7 +90,9 @@ well the key is protected depends on the phone; the app shows it under
 Technical information. Messages that have been sent or shown are kept for
 as long as you choose under Settings (30 days unless you choose otherwise)
 and are then removed from the app. If you choose "Spara inte" (do not
-keep), they are not saved.
+keep), they are not saved. If you choose "För alltid" (forever), they are
+kept until you delete them yourself, for example with "Radera alla
+chattar" (delete all chats).
 
 **The camera** is used only to scan QR codes, and only while the scanner is
 open. The app reads the picture and does not save it. No sound is recorded.

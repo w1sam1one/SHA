@@ -14,19 +14,31 @@ import java.security.MessageDigest
  * minSdk 28 `signingInfo` is always there. With one signer and a rotated
  * key, the current certificate is the last in the history. Errors give a
  * fixed code only.
+ *
+ * `version` gives the installed version for "Om SHA" (F17): versionName and
+ * versionCode, which Flutter sets from `version:` in pubspec.yaml.
  */
 class AppSignatureChannel(private val context: Context) : MethodChannel.MethodCallHandler {
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
-        if (call.method != "read") {
-            result.notImplemented()
-            return
-        }
         val answer = try {
-            read()
+            when (call.method) {
+                "read" -> read()
+                "version" -> version()
+                else -> {
+                    result.notImplemented()
+                    return
+                }
+            }
         } catch (e: Exception) {
             null
         }
         if (answer == null) result.error("unavailable", null, null) else result.success(answer)
+    }
+
+    private fun version(): Map<String, Any> {
+        val info = context.packageManager.getPackageInfo(context.packageName, 0)
+        val name = info.versionName ?: throw IllegalStateException()
+        return mapOf("name" to name, "code" to info.longVersionCode)
     }
 
     private fun read(): Map<String, Any> {

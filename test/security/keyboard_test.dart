@@ -1,0 +1,76 @@
+// F17: every text field in the app says whether the keyboard may learn from
+// what is typed (`enableIMEPersonalizedLearning`), so a new field cannot
+// forget it and learn by default. The chat, the contact's name and the
+// search follow the setting (on from the start); the others never learn.
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+
+/// The arguments of each `TextField(` call in [source], to its closing
+/// parenthesis.
+List<String> textFieldCalls(String source) {
+  final calls = <String>[];
+  for (final m in RegExp(r'\bTextField\(').allMatches(source)) {
+    var depth = 0;
+    for (var i = m.end - 1; i < source.length; i++) {
+      final c = source[i];
+      if (c == '(') depth++;
+      if (c == ')' && --depth == 0) {
+        calls.add(source.substring(m.end, i));
+        break;
+      }
+    }
+  }
+  return calls;
+}
+
+void main() {
+  test('every TextField in lib/ sets enableIMEPersonalizedLearning', () {
+    var count = 0;
+    final missing = <String>[];
+    for (final file in Directory('lib').listSync(recursive: true)) {
+      if (file is! File || !file.path.endsWith('.dart')) continue;
+      for (final call in textFieldCalls(file.readAsStringSync())) {
+        count++;
+        if (!call.contains('enableIMEPersonalizedLearning:')) {
+          missing.add(file.path);
+        }
+      }
+    }
+    expect(count, greaterThanOrEqualTo(5), reason: 'the scan finds the fields');
+    expect(missing, isEmpty);
+  });
+
+  test('the fields where people write text follow the setting', () {
+    for (final path in [
+      'lib/features/chat/chat_screen.dart',
+      'lib/features/contacts/contacts_screen.dart',
+    ]) {
+      final calls = textFieldCalls(File(path).readAsStringSync());
+      expect(calls, hasLength(1), reason: path);
+      expect(calls.single, contains('incognitoKeyboardProvider'), reason: path);
+    }
+    final sheet = textFieldCalls(
+      File('lib/features/qr/add_contact_sheet.dart').readAsStringSync(),
+    );
+    expect(
+      sheet.single,
+      contains('enableIMEPersonalizedLearning: !widget.incognitoKeyboard'),
+    );
+    expect(
+      File('lib/features/qr/scan_screen.dart').readAsStringSync(),
+      contains('incognitoKeyboard: ref.read(incognitoKeyboardProvider)'),
+    );
+  });
+
+  test('the scan finds a field without the setting (the test can fail)', () {
+    const source = '''
+      TextField(controller: c, decoration: InputDecoration(hintText: f(x)));
+      TextField(enableIMEPersonalizedLearning: false);
+    ''';
+    final calls = textFieldCalls(source);
+    expect(calls, hasLength(2));
+    expect(calls.first.contains('enableIMEPersonalizedLearning:'), isFalse);
+    expect(calls.last.contains('enableIMEPersonalizedLearning:'), isTrue);
+  });
+}

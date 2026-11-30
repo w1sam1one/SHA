@@ -250,6 +250,75 @@ void main() {
     expect(bob.texts, ['ett år']);
   });
 
+  test(
+    '"Radera alla chattar" removes the history, what is read but not '
+    'shown, and the chats; what waits to be sent stays and is sent (F17)',
+    () async {
+      final (alice, bob) = await met();
+      await alice.send('visat');
+      await bob.fetchAll();
+      final sub = bob.container.listen(chatProvider(bob.peer.id), (_, _) {});
+      await pumpEventQueue();
+      sub.close();
+      await bob.send('skickat');
+      // A new start, so no chat is open: the next one stays in the inbox.
+      await bob.restart();
+      await bob.transport.restoreSaved();
+      await alice.send('inte visat');
+      await bob.fetchAll();
+      bob.relay.failDrop = const RelayUnavailable();
+      await bob.send('väntar');
+      expect(bob.texts, ['visat', 'skickat', 'inte visat', 'väntar']);
+      expect(await bob.crypto.olm.history(), hasLength(2));
+      expect(await bob.crypto.olm.inbox(), hasLength(1));
+      expect(await bob.crypto.olm.outbox(), hasLength(1));
+
+      await bob.transport.deleteAllChats();
+      expect(bob.texts, ['väntar']);
+      expect(await bob.crypto.olm.history(), isEmpty);
+      expect(await bob.crypto.olm.inbox(), isEmpty);
+      expect(await bob.crypto.olm.contacts(), hasLength(1));
+      await bob.restart();
+      await bob.transport.restoreSaved();
+      expect(bob.texts, ['väntar']);
+
+      // The contact and the session stay: both ways still work.
+      await bob.transport.sendPending();
+      await alice.fetchAll();
+      expect(alice.texts.last, 'väntar');
+      await alice.send('efteråt');
+      await bob.fetchAll();
+      expect(bob.texts, ['väntar', 'efteråt']);
+    },
+  );
+
+  test('"För alltid" removes nothing by time: ten years on, a round and a '
+      'start still show it (the owner\'s decision 2026-11-30, 0010)', () async {
+    final (alice, bob) = await met();
+    await alice.send('för alltid');
+    await bob.fetchAll();
+    final sub = bob.container.listen(chatProvider(bob.peer.id), (_, _) {});
+    await pumpEventQueue();
+    sub.close();
+    final now = await bob.container.read(transportSettingsProvider.future);
+    await bob.container
+        .read(transportSettingsProvider.notifier)
+        .save(now.copyWith(history: HistoryLength.forever));
+    expect(await bob.crypto.olm.history(), hasLength(1));
+    bob.now = DateTime.now().toUtc().add(const Duration(days: 3650));
+    // Saved again ten years on, a round, and a new start.
+    await bob.container
+        .read(transportSettingsProvider.notifier)
+        .save(now.copyWith(history: HistoryLength.forever));
+    bob.transport.resume();
+    await pumpEventQueue();
+    bob.transport.pause();
+    await bob.restart();
+    await bob.transport.restoreSaved();
+    expect(await bob.crypto.olm.history(), hasLength(1));
+    expect(bob.texts, ['för alltid']);
+  });
+
   test('a shorter time takes effect when it is saved, and the history shown '
       'at start follows the choice (0010 (B))', () async {
     final (alice, bob) = await met();

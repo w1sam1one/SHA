@@ -83,7 +83,9 @@ Future<void> showTechnicalInfoSheet(BuildContext context) {
                       'visats.',
                   'Historiken sparas i egna poster, krypterade med samma '
                       'nyckel, så länge du har valt under Inställningar. Sedan '
-                      'tas den bort ur appen. Kopior kan finnas kvar i '
+                      'tas den bort ur appen. Väljer du "För alltid" ligger den '
+                      'kvar tills du raderar den själv under Inställningar › '
+                      'Chattar. Kopior kan finnas kvar i '
                       'telefonens lagring tills du avinstallerar appen. Väljer '
                       'du "Spara inte" sparas inget visat meddelande. Ett '
                       'meddelande som inte har visats eller skickats än ligger '
@@ -121,7 +123,9 @@ Future<void> showTechnicalInfoSheet(BuildContext context) {
                 title: 'App-låset',
                 lines: [
                   'Appen låses när den öppnas och när den har varit i '
-                      'bakgrunden i 5 minuter. Det som var öppet stängs då. Du '
+                      'bakgrunden så länge du har valt under Inställningar › '
+                      'Integritet, från början 5 minuter. Det som var öppet '
+                      'stängs då. Du '
                       'låser upp med telefonens eget lås, till exempel '
                       'fingeravtryck, PIN-kod eller mönster. Har telefonen '
                       'inget skärmlås låses appen inte.',

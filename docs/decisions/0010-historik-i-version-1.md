@@ -2,7 +2,7 @@
 
 Status: **Beslutat av ägaren 2026-11-18: (B)**, historik i egna valvposter
 med valvets nyckel, 30 dagar som standard. Byggt i F3 2026-11-19. Skrivet
-2026-11-17.
+2026-11-17. Ägaren lade till valet **För alltid** 2026-11-30; byggt i F17.
 
 Underlag för F3 i [`docs/ROADMAP.md`](../ROADMAP.md) (0004 §7, 0005 (C) och
 (ii)). I prototypen sparas ett meddelande bara tills det har skickats eller
@@ -87,3 +87,14 @@ kryptoexperten har granskat antagandet om Keystore ovan.
   (B) ovan). Den exakta texten läggs fram för ägaren.
 - [x] Standard **30 dagar**. Valen är **Spara inte**, **7 dagar**, **30
   dagar** och **1 år**, under Inställningar. Beslutat 2026-11-18.
+- [x] **För alltid** läggs till sist, efter **1 år**. Standard är
+  fortfarande 30 dagar. Texten i appen: meddelandena sparas krypterade på
+  telefonen tills du raderar dem själv. Beslutat 2026-11-30.
+  - Byggt i F17: med "För alltid" tas inget bort efter tid, bara när
+    användaren väljer "Radera alla chattar" under Inställningar › Chattar
+    (eller "Spara inte", som tar bort hela historiken). Texten i appen
+    säger var: "Meddelandena sparas krypterade på telefonen tills du
+    raderar dem själv, under Chattar."
+  - Samma nyckel som allt annat (se (B) ovan): det som raderas tas bort ur
+    appen, men kopior kan finnas kvar i telefonens lagring tills appen
+    avinstalleras, som "Teknisk information" redan säger.

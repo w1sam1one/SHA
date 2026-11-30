@@ -9,6 +9,7 @@ import '../../core/providers.dart';
 import '../../crypto/crypto.dart';
 import '../contacts/contacts_store.dart';
 import '../onboarding/identity_controller.dart';
+import '../transport/transport.dart';
 import 'add_contact_sheet.dart';
 import 'contact_code.dart';
 import 'my_qr_screen.dart';
@@ -109,6 +110,7 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
         context,
         peer: scanned.addressingKey,
         verificationCode: code,
+        incognitoKeyboard: ref.read(incognitoKeyboardProvider),
       );
       if (accepted == null || !mounted) return;
       final Contact contact;
