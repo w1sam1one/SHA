@@ -8,25 +8,36 @@ import '../contacts/contacts_store.dart';
 
 /// Asks for a name and has the user confirm that both phones show the same
 /// verification code. Returns the new contact, or null if cancelled.
+/// [incognitoKeyboard] asks the keyboard not to learn the name (F17).
 Future<Contact?> showAddContactSheet(
   BuildContext context, {
   required PublicIdentity peer,
   required String verificationCode,
+  bool incognitoKeyboard = true,
 }) {
   return showModalBottomSheet<Contact>(
     context: context,
     isScrollControlled: true,
     showDragHandle: true,
     backgroundColor: ShaColors.navBar,
-    builder: (_) => _AddContactSheet(peer: peer, code: verificationCode),
+    builder: (_) => _AddContactSheet(
+      peer: peer,
+      code: verificationCode,
+      incognitoKeyboard: incognitoKeyboard,
+    ),
   );
 }
 
 class _AddContactSheet extends StatefulWidget {
-  const _AddContactSheet({required this.peer, required this.code});
+  const _AddContactSheet({
+    required this.peer,
+    required this.code,
+    required this.incognitoKeyboard,
+  });
 
   final PublicIdentity peer;
   final String code;
+  final bool incognitoKeyboard;
 
   @override
   State<_AddContactSheet> createState() => _AddContactSheetState();
@@ -108,7 +119,7 @@ class _AddContactSheetState extends State<_AddContactSheet> {
             controller: _name,
             autofocus: true,
             maxLength: 64,
-            enableIMEPersonalizedLearning: false,
+            enableIMEPersonalizedLearning: !widget.incognitoKeyboard,
             textCapitalization: TextCapitalization.words,
             decoration: const InputDecoration(
               labelText: 'Namn på kontakten',

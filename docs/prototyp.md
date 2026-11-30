@@ -117,6 +117,11 @@ debugnyckel (`~/.android/debug.keystore`), och appen kan uppdateras utan att
 identiteten och kontakterna försvinner. Byggs den på en annan dator måste
 appen avinstalleras först, och då måste ni skanna varandra igen.
 
+**Installera inte en äldre APK över en nyare.** I prototypen är versionCode
+alltid 1, så Android tillåter det. En version från före F17 (2026-11-30)
+känner till exempel inte igen historikvalet "För alltid": den går tillbaka
+till 30 dagar och tar bort äldre historik.
+
 **Byte av app-id (0014, 2026-11-25):** appen heter nu
 `io.github.w1sam1one.sha` för telefonen, i stället för `se.sha.sha`. En APK
 som byggts efter bytet installeras som en ny app bredvid den gamla. Den
@@ -125,7 +130,8 @@ den. I den nya måste ni träffas och skanna varandra igen.
 
 ## 4. Prova
 
-1. **Servern:** gå till **Inställningar** på båda telefonerna, skriv
+1. **Servern:** gå till **Inställningar › Server och hämtning** på båda
+   telefonerna, skriv
    serverns adress, till exempel `https://server.example.se`, och tryck
    **Spara adressen**. Välj sedan hur ofta appen ska hämta. Välj **Varje
    minut** för att prova (standard är var 5:e minut).
@@ -144,7 +150,7 @@ den. I den nya måste ni träffas och skanna varandra igen.
    kontakterna ska finnas kvar, och ni ska kunna skriva vidare utan att
    skanna igen (fas 1, "Klart när" punkt 2). Meddelanden som har skickats
    eller visats finns kvar i 30 dagar, eller den tid du väljer under
-   Inställningar (0010 (B)).
+   Inställningar › Historik (0010 (B)).
 
 ## Vad du kan se
 
