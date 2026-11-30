@@ -85,14 +85,21 @@ void main() {
   });
 
   test('the fields where people write text follow the setting', () {
-    for (final path in [
-      'lib/features/chat/chat_screen.dart',
-      'lib/features/contacts/contacts_screen.dart',
-    ]) {
-      final calls = textFieldCalls(File(path).readAsStringSync());
-      expect(calls, hasLength(1), reason: path);
-      expect(calls.single, contains('incognitoKeyboardProvider'), reason: path);
-    }
+    final contacts = textFieldCalls(
+      File('lib/features/contacts/contacts_screen.dart').readAsStringSync(),
+    );
+    expect(contacts.single, contains('incognitoKeyboardProvider'));
+    // The chat reads the setting in its build and hands it to the page that
+    // is built under the chat's theme (F18).
+    final chat = File('lib/features/chat/chat_screen.dart').readAsStringSync();
+    expect(
+      textFieldCalls(chat).single,
+      contains('enableIMEPersonalizedLearning: !incognito'),
+    );
+    expect(
+      chat,
+      contains('final incognito = ref.watch(incognitoKeyboardProvider);'),
+    );
     final sheet = textFieldCalls(
       File('lib/features/qr/add_contact_sheet.dart').readAsStringSync(),
     );
