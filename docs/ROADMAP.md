@@ -270,9 +270,9 @@ när ägaren har godkänt dem. Video tas senare.
   `docs/brand/sha-ikon.svg`, adaptiv ikon som VectorDrawable med
   monokromt lager, notisikon, Flutters standardikoner borttagna, inga nya
   beroenden.
-- [ ] **F22 – Lasttest av relayn** med Go:s egna verktyg: anrop per sekund
+- [x] **F22 – Lasttest av relayn** med Go:s egna verktyg: anrop per sekund
   och processorkärna, och byte per tom hämtning över HTTPS, i
-  `relay/DRIFT.md` med vad som är mätt och vad som är uppskattat.
+  `relay/DRIFT.md` med vad som är mätt och vad som är uppskattat. (Gjort 2026-11-30.)
 - [x] **F23 – Beslutsunderlag för DEL 2** (0015–0021): eget namn och bild,
   long polling och samlad hämtning, bilder, röstmeddelanden, Tor via
   Orbot, introduktion via en vän och flytt till ny telefon. Varje
