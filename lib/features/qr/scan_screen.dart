@@ -252,9 +252,9 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
                 Container(
                   width: double.infinity,
                   padding: const EdgeInsets.fromLTRB(24, 20, 24, 16),
-                  decoration: const BoxDecoration(
-                    color: ShaColors.navBar,
-                    borderRadius: BorderRadius.vertical(
+                  decoration: BoxDecoration(
+                    color: context.sha.navBar,
+                    borderRadius: const BorderRadius.vertical(
                       top: Radius.circular(28),
                     ),
                   ),
@@ -264,9 +264,9 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
                       Text(
                         _busy ? 'Kontrollerar koden …' : 'Rikta kameran mot din kontakts QR-kod i appen SHA.',
                         textAlign: TextAlign.center,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 14.5,
-                          color: ShaColors.textSecondary,
+                          color: context.sha.textSecondary,
                         ),
                       ),
                       // Only in debug builds (emulators without a camera):
@@ -303,9 +303,9 @@ class _ScanFrame extends StatelessWidget {
           height: 240,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(28),
-            border: Border.all(color: ShaColors.primary, width: 4),
-            boxShadow: const [
-              BoxShadow(color: Color(0x99060A0B), spreadRadius: 1000),
+            border: Border.all(color: context.sha.primary, width: 4),
+            boxShadow: [
+              BoxShadow(color: context.sha.scrim, spreadRadius: 1000),
             ],
           ),
         ),

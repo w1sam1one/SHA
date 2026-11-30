@@ -1,0 +1,154 @@
+// F17, Utseende: the theme (as the phone, light or dark) and the text size,
+// and every screen reads its colours from the current theme.
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:sha/app/app.dart';
+import 'package:sha/app/theme.dart';
+import 'package:sha/core/providers.dart';
+import 'package:sha/features/lock/app_lock.dart';
+import 'package:sha/features/settings/appearance_settings_page.dart';
+import 'package:sha/features/transport/transport.dart';
+import 'package:sha/features/transport/transport_settings.dart';
+
+import '../support/in_memory_vault.dart';
+import '../support/no_screen_lock.dart';
+
+final class _Settings extends TransportSettingsStore {
+  _Settings(this.initial);
+
+  final TransportSettings initial;
+  final List<TransportSettings> saved = [];
+
+  @override
+  Future<TransportSettings> build() async => initial;
+
+  @override
+  Future<void> save(TransportSettings settings) async {
+    saved.add(settings);
+    state = AsyncData(settings);
+  }
+}
+
+Future<void> pumpApp(WidgetTester tester, TransportSettings settings) async {
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [
+        keyVaultProvider.overrideWithValue(InMemoryVault()),
+        appLockPlatformProvider.overrideWithValue(const NoScreenLock()),
+        transportSettingsProvider.overrideWith(() => _Settings(settings)),
+      ],
+      child: const ShaApp(),
+    ),
+  );
+  await tester.runAsync(
+    () => Future<void>.delayed(const Duration(milliseconds: 200)),
+  );
+  await tester.pumpAndSettle();
+}
+
+BuildContext screen(WidgetTester tester) =>
+    tester.element(find.text('Din identitet är skapad'));
+
+void main() {
+  testWidgets('"Ljust" and "Mörkt" choose the palette, whatever the phone '
+      'says', (tester) async {
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+    addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+    await pumpApp(tester, const TransportSettings(theme: ThemeChoice.light));
+    expect(screen(tester).sha, ShaColors.light);
+    expect(Theme.of(screen(tester)).brightness, Brightness.light);
+
+    await tester.pumpWidget(const SizedBox());
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.light;
+    await pumpApp(tester, const TransportSettings(theme: ThemeChoice.dark));
+    expect(screen(tester).sha, ShaColors.dark);
+    expect(
+      tester.widget<Scaffold>(find.byType(Scaffold).first).backgroundColor ??
+          Theme.of(screen(tester)).scaffoldBackgroundColor,
+      ShaColors.dark.background,
+    );
+  });
+
+  testWidgets('"Som telefonen", the default, follows the phone', (
+    tester,
+  ) async {
+    addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.light;
+    await pumpApp(tester, const TransportSettings());
+    expect(screen(tester).sha, ShaColors.light);
+
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+    await tester.pumpAndSettle();
+    expect(screen(tester).sha, ShaColors.dark);
+  });
+
+  testWidgets('the text size is on top of the phone\'s own', (tester) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 1.2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await pumpApp(tester, const TransportSettings(textSize: TextSize.larger));
+    expect(
+      MediaQuery.textScalerOf(screen(tester)).scale(10),
+      closeTo(10 * 1.2 * 1.15, 0.001),
+    );
+
+    await tester.pumpWidget(const SizedBox());
+    await pumpApp(tester, const TransportSettings());
+    expect(
+      MediaQuery.textScalerOf(screen(tester)).scale(10),
+      closeTo(12, 0.001),
+    );
+  });
+
+  testWidgets('Utseende: the three themes and four text sizes, saved when '
+      'chosen', (tester) async {
+    final store = _Settings(const TransportSettings());
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          keyVaultProvider.overrideWithValue(InMemoryVault()),
+          transportSettingsProvider.overrideWith(() => store),
+        ],
+        child: const MaterialApp(home: AppearanceSettingsPage()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    for (final label in [
+      'Som telefonen',
+      'Ljust',
+      'Mörkt',
+      'Mindre',
+      'Normal',
+      'Större',
+      'Störst',
+    ]) {
+      expect(find.text(label), findsOneWidget, reason: label);
+    }
+    expect(find.text(AppearanceSettingsPage.textSizeText), findsOneWidget);
+    await tester.tap(find.text('Ljust'));
+    await tester.pumpAndSettle();
+    expect(store.saved.last.theme, ThemeChoice.light);
+    await tester.tap(find.text('Större'));
+    await tester.pumpAndSettle();
+    expect(store.saved.last.textSize, TextSize.larger);
+    expect(store.saved.last.theme, ThemeChoice.light);
+  });
+
+  test('no screen picks a palette itself: lib/ reads the current theme, '
+      'except the theme and the app root', () {
+    final offenders = <String>[];
+    for (final f in Directory('lib').listSync(recursive: true)) {
+      if (f is! File || !f.path.endsWith('.dart')) continue;
+      if (f.path == 'lib/app/theme.dart' || f.path == 'lib/app/app.dart') {
+        continue;
+      }
+      final source = f.readAsStringSync();
+      if (RegExp(r'ShaColors\.(dark|light)\b').hasMatch(source)) {
+        offenders.add(f.path);
+      }
+    }
+    expect(offenders, isEmpty);
+  });
+}

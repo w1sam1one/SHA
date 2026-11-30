@@ -78,7 +78,7 @@ class _IdentityRecoveryScreenState
                 style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 12),
-              const Text(
+              Text(
                 'Antingen finns nyckeln som skyddar din identitet i '
                 'telefonen inte längre, eller så är det som sparats med den '
                 'skadat. Det går inte att få tillbaka. Du kan försöka igen, '
@@ -87,7 +87,7 @@ class _IdentityRecoveryScreenState
                 style: TextStyle(
                   fontSize: 15,
                   height: 1.45,
-                  color: ShaColors.textSecondary,
+                  color: context.sha.textSecondary,
                 ),
               ),
               if (_error != null) ...[
@@ -104,8 +104,8 @@ class _IdentityRecoveryScreenState
               const SizedBox(height: 12),
               OutlinedButton(
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: ShaColors.danger,
-                  side: const BorderSide(color: ShaColors.danger),
+                  foregroundColor: context.sha.danger,
+                  side: BorderSide(color: context.sha.danger),
                 ),
                 onPressed: _busy ? null : _startOver,
                 child: _busy
@@ -166,8 +166,8 @@ Future<bool?> _confirm(BuildContext context) {
           FilledButton(
             style: FilledButton.styleFrom(
               minimumSize: const Size(0, 48),
-              backgroundColor: ShaColors.danger,
-              foregroundColor: ShaColors.dangerContainer,
+              backgroundColor: context.sha.danger,
+              foregroundColor: context.sha.dangerContainer,
             ),
             onPressed: understood ? () => Navigator.pop(context, true) : null,
             child: const Text('Radera och skapa ny'),

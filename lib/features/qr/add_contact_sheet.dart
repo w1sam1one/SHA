@@ -19,7 +19,7 @@ Future<Contact?> showAddContactSheet(
     context: context,
     isScrollControlled: true,
     showDragHandle: true,
-    backgroundColor: ShaColors.navBar,
+    backgroundColor: context.sha.navBar,
     builder: (_) => _AddContactSheet(
       peer: peer,
       code: verificationCode,
@@ -102,11 +102,11 @@ class _AddContactSheetState extends State<_AddContactSheet> {
                     ),
                     Text(
                       shortHash(widget.peer.hash),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: ShaFonts.mono,
                         fontSize: 13,
                         letterSpacing: 0.6,
-                        color: ShaColors.textSecondary,
+                        color: context.sha.textSecondary,
                       ),
                     ),
                   ],
@@ -121,15 +121,15 @@ class _AddContactSheetState extends State<_AddContactSheet> {
             maxLength: 64,
             enableIMEPersonalizedLearning: !widget.incognitoKeyboard,
             textCapitalization: TextCapitalization.words,
-            decoration: const InputDecoration(
+            decoration: InputDecoration(
               labelText: 'Namn på kontakten',
-              border: OutlineInputBorder(),
+              border: const OutlineInputBorder(),
               // The theme outline is too faint (1.8:1) on the sheet.
               enabledBorder: OutlineInputBorder(
-                borderSide: BorderSide(color: ShaColors.fieldBorder),
+                borderSide: BorderSide(color: context.sha.fieldBorder),
               ),
               focusedBorder: OutlineInputBorder(
-                borderSide: BorderSide(color: ShaColors.primary, width: 2),
+                borderSide: BorderSide(color: context.sha.primary, width: 2),
               ),
             ),
           ),
@@ -137,19 +137,19 @@ class _AddContactSheetState extends State<_AddContactSheet> {
           Container(
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
             decoration: BoxDecoration(
-              color: ShaColors.surfaceHigh,
+              color: context.sha.surfaceHigh,
               borderRadius: BorderRadius.circular(18),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
+                Text(
                   'GEMENSAM KONTROLLKOD',
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
                     letterSpacing: 1,
-                    color: ShaColors.textSecondary,
+                    color: context.sha.textSecondary,
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -168,9 +168,9 @@ class _AddContactSheetState extends State<_AddContactSheet> {
                 Text(
                   'Kontrollera att ${name.isEmpty ? 'den andras' : _genitive(name)} '
                   'telefon visar exakt samma 20 siffror.',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13.5,
-                    color: ShaColors.textSecondary,
+                    color: context.sha.textSecondary,
                   ),
                 ),
               ],
@@ -180,7 +180,7 @@ class _AddContactSheetState extends State<_AddContactSheet> {
           Text(
             'Be ${name.isEmpty ? 'den andra' : name} också skanna din QR-kod, '
             'annars kan ni inte skriva till varandra.',
-            style: const TextStyle(fontSize: 13.5, color: ShaColors.text),
+            style: TextStyle(fontSize: 13.5, color: context.sha.text),
           ),
           const SizedBox(height: 20),
           Row(

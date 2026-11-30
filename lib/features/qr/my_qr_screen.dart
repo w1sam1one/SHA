@@ -72,17 +72,17 @@ class _MyQrScreenState extends ConsumerState<MyQrScreen> {
           Container(
             padding: const EdgeInsets.fromLTRB(24, 22, 24, 24),
             decoration: BoxDecoration(
-              color: ShaColors.surface,
+              color: context.sha.surface,
               borderRadius: BorderRadius.circular(28),
             ),
             child: Column(
               children: [
-                const Text(
+                Text(
                   'Låt den du möter skanna koden',
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w500,
-                    color: ShaColors.textSecondary,
+                    color: context.sha.textSecondary,
                   ),
                 ),
                 const SizedBox(height: 18),
@@ -98,28 +98,28 @@ class _MyQrScreenState extends ConsumerState<MyQrScreen> {
                 const SizedBox(height: 4),
                 Text(
                   shortHash(identity.hash),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: ShaFonts.mono,
                     fontSize: 13,
                     letterSpacing: 0.8,
-                    color: ShaColors.textSecondary,
+                    color: context.sha.textSecondary,
                   ),
                 ),
               ],
             ),
           ),
           const SizedBox(height: 16),
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 6),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Icon(
                   Icons.info_outline_rounded,
                   size: 18,
-                  color: ShaColors.textSecondary,
+                  color: context.sha.textSecondary,
                 ),
-                SizedBox(width: 12),
+                const SizedBox(width: 12),
                 Expanded(
                   child: Text(
                     'Koden är inte hemlig. Den innehåller bara offentliga '
@@ -128,7 +128,7 @@ class _MyQrScreenState extends ConsumerState<MyQrScreen> {
                     style: TextStyle(
                       fontSize: 13.5,
                       height: 20 / 13.5,
-                      color: ShaColors.textSecondary,
+                      color: context.sha.textSecondary,
                     ),
                   ),
                 ),
@@ -169,7 +169,7 @@ class ContactQrCode extends StatelessWidget {
       height: 262,
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: ShaColors.qrBackground,
+        color: context.sha.qrBackground,
         borderRadius: BorderRadius.circular(22),
       ),
       child: Stack(
@@ -181,7 +181,7 @@ class ContactQrCode extends StatelessWidget {
                 : Text(
                     error,
                     textAlign: TextAlign.center,
-                    style: const TextStyle(color: ShaColors.background),
+                    style: TextStyle(color: context.sha.background),
                   )
           else
             QrImageView(
@@ -189,14 +189,14 @@ class ContactQrCode extends StatelessWidget {
               padding: EdgeInsets.zero,
               // High error correction leaves room for the logo.
               errorCorrectionLevel: QrErrorCorrectLevel.H,
-              backgroundColor: ShaColors.qrBackground,
-              eyeStyle: const QrEyeStyle(
+              backgroundColor: context.sha.qrBackground,
+              eyeStyle: QrEyeStyle(
                 eyeShape: QrEyeShape.square,
-                color: ShaColors.background,
+                color: context.sha.background,
               ),
-              dataModuleStyle: const QrDataModuleStyle(
+              dataModuleStyle: QrDataModuleStyle(
                 dataModuleShape: QrDataModuleShape.square,
-                color: ShaColors.background,
+                color: context.sha.background,
               ),
             ),
           if (code != null)
@@ -204,12 +204,12 @@ class ContactQrCode extends StatelessWidget {
               width: 44,
               height: 44,
               decoration: BoxDecoration(
-                color: ShaColors.background,
+                color: context.sha.background,
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.verified_user_outlined,
-                color: ShaColors.primary,
+                color: context.sha.primary,
                 size: 24,
               ),
             ),

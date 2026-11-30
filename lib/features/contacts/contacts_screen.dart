@@ -48,7 +48,7 @@ class _ContactsScreenState extends ConsumerState<ContactsScreen> {
                 hintText: 'Sök bland kontakter',
                 prefixIcon: const Icon(Icons.search_rounded),
                 filled: true,
-                fillColor: ShaColors.surfaceHigh,
+                fillColor: context.sha.surfaceHigh,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(26),
                   borderSide: BorderSide.none,
@@ -66,10 +66,10 @@ class _ContactsScreenState extends ConsumerState<ContactsScreen> {
                         padding: const EdgeInsets.fromLTRB(20, 4, 20, 4),
                         child: Text(
                           verifiedSectionTitle(contacts.length),
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w700,
-                            color: ShaColors.textSecondary,
+                            color: context.sha.textSecondary,
                           ),
                         ),
                       ),
@@ -109,28 +109,28 @@ class _EmptyContacts extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Center(
+    return Center(
       child: Padding(
-        padding: EdgeInsets.all(40),
+        padding: const EdgeInsets.all(40),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(
               Icons.people_alt_outlined,
               size: 48,
-              color: ShaColors.textMuted,
+              color: context.sha.textMuted,
             ),
-            SizedBox(height: 16),
-            Text(
+            const SizedBox(height: 16),
+            const Text(
               'Inga kontakter än',
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
             ),
-            SizedBox(height: 8),
+            const SizedBox(height: 8),
             Text(
               'Träffa personen, skanna varandras QR-koder och jämför '
               'kontrollkoden.',
               textAlign: TextAlign.center,
-              style: TextStyle(color: ShaColors.textSecondary),
+              style: TextStyle(color: context.sha.textSecondary),
             ),
           ],
         ),
