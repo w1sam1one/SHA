@@ -5,6 +5,10 @@ Loggen över paket och körningar, flyttad hit ur
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-11-30 – F16 e-12 (resten): nytt steg 2 under "Bygg" i
+  `docs/release.md`: läs diffen sedan förra releasen innan bygget, särskilt
+  kryptot, Android-bygget, CI och beroendena, eftersom allt i repot får
+  ägarens signatur. Stegen efter fick nya nummer.
 - 2026-11-30 – TLS (ägarens fråga): appens TLS-klient återupptar aldrig
   en session. Läst i Dart SDK:ns källkod och prövat av
   `test/chain/tls_resumption_test.dart` mot `relay/tlsprobe`, som delar ut
