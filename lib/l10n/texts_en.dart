@@ -35,7 +35,7 @@ final class EnTexts extends AppTexts {
   String get serverSees =>
       'The server cannot read your messages. It sees your IP address, when '
       'you send and fetch, and how large the packets are. SHA\'s server '
-      'program does not save your IP address on disk or in logs, but '
+      'program does not store your IP address on disk or in logs, but '
       'whoever runs the server can still see and save the traffic. We '
       'recommend a VPN if you do not want the server to see your IP '
       'address.';
@@ -64,7 +64,7 @@ final class EnTexts extends AppTexts {
     FetchInterval.five => 'Every 5 minutes',
     FetchInterval.fifteen => 'Every 15 minutes',
     FetchInterval.sixty => 'Every hour',
-    FetchInterval.custom => 'Your own value',
+    FetchInterval.custom => 'Custom value',
   };
   @override
   String describeInterval(Duration every) {
@@ -78,9 +78,9 @@ final class EnTexts extends AppTexts {
   }
 
   @override
-  String get customIntervalChange => 'Change your own value';
+  String get customIntervalChange => 'Change custom value';
   @override
-  String get customIntervalTitle => 'Your own value';
+  String get customIntervalTitle => 'Custom value';
   @override
   String get customIntervalHint => 'Number of seconds, at least 5';
   @override

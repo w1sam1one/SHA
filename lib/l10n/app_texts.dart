@@ -32,6 +32,8 @@ abstract class AppTexts {
   /// what [fetchTooOften] says in every language.
   static Duration wholeSeconds(Duration real) =>
       Duration(seconds: (real.inMilliseconds / 1000).ceil());
+
+  /// The mailboxes fetched per contact each round.
   static int get mailboxes => mailboxesPerContact;
 
   // Inställningar: the list of areas.
