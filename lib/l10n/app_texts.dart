@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import '../features/transport/transport_settings.dart';
@@ -77,9 +78,10 @@ final class _AppTextsDelegate extends LocalizationsDelegate<AppTexts> {
   bool isSupported(Locale locale) =>
       locale.languageCode == 'sv' || locale.languageCode == 'en';
 
+  /// At once, as Flutter's own texts are, so the first frame is not empty.
   @override
-  Future<AppTexts> load(Locale locale) async =>
-      AppTexts.forLanguage(locale.languageCode);
+  Future<AppTexts> load(Locale locale) =>
+      SynchronousFuture(AppTexts.forLanguage(locale.languageCode));
 
   @override
   bool shouldReload(_AppTextsDelegate old) => false;
