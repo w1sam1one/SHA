@@ -13,6 +13,9 @@ final class EnTexts extends AppTexts {
   @override
   String get settingsNoServer => 'No server is set';
   @override
+  String settingsServerSummary(String host, Duration every) =>
+      '$host · ${describeInterval(every).toLowerCase()}';
+  @override
   String get settingsAppearanceHint => 'Theme and text size';
   @override
   String settingsAppearanceSummary(ThemeChoice theme, TextSize size) =>
@@ -21,6 +24,80 @@ final class EnTexts extends AppTexts {
   String get settingsPrivacyHint => 'The keyboard and the app lock';
   @override
   String get settingsAboutHint => 'Version, fingerprint and licenses';
+
+  @override
+  String get serverTitle => 'Server and fetching';
+  @override
+  String get serverHeading => 'Server';
+  @override
+  String get serverIntro => 'Messages go through the server at this address.';
+  @override
+  String get serverSees =>
+      'The server cannot read your messages. It sees your IP address, when '
+      'you send and fetch, and how large the packets are. SHA\'s server '
+      'program does not store your IP address on disk or in logs, but '
+      'whoever runs the server can still see and save the traffic. We '
+      'recommend a VPN if you do not want the server to see your IP '
+      'address.';
+  @override
+  String get serverAddressLabel => 'Server address';
+  @override
+  String get serverAddressError =>
+      'Enter the server\'s address, for example https://server.example.se. '
+      'The address must start with https://.';
+  @override
+  String get serverSave => 'Save the address';
+  @override
+  String get serverSaved => 'The address is saved.';
+  @override
+  String get fetchHeading => 'Fetch new messages';
+  @override
+  String get fetchText =>
+      'The app only fetches while it is open: once when you open it, and '
+      'then as often as you choose here. No notifications.';
+  @override
+  String fetchInterval(FetchInterval interval) => switch (interval) {
+    FetchInterval.s5 => 'Every 5 seconds',
+    FetchInterval.s10 => 'Every 10 seconds',
+    FetchInterval.s30 => 'Every 30 seconds',
+    FetchInterval.one => 'Every minute',
+    FetchInterval.five => 'Every 5 minutes',
+    FetchInterval.fifteen => 'Every 15 minutes',
+    FetchInterval.sixty => 'Every hour',
+    FetchInterval.custom => 'Custom value',
+  };
+  @override
+  String describeInterval(Duration every) {
+    final seconds = every.inSeconds;
+    final (n, unit) = seconds % 3600 == 0
+        ? (seconds ~/ 3600, 'hour')
+        : seconds % 60 == 0
+        ? (seconds ~/ 60, 'minute')
+        : (seconds, 'second');
+    return n == 1 ? 'Every $unit' : 'Every $n ${unit}s';
+  }
+
+  @override
+  String get customIntervalChange => 'Change custom value';
+  @override
+  String get customIntervalTitle => 'Custom value';
+  @override
+  String get customIntervalHint => 'Number of seconds, at least 5';
+  @override
+  String get customIntervalError =>
+      'Enter a number of seconds, from 5 to 86,400 (one day).';
+  @override
+  String fetchTooOften(int contacts, Duration real) =>
+      'You have $contacts ${contacts == 1 ? 'contact' : 'contacts'}. '
+      'The app fetches ${AppTexts.mailboxes} mailboxes per contact and '
+      'stays under the server\'s limit of 120 requests a minute from the '
+      'same IP address, which you may share with others on the same network '
+      'or VPN. So the app fetches less often than you have chosen: about '
+      '${describeInterval(AppTexts.wholeSeconds(real)).toLowerCase()}.';
+  @override
+  String get cancel => 'Cancel';
+  @override
+  String get save => 'Save';
 
   @override
   String get appearanceTitle => 'Appearance';
