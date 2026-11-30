@@ -185,6 +185,7 @@ abstract class AppTexts {
   String get settingsAppearanceHint;
   String settingsAppearanceSummary(ThemeChoice theme, TextSize size);
   String get settingsPrivacyHint;
+  String get settingsChatsHint;
   String get settingsAboutHint;
 
   // Server och hämtning.
@@ -238,6 +239,19 @@ abstract class AppTexts {
   String get historyIntro;
   String get historyForever;
   String historyLength(HistoryLength length);
+
+  // Chattar, under Inställningar.
+  String get deleteAllChats;
+  String get deleteAllText;
+  String get deleteAllConfirmTitle;
+  String get deleteAllConfirmText;
+  String get deleteAllDone;
+  String get delete;
+  String get block;
+  String get blockText;
+  String blockContact(String name);
+  String blockTitle(String name);
+  String blockConfirm(String name);
 
   // Om SHA.
   String get aboutTitle;

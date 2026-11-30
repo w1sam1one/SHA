@@ -326,6 +326,8 @@ final class SvTexts extends AppTexts {
   @override
   String get settingsPrivacyHint => 'Tangentbordet och app-låset';
   @override
+  String get settingsChatsHint => 'Radera alla chattar och blockera';
+  @override
   String get settingsAboutHint => 'Version, fingeravtryck och licenser';
 
   @override
@@ -474,6 +476,44 @@ final class SvTexts extends AppTexts {
     HistoryLength.year => '1 år',
     HistoryLength.forever => 'För alltid',
   };
+
+  @override
+  String get deleteAllChats => 'Radera alla chattar';
+  @override
+  String get deleteAllText =>
+      'Tar bort alla meddelanden i alla chattar ur appen. Kontakterna finns '
+      'kvar.';
+  @override
+  String get deleteAllConfirmTitle => 'Radera alla chattar?';
+  @override
+  String get deleteAllConfirmText =>
+      'Alla meddelanden i alla chattar tas bort ur appen, också de du inte '
+      'har läst. Kontakterna finns kvar. Det går inte att ångra.\n\n'
+      'Meddelanden som inte har skickats än ligger kvar. De skickas som '
+      'vanligt och sparas sedan som du har valt under Historik.';
+  @override
+  String get deleteAllDone => 'Alla chattar är raderade.';
+  @override
+  String get delete => 'Radera';
+  @override
+  String get block => 'Blockera';
+  @override
+  String get blockText =>
+      'En blockerad kontakt får du inga meddelanden från, och appen skickar '
+      'inga till den. Kontakten finns kvar.';
+  @override
+  String blockContact(String name) => 'Blockera $name';
+  @override
+  String blockTitle(String name) => 'Blockera $name?';
+  @override
+  String blockConfirm(String name) =>
+      'Appen hämtar inga meddelanden från $name medan kontakten är '
+      'blockerad. Det $name skickar under tiden ligger kvar på servern i högst '
+      '48 timmar. När du har avblockerat visas vid nästa hämtning det som '
+      'fortfarande ligger kvar, och det som är äldre har försvunnit. Det du '
+      'har skrivit men inte skickat än skickas först när du avblockerar. SHA '
+      'säger inget till $name, men servern kan se att appen inte hämtar det '
+      '$name skickar.';
 
   @override
   String get aboutTitle => 'Om SHA';

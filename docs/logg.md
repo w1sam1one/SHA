@@ -5,6 +5,11 @@ Loggen över paket och körningar, flyttad hit ur
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-11-30 – F17 Språk (B2), del 7 (0022): sidan Chattar under
+  Inställningar är flyttad till `lib/l10n`. Kvar utanför tabellerna är
+  bara rutan från telefonens skärmlås, licensnamnen, felrutan ("Något gick
+  fel i appen.") och texter som bara finns i debug-byggen. De tre första
+  flyttas i sista delen, när engelskan slås på. Svenskan är oförändrad.
 - 2026-11-30 – F17 Språk (B2), del 6 (0022): "Teknisk information" är
   flyttad till egna tabeller, `lib/l10n/technical_sv.dart` och
   `technical_en.dart`. Jargongtestets undantag följer med texterna dit,

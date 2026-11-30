@@ -60,11 +60,11 @@ class SettingsScreen extends ConsumerWidget {
             subtitle: settings == null ? '' : t.historyLength(settings.history),
             page: const HistorySettingsPage(),
           ),
-          const _Entry(
+          _Entry(
             icon: Icons.chat_bubble_outline_rounded,
-            title: ChatsSettingsPage.title,
-            subtitle: 'Radera alla chattar och blockera',
-            page: ChatsSettingsPage(),
+            title: t.chatsTitle,
+            subtitle: t.settingsChatsHint,
+            page: const ChatsSettingsPage(),
           ),
           _Entry(
             icon: Icons.info_outline_rounded,

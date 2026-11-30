@@ -325,6 +325,8 @@ final class EnTexts extends AppTexts {
   @override
   String get settingsPrivacyHint => 'The keyboard and the app lock';
   @override
+  String get settingsChatsHint => 'Delete all chats and block';
+  @override
   String get settingsAboutHint => 'Version, fingerprint and licenses';
 
   @override
@@ -467,6 +469,42 @@ final class EnTexts extends AppTexts {
     HistoryLength.year => '1 year',
     HistoryLength.forever => 'Forever',
   };
+
+  @override
+  String get deleteAllChats => 'Delete all chats';
+  @override
+  String get deleteAllText =>
+      'Removes all messages in all chats from the app. The contacts stay.';
+  @override
+  String get deleteAllConfirmTitle => 'Delete all chats?';
+  @override
+  String get deleteAllConfirmText =>
+      'All messages in all chats are removed from the app, also those you '
+      'have not read. The contacts stay. This cannot be undone.\n\n'
+      'Messages that have not been sent yet stay. They are sent as usual '
+      'and then kept as you have chosen under History.';
+  @override
+  String get deleteAllDone => 'All chats are deleted.';
+  @override
+  String get delete => 'Delete';
+  @override
+  String get block => 'Block';
+  @override
+  String get blockText =>
+      'You get no messages from a blocked contact, and the app sends none '
+      'to it. The contact stays.';
+  @override
+  String blockContact(String name) => 'Block $name';
+  @override
+  String blockTitle(String name) => 'Block $name?';
+  @override
+  String blockConfirm(String name) =>
+      'The app fetches no messages from $name while the contact is blocked. '
+      'What $name sends meanwhile stays on the server for at most 48 hours. '
+      'When you have unblocked, the next fetch shows what is still there, '
+      'and what is older is gone. What you have written but not sent yet is '
+      'sent only when you unblock. SHA says nothing to $name, but the server '
+      'can see that the app does not fetch what $name sends.';
 
   @override
   String get aboutTitle => 'About SHA';
