@@ -10,7 +10,7 @@ Underlag för villkor 2 i 0003 ("Beslut") och 0004 §13 punkt 2 och 10.
 | Valvet, inbyggt | `android/app/src/main/kotlin/se/sha/sha/keystore/` | AES-256-GCM med en Keystore-nyckel, StrongBox om den finns, bara upplåst telefon från Android 9 (`KeystoreVault.kt:215-225`). Fasta felkoder, inga loggar. |
 | Transporten | `lib/features/transport/` | Bara `dart:io`; `https` (och `http` till telefonen själv utanför release); ingen komprimering, inga omdirigeringar, en anslutning per anrop. |
 | App-låset | `lib/features/lock/`, `android/app/src/main/kotlin/se/sha/sha/lock/` | Telefonens eget lås via plattformens `BiometricPrompt` (Android 11+) eller `KeyguardManager` (9–10). Inget bibliotek, ingen nyckel: svaret är bara ja eller nej. Tiden i bakgrunden med `elapsedRealtime`. Ett fel håller appen låst. |
-| UI | `lib/features/`, `lib/ui/` | Inga kryptoord utanför `technical_info_sheet.dart`; "servern", aldrig "relayn"; inga felobjekt i texter. |
+| UI | `lib/features/`, `lib/ui/` | Inga kryptoord utanför texterna i "Teknisk information" (`lib/l10n/technical_sv.dart`, `technical_en.dart`); "servern", aldrig "relayn"; inga felobjekt i texter. |
 
 ## Beroenden
 

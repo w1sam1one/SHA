@@ -2,6 +2,8 @@ import '../crypto/crypto.dart';
 import '../features/qr/contact_code.dart';
 import '../features/transport/transport_settings.dart';
 import 'app_texts.dart';
+import 'technical_en.dart';
+import 'technical_info.dart';
 
 /// The app's texts in English (0022 (B2)). Not shown until the owner has
 /// approved them and English is turned on (`lib/app/app.dart`). The same
@@ -476,6 +478,8 @@ final class EnTexts extends AppTexts {
   String get versionUnreadable => 'The version could not be read.';
   @override
   String get technicalInfo => 'Technical information';
+  @override
+  TechnicalInfo get technical => technicalEn;
   @override
   String get technicalInfoHint => 'How the app encrypts, stores and sends';
   @override
