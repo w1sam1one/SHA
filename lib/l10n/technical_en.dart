@@ -24,7 +24,7 @@ const technicalEn = TechnicalInfo(
     TechnicalSection(
       title: 'Contacts',
       lines: [
-        'A contact is only added when you scan each other\'s QR codes. Do '
+        'A contact is only added by scanning each other\'s QR codes. Do '
             'it when you meet in person. The code holds the Olm identity '
             'key, a new one-time key and an X25519 key for the mailboxes.',
         'The verification code is 20 digits worked out with SHA-256 from '
@@ -71,7 +71,8 @@ const technicalEn = TechnicalInfo(
             'the same conversation, also in different mailboxes, on '
             'different days and from different IP addresses. The key is not '
             'your name, but it is in your QR code. If the server has seen '
-            'both your QR codes it can see who writes to whom.',
+            'both QR codes, yours and your contact\'s, it can see who '
+            'writes to whom.',
         'SHA\'s server program does not store your IP address on disk or '
             'in logs. For the spam limit it is kept in the server\'s memory '
             'for as long as requests come from it, also from others on the '
@@ -93,8 +94,8 @@ const technicalEn = TechnicalInfo(
       lines: [
         'The app locks when it is opened and when it has been in the '
             'background for as long as you have chosen under Settings › '
-            'Privacy, 5 minutes from the start. What was open is then '
-            'closed. You unlock with the phone\'s own lock, for example '
+            'Privacy, 5 minutes unless you change it. What was open is '
+            'then closed. You unlock with the phone\'s own lock, for example '
             'fingerprint, PIN or pattern. If the phone has no screen lock '
             'the app is not locked.',
         'The lock hides the screen. The key in Android Keystore does not '

@@ -203,8 +203,8 @@ void main() {
     );
   });
 
-  test('"Teknisk information" says the same things in both languages: the '
-      'same sections with as many points each', () {
+  test('"Teknisk information" has the same shape in both languages: the '
+      'same sections with as many points each, and no empty text', () {
     List<int> shape(List<TechnicalSection> sections) => [
       for (final s in sections) s.lines.length,
     ];
@@ -212,6 +212,29 @@ void main() {
     expect(shape(technicalEn.after), shape(technicalSv.after));
     expect(shape(technicalSv.before), [3, 2, 4, 6]);
     expect(shape(technicalSv.after), [2, 1]);
+    for (final info in [technicalSv, technicalEn]) {
+      for (final text in [
+        for (final s in [...info.before, ...info.after]) ...[
+          s.title,
+          ...s.lines,
+        ],
+        info.signatureTitle,
+        info.signatureIntro,
+        info.signatureNotProof,
+        info.signatureDebug,
+        info.signatureUnreadable,
+        info.signatureReading,
+      ]) {
+        expect(text.trim(), isNotEmpty);
+      }
+    }
+    // Translated: no point is the Swedish one left in place.
+    for (final (i, s) in technicalEn.before.indexed) {
+      expect(s.title, isNot(technicalSv.before[i].title));
+      for (final (j, line) in s.lines.indexed) {
+        expect(line, isNot(technicalSv.before[i].lines[j]));
+      }
+    }
     expect(const SvTexts().technical, same(technicalSv));
     expect(const EnTexts().technical, same(technicalEn));
     // The sentences the owner approved (0002, 0008, 0022).
