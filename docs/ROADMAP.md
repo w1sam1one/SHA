@@ -323,7 +323,8 @@ någon annan än ägaren (0003, 0004 §13):
   - **§3 (A)** – en separat statisk X25519-nyckel för brevlåde-ID:n.
     Kontrollkoden omfattar inte adresseringsnycklarna (P4).
   - **§4** – storleken visar typ 0 (allt före det första svaret) och
-    kedjeindex (P5).
+    kedjeindex (P5), och Olm lämnar avsändarens identitetsnyckel (typ 0) och
+    ratchet-nyckel (typ 1) i klartext (`fragor.md` fråga 4, 2026-11-30).
   - **§5** – paketets huvud är inte bundet till innehållet, och Olm version
     1 med 8 byte MAC används (P5).
   - **§6** – ordningen vid krascher, pickles och pickle-nyckeln, att typ 0
@@ -464,6 +465,19 @@ och på hemsidan, och APK:ns SHA-256 i releasen och på hemsidan (0014,
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-11-30 – Hotmodellen rättad: ett Olm-meddelande av typ 0 (allt före
+  det första svaret) bär avsändarens identitetsnyckel, basnyckeln och
+  mottagarens engångsnyckel i klartext (vodozemac 0.11.2,
+  `pre_key.rs:111-127`). Servern kan alltså känna igen samma avsändare i
+  flera brevlådor tills svaret kommit. Hittat under arbetet med
+  beslutsunderlagen för DEL 2.
+  Hotmodellen, frågan till kryptoexperten (`fragor.md` 4), `ogranskat.md`,
+  "Teknisk information", README, `relay/README.md`, `lib/crypto/README.md`,
+  Data safety, integritetspolicyn och butikstexterna (de två sista behöver
+  ägarens ok) säger det nu, också att samma ratchet-nyckel i typ 1 kopplar
+  ihop en konversations brevlådor mellan dygn tills ett svar har lästs.
+  Kommentaren i `olm_wire_format.dart` som sade att servern bara ser
+  brevlåde-ID och storlek är rättad. Ingen logik ändras, bara texter.
 - 2026-11-30 – F18: tema per chatt, Standard eller Svartvitt, i chattens
   meny (paletten-knappen överst). Svartvitt är en mörkare palett i grått,
   svart och vitt (`ShaColors.monochrome`); grönt för "verifierad i person",

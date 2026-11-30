@@ -127,10 +127,10 @@ sin egen gräns, eller fyller någon annans. Därför:
 
 | | |
 | --- | --- |
-| **Ser** | Avsändarens och hämtarens IP-adress (eller proxyns), brevlåde-ID, paketets storlek, tidpunkt. |
+| **Ser** | Avsändarens och hämtarens IP-adress (eller proxyns), brevlåde-ID, paketets storlek, tidpunkt. Det Olm lämnar i klartext: i ett första meddelande (typ 0, tills sessionen har läst ett svar) avsändarens Olm-identitetsnyckel, basnyckeln och mottagarens engångsnyckel; i vanliga meddelanden (typ 1) avsändarens ratchet-nyckel och kedjeindex (`docs/granskning/hotmodell.md`). |
 | **Sparar i RAM** | Paketets byte och när det går ut, per brevlåde-ID, i högst 48 timmar. Klientens adress i spamgränsen medan den anropar, och högst 90 sekunder efter dess sista anrop. Räknare utan identifierare. |
 | **Sparar aldrig** | IP-adresser på disk eller i loggar. Brevlåde-ID:n eller paket i loggar. Paket på disk. |
-| **Ser inte** | Innehållet: paketen är krypterade, och relayn har inga nycklar. Vem som pratar med vem: paketet innehåller inga identiteter, bara ett brevlåde-ID som byts varje dygn. |
+| **Ser inte** | Innehållet: paketen är krypterade, och relayn har inga nycklar. Vem som pratar med vem, utom genom IP och tid, och genom nycklarna ovan: identitetsnyckeln i typ 0 är densamma till alla kontakter och står i QR-koden, och samma ratchet-nyckel i typ 1 binder ihop en konversations brevlådor mellan dygn tills svaret har lästs. |
 
 Vad servern ändå kan lära sig, och vad leverantören och proxyn ser, står i
 0002 under "Öppna frågor". **Servern ser IP-adressen.** Den sparar den bara

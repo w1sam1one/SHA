@@ -11,7 +11,12 @@ import 'types.dart';
 /// - The last two fields are exactly the packet [OlmService.encrypt] gives
 ///   and [OlmService.receive] takes. The mailbox ID is added when the
 ///   packet is sent, so a resend after midnight uses the same encryption.
-/// - The relay sees only the mailbox ID and the size.
+/// - The relay sees the mailbox ID, the type and the size, and what Olm
+///   itself leaves in the clear: in a pre-key message (type 0) the sender's
+///   identity key, the base key and the receiver's one-time key
+///   (vodozemac 0.11.2, `src/olm/messages/pre_key.rs:111-127`), and in a
+///   normal one the sender's ratchet key and the chain index. Documentation
+///   only (docs/granskning/hotmodell.md, fragor.md question 4).
 ///
 /// OGRANSKAT (0004 §5): the header is not protected. Olm has no associated
 /// data, so a packet moved to another mailbox is noticed only when it

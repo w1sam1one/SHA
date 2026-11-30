@@ -42,8 +42,16 @@ som är valt, var det finns, och vad granskaren ska ta ställning till.
 - **Storleken visar ändå** hinken, typ 0 (allt före det första svaret, cirka
   106 byte större) och kedjeindex (1 byte till vid 128 och vid 16 384).
   Mätt med riktiga Olm-meddelanden (`test/crypto/olm_sizes_test.dart`).
+- **Innehållet visar också** något i typ 0: avsändarens identitetsnyckel,
+  basnyckeln och mottagarens engångsnyckel står i klartext i Olm:s
+  meddelande (vodozemac 0.11.2, `src/olm/messages/pre_key.rs:111-127`). I
+  typ 1 står avsändarens ratchet-nyckel och kedjeindex, och tills
+  sessionen har läst ett svar är ratchet-nyckeln densamma och kedjeindexet
+  räknar upp, så en konversations brevlådor kan kopplas ihop mellan dygn
+  (mot 0004 §3). Typ 0 kommer också tillbaka efter varje ny skanning, när
+  en ny session blir den som används.
 - **Granska:** är det godtagbart att servern ser typ 0 och långa kedjor utan
-  svar?
+  svar, och avsändarens identitetsnyckel i typ 0 (`fragor.md`, fråga 4)?
 
 ## §5 – Paketformat 3
 

@@ -13,6 +13,17 @@ Numren följer listan "Kräver granskning av kryptoexpert" sist i 0004.
 3. **Utfyllnad utanför Olm** (§4 C): byggs inte. Behövs den med ett yttre
    lager?
 4. **Storleken** (§4): är det godtagbart att typ 0 och kedjeindex syns?
+   Och innehållet: ett Olm-meddelande av typ 0 bär avsändarens
+   identitetsnyckel, basnyckeln och mottagarens engångsnyckel i klartext
+   (vodozemac 0.11.2, `src/olm/messages/pre_key.rs:111-127`), så servern
+   kan känna igen samma avsändare i flera brevlådor tills svaret har
+   kommit, och koppla det till en QR-kod den har sett; med båda QR-koderna
+   ser den vem som skriver till vem. Typ 1 har samma ratchet-nyckel och ett
+   kedjeindex som räknar upp tills ett svar har lästs, så en konversations
+   brevlådor kan kopplas ihop mellan dygn, mot målet i 0004 §3. Är det
+   godtagbart, eller är det skäl för ett yttre lager (fråga 9)? (Hittat
+   2026-11-30 under arbetet med beslutsunderlagen för ägarens beställning
+   DEL 2.)
 5. **Huvudet** (§5): behövs brevlåde-ID:t inuti det krypterade, med en
    kontroll efter avkrypteringen?
 6. **Olm-version** (§5): version 1 (8 byte MAC) eller version 2 (32 byte)?
