@@ -12,37 +12,6 @@ import 'settings_page.dart';
 class ChatsSettingsPage extends ConsumerStatefulWidget {
   const ChatsSettingsPage({super.key});
 
-  static const String title = 'Chattar';
-
-  static const String deleteAllText =
-      'Tar bort alla meddelanden i alla chattar ur appen. Kontakterna finns '
-      'kvar.';
-
-  static const String confirmTitle = 'Radera alla chattar?';
-
-  static const String confirmText =
-      'Alla meddelanden i alla chattar tas bort ur appen, också de du inte '
-      'har läst. Kontakterna finns kvar. Det går inte att ångra.\n\n'
-      'Meddelanden som inte har skickats än ligger kvar. De skickas som '
-      'vanligt och sparas sedan som du har valt under Historik.';
-
-  static const String done = 'Alla chattar är raderade.';
-
-  static const String blockText =
-      'En blockerad kontakt får du inga meddelanden från, och appen skickar '
-      'inga till den. Kontakten finns kvar.';
-
-  static String blockTitle(String name) => 'Blockera $name?';
-
-  static String blockConfirm(String name) =>
-      'Appen hämtar inga meddelanden från $name medan kontakten är '
-      'blockerad. Det $name skickar under tiden ligger kvar på servern i högst '
-      '48 timmar. När du har avblockerat visas vid nästa hämtning det som '
-      'fortfarande ligger kvar, och det som är äldre har försvunnit. Det du '
-      'har skrivit men inte skickat än skickas först när du avblockerar. SHA '
-      'säger inget till $name, men servern kan se att appen inte hämtar det '
-      '$name skickar.';
-
   @override
   ConsumerState<ChatsSettingsPage> createState() => _ChatsSettingsPageState();
 }
@@ -52,20 +21,21 @@ class _ChatsSettingsPageState extends ConsumerState<ChatsSettingsPage> {
   String? _error;
 
   Future<void> _deleteAll() async {
+    final t = AppTexts.of(context);
     final sure = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text(ChatsSettingsPage.confirmTitle),
-        content: const Text(ChatsSettingsPage.confirmText),
+        title: Text(t.deleteAllConfirmTitle),
+        content: Text(t.deleteAllConfirmText),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Avbryt'),
+            child: Text(t.cancel),
           ),
           TextButton(
             style: TextButton.styleFrom(foregroundColor: context.sha.danger),
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Radera'),
+            child: Text(t.delete),
           ),
         ],
       ),
@@ -78,13 +48,12 @@ class _ChatsSettingsPageState extends ConsumerState<ChatsSettingsPage> {
     try {
       await ref.read(transportProvider).deleteAllChats();
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text(ChatsSettingsPage.done)));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(t.deleteAllDone)));
       }
     } catch (e) {
       if (mounted) {
-        setState(() => _error = AppTexts.of(context).describeError(e));
+        setState(() => _error = t.describeError(e));
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -92,20 +61,21 @@ class _ChatsSettingsPageState extends ConsumerState<ChatsSettingsPage> {
   }
 
   Future<void> _setBlocked(Contact contact, bool blocked) async {
+    final t = AppTexts.of(context);
     if (blocked) {
       final sure = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
-          title: Text(ChatsSettingsPage.blockTitle(contact.name)),
-          content: Text(ChatsSettingsPage.blockConfirm(contact.name)),
+          title: Text(t.blockTitle(contact.name)),
+          content: Text(t.blockConfirm(contact.name)),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(context).pop(false),
-              child: const Text('Avbryt'),
+              child: Text(t.cancel),
             ),
             TextButton(
               onPressed: () => Navigator.of(context).pop(true),
-              child: const Text('Blockera'),
+              child: Text(t.block),
             ),
           ],
         ),
@@ -126,7 +96,7 @@ class _ChatsSettingsPageState extends ConsumerState<ChatsSettingsPage> {
           .save(settings.withBlocked(contact.id, blocked));
     } catch (e) {
       if (mounted) {
-        setState(() => _error = AppTexts.of(context).describeError(e));
+        setState(() => _error = t.describeError(e));
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -134,46 +104,52 @@ class _ChatsSettingsPageState extends ConsumerState<ChatsSettingsPage> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text(ChatsSettingsPage.title)),
-    body: ListView(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-      children: [
-        const SettingsHeading('Radera alla chattar', first: true),
-        const SettingsText(ChatsSettingsPage.deleteAllText),
-        if (_error != null)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Semantics(
-              liveRegion: true,
-              child: Text(_error!, style: TextStyle(color: context.sha.danger)),
+  Widget build(BuildContext context) {
+    final t = AppTexts.of(context);
+    return Scaffold(
+      appBar: AppBar(title: Text(t.chatsTitle)),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+        children: [
+          SettingsHeading(t.deleteAllChats, first: true),
+          SettingsText(t.deleteAllText),
+          if (_error != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Semantics(
+                liveRegion: true,
+                child: Text(
+                  _error!,
+                  style: TextStyle(color: context.sha.danger),
+                ),
+              ),
+            ),
+          const SizedBox(height: 6),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(
+                foregroundColor: context.sha.danger,
+                side: BorderSide(color: context.sha.danger),
+              ),
+              onPressed: _busy ? null : _deleteAll,
+              icon: const Icon(Icons.delete_outline_rounded),
+              label: Text(t.deleteAllChats),
             ),
           ),
-        const SizedBox(height: 6),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: OutlinedButton.icon(
-            style: OutlinedButton.styleFrom(
-              foregroundColor: context.sha.danger,
-              side: BorderSide(color: context.sha.danger),
+          SettingsHeading(t.block),
+          SettingsText(t.blockText),
+          for (final c in ref.watch(contactsProvider))
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(c.name, semanticsLabel: t.blockContact(c.name)),
+              value:
+                  ref.watch(transportSettingsProvider).value?.isBlocked(c.id) ??
+                  false,
+              onChanged: _busy ? null : (on) => _setBlocked(c, on),
             ),
-            onPressed: _busy ? null : _deleteAll,
-            icon: const Icon(Icons.delete_outline_rounded),
-            label: const Text('Radera alla chattar'),
-          ),
-        ),
-        const SettingsHeading('Blockera'),
-        const SettingsText(ChatsSettingsPage.blockText),
-        for (final c in ref.watch(contactsProvider))
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: Text(c.name, semanticsLabel: 'Blockera ${c.name}'),
-            value:
-                ref.watch(transportSettingsProvider).value?.isBlocked(c.id) ??
-                false,
-            onChanged: _busy ? null : (on) => _setBlocked(c, on),
-          ),
-      ],
-    ),
-  );
+        ],
+      ),
+    );
+  }
 }

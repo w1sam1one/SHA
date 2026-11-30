@@ -125,7 +125,7 @@ void main() {
       (sv.serverTitle, ServerSettingsPage),
       (sv.privacyTitle, PrivacySettingsPage),
       (sv.historyTitle, HistorySettingsPage),
-      (ChatsSettingsPage.title, ChatsSettingsPage),
+      (sv.chatsTitle, ChatsSettingsPage),
       (sv.aboutTitle, AboutPage),
     ]) {
       await tester.tap(find.text(title));
@@ -324,8 +324,8 @@ void main() {
     final button = find.widgetWithText(OutlinedButton, 'Radera alla chattar');
     await tester.tap(button);
     await tester.pumpAndSettle();
-    expect(find.text(ChatsSettingsPage.confirmTitle), findsOneWidget);
-    expect(find.text(ChatsSettingsPage.confirmText), findsOneWidget);
+    expect(find.text(sv.deleteAllConfirmTitle), findsOneWidget);
+    expect(find.text(sv.deleteAllConfirmText), findsOneWidget);
     await tester.tap(find.text('Avbryt'));
     await tester.pumpAndSettle();
     expect(transport.deletes, 0);
@@ -335,7 +335,7 @@ void main() {
     await tester.tap(find.text('Radera'));
     await tester.pumpAndSettle();
     expect(transport.deletes, 1);
-    expect(find.text(ChatsSettingsPage.done), findsOneWidget);
+    expect(find.text(sv.deleteAllDone), findsOneWidget);
   });
 
   testWidgets('Chattar: blocking a contact asks first; unblocking does not '
@@ -351,15 +351,15 @@ void main() {
           Contact(identity: peer, name: 'Jonas', verifiedAt: DateTime(2026)),
         );
     await tester.pumpAndSettle();
-    expect(find.text(ChatsSettingsPage.blockText), findsOneWidget);
+    expect(find.text(sv.blockText), findsOneWidget);
     final jonas = find.widgetWithText(SwitchListTile, 'Jonas');
     await tester.scrollUntilVisible(jonas, 100);
     // TalkBack says what the switch does, not only the name (review of #98).
     expect(find.bySemanticsLabel(RegExp('^Blockera Jonas')), findsOneWidget);
     await tester.tap(jonas);
     await tester.pumpAndSettle();
-    expect(find.text(ChatsSettingsPage.blockTitle('Jonas')), findsOneWidget);
-    expect(find.text(ChatsSettingsPage.blockConfirm('Jonas')), findsOneWidget);
+    expect(find.text(sv.blockTitle('Jonas')), findsOneWidget);
+    expect(find.text(sv.blockConfirm('Jonas')), findsOneWidget);
     await tester.tap(find.text('Avbryt'));
     await tester.pumpAndSettle();
     expect(settings.saved, isEmpty);
@@ -379,7 +379,7 @@ void main() {
 
     await tester.tap(jonas);
     await tester.pumpAndSettle();
-    expect(find.text(ChatsSettingsPage.blockTitle('Jonas')), findsNothing);
+    expect(find.text(sv.blockTitle('Jonas')), findsNothing);
     expect(settings.saved.last.isBlocked(peer.hash.hex), isFalse);
   });
 
