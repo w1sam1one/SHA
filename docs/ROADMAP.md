@@ -467,12 +467,13 @@ Nyast först. En rad per paket eller körning som ändrar något.
   (`relay/load_test.go`, bara standardbiblioteket, körs bara med `-bench`)
   och resultatet i `relay/DRIFT.md`, avsnitt 8. Mätt i molnmaskinen: en tom
   hämtning med ny TLS-anslutning, som appen gör, kostar relayn 270–390 µs
-  CPU-tid (2 500–3 800 per sekund och kärna) och cirka 3 000 byte på nätet
-  med testets certifikat; ett kort paket tar 450–470 byte minne. Uppskattat:
-  en VPS med 1 kärna och 1 GB klarar cirka 1 000 tomma hämtningar per
-  sekund, alltså minst 600 samtidigt öppna appar, och processorn tar slut
-  före minnet. Inte mätt: nginx framför, en riktig VPS, appens egen
-  TLS-klient och long polling (0016).
+  CPU-tid (2 500–3 800 per sekund och kärna) och 2 138 byte TLS med testets
+  certifikat (cirka 3 000 byte med TCP- och IP-huvud, räknat); ett kort
+  paket tar 450–470 byte minne. Uppskattat: en VPS med 1 kärna och 1 GB
+  klarar cirka 1 000 tomma hämtningar per sekund, alltså minst 600
+  samtidigt öppna appar, och processorn tar slut före minnet. Inte mätt:
+  nginx framför, en riktig VPS, appens egen TLS-klient och long polling
+  (0016).
 - 2026-11-30 – F23: beslutsunderlagen 0015–0021 för DEL 2 (Proposed –
   owner decides), med nya beroenden (inga föreslås; alternativen med
   version och licens), vad kryptoexperten behöver granska, och frågor till

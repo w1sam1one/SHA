@@ -394,10 +394,16 @@ func BenchmarkLoad(b *testing.B) {
 // and system, before and after: relay-cpu-us/req is the relay's CPU time per
 // request, and req/s/core what one fully used core would serve at that
 // cost. -cpu applies to the client only.
+//
+// Every run (each b.N) gets a new relay process, as BenchmarkLoad gets a new
+// relay: drop-fetch leaves one packet per op, kept for 48 hours, and a
+// shared relay would fill up across runs. One run of more than about a
+// million drop-fetch ops (-benchtime 1000000x) still reaches the default
+// 512 MiB cap (514 bytes counted per packet) and fails with 507.
 func BenchmarkRelayProcess(b *testing.B) {
-	child := startLoadChild(b)
 	for _, s := range loadScenarios {
 		b.Run(s.name, func(b *testing.B) {
+			child := startLoadChild(b)
 			c := newLoadClient(child.url(s), child.root, s)
 			defer c.close()
 			if err := s.op(c); err != nil {
@@ -452,14 +458,19 @@ func startLoadChild(b *testing.B) *loadChild {
 	if err := cmd.Start(); err != nil {
 		b.Fatal(err)
 	}
+	c := &loadChild{in: in, out: bufio.NewScanner(out)}
 	b.Cleanup(func() {
 		in.Close() // the relay process stops when its input ends
-		io.Copy(io.Discard, out)
+		// The rest of its output is its test result, with the errors from
+		// checkRelay if there were any.
+		var rest strings.Builder
+		for c.out.Scan() {
+			rest.WriteString(c.out.Text() + "\n")
+		}
 		if err := cmd.Wait(); err != nil {
-			b.Errorf("relay process: %v", err)
+			b.Errorf("relay process: %v\n%s", err, rest.String())
 		}
 	})
-	c := &loadChild{in: in, out: bufio.NewScanner(out)}
 	if !c.out.Scan() {
 		b.Fatalf("relay process did not start: %v", c.out.Err())
 	}
@@ -632,8 +643,9 @@ func BenchmarkWireBytes(b *testing.B) {
 					if err != nil {
 						return err
 					}
-					// Closed without a close_notify of its own, like the
-					// app's close(force: true).
+					// Closed without a close_notify of its own. That the
+					// app's close(force: true) does the same is assumed,
+					// not checked against dart:io.
 					defer raw.Close()
 					hc := countingConn{tls.Client(countingConn{raw, &wire}, cfg), &plain}
 					if _, err := io.WriteString(hc, fetchRequest(loadMailbox(emptyKind), true)); err != nil {

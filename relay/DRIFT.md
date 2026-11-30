@@ -309,7 +309,7 @@ Fallen i de två första:
 | `empty/tls-newconn` | Tom hämtning (`GET` mot en tom brevlåda: `200` och tom kropp), ny TLS-anslutning med X25519. **Så hämtar appen.** |
 | `empty/tls-newconn-mlkem` | Samma med X25519MLKEM768, Go:s standard (större nycklar). |
 | `empty/tls-keepalive` | Tom hämtning på en återanvänd anslutning. |
-| `empty/http-newconn` | Tom hämtning i vanlig HTTP med en ny anslutning per anrop: det relayn själv gör bakom nginx. |
+| `empty/http-newconn` | Tom hämtning i vanlig HTTP med en ny anslutning per anrop: det relayn själv gör bakom nginx. Körs utan `-trusted-proxies` och utan `X-Forwarded-For`; i drift läser relayn också den rubriken, vilket bör kosta försumbart (uppskattat). |
 | `drop-fetch/…` | Lämna ett paket på 322 byte i en ny brevlåda och hämta det: två anrop. |
 
 ### Maskinen
@@ -323,18 +323,27 @@ En annan session körde Flutter-tester på samma maskin under mätningen,
 ungefär halva tiden. Byte och minne påverkas inte av det, men anrop per
 sekund gör det. Därför kördes testerna för anrop per sekund en gång till,
 ett fall i taget, och varje fall startade först när maskinen var ledig.
-Andra program använde ändå 0–0,7 kärnor i snitt under ett fall, och 1,7
-under det viktigaste, `empty/tls-newconn`. Det kördes därför en tredje
-gång, nu med 0,00 kärnor för andra program: relayn använde då 255–333 µs
-CPU-tid per hämtning, och relayn med en kärna svarade på upp till 3 650
-hämtningar per sekund. CPU-tid per anrop påverkas mindre än anrop per
-sekund, eftersom den bara räknar relayns egen tid. Rådata ligger inte i
-repot.
+Andra program använde ändå 0–1,0 kärnor i snitt under ett fall, och 1,7
+under det viktigaste, `empty/tls-newconn` med relayn i eget program. Det
+fallet kördes därför en tredje gång. Första försöket stördes (0,24
+kärnor) och är inte med i tabellerna; det gav 228–331 µs, alltså lägre
+CPU-tid än spannet nedan. Andra försöket hade 0,00 kärnor för andra
+program: relayn använde då 255–333 µs CPU-tid per hämtning, och relayn
+med en kärna svarade på upp till 3 650 hämtningar per sekund. CPU-tid per
+anrop påverkas mindre än anrop per sekund, eftersom den bara räknar
+relayns egen tid. Rådata ligger inte i repot.
+
+Siffrorna är mätta med en tidigare version av testet, där en relayprocess
+tjänade alla fall i en körning. Nu får varje körning en ny process, så
+att paketen från `drop-fetch` inte fyller relayns tak. En kort kontroll
+efteråt (1 s per fall, `-cpu 2`, ledig maskin) gav värden inom eller
+under spannen nedan.
 
 ### Resultat
 
 **Relayns CPU-tid per anrop (mätt),** relayn i eget program. Spannet är
-medianerna för klientens `-cpu 1`, `2` och `4` i alla körningar. Den lägre
+medianerna för klientens `-cpu 1`, `2` och `4` i alla körningar, utom det
+störda första försöket ovan. Den lägre
 siffran är när relayn hade mest att göra och ligger närmast en fullt
 lastad server. Anrop per sekund och kärna är 1 000 000 µs delat med
 CPU-tiden.
@@ -455,16 +464,17 @@ per sekund:
 - En app hämtar högst 100 gånger i minuten, alltså 1,7 per sekund. **Minst
   600 öppna appar samtidigt** fungerar därför oavsett intervall och antal
   kontakter (uppskattat).
-- Att skicka lägger till ett anrop per meddelande, och rundan när appen
-  öppnas hämtar allt inom 5 sekunder. Många som öppnar appen samtidigt ger
-  toppar.
+- Att skicka lägger till ett anrop per meddelande. Rundan när appen
+  öppnas hämtar varje brevlåda en gång inom 5 sekunder, eller 0,6 sekunder
+  per brevlåda när de är fler än 8 (appens tak på 100 per minut): 9
+  sekunder med 5 kontakter. Många som öppnar appen samtidigt ger toppar.
 - Flera telefoner bakom samma IP-adress (VPN, operatörens NAT) delar
   relayns gräns på 120 per minut (0002, fråga e).
 
 **Trafik (uppskattat, utom där det står mätt):**
 
-- **Per tom hämtning i drift:** cirka 3 000 byte är mätt här, men en
-  riktig certifikatkedja från Let's Encrypt är större än testets 891 byte
+- **Per tom hämtning i drift:** cirka 3 000 byte här (2 138 byte TLS mätt
+  och 832 byte TCP- och IP-huvud räknat), men en riktig certifikatkedja från Let's Encrypt är större än testets 891 byte
   (uppskattat 2 000–3 500 byte, ej mätt), och nginx (OpenSSL) skickar
   normalt två sessionsbiljetter i stället för en. Räkna med **4 000–6 000
   byte** (uppskattat), och cirka 2 300 byte mer om telefonen använder
@@ -472,8 +482,9 @@ per sekund:
   servern med
   `openssl s_client -connect relay.example.se:443 </dev/null | grep "handshake has read"`
   (provat lokalt mot OpenSSL 3.0, inte mot en riktig relay).
-- **För relayn** vid 1 000 hämtningar per sekund: 3–6 MB/s, alltså 24–48
-  Mbit/s. Pågår det dygnet runt blir det 8–16 TB på 30 dagar. Kontrollera
+- **För relayn** vid 1 000 hämtningar per sekund och 4 000–6 000 byte per
+  hämtning: 4–6 MB/s, alltså 32–48 Mbit/s (3 MB/s med testets 3 000
+  byte). Pågår det dygnet runt blir det 10–16 TB på 30 dagar. Kontrollera
   hur mycket trafik VPS:en har med i priset.
 - **För en telefon** med appen öppen, räknat med 3 000 byte per hämtning
   (i drift troligen upp till dubbelt så mycket, se ovan):
@@ -512,8 +523,8 @@ per sekund:
   syns inte i relayns CPU-tid. Med MTU 1 500 kan det bli något fler
   segment.
 - **Klienten är Go, inte appen.** dart:io (BoringSSL) kan skicka en annan
-  hälsning, använda X25519MLKEM768 (cirka 2 300 byte mer och 10–30 % mer
-  CPU i relayn, mätt) eller återuppta sessioner (färre byte och
+  hälsning, använda X25519MLKEM768 (cirka 2 300 byte mer, mätt, och 1–30 % mer
+  CPU i relayn, räknat körning för körning från mätta medianer) eller återuppta sessioner (färre byte och
   mindre CPU). Inget av det är kontrollerat.
 - **Certifikatet:** en riktig kedja är större än testets.
 - **Andra program** körde på maskinen under mätningen (se "Maskinen").
@@ -521,7 +532,8 @@ per sekund:
 
 ### Inte mätt
 
-- **Long polling och samlad hämtning** (beslutsunderlaget 0016 i F23):
+- **Long polling och samlad hämtning**
+  ([0016](../docs/decisions/0016-long-polling-och-samlad-hamtning.md)):
   många anslutningar som står öppna samtidigt, och minnet per anslutning.
 - nginx eller Caddy framför relayn, en riktig VPS, ett riktigt
   certifikat, IPv6 och ett riktigt nät.
