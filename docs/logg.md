@@ -5,6 +5,38 @@ Loggen över paket och körningar, flyttad hit ur
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-11-30 – F17 Språk (B2), del 7 (0022): sidan Chattar under
+  Inställningar är flyttad till `lib/l10n`. Kvar utanför tabellerna är
+  bara rutan från telefonens skärmlås, licensnamnen, felrutan ("Något gick
+  fel i appen.") och texter som bara finns i debug-byggen. De tre första
+  flyttas i sista delen, när engelskan slås på. Svenskan är oförändrad.
+- 2026-11-30 – F17 Språk (B2), del 6 (0022): "Teknisk information" är
+  flyttad till egna tabeller, `lib/l10n/technical_sv.dart` och
+  `technical_en.dart`. Jargongtestets undantag följer med texterna dit,
+  och arket har inget undantag längre. Ordvalstestet läser båda engelska
+  filerna. Svenskan är oförändrad.
+- 2026-11-30 – F17 Språk (B2), del 5 (0022): chatten, texterna om fel och
+  servern ur 0004 §10 (`NoticeTexts` är borta), dagar och månader,
+  "Verifierad i person" och chattens tema är flyttade till `lib/l10n`.
+  Chatten bär nu räknarna och säger dem själv, i stället för färdiga
+  rader. Vakttestet för "Verifierad" följer med: orden får bara stå i
+  tabellerna och bara läsas i `lib/ui/trust_display.dart`. Svenskan är
+  oförändrad.
+- 2026-11-30 – F17 Språk (B2), del 4 (0022): första starten, sidan när
+  identiteten inte kan öppnas och app-låsets egen skärm är flyttade till
+  `lib/l10n`, med beskrivningen av var nyckeln skyddas. Rutan från
+  telefonens skärmlås ("Lås upp SHA") flyttas i sista delen, när appen vet
+  vilket språk som gäller utanför en sida. Svenskan är oförändrad.
+- 2026-11-30 – F17 Språk (B2), del 3 (0022): feltexterna
+  (`describeError`, nu i tabellen; `lib/core/errors.dart` är borta),
+  startsidans flikar och varningar, listan med chattar, Kontakter, Min QR,
+  skanningen med kamerans och kodens fel, och arket för en ny kontakt är
+  flyttade till `lib/l10n`. `ContactCodeException` bär en sorts fel i
+  stället för en text. Svenskan är oförändrad ord för ord.
+- 2026-11-30 – F17 Språk (B2), del 2 (0022): Server och hämtning är
+  flyttad till `lib/l10n`, med hur ett intervall sägs ("Var 45:e sekund",
+  "Every 45 seconds"), varningen när appen hämtar för ofta och felet för en
+  ogiltig serveradress. Svenskan är oförändrad ord för ord.
 - 2026-11-30 – F17 Språk (B2), del 1 (0022): appens egna texter flyttas
   till tabeller i `lib/l10n` (`AppTexts` med `SvTexts` och `EnTexts`), ett
   område i taget. Först sidorna Utseende, Integritet, Historik och Om SHA

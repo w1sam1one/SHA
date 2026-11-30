@@ -8,15 +8,17 @@ import '../contacts/contacts_store.dart';
 import '../transport/transport.dart';
 import 'message_store.dart';
 import 'messaging_service.dart';
-import 'notice_texts.dart';
 
-/// What an open chat shows: the messages and the collected failure lines
-/// (0004 §10).
+/// What an open chat shows: the messages and the collected failures
+/// (0004 §10), which the chat says with `failureNotices` in `lib/l10n`.
 class ChatView {
-  const ChatView({required this.messages, this.notices = const []});
+  const ChatView({
+    required this.messages,
+    this.failures = const OlmFailureCounts(),
+  });
 
   final List<ChatMessage> messages;
-  final List<String> notices;
+  final OlmFailureCounts failures;
 }
 
 /// One open conversation. Auto-disposed when the chat closes.
@@ -40,7 +42,7 @@ class ChatController extends Notifier<ChatView> {
   @override
   ChatView build() {
     ref.listen(messageStoreProvider.select((all) => all[contactId]), (_, list) {
-      state = ChatView(messages: list ?? const [], notices: state.notices);
+      state = ChatView(messages: list ?? const [], failures: state.failures);
       _quietly(_markShown());
     });
     ref.listen(failureTickProvider, (_, _) => _quietly(_readFailures()));
@@ -131,10 +133,7 @@ class ChatController extends Notifier<ChatView> {
       tooLate: _shown.tooLate + counts.tooLate,
       gapTooBig: _shown.gapTooBig + counts.gapTooBig,
     );
-    state = ChatView(
-      messages: state.messages,
-      notices: NoticeTexts.failures(contact.name, _shown),
-    );
+    state = ChatView(messages: state.messages, failures: _shown);
     await olm.clearFailureCounts(key, counts);
   }
 }

@@ -5,10 +5,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sha/app/app.dart';
-import 'package:sha/core/errors.dart';
 import 'package:sha/core/providers.dart';
 import 'package:sha/features/lock/app_lock.dart';
 import 'package:sha/crypto/crypto.dart';
+import 'package:sha/l10n/texts_sv.dart';
 
 import '../support/in_memory_vault.dart';
 import '../support/no_screen_lock.dart';
@@ -147,7 +147,9 @@ void main() {
     expect(find.text(_title), findsOneWidget);
     expect(
       find.text(
-        describeError(const CryptoException('No', CryptoErrorKind.unavailable)),
+        const SvTexts().describeError(
+          const CryptoException('No', CryptoErrorKind.unavailable),
+        ),
       ),
       findsOneWidget,
     );

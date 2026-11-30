@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/theme.dart';
-import '../../core/errors.dart';
+import '../../l10n/app_texts.dart';
 import '../../core/providers.dart';
 import '../chat/chat_controller.dart';
 import '../chat/message_store.dart';
@@ -44,7 +44,7 @@ class _IdentityRecoveryScreenState
       if (mounted) {
         setState(() {
           _busy = false;
-          _error = describeError(e);
+          _error = AppTexts.of(context).describeError(e);
         });
       }
       return;
@@ -63,6 +63,7 @@ class _IdentityRecoveryScreenState
 
   @override
   Widget build(BuildContext context) {
+    final t = AppTexts.of(context);
     return Scaffold(
       body: SafeArea(
         child: SingleChildScrollView(
@@ -72,17 +73,17 @@ class _IdentityRecoveryScreenState
             children: [
               const Icon(Icons.gpp_bad_outlined, size: 48),
               const SizedBox(height: 16),
-              const Text(
-                'Din identitet kan inte öppnas',
+              Text(
+                t.recoveryTitle,
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700),
+                style: const TextStyle(
+                  fontSize: 24,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
               const SizedBox(height: 12),
               Text(
-                'Antingen finns nyckeln som skyddar din identitet i '
-                'telefonen inte längre, eller så är det som sparats med den '
-                'skadat. Det går inte att få tillbaka. Du kan försöka igen, '
-                'eller skapa en ny identitet.',
+                t.recoveryText,
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 15,
@@ -99,7 +100,7 @@ class _IdentityRecoveryScreenState
                 onPressed: _busy
                     ? null
                     : () => ref.invalidate(identityProvider),
-                child: const Text('Försök igen'),
+                child: Text(t.tryAgain),
               ),
               const SizedBox(height: 12),
               OutlinedButton(
@@ -109,14 +110,14 @@ class _IdentityRecoveryScreenState
                 ),
                 onPressed: _busy ? null : _startOver,
                 child: _busy
-                    ? const SizedBox.square(
+                    ? SizedBox.square(
                         dimension: 20,
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
-                          semanticsLabel: 'Raderar och skapar ny identitet',
+                          semanticsLabel: t.recoveryWorking,
                         ),
                       )
-                    : const Text('Skapa ny identitet…'),
+                    : Text(t.recoveryStartOver),
               ),
             ],
           ),
@@ -130,30 +131,25 @@ class _IdentityRecoveryScreenState
 /// the checkbox is ticked and "Radera och skapa ny" is pressed.
 Future<bool?> _confirm(BuildContext context) {
   var understood = false;
+  final t = AppTexts.of(context);
   return showDialog<bool>(
     context: context,
     builder: (context) => StatefulBuilder(
       builder: (context, setState) => AlertDialog(
         scrollable: true,
-        title: const Text('Radera och skapa ny identitet?'),
+        title: Text(t.recoveryConfirmTitle),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'Din identitet, dina kontakter och dina meddelanden raderas från '
-              'den här telefonen. Ni måste träffas igen och skanna varandras '
-              'QR-koder. Det går inte att ångra.',
-            ),
+            Text(t.recoveryConfirmText),
             const SizedBox(height: 8),
             CheckboxListTile(
               contentPadding: EdgeInsets.zero,
               controlAffinity: ListTileControlAffinity.leading,
               value: understood,
               onChanged: (value) => setState(() => understood = value ?? false),
-              title: const Text(
-                'Jag förstår att mina kontakter måste träffa mig igen',
-              ),
+              title: Text(t.recoveryUnderstood),
             ),
           ],
         ),
@@ -161,7 +157,7 @@ Future<bool?> _confirm(BuildContext context) {
           TextButton(
             autofocus: true,
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Avbryt'),
+            child: Text(t.cancel),
           ),
           FilledButton(
             style: FilledButton.styleFrom(
@@ -170,7 +166,7 @@ Future<bool?> _confirm(BuildContext context) {
               foregroundColor: context.sha.dangerContainer,
             ),
             onPressed: understood ? () => Navigator.pop(context, true) : null,
-            child: const Text('Radera och skapa ny'),
+            child: Text(t.recoveryConfirm),
           ),
         ],
       ),

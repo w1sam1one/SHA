@@ -2,10 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/theme.dart';
-import '../../core/errors.dart';
+import '../../l10n/app_texts.dart';
 import '../../ui/avatar.dart';
 import '../../ui/technical_info_sheet.dart';
-import '../../ui/time_format.dart';
 import '../../ui/trust_display.dart';
 import '../contacts/contacts_store.dart';
 import '../transport/transport.dart';
@@ -13,7 +12,6 @@ import '../transport/transport_settings.dart';
 import 'chat_controller.dart';
 import 'message_store.dart';
 import 'messaging_service.dart';
-import 'notice_texts.dart';
 
 class ChatScreen extends ConsumerStatefulWidget {
   const ChatScreen({super.key, required this.contactId});
@@ -54,8 +52,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
           SnackBar(
             content: Text(
               e is MessageTooLongException
-                  ? 'Meddelandet är för långt.'
-                  : describeError(e),
+                  ? AppTexts.of(context).messageTooLong
+                  : AppTexts.of(context).describeError(e),
             ),
           ),
         );
@@ -101,8 +99,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
           .save(settings.withChatTheme(widget.contactId, theme));
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(describeError(e))));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(AppTexts.of(context).describeError(e))),
+        );
       }
     }
   }
@@ -115,10 +114,12 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     TransportSettings? settings,
     bool incognito,
   ) {
+    final texts = AppTexts.of(context);
     if (contact == null) {
-      return const Scaffold(body: Center(child: Text('Kontakten finns inte.')));
+      return Scaffold(body: Center(child: Text(texts.contactMissing)));
     }
     final statusText = _statusText(
+      texts,
       noServer: settings != null && settings.server == null,
       status: status,
       waiting: view.messages.any((m) => m.pending),
@@ -129,7 +130,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         shape: Border(bottom: BorderSide(color: context.sha.divider)),
         actions: [
           PopupMenuButton<ChatTheme>(
-            tooltip: 'Chattens tema',
+            tooltip: texts.chatThemeTooltip,
             icon: const Icon(Icons.palette_outlined),
             onSelected: (t) => _setTheme(settings, t),
             itemBuilder: (_) => [
@@ -137,7 +138,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                 CheckedPopupMenuItem<ChatTheme>(
                   value: t,
                   checked: settings?.chatTheme(widget.contactId) == t,
-                  child: Text(t.label),
+                  child: Text(texts.chatTheme(t)),
                 ),
             ],
           ),
@@ -180,7 +181,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
               children: [
                 for (final m in view.messages.reversed) _Bubble(message: m),
-                for (final n in view.notices.reversed) _ChatNotice(text: n),
+                for (final n
+                    in texts
+                        .failureNotices(contact.name, view.failures)
+                        .reversed)
+                  _ChatNotice(text: n),
                 const SizedBox(height: 8),
                 _E2eNotice(name: contact.name),
               ],
@@ -209,7 +214,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                         textCapitalization: TextCapitalization.sentences,
                         onSubmitted: (_) => _send(),
                         decoration: InputDecoration(
-                          hintText: 'Skriv ett meddelande',
+                          hintText: texts.messageHint,
                           filled: true,
                           fillColor: context.sha.surfaceHigh,
                           contentPadding: const EdgeInsets.symmetric(
@@ -225,7 +230,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                     ),
                     const SizedBox(width: 8),
                     IconButton.filled(
-                      tooltip: 'Skicka',
+                      tooltip: texts.send,
                       iconSize: 22,
                       style: IconButton.styleFrom(
                         fixedSize: const Size(52, 52),
@@ -249,10 +254,6 @@ class _BlockedNotice extends StatelessWidget {
 
   final String name;
 
-  static String text(String name) =>
-      'Du har blockerat $name. Appen hämtar inga meddelanden från $name och '
-      'skickar inga. Du avblockerar under Inställningar › Chattar.';
-
   @override
   Widget build(BuildContext context) => SafeArea(
     top: false,
@@ -266,7 +267,7 @@ class _BlockedNotice extends StatelessWidget {
           const SizedBox(width: 12),
           Expanded(
             child: Text(
-              text(name),
+              AppTexts.of(context).blockedNotice(name),
               style: TextStyle(color: context.sha.textSecondary),
             ),
           ),
@@ -280,18 +281,18 @@ class _BlockedNotice extends StatelessWidget {
 /// the settings. "Full" is shown only in a chat with a message waiting.
 /// Nothing when all is well or when there is no answer: messages then wait
 /// in the outbox, and each one says it is not sent yet.
-String? _statusText({
+String? _statusText(
+  AppTexts texts, {
   required bool noServer,
   required ServerStatus status,
   required bool waiting,
 }) {
   if (noServer) {
-    return 'Ingen server är inställd än. Meddelanden sparas och skickas när '
-        'du har skrivit in serverns adress under Inställningar.';
+    return texts.chatNoServer;
   }
   return switch (status) {
-    ServerStatus.busy => NoticeTexts.serverBusy,
-    ServerStatus.full when waiting => NoticeTexts.serverFull,
+    ServerStatus.busy => texts.serverBusy,
+    ServerStatus.full when waiting => texts.serverFull,
     _ => null,
   };
 }
@@ -407,7 +408,7 @@ class _E2eNotice extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Meddelanden är krypterade. Bara du och $name kan läsa dem.',
+                    AppTexts.of(context).chatEncrypted(name),
                     style: TextStyle(
                       fontSize: 12.5,
                       height: 18 / 12.5,
@@ -420,7 +421,7 @@ class _E2eNotice extends StatelessWidget {
                       alignment: Alignment.centerLeft,
                     ),
                     onPressed: () => showTechnicalInfoSheet(context),
-                    child: const Text('Teknisk information'),
+                    child: Text(AppTexts.of(context).technicalInfo),
                   ),
                 ],
               ),
@@ -441,6 +442,8 @@ class _Bubble extends StatelessWidget {
   Widget build(BuildContext context) {
     final out = message.outgoing;
     final failed = message.text == null;
+    final texts = AppTexts.of(context);
+    final sent = texts.timeOrDay(message.sentAt, DateTime.now());
     return Align(
       alignment: out ? Alignment.centerRight : Alignment.centerLeft,
       child: Container(
@@ -460,7 +463,7 @@ class _Bubble extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
             Text(
-              failed ? 'Meddelandet kunde inte läsas.' : message.text!,
+              failed ? texts.messageUnreadable : message.text!,
               style: TextStyle(
                 fontSize: 15,
                 height: 21 / 15,
@@ -470,9 +473,7 @@ class _Bubble extends StatelessWidget {
             ),
             const SizedBox(height: 2),
             Text(
-              message.pending
-                  ? 'Inte skickat än · ${formatWhen(message.sentAt, DateTime.now())}'
-                  : formatWhen(message.sentAt, DateTime.now()),
+              message.pending ? texts.notSentYet(sent) : sent,
               style: TextStyle(
                 fontSize: 11,
                 color: out

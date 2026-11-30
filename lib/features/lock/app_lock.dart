@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/theme.dart';
+import '../../l10n/app_texts.dart';
 import '../transport/transport.dart';
 
 /// What the phone said when asked to unlock.
@@ -267,6 +268,7 @@ class _LockScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = AppTexts.of(context);
     return Scaffold(
       body: SafeArea(
         child: Center(
@@ -281,23 +283,22 @@ class _LockScreen extends StatelessWidget {
                   color: context.sha.primary,
                 ),
                 const SizedBox(height: 16),
-                const Text(
-                  'SHA är låst',
-                  style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
+                Text(
+                  t.lockedTitle,
+                  style: const TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Lås upp med telefonens eget lås, till exempel '
-                  'fingeravtryck eller PIN-kod.',
+                  t.lockedText,
                   textAlign: TextAlign.center,
                   style: TextStyle(color: context.sha.textSecondary),
                 ),
                 const SizedBox(height: 24),
                 if (showButton)
-                  FilledButton(
-                    onPressed: onUnlock,
-                    child: const Text('Lås upp'),
-                  ),
+                  FilledButton(onPressed: onUnlock, child: Text(t.unlock)),
               ],
             ),
           ),

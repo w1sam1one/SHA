@@ -1,7 +1,11 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
+import '../crypto/crypto.dart';
+import '../features/qr/contact_code.dart';
 import '../features/transport/transport_settings.dart';
+import '../ui/time_format.dart';
+import 'technical_info.dart';
 import 'texts_en.dart';
 import 'texts_sv.dart';
 
@@ -28,13 +32,189 @@ abstract class AppTexts {
 
   static const LocalizationsDelegate<AppTexts> delegate = _AppTextsDelegate();
 
+  /// [real] in whole seconds, rounded up, and the mailboxes per contact:
+  /// what [fetchTooOften] says in every language.
+  static Duration wholeSeconds(Duration real) =>
+      Duration(seconds: (real.inMilliseconds / 1000).ceil());
+
+  /// The mailboxes fetched per contact each round.
+  static int get mailboxes => mailboxesPerContact;
+
+  // Errors. Never with details from the error: Olm's own texts hold keys.
+  String describeError(Object error) =>
+      error is CryptoException ? cryptoError(error.kind) : errorGeneric;
+  String cryptoError(CryptoErrorKind kind);
+  String get errorGeneric;
+
+  // Shared buttons.
+  String get cancel;
+  String get save;
+  String get close;
+
+  String get tryAgain;
+
+  // The first start.
+  String get welcomeTitle;
+  String get welcomeText;
+
+  /// An honest description of where the identity key is protected.
+  String keyProtection(KeyProtection protection);
+  String get keyProtectionChecking;
+  String get welcomeNoNumber;
+  String get welcomeContacts;
+  String get continueButton;
+  String get whatIsIdentity;
+  String get identityExplained;
+  String get identityHeading;
+
+  // When the identity cannot be opened.
+  String get recoveryTitle;
+  String get recoveryText;
+  String get recoveryWorking;
+  String get recoveryStartOver;
+  String get recoveryConfirmTitle;
+  String get recoveryConfirmText;
+  String get recoveryUnderstood;
+  String get recoveryConfirm;
+
+  // The app lock's own screen.
+  String get lockedTitle;
+  String get lockedText;
+  String get unlock;
+
+  // The start page: the tabs and the warnings above them.
+  String get homeNoScreenLock;
+  String get homeNoSecureHardware;
+
+  // The list of chats.
+  String get chatsTitle;
+  String get chatsEmpty;
+  String messageCount(int count);
+
+  // Days and times. `10:04` is the same in every language.
+  /// `12 okt`
+  String day(DateTime t);
+
+  /// `10:04` today, otherwise `12 okt 10:04`: the history keeps messages
+  /// for up to a year, so a time alone is not enough (helhetsgranskningen
+  /// 2026-11, d-små).
+  String timeOrDay(DateTime t, DateTime now) =>
+      t.year == now.year && t.month == now.month && t.day == now.day
+      ? formatTime(t)
+      : '${day(t)} ${formatTime(t)}';
+
+  // The words for a contact met in person: read only by
+  // `lib/ui/trust_display.dart`
+  // (test/security/trust_display_test.dart).
+  String get verifiedInPerson;
+
+  /// `Möttes 12 okt`
+  String metOn(DateTime verifiedAt);
+
+  /// What a screen reader says for the two together.
+  String verifiedSpoken(DateTime verifiedAt);
+  String verifiedSectionTitle(int count);
+  String get identiconLabel;
+
+  // An open chat. The texts about failures and the server are those in
+  // 0004 §10, approved by the owner 2026-11-16: "servern", never "relayn".
+  String get contactMissing;
+  String get chatThemeTooltip;
+  String chatTheme(ChatTheme theme);
+  String get messageHint;
+  String get send;
+  String get messageTooLong;
+  String blockedNotice(String name);
+  String get chatNoServer;
+  String get serverFull;
+  String get serverBusy;
+
+  /// One line per kind of failure from [name], collected (0004 §10).
+  /// Malformed packets show nothing.
+  List<String> failureNotices(String name, OlmFailureCounts counts);
+  String chatEncrypted(String name);
+  String get messageUnreadable;
+
+  /// Under a message that waits in the outbox. [time] is from [AppTexts.timeOrDay].
+  String notSentYet(String time);
+
+  // Kontakter.
+  String get contactsTitle;
+  String get scan;
+  String get contactsSearch;
+  String get contactsEmptyTitle;
+  String get contactsEmptyText;
+
+  // Min QR.
+  String get myQr;
+  String get myQrLetScan;
+  String get myQrSemantics;
+  String get myQrIdentity;
+  String get myQrNotSecret;
+  String get myQrScanOther;
+
+  // Scanning a contact's code.
+  String get scanTitle;
+  String get torch;
+  String get scanChecking;
+  String get scanAim;
+  String get scanOwnCode;
+  String scanMismatch(String name);
+  String scanAlreadyContact(String name);
+  String get scanInvalidKey;
+  String scanAdded(String name);
+  String get scanShowMyQr;
+  String contactCodeProblem(ContactCodeProblem problem);
+  String get cameraDenied;
+  String get cameraNone;
+  String get cameraFailed;
+
+  // The sheet for a new contact. [name] is empty until one is typed.
+  String get newContactTitle;
+  String get newContactName;
+  String get sharedCodeHeading;
+  String sharedCodeCheck(String name);
+  String askToScanYou(String name);
+  String get codeMismatchButton;
+  String get addContactButton;
+
   // Inställningar: the list of areas.
   String get settingsTitle;
   String get settingsNoServer;
+  String settingsServerSummary(String host, Duration every);
   String get settingsAppearanceHint;
   String settingsAppearanceSummary(ThemeChoice theme, TextSize size);
   String get settingsPrivacyHint;
+  String get settingsChatsHint;
   String get settingsAboutHint;
+
+  // Server och hämtning.
+  String get serverTitle;
+  String get serverHeading;
+  String get serverIntro;
+
+  /// What the server sees, and the VPN sentence the owner approved (0002,
+  /// 0008).
+  String get serverSees;
+  String get serverAddressLabel;
+  String get serverAddressError;
+  String get serverSave;
+  String get serverSaved;
+  String get fetchHeading;
+  String get fetchText;
+  String fetchInterval(FetchInterval interval);
+
+  /// "Var 45:e sekund", "Var 2:a minut", "Varje minut": how an interval is
+  /// said in the app.
+  String describeInterval(Duration every);
+  String get customIntervalChange;
+  String get customIntervalTitle;
+  String get customIntervalHint;
+  String get customIntervalError;
+
+  /// The warning when the interval is too short for the contacts (F19).
+  /// The real interval is rounded up: never shorter than the app keeps to.
+  String fetchTooOften(int contacts, Duration real);
 
   // Utseende.
   String get appearanceTitle;
@@ -60,12 +240,34 @@ abstract class AppTexts {
   String get historyForever;
   String historyLength(HistoryLength length);
 
+  // Chattar, under Inställningar.
+  String get deleteAllChats;
+  String get deleteAllText;
+  String get deleteAllConfirmTitle;
+  String get deleteAllConfirmText;
+  String get deleteAllDone;
+  String get delete;
+  String get block;
+  String get blockText;
+  String blockContact(String name);
+  String blockTitle(String name);
+  String blockConfirm(String name);
+  String get deleteContactHeading;
+  String get deleteContactText;
+  String deleteContact(String name);
+  String deleteContactTitle(String name);
+  String deleteContactConfirm(String name);
+  String deleteContactDone(String name);
+
   // Om SHA.
   String get aboutTitle;
   String get versionHeading;
   String get versionReading;
   String get versionUnreadable;
   String get technicalInfo;
+
+  /// What "Teknisk information" says.
+  TechnicalInfo get technical;
   String get technicalInfoHint;
   String get licenses;
   String get licensesHint;

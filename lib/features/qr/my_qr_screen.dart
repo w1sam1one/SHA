@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../app/theme.dart';
-import '../../core/errors.dart';
+import '../../l10n/app_texts.dart';
 import '../../core/providers.dart';
 import '../../ui/hash_format.dart';
 import '../onboarding/identity_controller.dart';
@@ -40,15 +40,18 @@ class _MyQrScreenState extends ConsumerState<MyQrScreen> {
     builder: (context, snapshot) => _build(
       context,
       snapshot.data,
-      snapshot.hasError ? describeError(snapshot.error!) : null,
+      snapshot.hasError
+          ? AppTexts.of(context).describeError(snapshot.error!)
+          : null,
     ),
   );
 
   Widget _build(BuildContext context, String? code, String? error) {
     final identity = ref.watch(ownIdentityProvider);
+    final t = AppTexts.of(context);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Min QR'),
+        title: Text(t.myQr),
         // Copying puts your public key on the clipboard, readable by other
         // apps; only allowed in debug builds for emulator testing.
         actions: [
@@ -78,7 +81,7 @@ class _MyQrScreenState extends ConsumerState<MyQrScreen> {
             child: Column(
               children: [
                 Text(
-                  'Låt den du möter skanna koden',
+                  t.myQrLetScan,
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w500,
@@ -87,13 +90,16 @@ class _MyQrScreenState extends ConsumerState<MyQrScreen> {
                 ),
                 const SizedBox(height: 18),
                 Semantics(
-                  label: 'QR-kod med din identitet',
+                  label: t.myQrSemantics,
                   child: ContactQrCode(code: code, error: error),
                 ),
                 const SizedBox(height: 18),
-                const Text(
-                  'Din identitet',
-                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+                Text(
+                  t.myQrIdentity,
+                  style: const TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
                 const SizedBox(height: 4),
                 Text(
@@ -122,9 +128,7 @@ class _MyQrScreenState extends ConsumerState<MyQrScreen> {
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
-                    'Koden är inte hemlig. Den innehåller bara offentliga '
-                    'nycklar och kan visas för den du träffar. Dina hemliga '
-                    'nycklar lämnar aldrig telefonen.',
+                    t.myQrNotSecret,
                     style: TextStyle(
                       fontSize: 13.5,
                       height: 20 / 13.5,
@@ -142,7 +146,7 @@ class _MyQrScreenState extends ConsumerState<MyQrScreen> {
             ),
             onPressed: () => ScanScreen.open(context),
             icon: const Icon(Icons.qr_code_scanner_rounded),
-            label: const Text('Skanna en kontakts kod'),
+            label: Text(t.myQrScanOther),
           ),
         ],
       ),

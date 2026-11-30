@@ -20,7 +20,7 @@ void main() {
       3600,
       null,
     ]);
-    expect(FetchInterval.values.last.label, 'Eget värde');
+    expect(sv.fetchInterval(FetchInterval.values.last), 'Eget värde');
     expect(const TransportSettings().interval, FetchInterval.five);
     expect(const TransportSettings().fetchEvery, const Duration(minutes: 5));
     expect(const TransportSettings().server, isNull);
@@ -77,19 +77,19 @@ void main() {
   );
 
   test('how an interval is said', () {
-    expect(describeInterval(const Duration(seconds: 5)), 'Var 5:e sekund');
-    expect(describeInterval(const Duration(seconds: 1)), 'Varje sekund');
-    expect(describeInterval(const Duration(seconds: 21)), 'Var 21:a sekund');
-    expect(describeInterval(const Duration(seconds: 22)), 'Var 22:a sekund');
-    expect(describeInterval(const Duration(seconds: 11)), 'Var 11:e sekund');
-    expect(describeInterval(const Duration(seconds: 12)), 'Var 12:e sekund');
-    expect(describeInterval(const Duration(minutes: 1)), 'Varje minut');
-    expect(describeInterval(const Duration(minutes: 2)), 'Var 2:a minut');
-    expect(describeInterval(const Duration(seconds: 90)), 'Var 90:e sekund');
-    expect(describeInterval(const Duration(hours: 1)), 'Varje timme');
-    expect(describeInterval(const Duration(hours: 2)), 'Var 2:a timme');
-    expect(describeInterval(const Duration(days: 1)), 'Var 24:e timme');
-    expect(describeInterval(const Duration(minutes: 90)), 'Var 90:e minut');
+    expect(sv.describeInterval(const Duration(seconds: 5)), 'Var 5:e sekund');
+    expect(sv.describeInterval(const Duration(seconds: 1)), 'Varje sekund');
+    expect(sv.describeInterval(const Duration(seconds: 21)), 'Var 21:a sekund');
+    expect(sv.describeInterval(const Duration(seconds: 22)), 'Var 22:a sekund');
+    expect(sv.describeInterval(const Duration(seconds: 11)), 'Var 11:e sekund');
+    expect(sv.describeInterval(const Duration(seconds: 12)), 'Var 12:e sekund');
+    expect(sv.describeInterval(const Duration(minutes: 1)), 'Varje minut');
+    expect(sv.describeInterval(const Duration(minutes: 2)), 'Var 2:a minut');
+    expect(sv.describeInterval(const Duration(seconds: 90)), 'Var 90:e sekund');
+    expect(sv.describeInterval(const Duration(hours: 1)), 'Varje timme');
+    expect(sv.describeInterval(const Duration(hours: 2)), 'Var 2:a timme');
+    expect(sv.describeInterval(const Duration(days: 1)), 'Var 24:e timme');
+    expect(sv.describeInterval(const Duration(minutes: 90)), 'Var 90:e minut');
   });
 
   test('the warning: 3 mailboxes per contact and at most 100 calls a minute '
@@ -248,14 +248,7 @@ void main() {
     ]) {
       expect(
         () => TransportSettings.parseServer(bad),
-        throwsA(
-          isA<ServerAddressException>().having(
-            (e) => e.message,
-            'message',
-            'Skriv serverns adress, till exempel https://server.example.se. '
-                'Adressen måste börja med https://.',
-          ),
-        ),
+        throwsA(isA<ServerAddressException>()),
         reason: bad,
       );
     }
@@ -287,7 +280,7 @@ void main() {
 
   test('the chat theme: standard by default, "Svartvitt" per contact, kept '
       'through the saved map, and nothing but contact IDs is read (F18)', () {
-    expect(ChatTheme.values.map((t) => t.label), ['Standard', 'Svartvitt']);
+    expect(ChatTheme.values.map(sv.chatTheme), ['Standard', 'Svartvitt']);
     final a = 'a1' * 32;
     final b = 'b2' * 32;
     var s = const TransportSettings();

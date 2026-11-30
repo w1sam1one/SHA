@@ -5,44 +5,27 @@ import 'relay_client.dart';
 /// 15 or 60 minutes, or a value of its own of at least 5 seconds (CLAUDE.md
 /// "Målet", the owner's decision 2026-11-30, F19; before: 0002).
 enum FetchInterval {
-  s5(Duration(seconds: 5), 'Var 5:e sekund'),
-  s10(Duration(seconds: 10), 'Var 10:e sekund'),
-  s30(Duration(seconds: 30), 'Var 30:e sekund'),
-  one(Duration(minutes: 1), 'Varje minut'),
-  five(Duration(minutes: 5), 'Var 5:e minut'),
-  fifteen(Duration(minutes: 15), 'Var 15:e minut'),
-  sixty(Duration(minutes: 60), 'Varje timme'),
+  s5(Duration(seconds: 5)),
+  s10(Duration(seconds: 10)),
+  s30(Duration(seconds: 30)),
+  one(Duration(minutes: 1)),
+  five(Duration(minutes: 5)),
+  fifteen(Duration(minutes: 15)),
+  sixty(Duration(minutes: 60)),
 
   /// [TransportSettings.customInterval].
-  custom(null, 'Eget värde');
+  custom(null);
 
-  const FetchInterval(this.duration, this.label);
+  const FetchInterval(this.duration);
 
   /// Null for [custom].
   final Duration? duration;
-  final String label;
 
   /// The shortest an interval may be (CLAUDE.md "Målet").
   static const Duration shortest = Duration(seconds: 5);
 
   /// The longest value of its own: a day.
   static const Duration longest = Duration(days: 1);
-}
-
-/// "Var 45:e sekund", "Var 2:a minut", "Varje minut": how an interval is
-/// said in the app.
-String describeInterval(Duration every) {
-  final seconds = every.inSeconds;
-  final (n, unit) = seconds % 3600 == 0
-      ? (seconds ~/ 3600, 'timme')
-      : seconds % 60 == 0
-      ? (seconds ~/ 60, 'minut')
-      : (seconds, 'sekund');
-  if (n == 1) return 'Varje $unit';
-  final suffix = (n % 10 == 1 || n % 10 == 2) && n % 100 != 11 && n % 100 != 12
-      ? 'a'
-      : 'e';
-  return 'Var $n:$suffix $unit';
 }
 
 /// When the interval is too short for the number of contacts (F19): 3
@@ -131,20 +114,12 @@ enum TextSize {
 }
 
 /// The theme of one chat (F18): the app's, or darker in black and white.
-enum ChatTheme {
-  standard('Standard'),
-  monochrome('Svartvitt');
+enum ChatTheme { standard, monochrome }
 
-  const ChatTheme(this.label);
-
-  final String label;
-}
-
-/// Thrown by [TransportSettings.parseServer]. [message] is shown as is.
+/// Thrown by [TransportSettings.parseServer]. What the user is told is
+/// `serverAddressError` in `lib/l10n`.
 final class ServerAddressException implements Exception {
-  const ServerAddressException(this.message);
-
-  final String message;
+  const ServerAddressException();
 }
 
 /// The app's settings, saved in the Olm state entry (0005, item 9) as one
@@ -353,10 +328,7 @@ final class TransportSettings {
     if (trimmed.isEmpty ||
         uri == null ||
         !HttpRelayClient.isAllowedServer(uri)) {
-      throw const ServerAddressException(
-        'Skriv serverns adress, till exempel https://server.example.se. '
-        'Adressen måste börja med https://.',
-      );
+      throw const ServerAddressException();
     }
     return uri.replace(path: '');
   }

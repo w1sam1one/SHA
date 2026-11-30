@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../app/theme.dart';
+import '../../l10n/app_texts.dart';
 import '../../crypto/crypto.dart';
 import '../../ui/hash_format.dart';
 import '../../ui/identicon.dart';
@@ -61,6 +62,7 @@ class _AddContactSheetState extends State<_AddContactSheet> {
   @override
   Widget build(BuildContext context) {
     final name = _name.text.trim();
+    final t = AppTexts.of(context);
     return Padding(
       padding: EdgeInsets.fromLTRB(
         24,
@@ -93,9 +95,9 @@ class _AddContactSheetState extends State<_AddContactSheet> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'Ny kontakt hittad',
-                      style: TextStyle(
+                    Text(
+                      t.newContactTitle,
+                      style: const TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w700,
                       ),
@@ -122,7 +124,7 @@ class _AddContactSheetState extends State<_AddContactSheet> {
             enableIMEPersonalizedLearning: !widget.incognitoKeyboard,
             textCapitalization: TextCapitalization.words,
             decoration: InputDecoration(
-              labelText: 'Namn på kontakten',
+              labelText: t.newContactName,
               border: const OutlineInputBorder(),
               // The theme outline is too faint (1.8:1) on the sheet.
               enabledBorder: OutlineInputBorder(
@@ -144,7 +146,7 @@ class _AddContactSheetState extends State<_AddContactSheet> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'GEMENSAM KONTROLLKOD',
+                  t.sharedCodeHeading,
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
@@ -166,8 +168,7 @@ class _AddContactSheetState extends State<_AddContactSheet> {
                   ),
                 const SizedBox(height: 4),
                 Text(
-                  'Kontrollera att ${name.isEmpty ? 'den andras' : _genitive(name)} '
-                  'telefon visar exakt samma 20 siffror.',
+                  t.sharedCodeCheck(name),
                   style: TextStyle(
                     fontSize: 13.5,
                     color: context.sha.textSecondary,
@@ -178,8 +179,7 @@ class _AddContactSheetState extends State<_AddContactSheet> {
           ),
           const SizedBox(height: 12),
           Text(
-            'Be ${name.isEmpty ? 'den andra' : name} också skanna din QR-kod, '
-            'annars kan ni inte skriva till varandra.',
+            t.askToScanYou(name),
             style: TextStyle(fontSize: 13.5, color: context.sha.text),
           ),
           const SizedBox(height: 20),
@@ -188,7 +188,7 @@ class _AddContactSheetState extends State<_AddContactSheet> {
               Expanded(
                 child: OutlinedButton(
                   onPressed: () => Navigator.pop(context),
-                  child: const Text('Stämmer inte'),
+                  child: Text(t.codeMismatchButton),
                 ),
               ),
               const SizedBox(width: 12),
@@ -208,7 +208,7 @@ class _AddContactSheetState extends State<_AddContactSheet> {
                           ),
                         ),
                   icon: const Icon(Icons.check_rounded),
-                  label: const Text('Ja, lägg till'),
+                  label: Text(t.addContactButton),
                 ),
               ),
             ],
@@ -218,7 +218,3 @@ class _AddContactSheetState extends State<_AddContactSheet> {
     );
   }
 }
-
-/// Swedish genitive: "Eriks", but "Jonas" stays "Jonas".
-String _genitive(String name) =>
-    RegExp(r'[sxzSXZ]$').hasMatch(name) ? name : '${name}s';

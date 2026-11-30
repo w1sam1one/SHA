@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sha/features/app_info/app_signature.dart';
+import 'package:sha/l10n/technical_sv.dart';
 import 'package:sha/ui/technical_info_sheet.dart';
 
 const release =
@@ -38,7 +39,7 @@ Future<void> openSheet(WidgetTester tester, AppSignaturePlatform phone) async {
   await tester.tap(find.text('öppna'));
   await tester.pumpAndSettle();
   await tester.scrollUntilVisible(
-    find.text(AppSignatureSection.title),
+    find.text(technicalSv.signatureTitle),
     100,
     scrollable: find.byType(Scrollable).last,
   );
@@ -54,10 +55,10 @@ void main() {
         () async => const AppSignature(sha256: [release], debuggable: false),
       ),
     );
-    expect(find.text(AppSignatureSection.intro), findsOneWidget);
+    expect(find.text(technicalSv.signatureIntro), findsOneWidget);
     expect(find.text(release), findsOneWidget);
-    expect(find.text(AppSignatureSection.notProof), findsOneWidget);
-    expect(find.text(AppSignatureSection.debug), findsNothing);
+    expect(find.text(technicalSv.signatureNotProof), findsOneWidget);
+    expect(find.text(technicalSv.signatureDebug), findsNothing);
   });
 
   testWidgets('a debug build says that its fingerprint is not the one on the '
@@ -69,8 +70,8 @@ void main() {
       ),
     );
     expect(find.text(release), findsOneWidget);
-    expect(find.text(AppSignatureSection.debug), findsOneWidget);
-    expect(find.text(AppSignatureSection.notProof), findsOneWidget);
+    expect(find.text(technicalSv.signatureDebug), findsOneWidget);
+    expect(find.text(technicalSv.signatureNotProof), findsOneWidget);
   });
 
   testWidgets('a fingerprint that cannot be read is said so, and no value '
@@ -81,8 +82,8 @@ void main() {
       tester,
       FakePhone(() async => throw PlatformException(code: 'unavailable')),
     );
-    expect(find.text(AppSignatureSection.unreadable), findsOneWidget);
-    expect(find.text(AppSignatureSection.reading), findsNothing);
+    expect(find.text(technicalSv.signatureUnreadable), findsOneWidget);
+    expect(find.text(technicalSv.signatureReading), findsNothing);
     expect(find.textContaining(':AB:'), findsNothing);
   });
 

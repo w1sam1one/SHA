@@ -262,7 +262,7 @@ historik inte går att läsa, att app-låset skyddar nyckeln eller
 meddelandena på lagringen, att appen hämtar i bakgrunden eller att den har
 forward secrecy (0010 (B), F4, 0002; brevlåde-ID:n har ingen forward
 secrecy enligt 0004 §3 (A), och kryptot är ogranskat till G6). Det som
-saknas står i appens "Teknisk information" (`lib/ui/technical_info_sheet.dart`)
+saknas står i appens "Teknisk information" (`lib/l10n/technical_sv.dart`)
 och i `docs/granskning/`. Orden i 0002, "Formuleringar i appen", gäller
 också hemsidan och releasen. `test/security/wording_test.dart` kontrollerar appens
 egna texter, och `test/security/store_texts_test.dart` butikstexterna i

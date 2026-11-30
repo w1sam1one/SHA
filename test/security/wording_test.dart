@@ -44,8 +44,9 @@ const bannedEnglish = [
   'never sees your ip',
 ];
 
-/// The app's English texts.
+/// The app's English texts, and those of "Teknisk information".
 const englishTexts = 'lib/l10n/texts_en.dart';
+const englishFiles = {englishTexts, 'lib/l10n/technical_en.dart'};
 
 /// One Dart string literal.
 final String _literal = [
@@ -84,7 +85,7 @@ List<String> offenders(Map<String, String> files) => [
       for (final b in [
         ...banned,
         ...bannedSwedish,
-        if (path == englishTexts) ...bannedEnglish,
+        if (englishFiles.contains(path)) ...bannedEnglish,
       ])
         if (t.toLowerCase().contains(b)) '$path: $t',
 ];
@@ -99,15 +100,18 @@ void main() {
           f.path: f.readAsStringSync(),
     };
     expect(files, isNotEmpty);
-    expect(files, contains(englishTexts));
+    expect(files.keys, containsAll(englishFiles));
     expect(offenders(files), isEmpty);
   });
 
   test('the English texts keep to the same rules in English (0022)', () {
-    expect(
-      offenders({englishTexts: "String get a => 'Nobody can trace you.';"}),
-      hasLength(1),
-    );
+    for (final file in englishFiles) {
+      expect(
+        offenders({file: "String get a => 'Nobody can trace you.';"}),
+        hasLength(1),
+        reason: file,
+      );
+    }
     expect(
       offenders({
         englishTexts: "String get a => 'The server does '\n    'not see your IP address.';",

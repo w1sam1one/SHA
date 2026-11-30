@@ -1,5 +1,9 @@
+import '../crypto/crypto.dart';
+import '../features/qr/contact_code.dart';
 import '../features/transport/transport_settings.dart';
 import 'app_texts.dart';
+import 'technical_en.dart';
+import 'technical_info.dart';
 
 /// The app's texts in English (0022 (B2)). Not shown until the owner has
 /// approved them and English is turned on (`lib/app/app.dart`). The same
@@ -9,9 +13,310 @@ final class EnTexts extends AppTexts {
   const EnTexts();
 
   @override
+  String cryptoError(CryptoErrorKind kind) => switch (kind) {
+    CryptoErrorKind.deviceLocked =>
+      'The phone is locked. Unlock it and try again.',
+    CryptoErrorKind.keyInvalidated =>
+      'The key in the phone\'s secure storage is no longer valid.',
+    CryptoErrorKind.corrupt => 'Encrypted data could not be verified.',
+    CryptoErrorKind.entropy =>
+      'The phone\'s random source gave an invalid result. Try again.',
+    CryptoErrorKind.invalidInput => 'Invalid key or data.',
+    CryptoErrorKind.unavailable =>
+      'The phone\'s secure storage is not responding. Unlock the phone and '
+          'try again.',
+  };
+  @override
+  String get errorGeneric => 'Something went wrong.';
+
+  @override
+  String get cancel => 'Cancel';
+  @override
+  String get save => 'Save';
+  @override
+  String get close => 'Close';
+
+  @override
+  String get tryAgain => 'Try again';
+
+  @override
+  String get welcomeTitle => 'Your identity has been created';
+  @override
+  String get welcomeText =>
+      'SHA has created a unique key for you, right on the phone. The secret '
+      'part never leaves the device – only you own it.';
+  @override
+  String keyProtection(KeyProtection protection) {
+    final where = switch (protection.level) {
+      KeyProtectionLevel.strongBox =>
+        'The key is stored encrypted with a key in a separate security chip',
+      KeyProtectionLevel.trustedEnvironment =>
+        'The key is stored encrypted with a key in the phone\'s isolated '
+            'security environment',
+      KeyProtectionLevel.secureHardware =>
+        'The key is stored encrypted with a key in the phone\'s security '
+            'hardware',
+      KeyProtectionLevel.software || KeyProtectionLevel.unknown =>
+        'Warning: the phone has no security hardware for the key',
+    };
+    return protection.deviceSecure
+        ? where
+        : '$where – but there is no screen lock';
+  }
+
+  @override
+  String get keyProtectionChecking => 'Checking the phone\'s secure storage …';
+  @override
+  String get welcomeNoNumber => 'No phone number or email needed';
+  @override
+  String get welcomeContacts =>
+      'Contacts are only added when you scan each other\'s QR codes. Do it '
+      'when you meet in person.';
+  @override
+  String get continueButton => 'Continue';
+  @override
+  String get whatIsIdentity => 'What is my identity?';
+  @override
+  String get identityExplained =>
+      'Your identity is a fingerprint of one of your keys. It is not '
+      'secret. When you meet, you compare the verification code (20 '
+      'digits), so that you know the key that encrypts the messages belongs '
+      'to the right person.';
+  @override
+  String get identityHeading => 'YOUR IDENTITY';
+
+  @override
+  String get recoveryTitle => 'Your identity cannot be opened';
+  @override
+  String get recoveryText =>
+      'Either the key that protects your identity is no longer on the '
+      'phone, or what was saved with it is damaged. It cannot be brought '
+      'back. You can try again, or create a new identity.';
+  @override
+  String get recoveryWorking => 'Deleting and creating a new identity';
+  @override
+  String get recoveryStartOver => 'Create a new identity…';
+  @override
+  String get recoveryConfirmTitle => 'Delete and create a new identity?';
+  @override
+  String get recoveryConfirmText =>
+      'Your identity, your contacts and your messages are deleted from '
+      'this phone. You will have to meet again and scan each other\'s QR '
+      'codes. This cannot be undone.';
+  @override
+  String get recoveryUnderstood =>
+      'I understand that my contacts will have to meet me again';
+  @override
+  String get recoveryConfirm => 'Delete and create new';
+
+  @override
+  String get lockedTitle => 'SHA is locked';
+  @override
+  String get lockedText =>
+      'Unlock with the phone\'s own lock, for example fingerprint or PIN.';
+  @override
+  String get unlock => 'Unlock';
+
+  @override
+  String get homeNoScreenLock =>
+      'The phone has no screen lock. Without one, whoever holds the phone '
+      'can read your messages. Set a PIN, a pattern or a password.';
+  @override
+  String get homeNoSecureHardware =>
+      'The phone has no security hardware for keys. Your key is protected '
+      'by software only.';
+
+  @override
+  String get chatsTitle => 'Chats';
+  @override
+  String get chatsEmpty =>
+      'No chats yet. Open a contact to write your first message.';
+  @override
+  String messageCount(int count) =>
+      count == 1 ? '1 message' : '$count messages';
+
+  static const _months = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
+  ];
+
+  @override
+  String day(DateTime t) => '${t.day} ${_months[t.month - 1]}';
+
+  @override
+  String get verifiedInPerson => 'Verified in person';
+  @override
+  String metOn(DateTime verifiedAt) => 'Met ${day(verifiedAt)}';
+  @override
+  String verifiedSpoken(DateTime verifiedAt) =>
+      '$verifiedInPerson, met ${day(verifiedAt)}';
+  @override
+  String verifiedSectionTitle(int count) => 'Verified in person · $count';
+  @override
+  String get identiconLabel => 'Picture worked out from the identity';
+
+  @override
+  String get contactMissing => 'The contact does not exist.';
+  @override
+  String get chatThemeTooltip => 'Theme of the chat';
+  @override
+  String chatTheme(ChatTheme theme) => switch (theme) {
+    ChatTheme.standard => 'Standard',
+    ChatTheme.monochrome => 'Black and white',
+  };
+  @override
+  String get messageHint => 'Write a message';
+  @override
+  String get send => 'Send';
+  @override
+  String get messageTooLong => 'The message is too long.';
+  @override
+  String blockedNotice(String name) =>
+      'You have blocked $name. The app fetches no messages from $name and '
+      'sends none. You unblock under Settings › Chats.';
+  @override
+  String get chatNoServer =>
+      'No server is set yet. Messages are saved and sent once you have '
+      'entered the server\'s address under Settings.';
+  @override
+  String get serverFull =>
+      'The message is waiting. The server has no room for it right now. The '
+      'app will try again.';
+  @override
+  String get serverBusy =>
+      'The server is busy. The app will try again in a while.';
+
+  static const String _meetAgain =
+      'If it happens again, meet and scan each other\'s QR codes anew.';
+
+  @override
+  List<String> failureNotices(String name, OlmFailureCounts counts) => [
+    if (counts.unreadable == 1)
+      'A message from $name could not be read. $_meetAgain',
+    if (counts.unreadable > 1)
+      '${counts.unreadable} messages from $name could not be read. '
+          '$_meetAgain',
+    if (counts.tooLate > 0)
+      'An older message from $name arrived too late and cannot be read.',
+    if (counts.gapTooBig > 0)
+      'Some messages from $name are missing. Ask $name to write again.',
+  ];
+  @override
+  String chatEncrypted(String name) =>
+      'Messages are encrypted. Only you and $name can read them.';
+  @override
+  String get messageUnreadable => 'The message could not be read.';
+  @override
+  String notSentYet(String time) => 'Not sent yet · $time';
+
+  @override
+  String get contactsTitle => 'Contacts';
+  @override
+  String get scan => 'Scan';
+  @override
+  String get contactsSearch => 'Search contacts';
+  @override
+  String get contactsEmptyTitle => 'No contacts yet';
+  @override
+  String get contactsEmptyText =>
+      'Meet the person, scan each other\'s QR codes and compare the '
+      'verification code.';
+
+  @override
+  String get myQr => 'My QR';
+  @override
+  String get myQrLetScan => 'Let the person you meet scan the code';
+  @override
+  String get myQrSemantics => 'QR code with your identity';
+  @override
+  String get myQrIdentity => 'Your identity';
+  @override
+  String get myQrNotSecret =>
+      'The code is not secret. It only holds public keys and can be shown '
+      'to the person you meet. Your secret keys never leave the phone.';
+  @override
+  String get myQrScanOther => 'Scan a contact\'s code';
+
+  @override
+  String get scanTitle => 'Scan contact';
+  @override
+  String get torch => 'Flashlight';
+  @override
+  String get scanChecking => 'Checking the code …';
+  @override
+  String get scanAim =>
+      'Point the camera at your contact\'s QR code in the SHA app.';
+  @override
+  String get scanOwnCode => 'That is your own code.';
+  @override
+  String scanMismatch(String name) =>
+      'The code does not match the one you have saved as $name. '
+      'Scan again when you meet.';
+  @override
+  String scanAlreadyContact(String name) =>
+      '$name is already one of your contacts.';
+  @override
+  String get scanInvalidKey => 'The code holds an invalid key.';
+  @override
+  String scanAdded(String name) => '$name has been added.';
+  @override
+  String get scanShowMyQr => 'Show my QR';
+  @override
+  String contactCodeProblem(ContactCodeProblem problem) => switch (problem) {
+    ContactCodeProblem.notSha => 'This is not an SHA code.',
+    ContactCodeProblem.olderVersion =>
+      'The code comes from an older version of SHA. Ask the other person '
+          'to update the app.',
+    ContactCodeProblem.unsupportedVersion =>
+      'The code comes from a version of SHA that is not supported. Update '
+          'the app, or ask the other person to update theirs.',
+    ContactCodeProblem.damaged => 'The code seems to be damaged. Scan again.',
+  };
+  @override
+  String get cameraDenied =>
+      'SHA needs access to the camera to scan QR codes. You can give '
+      'permission in the phone\'s settings.';
+  @override
+  String get cameraNone => 'The phone has no camera that the app can use.';
+  @override
+  String get cameraFailed => 'The camera could not be started.';
+
+  @override
+  String get newContactTitle => 'New contact found';
+  @override
+  String get newContactName => 'Name of the contact';
+  @override
+  String get sharedCodeHeading => 'SHARED VERIFICATION CODE';
+  @override
+  String sharedCodeCheck(String name) =>
+      'Check that ${name.isEmpty ? 'the other person\'s' : _possessive(name)} '
+      'phone shows exactly the same 20 digits.';
+  @override
+  String askToScanYou(String name) =>
+      'Ask ${name.isEmpty ? 'the other person' : name} to scan your QR code '
+      'too, otherwise you cannot write to each other.';
+  @override
+  String get codeMismatchButton => 'Does not match';
+  @override
+  String get addContactButton => 'Yes, add';
+
+  @override
   String get settingsTitle => 'Settings';
   @override
   String get settingsNoServer => 'No server is set';
+  @override
+  String settingsServerSummary(String host, Duration every) =>
+      '$host · ${describeInterval(every).toLowerCase()}';
   @override
   String get settingsAppearanceHint => 'Theme and text size';
   @override
@@ -20,7 +325,79 @@ final class EnTexts extends AppTexts {
   @override
   String get settingsPrivacyHint => 'The keyboard and the app lock';
   @override
+  String get settingsChatsHint => 'Delete chats and contacts, block';
+  @override
   String get settingsAboutHint => 'Version, fingerprint and licenses';
+
+  @override
+  String get serverTitle => 'Server and fetching';
+  @override
+  String get serverHeading => 'Server';
+  @override
+  String get serverIntro => 'Messages go through the server at this address.';
+  @override
+  String get serverSees =>
+      'The server cannot read your messages. It sees your IP address, when '
+      'you send and fetch, and how large the packets are. SHA\'s server '
+      'program does not store your IP address on disk or in logs, but '
+      'whoever runs the server can still see and save the traffic. We '
+      'recommend a VPN if you do not want the server to see your IP '
+      'address.';
+  @override
+  String get serverAddressLabel => 'Server address';
+  @override
+  String get serverAddressError =>
+      'Enter the server\'s address, for example https://server.example.se. '
+      'The address must start with https://.';
+  @override
+  String get serverSave => 'Save the address';
+  @override
+  String get serverSaved => 'The address is saved.';
+  @override
+  String get fetchHeading => 'Fetch new messages';
+  @override
+  String get fetchText =>
+      'The app only fetches while it is open: once when you open it, and '
+      'then as often as you choose here. No notifications.';
+  @override
+  String fetchInterval(FetchInterval interval) => switch (interval) {
+    FetchInterval.s5 => 'Every 5 seconds',
+    FetchInterval.s10 => 'Every 10 seconds',
+    FetchInterval.s30 => 'Every 30 seconds',
+    FetchInterval.one => 'Every minute',
+    FetchInterval.five => 'Every 5 minutes',
+    FetchInterval.fifteen => 'Every 15 minutes',
+    FetchInterval.sixty => 'Every hour',
+    FetchInterval.custom => 'Custom value',
+  };
+  @override
+  String describeInterval(Duration every) {
+    final seconds = every.inSeconds;
+    final (n, unit) = seconds % 3600 == 0
+        ? (seconds ~/ 3600, 'hour')
+        : seconds % 60 == 0
+        ? (seconds ~/ 60, 'minute')
+        : (seconds, 'second');
+    return n == 1 ? 'Every $unit' : 'Every $n ${unit}s';
+  }
+
+  @override
+  String get customIntervalChange => 'Change custom value';
+  @override
+  String get customIntervalTitle => 'Custom value';
+  @override
+  String get customIntervalHint => 'Number of seconds, at least 5';
+  @override
+  String get customIntervalError =>
+      'Enter a number of seconds, from 5 to 86,400 (one day).';
+  @override
+  String fetchTooOften(int contacts, Duration real) =>
+      'You have $contacts ${contacts == 1 ? 'contact' : 'contacts'}. '
+      'The app fetches ${AppTexts.mailboxes} mailboxes per contact and '
+      'stays under the server\'s limit of 120 requests a minute from the '
+      'same IP address, which you may share with others on the same network '
+      'or VPN. So the app fetches less often than you have chosen: about '
+      '${describeInterval(AppTexts.wholeSeconds(real)).toLowerCase()}.';
 
   @override
   String get appearanceTitle => 'Appearance';
@@ -94,6 +471,63 @@ final class EnTexts extends AppTexts {
   };
 
   @override
+  String get deleteAllChats => 'Delete all chats';
+  @override
+  String get deleteAllText =>
+      'Removes all messages in all chats from the app. The contacts stay.';
+  @override
+  String get deleteAllConfirmTitle => 'Delete all chats?';
+  @override
+  String get deleteAllConfirmText =>
+      'All messages in all chats are removed from the app, also those you '
+      'have not read. The contacts stay. This cannot be undone.\n\n'
+      'What you have written but not sent yet is also removed and is not '
+      'sent.';
+  @override
+  String get deleteContactHeading => 'Delete a contact';
+  @override
+  String get deleteContactText =>
+      'Removes the contact, the chat and the keys from when you met. To '
+      "write to each other again you need to meet and scan each other's "
+      'codes again.';
+  @override
+  String deleteContact(String name) => 'Delete $name';
+  @override
+  String deleteContactTitle(String name) => 'Delete $name?';
+  @override
+  String deleteContactConfirm(String name) =>
+      'The contact, all messages in the chat and the keys from when you met '
+      'are removed from the app, also what you have written but not sent '
+      'yet. This cannot be undone.\n\n'
+      'SHA tells $name nothing. $name still has you as a contact, but the '
+      'app no longer fetches what $name sends. To write to each other again '
+      "you need to meet and scan each other's codes again.";
+  @override
+  String deleteContactDone(String name) => '$name is deleted.';
+  @override
+  String get deleteAllDone => 'All chats are deleted.';
+  @override
+  String get delete => 'Delete';
+  @override
+  String get block => 'Block';
+  @override
+  String get blockText =>
+      'You get no messages from a blocked contact, and the app sends none '
+      'to it. The contact stays.';
+  @override
+  String blockContact(String name) => 'Block $name';
+  @override
+  String blockTitle(String name) => 'Block $name?';
+  @override
+  String blockConfirm(String name) =>
+      'The app fetches no messages from $name while the contact is blocked. '
+      'What $name sends meanwhile stays on the server for at most 48 hours. '
+      'When you have unblocked, the next fetch shows what is still there, '
+      'and what is older is gone. What you have written but not sent yet is '
+      'sent only when you unblock. SHA says nothing to $name, but the server '
+      'can see that the app does not fetch what $name sends.';
+
+  @override
   String get aboutTitle => 'About SHA';
   @override
   String get versionHeading => 'Version';
@@ -104,9 +538,14 @@ final class EnTexts extends AppTexts {
   @override
   String get technicalInfo => 'Technical information';
   @override
+  TechnicalInfo get technical => technicalEn;
+  @override
   String get technicalInfoHint => 'How the app encrypts, stores and sends';
   @override
   String get licenses => 'Licenses';
   @override
   String get licensesHint => 'Software and fonts that SHA is built on';
 }
+
+/// "Erik's", and "Jonas's".
+String _possessive(String name) => "$name's";

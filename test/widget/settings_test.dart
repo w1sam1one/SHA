@@ -21,7 +21,7 @@ import 'package:sha/features/settings/settings_screen.dart';
 import 'package:sha/features/transport/transport.dart';
 import 'package:sha/features/transport/transport_settings.dart';
 import 'package:sha/l10n/texts_sv.dart';
-import 'package:sha/ui/technical_info_sheet.dart';
+import 'package:sha/l10n/technical_sv.dart';
 
 import '../support/in_memory_vault.dart';
 
@@ -128,10 +128,10 @@ void main() {
   testWidgets('one entry per area, each opening its page', (tester) async {
     await pump(tester, const SettingsScreen());
     for (final (title, page) in [
-      (ServerSettingsPage.title, ServerSettingsPage),
+      (sv.serverTitle, ServerSettingsPage),
       (sv.privacyTitle, PrivacySettingsPage),
       (sv.historyTitle, HistorySettingsPage),
-      (ChatsSettingsPage.title, ChatsSettingsPage),
+      (sv.chatsTitle, ChatsSettingsPage),
       (sv.aboutTitle, AboutPage),
     ]) {
       await tester.tap(find.text(title));
@@ -153,11 +153,11 @@ void main() {
     );
     for (final i in FetchInterval.values) {
       await tester.scrollUntilVisible(
-        find.text(i.label),
+        find.text(sv.fetchInterval(i)),
         100,
         scrollable: find.byType(Scrollable).first,
       );
-      expect(find.text(i.label), findsOneWidget, reason: i.label);
+      expect(find.text(sv.fetchInterval(i)), findsOneWidget, reason: i.name);
     }
     // A value of its own: 4 is refused, 45 is saved.
     final custom = find.byType(RadioListTile<FetchInterval>).last;
@@ -169,7 +169,7 @@ void main() {
     await tester.enterText(find.byType(TextField).last, '4');
     await tester.tap(find.text('Spara'));
     await tester.pumpAndSettle();
-    expect(find.text(ServerSettingsPage.customError), findsOneWidget);
+    expect(find.text(sv.customIntervalError), findsOneWidget);
     expect(settings.saved, isEmpty);
     await tester.enterText(find.byType(TextField).last, '45');
     await tester.tap(find.text('Spara'));
@@ -223,6 +223,33 @@ void main() {
       ),
       findsOneWidget,
     );
+  });
+
+  testWidgets('Server och hämtning: an address without https is refused '
+      'with the reason, and a good one is saved', (tester) async {
+    final (:settings, container: _) = await pump(
+      tester,
+      const ServerSettingsPage(),
+    );
+    await tester.enterText(
+      find.byType(TextField).first,
+      'http://server.example.se',
+    );
+    await tester.tap(find.text('Spara adressen'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text(
+        'Skriv serverns adress, till exempel https://server.example.se. '
+        'Adressen måste börja med https://.',
+      ),
+      findsOneWidget,
+    );
+    expect(settings.saved, isEmpty);
+    await tester.enterText(find.byType(TextField).first, 'server.example.se');
+    await tester.tap(find.text('Spara adressen'));
+    await tester.pumpAndSettle();
+    expect(settings.saved.last.server, Uri.parse('https://server.example.se'));
+    expect(find.text('Adressen är sparad.'), findsOneWidget);
   });
 
   testWidgets('Integritet: the incognito keyboard is on from the start, and '
@@ -303,8 +330,8 @@ void main() {
     final button = find.widgetWithText(OutlinedButton, 'Radera alla chattar');
     await tester.tap(button);
     await tester.pumpAndSettle();
-    expect(find.text(ChatsSettingsPage.confirmTitle), findsOneWidget);
-    expect(find.text(ChatsSettingsPage.confirmText), findsOneWidget);
+    expect(find.text(sv.deleteAllConfirmTitle), findsOneWidget);
+    expect(find.text(sv.deleteAllConfirmText), findsOneWidget);
     await tester.tap(find.text('Avbryt'));
     await tester.pumpAndSettle();
     expect(transport.deletes, 0);
@@ -314,7 +341,7 @@ void main() {
     await tester.tap(find.text('Radera'));
     await tester.pumpAndSettle();
     expect(transport.deletes, 1);
-    expect(find.text(ChatsSettingsPage.done), findsOneWidget);
+    expect(find.text(sv.deleteAllDone), findsOneWidget);
   });
 
   testWidgets('Chattar: blocking a contact asks first; unblocking does not '
@@ -330,15 +357,15 @@ void main() {
           Contact(identity: peer, name: 'Jonas', verifiedAt: DateTime(2026)),
         );
     await tester.pumpAndSettle();
-    expect(find.text(ChatsSettingsPage.blockText), findsOneWidget);
+    expect(find.text(sv.blockText), findsOneWidget);
     final jonas = find.widgetWithText(SwitchListTile, 'Jonas');
     await tester.scrollUntilVisible(jonas, 100);
     // TalkBack says what the switch does, not only the name (review of #98).
     expect(find.bySemanticsLabel(RegExp('^Blockera Jonas')), findsOneWidget);
     await tester.tap(jonas);
     await tester.pumpAndSettle();
-    expect(find.text(ChatsSettingsPage.blockTitle('Jonas')), findsOneWidget);
-    expect(find.text(ChatsSettingsPage.blockConfirm('Jonas')), findsOneWidget);
+    expect(find.text(sv.blockTitle('Jonas')), findsOneWidget);
+    expect(find.text(sv.blockConfirm('Jonas')), findsOneWidget);
     await tester.tap(find.text('Avbryt'));
     await tester.pumpAndSettle();
     expect(settings.saved, isEmpty);
@@ -358,7 +385,7 @@ void main() {
 
     await tester.tap(jonas);
     await tester.pumpAndSettle();
-    expect(find.text(ChatsSettingsPage.blockTitle('Jonas')), findsNothing);
+    expect(find.text(sv.blockTitle('Jonas')), findsNothing);
     expect(settings.saved.last.isBlocked(peer.hash.hex), isFalse);
   });
 
@@ -379,19 +406,13 @@ void main() {
           ),
         );
     await tester.pumpAndSettle();
-    expect(find.text(ChatsSettingsPage.deleteContactText), findsOneWidget);
+    expect(find.text(sv.deleteContactText), findsOneWidget);
     final button = find.byTooltip('Radera Jonas');
     await tester.scrollUntilVisible(button, 100);
     await tester.tap(button);
     await tester.pumpAndSettle();
-    expect(
-      find.text(ChatsSettingsPage.deleteContactTitle('Jonas')),
-      findsOneWidget,
-    );
-    expect(
-      find.text(ChatsSettingsPage.deleteContactConfirm('Jonas')),
-      findsOneWidget,
-    );
+    expect(find.text(sv.deleteContactTitle('Jonas')), findsOneWidget);
+    expect(find.text(sv.deleteContactConfirm('Jonas')), findsOneWidget);
     await tester.tap(find.text('Avbryt'));
     await tester.pumpAndSettle();
     expect(transport.deletedContacts, isEmpty);
@@ -401,10 +422,7 @@ void main() {
     await tester.tap(find.widgetWithText(TextButton, 'Radera'));
     await tester.pumpAndSettle();
     expect(transport.deletedContacts, ['Jonas']);
-    expect(
-      find.text(ChatsSettingsPage.deleteContactDone('Jonas')),
-      findsOneWidget,
-    );
+    expect(find.text(sv.deleteContactDone('Jonas')), findsOneWidget);
   });
 
   testWidgets('Om SHA: the version, the fingerprint and the licenses', (
@@ -412,7 +430,7 @@ void main() {
   ) async {
     await pump(tester, const AboutPage());
     expect(find.text('1.0.0 (1)'), findsOneWidget);
-    expect(find.text(AppSignatureSection.title), findsOneWidget);
+    expect(find.text(technicalSv.signatureTitle), findsOneWidget);
     expect(find.text('Licenser'), findsOneWidget);
     expect(find.text('Teknisk information'), findsOneWidget);
   });

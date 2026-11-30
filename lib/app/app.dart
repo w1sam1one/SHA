@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../core/errors.dart';
 import '../crypto/crypto.dart';
 import '../features/home/home_shell.dart';
 import '../features/lock/app_lock.dart';
@@ -107,11 +106,14 @@ class _Root extends ConsumerWidget {
               children: [
                 const Icon(Icons.gpp_bad_outlined, size: 48),
                 const SizedBox(height: 16),
-                Text(describeError(error), textAlign: TextAlign.center),
+                Text(
+                  AppTexts.of(context).describeError(error),
+                  textAlign: TextAlign.center,
+                ),
                 const SizedBox(height: 16),
                 FilledButton(
                   onPressed: () => ref.invalidate(identityProvider),
-                  child: const Text('Försök igen'),
+                  child: Text(AppTexts.of(context).tryAgain),
                 ),
               ],
             ),

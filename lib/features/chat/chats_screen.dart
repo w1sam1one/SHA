@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/theme.dart';
+import '../../l10n/app_texts.dart';
 import '../../ui/avatar.dart';
-import '../../ui/time_format.dart';
 import '../contacts/contacts_store.dart';
 import 'chat_screen.dart';
 import 'message_store.dart';
@@ -23,17 +23,17 @@ class ChatsScreen extends ConsumerWidget {
           (contact: c, messages: messages[c.id]!),
     ]..sort((a, b) => b.messages.last.sentAt.compareTo(a.messages.last.sentAt));
 
+    final texts = AppTexts.of(context);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Chattar', style: TextStyle(fontSize: 26)),
+        title: Text(texts.chatsTitle, style: const TextStyle(fontSize: 26)),
       ),
       body: threads.isEmpty
           ? Center(
               child: Padding(
                 padding: const EdgeInsets.all(40),
                 child: Text(
-                  'Inga chattar än. Öppna en kontakt för att skriva ditt första '
-                  'meddelande.',
+                  texts.chatsEmpty,
                   textAlign: TextAlign.center,
                   style: TextStyle(color: context.sha.textSecondary),
                 ),
@@ -56,13 +56,9 @@ class ChatsScreen extends ConsumerWidget {
                         fontWeight: FontWeight.w600,
                       ),
                     ),
-                    subtitle: Text(
-                      t.messages.length == 1
-                          ? '1 meddelande'
-                          : '${t.messages.length} meddelanden',
-                    ),
+                    subtitle: Text(texts.messageCount(t.messages.length)),
                     trailing: Text(
-                      formatWhen(t.messages.last.sentAt, DateTime.now()),
+                      texts.timeOrDay(t.messages.last.sentAt, DateTime.now()),
                       style: TextStyle(
                         fontSize: 12,
                         color: context.sha.textMuted,

@@ -1,5 +1,9 @@
+import '../crypto/crypto.dart';
+import '../features/qr/contact_code.dart';
 import '../features/transport/transport_settings.dart';
 import 'app_texts.dart';
+import 'technical_sv.dart';
+import 'technical_info.dart';
 
 /// The app's texts in Swedish: everyday Swedish, and by 0002,
 /// "Formuleringar i appen".
@@ -7,9 +11,313 @@ final class SvTexts extends AppTexts {
   const SvTexts();
 
   @override
+  String cryptoError(CryptoErrorKind kind) => switch (kind) {
+    CryptoErrorKind.deviceLocked =>
+      'Telefonen är låst. Lås upp den och försök igen.',
+    CryptoErrorKind.keyInvalidated =>
+      'Nyckeln i telefonens säkra lagring är inte längre giltig.',
+    CryptoErrorKind.corrupt => 'Krypterad data kunde inte verifieras.',
+    CryptoErrorKind.entropy =>
+      'Telefonens slumpkälla gav ett ogiltigt resultat. Försök igen.',
+    CryptoErrorKind.invalidInput => 'Ogiltig nyckel eller data.',
+    CryptoErrorKind.unavailable =>
+      'Telefonens säkra lagring svarar inte. Lås upp telefonen och försök '
+          'igen.',
+  };
+  @override
+  String get errorGeneric => 'Något gick fel.';
+
+  @override
+  String get cancel => 'Avbryt';
+  @override
+  String get save => 'Spara';
+  @override
+  String get close => 'Stäng';
+
+  @override
+  String get tryAgain => 'Försök igen';
+
+  @override
+  String get welcomeTitle => 'Din identitet är skapad';
+  @override
+  String get welcomeText =>
+      'SHA har skapat en unik nyckel åt dig, direkt i telefonen. '
+      'Den hemliga delen lämnar aldrig enheten – det är bara du '
+      'som äger den.';
+  @override
+  String keyProtection(KeyProtection protection) {
+    final where = switch (protection.level) {
+      KeyProtectionLevel.strongBox =>
+        'Nyckeln sparas krypterad med en nyckel i ett separat säkerhetschip',
+      KeyProtectionLevel.trustedEnvironment =>
+        'Nyckeln sparas krypterad med en nyckel i telefonens isolerade '
+            'säkerhetsmiljö',
+      KeyProtectionLevel.secureHardware =>
+        'Nyckeln sparas krypterad med en nyckel i telefonens '
+            'säkerhetshårdvara',
+      KeyProtectionLevel.software || KeyProtectionLevel.unknown =>
+        'Varning: telefonen saknar säkerhetshårdvara för nyckeln',
+    };
+    return protection.deviceSecure ? where : '$where – men skärmlås saknas';
+  }
+
+  @override
+  String get keyProtectionChecking => 'Kontrollerar telefonens säkra lagring …';
+  @override
+  String get welcomeNoNumber => 'Inget telefonnummer eller e-post behövs';
+  @override
+  String get welcomeContacts =>
+      'Kontakter läggs bara till genom att ni skannar varandras '
+      'QR-koder. Gör det när ni ses på riktigt.';
+  @override
+  String get continueButton => 'Fortsätt';
+  @override
+  String get whatIsIdentity => 'Vad är min identitet?';
+  @override
+  String get identityExplained =>
+      'Din identitet är ett fingeravtryck av en av dina nycklar. Det är '
+      'inte hemligt. När ni ses jämför ni kontrollkoden (20 siffror), så '
+      'att ni vet att nyckeln som krypterar meddelandena tillhör rätt '
+      'person.';
+  @override
+  String get identityHeading => 'DIN IDENTITET';
+
+  @override
+  String get recoveryTitle => 'Din identitet kan inte öppnas';
+  @override
+  String get recoveryText =>
+      'Antingen finns nyckeln som skyddar din identitet i '
+      'telefonen inte längre, eller så är det som sparats med den '
+      'skadat. Det går inte att få tillbaka. Du kan försöka igen, '
+      'eller skapa en ny identitet.';
+  @override
+  String get recoveryWorking => 'Raderar och skapar ny identitet';
+  @override
+  String get recoveryStartOver => 'Skapa ny identitet…';
+  @override
+  String get recoveryConfirmTitle => 'Radera och skapa ny identitet?';
+  @override
+  String get recoveryConfirmText =>
+      'Din identitet, dina kontakter och dina meddelanden raderas från '
+      'den här telefonen. Ni måste träffas igen och skanna varandras '
+      'QR-koder. Det går inte att ångra.';
+  @override
+  String get recoveryUnderstood =>
+      'Jag förstår att mina kontakter måste träffa mig igen';
+  @override
+  String get recoveryConfirm => 'Radera och skapa ny';
+
+  @override
+  String get lockedTitle => 'SHA är låst';
+  @override
+  String get lockedText =>
+      'Lås upp med telefonens eget lås, till exempel '
+      'fingeravtryck eller PIN-kod.';
+  @override
+  String get unlock => 'Lås upp';
+
+  @override
+  String get homeNoScreenLock =>
+      'Telefonen har inget skärmlås. Utan skärmlås kan den som har '
+      'telefonen i handen läsa dina meddelanden. Ställ in en PIN-kod, '
+      'ett mönster eller ett lösenord.';
+  @override
+  String get homeNoSecureHardware =>
+      'Telefonen saknar säkerhetshårdvara för nycklar. Din nyckel '
+      'skyddas bara av mjukvara.';
+
+  @override
+  String get chatsTitle => 'Chattar';
+  @override
+  String get chatsEmpty =>
+      'Inga chattar än. Öppna en kontakt för att skriva ditt första '
+      'meddelande.';
+  @override
+  String messageCount(int count) =>
+      count == 1 ? '1 meddelande' : '$count meddelanden';
+
+  static const _months = [
+    'jan',
+    'feb',
+    'mars',
+    'apr',
+    'maj',
+    'juni',
+    'juli',
+    'aug',
+    'sep',
+    'okt',
+    'nov',
+    'dec',
+  ];
+
+  @override
+  String day(DateTime t) => '${t.day} ${_months[t.month - 1]}';
+
+  @override
+  String get verifiedInPerson => 'Verifierad i person';
+  @override
+  String metOn(DateTime verifiedAt) => 'Möttes ${day(verifiedAt)}';
+  @override
+  String verifiedSpoken(DateTime verifiedAt) =>
+      '$verifiedInPerson, möttes ${day(verifiedAt)}';
+  @override
+  String verifiedSectionTitle(int count) => 'Verifierade i person · $count';
+  @override
+  String get identiconLabel => 'Bild som räknas fram ur identiteten';
+
+  @override
+  String get contactMissing => 'Kontakten finns inte.';
+  @override
+  String get chatThemeTooltip => 'Chattens tema';
+  @override
+  String chatTheme(ChatTheme theme) => switch (theme) {
+    ChatTheme.standard => 'Standard',
+    ChatTheme.monochrome => 'Svartvitt',
+  };
+  @override
+  String get messageHint => 'Skriv ett meddelande';
+  @override
+  String get send => 'Skicka';
+  @override
+  String get messageTooLong => 'Meddelandet är för långt.';
+  @override
+  String blockedNotice(String name) =>
+      'Du har blockerat $name. Appen hämtar inga meddelanden från $name och '
+      'skickar inga. Du avblockerar under Inställningar › Chattar.';
+  @override
+  String get chatNoServer =>
+      'Ingen server är inställd än. Meddelanden sparas och skickas när '
+      'du har skrivit in serverns adress under Inställningar.';
+  @override
+  String get serverFull =>
+      'Meddelandet väntar. Servern har inte plats för det just nu. Appen '
+      'försöker igen.';
+  @override
+  String get serverBusy =>
+      'Servern är upptagen. Appen försöker igen om en stund.';
+
+  static const String _meetAgain =
+      'Händer det igen, träffas och skanna varandras QR-koder på nytt.';
+
+  @override
+  List<String> failureNotices(String name, OlmFailureCounts counts) => [
+    if (counts.unreadable == 1)
+      'Ett meddelande från $name kunde inte läsas. $_meetAgain',
+    if (counts.unreadable > 1)
+      '${counts.unreadable} meddelanden från $name kunde inte läsas. '
+          '$_meetAgain',
+    if (counts.tooLate > 0)
+      'Ett äldre meddelande från $name kom fram för sent och kan inte läsas.',
+    if (counts.gapTooBig > 0)
+      'Några meddelanden från $name saknas. Be $name skriva igen.',
+  ];
+  @override
+  String chatEncrypted(String name) =>
+      'Meddelanden är krypterade. Bara du och $name kan läsa dem.';
+  @override
+  String get messageUnreadable => 'Meddelandet kunde inte läsas.';
+  @override
+  String notSentYet(String time) => 'Inte skickat än · $time';
+
+  @override
+  String get contactsTitle => 'Kontakter';
+  @override
+  String get scan => 'Skanna';
+  @override
+  String get contactsSearch => 'Sök bland kontakter';
+  @override
+  String get contactsEmptyTitle => 'Inga kontakter än';
+  @override
+  String get contactsEmptyText =>
+      'Träffa personen, skanna varandras QR-koder och jämför '
+      'kontrollkoden.';
+
+  @override
+  String get myQr => 'Min QR';
+  @override
+  String get myQrLetScan => 'Låt den du möter skanna koden';
+  @override
+  String get myQrSemantics => 'QR-kod med din identitet';
+  @override
+  String get myQrIdentity => 'Din identitet';
+  @override
+  String get myQrNotSecret =>
+      'Koden är inte hemlig. Den innehåller bara offentliga '
+      'nycklar och kan visas för den du träffar. Dina hemliga '
+      'nycklar lämnar aldrig telefonen.';
+  @override
+  String get myQrScanOther => 'Skanna en kontakts kod';
+
+  @override
+  String get scanTitle => 'Skanna kontakt';
+  @override
+  String get torch => 'Ficklampa';
+  @override
+  String get scanChecking => 'Kontrollerar koden …';
+  @override
+  String get scanAim => 'Rikta kameran mot din kontakts QR-kod i appen SHA.';
+  @override
+  String get scanOwnCode => 'Det där är din egen kod.';
+  @override
+  String scanMismatch(String name) =>
+      'Koden stämmer inte med den du har sparat som $name. '
+      'Skanna igen när ni ses.';
+  @override
+  String scanAlreadyContact(String name) =>
+      '$name finns redan bland dina kontakter.';
+  @override
+  String get scanInvalidKey => 'Koden innehåller en ogiltig nyckel.';
+  @override
+  String scanAdded(String name) => '$name är tillagd.';
+  @override
+  String get scanShowMyQr => 'Visa min QR';
+  @override
+  String contactCodeProblem(ContactCodeProblem problem) => switch (problem) {
+    ContactCodeProblem.notSha => 'Det här är inte en SHA-kod.',
+    ContactCodeProblem.olderVersion =>
+      'Koden kommer från en äldre version av SHA. Be den andra uppdatera '
+          'appen.',
+    ContactCodeProblem.unsupportedVersion =>
+      'Koden kommer från en version av SHA som inte stöds. Uppdatera '
+          'appen, eller be den andra uppdatera sin.',
+    ContactCodeProblem.damaged => 'Koden verkar vara skadad. Skanna igen.',
+  };
+  @override
+  String get cameraDenied =>
+      'SHA behöver tillgång till kameran för att skanna QR-koder. '
+      'Du kan ge behörighet i telefonens inställningar.';
+  @override
+  String get cameraNone => 'Telefonen har ingen kamera som appen kan använda.';
+  @override
+  String get cameraFailed => 'Kameran kunde inte startas.';
+
+  @override
+  String get newContactTitle => 'Ny kontakt hittad';
+  @override
+  String get newContactName => 'Namn på kontakten';
+  @override
+  String get sharedCodeHeading => 'GEMENSAM KONTROLLKOD';
+  @override
+  String sharedCodeCheck(String name) =>
+      'Kontrollera att ${name.isEmpty ? 'den andras' : _genitive(name)} '
+      'telefon visar exakt samma 20 siffror.';
+  @override
+  String askToScanYou(String name) =>
+      'Be ${name.isEmpty ? 'den andra' : name} också skanna din QR-kod, '
+      'annars kan ni inte skriva till varandra.';
+  @override
+  String get codeMismatchButton => 'Stämmer inte';
+  @override
+  String get addContactButton => 'Ja, lägg till';
+
+  @override
   String get settingsTitle => 'Inställningar';
   @override
   String get settingsNoServer => 'Ingen server är inställd';
+  @override
+  String settingsServerSummary(String host, Duration every) =>
+      '$host · ${describeInterval(every).toLowerCase()}';
   @override
   String get settingsAppearanceHint => 'Tema och textstorlek';
   @override
@@ -18,7 +326,84 @@ final class SvTexts extends AppTexts {
   @override
   String get settingsPrivacyHint => 'Tangentbordet och app-låset';
   @override
+  String get settingsChatsHint => 'Radera chattar och kontakter, blockera';
+  @override
   String get settingsAboutHint => 'Version, fingeravtryck och licenser';
+
+  @override
+  String get serverTitle => 'Server och hämtning';
+  @override
+  String get serverHeading => 'Server';
+  @override
+  String get serverIntro => 'Meddelanden går via servern på den här adressen.';
+  @override
+  String get serverSees =>
+      'Servern kan inte läsa dina meddelanden. Den ser din IP-adress, när '
+      'du skickar och hämtar, och hur stora paketen är. SHA:s '
+      'serverprogram sparar inte din IP-adress på disk eller i loggar, men '
+      'den som driver servern kan ändå se och spara trafiken. Vi '
+      'rekommenderar VPN om du inte vill att servern ska se din '
+      'IP-adress.';
+  @override
+  String get serverAddressLabel => 'Serverns adress';
+  @override
+  String get serverAddressError =>
+      'Skriv serverns adress, till exempel https://server.example.se. '
+      'Adressen måste börja med https://.';
+  @override
+  String get serverSave => 'Spara adressen';
+  @override
+  String get serverSaved => 'Adressen är sparad.';
+  @override
+  String get fetchHeading => 'Hämta nya meddelanden';
+  @override
+  String get fetchText =>
+      'Appen hämtar bara när den är öppen: en gång när du öppnar den, '
+      'och sedan så ofta du väljer här. Inga notiser.';
+  @override
+  String fetchInterval(FetchInterval interval) => switch (interval) {
+    FetchInterval.s5 => 'Var 5:e sekund',
+    FetchInterval.s10 => 'Var 10:e sekund',
+    FetchInterval.s30 => 'Var 30:e sekund',
+    FetchInterval.one => 'Varje minut',
+    FetchInterval.five => 'Var 5:e minut',
+    FetchInterval.fifteen => 'Var 15:e minut',
+    FetchInterval.sixty => 'Varje timme',
+    FetchInterval.custom => 'Eget värde',
+  };
+  @override
+  String describeInterval(Duration every) {
+    final seconds = every.inSeconds;
+    final (n, unit) = seconds % 3600 == 0
+        ? (seconds ~/ 3600, 'timme')
+        : seconds % 60 == 0
+        ? (seconds ~/ 60, 'minut')
+        : (seconds, 'sekund');
+    if (n == 1) return 'Varje $unit';
+    final suffix =
+        (n % 10 == 1 || n % 10 == 2) && n % 100 != 11 && n % 100 != 12
+        ? 'a'
+        : 'e';
+    return 'Var $n:$suffix $unit';
+  }
+
+  @override
+  String get customIntervalChange => 'Ändra eget värde';
+  @override
+  String get customIntervalTitle => 'Eget värde';
+  @override
+  String get customIntervalHint => 'Antal sekunder, minst 5';
+  @override
+  String get customIntervalError =>
+      'Skriv ett antal sekunder, från 5 till 86 400 (ett dygn).';
+  @override
+  String fetchTooOften(int contacts, Duration real) =>
+      'Du har $contacts ${contacts == 1 ? 'kontakt' : 'kontakter'}. '
+      'Appen hämtar ${AppTexts.mailboxes} brevlådor per kontakt och håller '
+      'sig under serverns gräns på 120 anrop i minuten från samma '
+      'IP-adress, som du kan dela med andra på samma nät eller VPN. Därför '
+      'hämtar appen mer sällan än du har valt: ungefär '
+      '${describeInterval(AppTexts.wholeSeconds(real)).toLowerCase()}.';
 
   @override
   String get appearanceTitle => 'Utseende';
@@ -93,6 +478,65 @@ final class SvTexts extends AppTexts {
   };
 
   @override
+  String get deleteAllChats => 'Radera alla chattar';
+  @override
+  String get deleteAllText =>
+      'Tar bort alla meddelanden i alla chattar ur appen. Kontakterna finns '
+      'kvar.';
+  @override
+  String get deleteAllConfirmTitle => 'Radera alla chattar?';
+  @override
+  String get deleteAllConfirmText =>
+      'Alla meddelanden i alla chattar tas bort ur appen, också de du inte '
+      'har läst. Kontakterna finns kvar. Det går inte att ångra.\n\n'
+      'Det du har skrivit men inte skickat än tas också bort och skickas '
+      'inte.';
+  @override
+  String get deleteContactHeading => 'Radera en kontakt';
+  @override
+  String get deleteContactText =>
+      'Tar bort kontakten, chatten och nycklarna från när ni möttes. För att '
+      'skriva till varandra igen behöver ni mötas och skanna varandras koder '
+      'på nytt.';
+  @override
+  String deleteContact(String name) => 'Radera $name';
+  @override
+  String deleteContactTitle(String name) => 'Radera $name?';
+  @override
+  String deleteContactConfirm(String name) =>
+      'Kontakten, alla meddelanden i chatten och nycklarna från när ni '
+      'möttes tas bort ur appen, också det du har skrivit men inte skickat '
+      'än. Det går inte att ångra.\n\n'
+      'SHA säger inget till $name. Du finns kvar som kontakt hos $name, men '
+      'appen hämtar inte längre det $name skickar. För att skriva till '
+      'varandra igen behöver ni mötas och skanna varandras koder på nytt.';
+  @override
+  String deleteContactDone(String name) => '$name är raderad.';
+  @override
+  String get deleteAllDone => 'Alla chattar är raderade.';
+  @override
+  String get delete => 'Radera';
+  @override
+  String get block => 'Blockera';
+  @override
+  String get blockText =>
+      'En blockerad kontakt får du inga meddelanden från, och appen skickar '
+      'inga till den. Kontakten finns kvar.';
+  @override
+  String blockContact(String name) => 'Blockera $name';
+  @override
+  String blockTitle(String name) => 'Blockera $name?';
+  @override
+  String blockConfirm(String name) =>
+      'Appen hämtar inga meddelanden från $name medan kontakten är '
+      'blockerad. Det $name skickar under tiden ligger kvar på servern i högst '
+      '48 timmar. När du har avblockerat visas vid nästa hämtning det som '
+      'fortfarande ligger kvar, och det som är äldre har försvunnit. Det du '
+      'har skrivit men inte skickat än skickas först när du avblockerar. SHA '
+      'säger inget till $name, men servern kan se att appen inte hämtar det '
+      '$name skickar.';
+
+  @override
   String get aboutTitle => 'Om SHA';
   @override
   String get versionHeading => 'Version';
@@ -103,9 +547,15 @@ final class SvTexts extends AppTexts {
   @override
   String get technicalInfo => 'Teknisk information';
   @override
+  TechnicalInfo get technical => technicalSv;
+  @override
   String get technicalInfoHint => 'Hur appen krypterar, sparar och skickar';
   @override
   String get licenses => 'Licenser';
   @override
   String get licensesHint => 'Programvara och typsnitt som SHA bygger på';
 }
+
+/// Swedish genitive: "Eriks", but "Jonas" stays "Jonas".
+String _genitive(String name) =>
+    RegExp(r'[sxzSXZ]$').hasMatch(name) ? name : '${name}s';

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/theme.dart';
-import '../../core/errors.dart';
+import '../../l10n/app_texts.dart';
 import '../transport/transport.dart';
 import '../contacts/contacts_store.dart';
 import '../transport/transport_settings.dart';
@@ -12,25 +12,6 @@ import 'settings_page.dart';
 /// Inställningar (F17).
 class ServerSettingsPage extends ConsumerStatefulWidget {
   const ServerSettingsPage({super.key});
-
-  static const String title = 'Server och hämtning';
-
-  /// The warning when the interval is too short for the contacts (F19).
-  /// The real interval is rounded up: never shorter than the app keeps to.
-  static String tooOften(int contacts, Duration real) {
-    final seconds = (real.inMilliseconds / 1000).ceil();
-    return 'Du har $contacts ${contacts == 1 ? 'kontakt' : 'kontakter'}. '
-        'Appen hämtar $mailboxesPerContact brevlådor per kontakt och håller '
-        'sig under serverns gräns på 120 anrop i minuten från samma '
-        'IP-adress, som du kan dela med andra på samma nät eller VPN. Därför '
-        'hämtar appen mer sällan än du har valt: ungefär '
-        '${describeInterval(Duration(seconds: seconds)).toLowerCase()}.';
-  }
-
-  static const String customTitle = 'Eget värde';
-  static const String customHint = 'Antal sekunder, minst 5';
-  static const String customError =
-      'Skriv ett antal sekunder, från 5 till 86 400 (ett dygn).';
 
   @override
   ConsumerState<ServerSettingsPage> createState() => _ServerSettingsPageState();
@@ -58,7 +39,9 @@ class _ServerSettingsPageState extends ConsumerState<ServerSettingsPage> {
           .read(transportSettingsProvider.notifier)
           .save(current.copyWith(server: server));
     } catch (e) {
-      if (mounted) setState(() => _error = describeError(e));
+      if (mounted) {
+        setState(() => _error = AppTexts.of(context).describeError(e));
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -84,15 +67,16 @@ class _ServerSettingsPageState extends ConsumerState<ServerSettingsPage> {
     final Uri server;
     try {
       server = TransportSettings.parseServer(_address.text);
-    } on ServerAddressException catch (e) {
-      setState(() => _error = e.message);
+    } on ServerAddressException {
+      setState(() => _error = AppTexts.of(context).serverAddressError);
       return;
     }
     _address.text = server.toString();
     await _save(current, server: server);
     if (mounted && _error == null) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('Adressen är sparad.')));
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(AppTexts.of(context).serverSaved)));
     }
   }
 
@@ -100,13 +84,16 @@ class _ServerSettingsPageState extends ConsumerState<ServerSettingsPage> {
   Widget build(BuildContext context) {
     final settings = ref.watch(transportSettingsProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text(ServerSettingsPage.title)),
+      appBar: AppBar(title: Text(AppTexts.of(context).serverTitle)),
       body: switch (settings) {
         AsyncData(:final value) => _form(value),
         AsyncError(:final error) => Center(
           child: Padding(
             padding: const EdgeInsets.all(32),
-            child: Text(describeError(error), textAlign: TextAlign.center),
+            child: Text(
+              AppTexts.of(context).describeError(error),
+              textAlign: TextAlign.center,
+            ),
           ),
         ),
         _ => const Center(child: CircularProgressIndicator()),
@@ -119,27 +106,17 @@ class _ServerSettingsPageState extends ConsumerState<ServerSettingsPage> {
       _filled = true;
       _address.text = current.server?.toString() ?? '';
     }
+    final t = AppTexts.of(context);
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
       children: [
-        const SettingsHeading('Server', first: true),
-        Text(
-          'Meddelanden går via servern på den här adressen.',
-          style: TextStyle(color: context.sha.textSecondary),
-        ),
+        SettingsHeading(t.serverHeading, first: true),
+        Text(t.serverIntro, style: TextStyle(color: context.sha.textSecondary)),
         const SizedBox(height: 6),
         // What the server sees, and the VPN sentence the owner approved
         // (0002, 0008). Only SHA's own server program is known not to keep
         // the address: the user can enter any server.
-        Text(
-          'Servern kan inte läsa dina meddelanden. Den ser din IP-adress, när '
-          'du skickar och hämtar, och hur stora paketen är. SHA:s '
-          'serverprogram sparar inte din IP-adress på disk eller i loggar, men '
-          'den som driver servern kan ändå se och spara trafiken. Vi '
-          'rekommenderar VPN om du inte vill att servern ska se din '
-          'IP-adress.',
-          style: TextStyle(color: context.sha.textSecondary),
-        ),
+        Text(t.serverSees, style: TextStyle(color: context.sha.textSecondary)),
         const SizedBox(height: 12),
         TextField(
           controller: _address,
@@ -148,7 +125,7 @@ class _ServerSettingsPageState extends ConsumerState<ServerSettingsPage> {
           autocorrect: false,
           enableIMEPersonalizedLearning: false,
           decoration: InputDecoration(
-            labelText: 'Serverns adress',
+            labelText: t.serverAddressLabel,
             hintText: 'https://server.example.se',
             errorText: _error,
             errorMaxLines: 3,
@@ -160,15 +137,11 @@ class _ServerSettingsPageState extends ConsumerState<ServerSettingsPage> {
           alignment: Alignment.centerLeft,
           child: FilledButton(
             onPressed: _busy ? null : () => _saveAddress(current),
-            child: const Text('Spara adressen'),
+            child: Text(t.serverSave),
           ),
         ),
-        const SettingsHeading('Hämta nya meddelanden'),
-        Text(
-          'Appen hämtar bara när den är öppen: en gång när du öppnar den, '
-          'och sedan så ofta du väljer här. Inga notiser.',
-          style: TextStyle(color: context.sha.textSecondary),
-        ),
+        SettingsHeading(t.fetchHeading),
+        Text(t.fetchText, style: TextStyle(color: context.sha.textSecondary)),
         RadioGroup<FetchInterval>(
           groupValue: current.interval,
           onChanged: (i) {
@@ -185,9 +158,9 @@ class _ServerSettingsPageState extends ConsumerState<ServerSettingsPage> {
                 RadioListTile<FetchInterval>(
                   contentPadding: EdgeInsets.zero,
                   value: i,
-                  title: Text(i.label),
+                  title: Text(t.fetchInterval(i)),
                   subtitle: i == FetchInterval.custom
-                      ? Text(describeInterval(current.customInterval))
+                      ? Text(t.describeInterval(current.customInterval))
                       : null,
                 ),
             ],
@@ -202,7 +175,7 @@ class _ServerSettingsPageState extends ConsumerState<ServerSettingsPage> {
             child: TextButton.icon(
               onPressed: _busy ? null : () => _chooseCustom(current),
               icon: const Icon(Icons.edit_outlined),
-              label: const Text('Ändra eget värde'),
+              label: Text(t.customIntervalChange),
             ),
           ),
         if (stretchedRound(
@@ -215,10 +188,7 @@ class _ServerSettingsPageState extends ConsumerState<ServerSettingsPage> {
             child: Semantics(
               liveRegion: true,
               child: Text(
-                ServerSettingsPage.tooOften(
-                  ref.watch(contactsProvider).length,
-                  real,
-                ),
+                t.fetchTooOften(ref.watch(contactsProvider).length, real),
                 style: TextStyle(color: context.sha.warning),
               ),
             ),
@@ -250,34 +220,37 @@ class _CustomIntervalDialogState extends State<_CustomIntervalDialog> {
   void _done() {
     final n = int.tryParse(_seconds.text.trim());
     if (n == null || !TransportSettings.isAllowedCustom(Duration(seconds: n))) {
-      setState(() => _error = ServerSettingsPage.customError);
+      setState(() => _error = AppTexts.of(context).customIntervalError);
       return;
     }
     Navigator.of(context).pop(n);
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: const Text(ServerSettingsPage.customTitle),
-    content: TextField(
-      controller: _seconds,
-      autofocus: true,
-      keyboardType: TextInputType.number,
-      // A number: nothing for the keyboard to learn.
-      enableIMEPersonalizedLearning: false,
-      decoration: InputDecoration(
-        labelText: ServerSettingsPage.customHint,
-        errorText: _error,
-        errorMaxLines: 3,
+  Widget build(BuildContext context) {
+    final t = AppTexts.of(context);
+    return AlertDialog(
+      title: Text(t.customIntervalTitle),
+      content: TextField(
+        controller: _seconds,
+        autofocus: true,
+        keyboardType: TextInputType.number,
+        // A number: nothing for the keyboard to learn.
+        enableIMEPersonalizedLearning: false,
+        decoration: InputDecoration(
+          labelText: t.customIntervalHint,
+          errorText: _error,
+          errorMaxLines: 3,
+        ),
+        onSubmitted: (_) => _done(),
       ),
-      onSubmitted: (_) => _done(),
-    ),
-    actions: [
-      TextButton(
-        onPressed: () => Navigator.of(context).pop(),
-        child: const Text('Avbryt'),
-      ),
-      TextButton(onPressed: _done, child: const Text('Spara')),
-    ],
-  );
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(t.cancel),
+        ),
+        TextButton(onPressed: _done, child: Text(t.save)),
+      ],
+    );
+  }
 }
