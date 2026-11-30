@@ -765,7 +765,7 @@ func BenchmarkMemory(b *testing.B) {
 					maxPacketsPerMailbox: tc.packets,
 					maxMailboxBytes:      defaultMaxMailboxBytes,
 					maxTotalBytes:        1 << 40,
-				})
+				}, time.Now())
 				now := time.Now()
 				var id mailboxID
 				for m := 0; m < tc.mailboxes; m++ {

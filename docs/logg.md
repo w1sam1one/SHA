@@ -5,6 +5,13 @@ Loggen över paket och körningar, flyttad hit ur
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-11-30 – F25a, relayns del (0016): varje paket får en markör
+  (mikrosekunder sedan start, alltid växande i hela relayn) och relayn en
+  slumpad instans per start. `GET` svarar med `Sha-Cursor` och
+  `Sha-Instance`; med `?after=&instance=` lämnas bara nyare paket ut, och
+  en annan instans ger allt. Okänd och tom brevlåda ser likadana ut också
+  med markör. Felaktiga parametrar ger `400` och räknas som
+  `rejected_cursor`. Appens del kommer i en egen PR.
 - 2026-11-30 – F16 a-5 (resten): kastar `markSent` efter att ha sparat,
   läser transporten utkorgen och visar meddelandet som skickat om det har
   lämnat den. Kastar `addContact` efter att ha sparat, läser

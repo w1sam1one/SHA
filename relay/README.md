@@ -52,6 +52,7 @@ Flaggor (`go run . -h`):
 | --- | --- |
 | `POST /v1/mailbox/{id}` med paketet som råa byte i kroppen | `204` sparat · `400` fel ID eller tom kropp · `413` för stort · `429` spamgräns · `507` fullt |
 | `GET /v1/mailbox/{id}` | `200` med alla paket, äldst först · `400` fel ID · `429` spamgräns |
+| `GET /v1/mailbox/{id}?after={markör}&instance={instans}` | `200` med paketen efter markören · `400` fel ID, markör eller instans · `429` spamgräns |
 | `GET /healthz` | `200` och `ok` |
 
 Allt annat ger `404`, eller `405` för fel metod på en känd sökväg, även
@@ -67,6 +68,21 @@ Allt annat ger `404`, eller `405` för fel metod på en känd sökväg, även
 - **Hämtning raderar inget.** Paketen ligger kvar tills de går ut, så appen
   måste själv känna igen dubbletter. Det gör den redan: `MessageStore.add`
   tar bara emot samma meddelande-ID en gång.
+- **Markören** (0016, F25a): varje paket får vid ankomsten en markör, tiden
+  sedan relayn startade i mikrosekunder, alltid större än förra paketets i
+  hela relayn. Relayn har också en slumpad **instans** (8 byte) som byts vid
+  varje start. Varje `200` på `GET` har `Sha-Cursor` (markören att fråga
+  med nästa gång: det sista paketets, eller `after` om inget kom, 0 vid en
+  annan instans) och
+  `Sha-Instance`, båda som 16 hex-tecken. Med `after` och `instance` (båda
+  eller ingen) lämnas bara paket efter markören ut. Är instansen en annan
+  än den här starten lämnas allt ut, eftersom paketen ändå försvann vid
+  omstarten. Utan dem är svaret som förut. En okänd och en tom brevlåda ger
+  samma svar också med markör.
+- **Vad markören visar:** den som har brevlådans ID ser när varje paket
+  kom fram, på mikrosekunden, och hur länge relayn har varit igång.
+  Instansen visar att relayn har startat om. Instansen är densamma för
+  alla klienter och kopplar inte ihop dem.
 - **Alla svar** har `Cache-Control: no-store`.
 
 ## Gränser och varför
