@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 import '../crypto/crypto.dart';
 import '../features/qr/contact_code.dart';
 import '../features/transport/transport_settings.dart';
+import '../ui/time_format.dart';
 import 'texts_en.dart';
 import 'texts_sv.dart';
 
@@ -88,6 +89,52 @@ abstract class AppTexts {
   String get chatsTitle;
   String get chatsEmpty;
   String messageCount(int count);
+
+  // Days and times. `10:04` is the same in every language.
+  /// `12 okt`
+  String day(DateTime t);
+
+  /// `10:04` today, otherwise `12 okt 10:04`: the history keeps messages
+  /// for up to a year, so a time alone is not enough (helhetsgranskningen
+  /// 2026-11, d-små).
+  String timeOrDay(DateTime t, DateTime now) =>
+      t.year == now.year && t.month == now.month && t.day == now.day
+      ? formatTime(t)
+      : '${day(t)} ${formatTime(t)}';
+
+  // "Verified in person": read only by `lib/ui/trust_display.dart`
+  // (test/security/trust_display_test.dart).
+  String get verifiedInPerson;
+
+  /// `Möttes 12 okt`
+  String metOn(DateTime verifiedAt);
+
+  /// What a screen reader says for the two together.
+  String verifiedSpoken(DateTime verifiedAt);
+  String verifiedSectionTitle(int count);
+  String get identiconLabel;
+
+  // An open chat. The texts about failures and the server are those in
+  // 0004 §10, approved by the owner 2026-11-16: "servern", never "relayn".
+  String get contactMissing;
+  String get chatThemeTooltip;
+  String chatTheme(ChatTheme theme);
+  String get messageHint;
+  String get send;
+  String get messageTooLong;
+  String blockedNotice(String name);
+  String get chatNoServer;
+  String get serverFull;
+  String get serverBusy;
+
+  /// One line per kind of failure from [name], collected (0004 §10).
+  /// Malformed packets show nothing.
+  List<String> failureNotices(String name, OlmFailureCounts counts);
+  String chatEncrypted(String name);
+  String get messageUnreadable;
+
+  /// Under a message that waits in the outbox. [time] is from [AppTexts.timeOrDay].
+  String notSentYet(String time);
 
   // Kontakter.
   String get contactsTitle;

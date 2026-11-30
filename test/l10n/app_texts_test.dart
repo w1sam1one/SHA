@@ -135,25 +135,48 @@ void main() {
       'Nyckeln sparas krypterad med en nyckel i telefonens säkerhetshårdvara '
       '– men skärmlås saknas',
     );
-    for (final AppTexts t in const [SvTexts(), EnTexts()]) {
-      final software = t.keyProtection(
+    expect(
+      sv.keyProtection(
         const KeyProtection(
-          level: KeyProtectionLevel.software,
+          level: KeyProtectionLevel.trustedEnvironment,
           deviceSecure: true,
           unlockedDeviceRequired: true,
         ),
-      );
-      expect(
-        software,
-        t.keyProtection(
-          const KeyProtection(
-            level: KeyProtectionLevel.unknown,
-            deviceSecure: true,
-            unlockedDeviceRequired: true,
-          ),
+      ),
+      'Nyckeln sparas krypterad med en nyckel i telefonens isolerade '
+      'säkerhetsmiljö',
+    );
+    const en = EnTexts();
+    expect(
+      en.keyProtection(
+        const KeyProtection(
+          level: KeyProtectionLevel.strongBox,
+          deviceSecure: false,
+          unlockedDeviceRequired: true,
         ),
-      );
-      expect(software, anyOf(startsWith('Varning:'), startsWith('Warning:')));
+      ),
+      'The key is stored encrypted with a key in a separate security chip '
+      '– but there is no screen lock',
+    );
+    for (final (AppTexts t, warning) in const [
+      (SvTexts(), 'Varning:'),
+      (EnTexts(), 'Warning:'),
+    ]) {
+      for (final level in [
+        KeyProtectionLevel.software,
+        KeyProtectionLevel.unknown,
+      ]) {
+        expect(
+          t.keyProtection(
+            KeyProtection(
+              level: level,
+              deviceSecure: true,
+              unlockedDeviceRequired: true,
+            ),
+          ),
+          startsWith(warning),
+        );
+      }
     }
   });
 
@@ -185,6 +208,7 @@ void main() {
         LockAfter.values.map(t.lockAfter),
         HistoryLength.values.map(t.historyLength),
         FetchInterval.values.map(t.fetchInterval),
+        ChatTheme.values.map(t.chatTheme),
       ]) {
         expect(names.toSet(), hasLength(names.length), reason: '$names');
         expect(names.every((n) => n.trim().isNotEmpty), isTrue);

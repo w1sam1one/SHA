@@ -1,28 +1,22 @@
 import 'package:flutter/material.dart';
 
 import '../app/theme.dart';
-import 'time_format.dart';
+import '../l10n/app_texts.dart';
 
 // The only place that decides how "verified in person" looks and reads.
 // Every contact exists only because two people met and scanned each other's
 // codes, so a contact is verified by definition: there is no unverified or
 // changed-key state to show. Green and this icon mean exactly that, nothing
-// else (enforced by test/security/trust_display_test.dart).
-
-const String verifiedInPersonLabel = 'Verifierad i person';
+// else (enforced by test/security/trust_display_test.dart). The words are
+// in `lib/l10n`, and only this file reads them.
 
 /// The colour of "verified in person" in the current theme.
 Color _verifiedColor(BuildContext context) => context.sha.success;
 const IconData _verifiedIcon = Icons.verified_rounded;
 
-/// `Möttes 12 okt`
-String metOnLine(DateTime verifiedAt) => 'Möttes ${formatDay(verifiedAt)}';
-
 /// Section header above the contact list.
-String verifiedSectionTitle(int count) => 'Verifierade i person · $count';
-
-String _spokenLabel(DateTime verifiedAt) =>
-    '$verifiedInPersonLabel, möttes ${formatDay(verifiedAt)}';
+String verifiedSectionTitle(BuildContext context, int count) =>
+    AppTexts.of(context).verifiedSectionTitle(count);
 
 /// Icon + "Verifierad i person · Möttes 12 okt".
 class VerifiedInPerson extends StatelessWidget {
@@ -37,8 +31,9 @@ class VerifiedInPerson extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = AppTexts.of(context);
     return Semantics(
-      label: _spokenLabel(verifiedAt),
+      label: t.verifiedSpoken(verifiedAt),
       excludeSemantics: true,
       child: Row(
         children: [
@@ -53,13 +48,13 @@ class VerifiedInPerson extends StatelessWidget {
               TextSpan(
                 children: [
                   TextSpan(
-                    text: verifiedInPersonLabel,
+                    text: t.verifiedInPerson,
                     style: TextStyle(
                       color: _verifiedColor(context),
                       fontWeight: FontWeight.w700,
                     ),
                   ),
-                  TextSpan(text: ' · ${metOnLine(verifiedAt)}'),
+                  TextSpan(text: ' · ${t.metOn(verifiedAt)}'),
                 ],
               ),
               maxLines: 1,
@@ -85,7 +80,7 @@ class VerifiedBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Semantics(
-      label: verifiedInPersonLabel,
+      label: AppTexts.of(context).verifiedInPerson,
       excludeSemantics: true,
       child: Container(
         width: size,

@@ -114,14 +114,7 @@ enum TextSize {
 }
 
 /// The theme of one chat (F18): the app's, or darker in black and white.
-enum ChatTheme {
-  standard('Standard'),
-  monochrome('Svartvitt');
-
-  const ChatTheme(this.label);
-
-  final String label;
-}
+enum ChatTheme { standard, monochrome }
 
 /// Thrown by [TransportSettings.parseServer]. What the user is told is
 /// `serverAddressError` in `lib/l10n`.

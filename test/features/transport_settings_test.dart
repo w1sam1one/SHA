@@ -280,7 +280,7 @@ void main() {
 
   test('the chat theme: standard by default, "Svartvitt" per contact, kept '
       'through the saved map, and nothing but contact IDs is read (F18)', () {
-    expect(ChatTheme.values.map((t) => t.label), ['Standard', 'Svartvitt']);
+    expect(ChatTheme.values.map(sv.chatTheme), ['Standard', 'Svartvitt']);
     final a = 'a1' * 32;
     final b = 'b2' * 32;
     var s = const TransportSettings();

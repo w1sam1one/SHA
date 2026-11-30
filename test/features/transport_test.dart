@@ -15,6 +15,7 @@ import 'package:sha/features/contacts/contacts_store.dart';
 import 'package:sha/features/transport/relay_client.dart';
 import 'package:sha/features/transport/transport.dart';
 import 'package:sha/features/transport/transport_settings.dart';
+import 'package:sha/l10n/texts_sv.dart';
 
 import '../support/in_memory_vault.dart';
 import '../support/two_apps.dart';
@@ -122,7 +123,7 @@ void main() {
     final sub = bob.container.listen(chatProvider(bob.peer.id), (_, _) {});
     addTearDown(sub.close);
     await pumpEventQueue();
-    expect(sub.read().notices, [
+    expect(const SvTexts().failureNotices('Alice', sub.read().failures), [
       'Ett meddelande från Alice kunde inte läsas. Händer det igen, träffas '
           'och skanna varandras QR-koder på nytt.',
     ]);

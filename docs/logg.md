@@ -5,6 +5,13 @@ Loggen över paket och körningar, flyttad hit ur
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-11-30 – F17 Språk (B2), del 5 (0022): chatten, texterna om fel och
+  servern ur 0004 §10 (`NoticeTexts` är borta), dagar och månader,
+  "Verifierad i person" och chattens tema är flyttade till `lib/l10n`.
+  Chatten bär nu räknarna och säger dem själv, i stället för färdiga
+  rader. Vakttestet för "Verifierad" följer med: orden får bara stå i
+  tabellerna och bara läsas i `lib/ui/trust_display.dart`. Svenskan är
+  oförändrad.
 - 2026-11-30 – F17 Språk (B2), del 4 (0022): första starten, sidan när
   identiteten inte kan öppnas och app-låsets egen skärm är flyttade till
   `lib/l10n`, med beskrivningen av var nyckeln skyddas. Rutan från

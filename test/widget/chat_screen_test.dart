@@ -6,10 +6,10 @@ import 'package:sha/app/theme.dart';
 import 'package:sha/core/providers.dart';
 import 'package:sha/crypto/crypto.dart';
 import 'package:sha/features/chat/chat_screen.dart';
-import 'package:sha/features/chat/notice_texts.dart';
 import 'package:sha/features/contacts/contacts_store.dart';
 import 'package:sha/features/transport/transport.dart';
 import 'package:sha/features/transport/transport_settings.dart';
+import 'package:sha/l10n/texts_sv.dart';
 
 import '../support/in_memory_vault.dart';
 
@@ -153,7 +153,7 @@ void main() {
       server: Uri.parse('https://server.example.se'),
     );
     expect(find.text(_noServer), findsNothing, reason: 'review S1');
-    expect(find.text(NoticeTexts.serverBusy), findsNothing);
+    expect(find.text(const SvTexts().serverBusy), findsNothing);
 
     container.read(serverStatusProvider.notifier).set(ServerStatus.busy);
     await tester.pump();
@@ -165,11 +165,11 @@ void main() {
     // "Full" is shown only in a chat with a message waiting: none here.
     container.read(serverStatusProvider.notifier).set(ServerStatus.full);
     await tester.pump();
-    expect(find.text(NoticeTexts.serverFull), findsNothing);
+    expect(find.text(const SvTexts().serverFull), findsNothing);
 
     container.read(serverStatusProvider.notifier).set(ServerStatus.unavailable);
     await tester.pump();
-    expect(find.text(NoticeTexts.serverFull), findsNothing);
+    expect(find.text(const SvTexts().serverFull), findsNothing);
   });
 
   testWidgets('the header states verified in person with the date', (

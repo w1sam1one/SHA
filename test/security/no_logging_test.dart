@@ -2,7 +2,6 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sha/crypto/crypto.dart';
-import 'package:sha/features/chat/notice_texts.dart';
 import 'package:sha/features/transport/relay_client.dart';
 import 'package:sha/l10n/app_texts.dart';
 import 'package:sha/l10n/texts_en.dart';
@@ -73,14 +72,14 @@ void main() {
   test('the texts a user sees hold no key material (0004 §10)', () {
     final keyLike = RegExp(r'[A-Za-z0-9+/=_-]{24,}');
     final texts = [
-      for (final n in [0, 1, 2, 40])
-        ...NoticeTexts.failures(
-          'Jonas',
-          OlmFailureCounts(unreadable: n, tooLate: n, gapTooBig: n),
-        ),
-      NoticeTexts.serverBusy,
-      NoticeTexts.serverFull,
       for (final AppTexts t in const [SvTexts(), EnTexts()]) ...[
+        for (final n in [0, 1, 2, 40])
+          ...t.failureNotices(
+            'Jonas',
+            OlmFailureCounts(unreadable: n, tooLate: n, gapTooBig: n),
+          ),
+        t.serverBusy,
+        t.serverFull,
         for (final kind in CryptoErrorKind.values)
           t.describeError(CryptoException('key ${'A' * 43}', kind)),
         t.describeError(const RelayUnavailable()),

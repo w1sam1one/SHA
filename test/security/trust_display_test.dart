@@ -19,8 +19,31 @@ void main() {
     expect(offenders(RegExp(r'verified:\s*(true|false)')), isEmpty);
   });
 
-  test("'Verifierad' appears only in $trustFile", () {
-    expect(offenders(RegExp('Verifierad'), allowed: {trustFile}), isEmpty);
+  // The words are in the text tables (0022 (B2)), and only $trustFile
+  // reads them.
+  test("'Verifierad' and 'Verified' appear only in the text tables", () {
+    expect(
+      offenders(RegExp('Verifierad'), allowed: {'lib/l10n/texts_sv.dart'}),
+      isEmpty,
+    );
+    expect(
+      offenders(RegExp('Verified'), allowed: {'lib/l10n/texts_en.dart'}),
+      isEmpty,
+    );
+  });
+
+  test('the words for "verified in person" are read only in $trustFile', () {
+    expect(
+      offenders(
+        RegExp(r'\.(verifiedInPerson|verifiedSpoken|metOn)\b'),
+        allowed: {trustFile},
+      ),
+      isEmpty,
+    );
+    expect(
+      offenders(RegExp(r'\.verifiedSectionTitle\b'), allowed: {trustFile}),
+      isEmpty,
+    );
   });
 
   test('the verified colour and icon appear only in $trustFile', () {
