@@ -5,6 +5,12 @@ Loggen över paket och körningar, flyttad hit ur
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-11-30 – TLS (ägarens fråga): appens TLS-klient återupptar aldrig
+  en session. Läst i Dart SDK:ns källkod och prövat av
+  `test/chain/tls_resumption_test.dart` mot `relay/tlsprobe`, som delar ut
+  biljetter (TLS 1.3 och 1.2, dart:io på datorn, inte på en telefon).
+  nginx-exemplet stänger av biljetter och sessionscache (ej provat med
+  nginx).
 - 2026-11-30 – F16 f-5: `distributionSha256Sum` för gradle-9.3.1-all.zip
   i appens och spikens `gradle-wrapper.properties`, med summan som ägaren
   kontrollerade mot gradle.org. `gradle_wrapper_test.dart` stoppar en

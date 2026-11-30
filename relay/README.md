@@ -168,6 +168,12 @@ server {
     ssl_certificate     /etc/letsencrypt/live/relay.example.se/fullchain.pem;
     ssl_certificate_key /etc/letsencrypt/live/relay.example.se/privkey.pem;
     ssl_protocols TLSv1.2 TLSv1.3;
+    # Inga återupptagna TLS-sessioner: en biljett eller ett sessions-ID
+    # skulle låta servern koppla ihop två anrop från samma app, även när
+    # IP-adressen har bytts. Appen återupptar aldrig
+    # (test/chain/tls_resumption_test.dart), det här gäller andra klienter.
+    ssl_session_tickets off;
+    ssl_session_cache   off;
 
     # Ingen åtkomstlogg: varje rad skulle innehålla IP-adress och brevlåde-ID.
     access_log off;
@@ -235,3 +241,6 @@ sätt, med nginx 1.24 och exemplet ovan. Spamgränsen provades inte om.
 - belastning och många samtidiga klienter i drift;
 - leverantörens och operativsystemets loggar;
 - andra proxyer än nginx.
+- `ssl_session_tickets off` och `ssl_session_cache off` (tillagda
+  2026-11-30): nginx fanns inte i molnsessionen. Prova med
+  `openssl s_client -reconnect` att ingen anslutning säger "Reused".

@@ -524,8 +524,10 @@ per sekund:
   segment.
 - **Klienten är Go, inte appen.** dart:io (BoringSSL) kan skicka en annan
   hälsning, använda X25519MLKEM768 (cirka 2 300 byte mer, mätt, och 1–30 % mer
-  CPU i relayn, räknat körning för körning från mätta medianer) eller återuppta sessioner (färre byte och
-  mindre CPU). Inget av det är kontrollerat.
+  CPU i relayn, räknat körning för körning från mätta medianer). Det är
+  inte kontrollerat. Att den inte återupptar sessioner med biljetter är
+  prövat (`test/chain/tls_resumption_test.dart`, dart:io på datorn, inte
+  på en telefon).
 - **Certifikatet:** en riktig kedja är större än testets.
 - **Andra program** körde på maskinen under mätningen (se "Maskinen").
 - **Lasten är inte jämn:** många som öppnar appen på morgonen ger toppar.
@@ -537,8 +539,10 @@ per sekund:
   många anslutningar som står öppna samtidigt, och minnet per anslutning.
 - nginx eller Caddy framför relayn, en riktig VPS, ett riktigt
   certifikat, IPv6 och ett riktigt nät.
-- Appens egen TLS-klient: vilka nyckelutbyten den erbjuder, om den
-  återupptar sessioner, och dess exakta huvuden.
+- Appens egen TLS-klient: vilka nyckelutbyten den erbjuder och dess
+  exakta huvuden. Att den aldrig återupptar en session prövas sedan
+  2026-11-30 av `test/chain/tls_resumption_test.dart` mot
+  `relay/tlsprobe` (dart:io på datorn, inte på en telefon).
 - Vad som händer över gränsen: svarstider, appens tidsgräns på 30
   sekunder och `429`.
 - Städningen var 30:e sekund när relayn har hundratusentals brevlådor (den
