@@ -1,9 +1,22 @@
 # 0022 – Språk i appen (G13)
 
-Status: **Proposed – owner decides**. Skrivet 2026-11-30, efter ägarens
-beställning samma dag (F17, "Språk"; G13 i
+Status: **Beslutat av ägaren 2026-11-30** (se "Ägarens beslut" nedan).
+Skrivet 2026-11-30, efter ägarens beställning samma dag (F17, "Språk"; G13 i
 [`docs/ROADMAP.md`](../ROADMAP.md)). Inget är byggt. Underlaget rör inte
 kryptot. Det här är inte juridisk rådgivning.
+
+## Ägarens beslut (2026-11-30)
+
+1. **(A) nu och (B2) sedan.**
+2. Ja, `flutter_localizations` (Flutter 3.47.7) och `intl` 0.20.3.
+3. Ja, svenska och engelska.
+4. Engelska om telefonen har ett annat språk.
+5. Ja, valet sparas i Olm-tillståndets karta, med "Som telefonen" som
+   standard.
+6. Ja, de tre engelska meningarna i tabellen.
+7. Ja, resten av de engelska texterna godkänns i klump i PR:en, med texterna
+   som lovar något i en egen lista.
+8. Ej besvarad för sig, men (A) är d-7, så d-7 görs nu.
 
 ## Ägarens beställning (2026-11-30)
 
