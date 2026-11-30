@@ -230,7 +230,7 @@ final class TransportSettings {
   }
 
   /// A contact's ID: the hex of its identity hash.
-  static final RegExp _contactId = RegExp(r'^[0-9a-f]{1,128}$');
+  static final RegExp _contactId = RegExp(r'^[0-9a-f]{64}$');
 
   /// The address as typed. `https://` is added when there is no scheme.
   static Uri parseServer(String text) {

@@ -69,15 +69,28 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   /// white palette; the rest of the app keeps its theme.
   @override
   Widget build(BuildContext context) {
-    final mono = ref.watch(
-      transportSettingsProvider.select(
-        (s) => s.value?.chatTheme(widget.contactId) == ChatTheme.monochrome,
+    // Everything the page shows is watched here, in the screen's own build,
+    // and handed to the page, which is built under the chat's theme (review
+    // of F18).
+    final contact = ref.watch(
+      contactsProvider.select(
+        (all) => all.where((c) => c.id == widget.contactId).firstOrNull,
       ),
     );
-    final page = Builder(builder: _page);
-    return mono
-        ? Theme(data: buildShaTheme(ShaColors.monochrome), child: page)
-        : page;
+    final view = ref.watch(chatProvider(widget.contactId));
+    final status = ref.watch(serverStatusProvider);
+    final settings = ref.watch(transportSettingsProvider).value;
+    final incognito = ref.watch(incognitoKeyboardProvider);
+    final mono = settings?.chatTheme(widget.contactId) == ChatTheme.monochrome;
+    // Always a Theme, so the page is not rebuilt from scratch when the
+    // choice changes.
+    return Theme(
+      data: mono ? buildShaTheme(ShaColors.monochrome) : Theme.of(context),
+      child: Builder(
+        builder: (context) =>
+            _page(context, contact, view, status, settings, incognito),
+      ),
+    );
   }
 
   Future<void> _setTheme(TransportSettings? settings, ChatTheme theme) async {
@@ -94,18 +107,17 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     }
   }
 
-  Widget _page(BuildContext context) {
-    final contact = ref.watch(
-      contactsProvider.select(
-        (all) => all.where((c) => c.id == widget.contactId).firstOrNull,
-      ),
-    );
+  Widget _page(
+    BuildContext context,
+    Contact? contact,
+    ChatView view,
+    ServerStatus status,
+    TransportSettings? settings,
+    bool incognito,
+  ) {
     if (contact == null) {
       return const Scaffold(body: Center(child: Text('Kontakten finns inte.')));
     }
-    final view = ref.watch(chatProvider(widget.contactId));
-    final status = ref.watch(serverStatusProvider);
-    final settings = ref.watch(transportSettingsProvider).value;
     final statusText = _statusText(
       noServer: settings != null && settings.server == null,
       status: status,
@@ -190,9 +202,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                       buildCounter: _hideCounter,
                       // Ask the keyboard not to learn from what is typed,
                       // unless the user has turned it off (F17).
-                      enableIMEPersonalizedLearning: !ref.watch(
-                        incognitoKeyboardProvider,
-                      ),
+                      enableIMEPersonalizedLearning: !incognito,
                       textCapitalization: TextCapitalization.sentences,
                       onSubmitted: (_) => _send(),
                       decoration: InputDecoration(

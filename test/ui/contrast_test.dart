@@ -106,6 +106,21 @@ void main() {
         expectAtLeast('onSuccess on success', c.onSuccess, c.success, 4.5);
       });
 
+      test('the QR code is dark on light, strongly (7:1), so it can be '
+          'scanned (review of #91)', () {
+        expectAtLeast(
+          'qrForeground on qrBackground',
+          c.qrForeground,
+          c.qrBackground,
+          7,
+        );
+        expect(
+          c.qrForeground.computeLuminance(),
+          lessThan(c.qrBackground.computeLuminance()),
+          reason: 'dark modules on a light card',
+        );
+      });
+
       test('field borders are visible (3:1, WCAG 1.4.11)', () {
         for (final (name, bg) in [
           ('navBar', c.navBar),
@@ -131,6 +146,30 @@ void main() {
       contrast(ShaColors.dark.textMuted, ShaColors.dark.surfaceHigh),
       closeTo(5.54, 0.01),
     );
+  });
+
+  test('"Svartvitt" keeps the colours that mean something: green for '
+      '"verified in person", warning and danger (F18)', () {
+    const mono = ShaColors.monochrome;
+    const dark = ShaColors.dark;
+    expect(mono.success, dark.success);
+    expect(mono.onSuccess, dark.onSuccess);
+    expect(mono.warning, dark.warning);
+    expect(mono.warningContainer, dark.warningContainer);
+    expect(mono.danger, dark.danger);
+    expect(mono.dangerContainer, dark.dangerContainer);
+    // Everything else is grey: red, green and blue the same.
+    for (final c in [
+      mono.background,
+      mono.surface,
+      mono.primary,
+      mono.primaryContainer,
+      mono.text,
+      mono.textSecondary,
+    ]) {
+      expect(c.r, c.g, reason: '$c');
+      expect(c.g, c.b, reason: '$c');
+    }
   });
 
   test('the light and the dark palette have the right brightness', () {

@@ -112,7 +112,7 @@ jobs:
           flutter config --no-analytics
           flutter pub get --enforce-lockfile
 
-      # cargokit builds with `rustup run stable` (flutter_vodozemac 0.9.2,
+      # cargokit builds with `rustup run stable` (flutter_vodozemac 0.10.0,
       # cargokit/build_tool/lib/src/builder.dart), not with the toolchain
       # installed above. Print the one it will use.
       - name: Rust toolchain used by cargokit
