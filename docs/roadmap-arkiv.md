@@ -192,6 +192,33 @@ Det som pågår och är kvar står i `ROADMAP.md`, och loggen i
 
 - **G16 – Hämtintervallen i `CLAUDE.md`. Klar 2026-11-30:** ägaren mergade
   #89.
+- **G13 – Språk. Klar 2026-11-30:** (A) nu och (B2) sedan, se 0022. Beslutsunderlaget
+  [0022](decisions/0022-sprak-i-appen.md) (tillsammans med d-7 i F16):
+  vilka beroenden (`flutter_localizations` ur SDK:n), och de engelska
+  texterna, som ägaren godkänner.
+- **G14 – Notiser. Klar 2026-11-30:** (D) vänta, se 0023. Beslutsunderlaget
+  [0023](decisions/0023-notiser.md): en ny behörighet
+  (`POST_NOTIFICATIONS`), och om appen ska hämta medan den är i
+  bakgrunden. I dag hämtar den bara när den är öppen ("Målet" i
+  `CLAUDE.md` och 0002), så notiser kan bara komma medan appen är framme
+  om inte det ändras.
+- **G15 – Radering i Olm-lagret. Klar 2026-11-30:** ägaren sa ja. Att radera en kontakt med dess
+  sessioner, och att tömma utkorgen, kräver nya anrop i
+  `lib/crypto/src/sha_olm_service.dart` (ingen ny kryptografi, bara att
+  ta bort sparat). Ägarens ok behövs, som för a-2.
+- **G17 – DEL 2. Klar 2026-11-30:** 0015–0021 godkända, se besluten i varje underlag. Ägaren godkänner underlagen, ett i taget eller alla,
+  och de byggs i ordningen a–g:
+  [0015](decisions/0015-eget-namn-och-bild.md) eget namn och bild,
+  [0016](decisions/0016-long-polling-och-samlad-hamtning.md) long polling
+  och samlad hämtning (påverkar F19 och G16),
+  [0017](decisions/0017-bilder.md) bilder,
+  [0018](decisions/0018-rostmeddelanden.md) röstmeddelanden,
+  [0019](decisions/0019-tor-via-orbot.md) Tor via Orbot,
+  [0020](decisions/0020-introduktion-via-en-van.md) introduktion via en vän
+  (kräver kryptoexperten före bygget) och
+  [0021](decisions/0021-flytt-till-ny-telefon.md) flytt till ny telefon
+  (bara underlag). Varje underlag slutar med "Ägaren beslutar"; paketen
+  (förslag F24–F30, G18–G20) förs in här när underlaget är beslutat.
 
 ## Fas 3 – Version 1.0 som APK
 

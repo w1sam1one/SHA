@@ -5,6 +5,12 @@ Loggen över paket och körningar, flyttad hit ur
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-11-30 – Ägarens beslut om G13–G17 inskrivna: 0015–0021 med de
+  rekommenderade svaren och ägarens tillägg, 0022 (A) nu och (B2) sedan,
+  0023 (D) vänta. Paketen F24a–F30 och grindarna G18–G20 i färdplanen,
+  G13–G15 och G17 till arkivet, nya punkter under "Före första utdelning"
+  (G15, 0017, snabbläget, 0020), och Tor-raden i 0002 och "Efter version
+  1" (0019, fråga 6). Svartvitt (F18) behåller grönt, gult och rött.
 - 2026-11-30 – Färdplanen delad (ägarens beställning, steg 0): loggen
   flyttad till `docs/logg.md`, och färdiga paket, gjorda delpunkter i F16
   och F17 och klara grindar till `docs/roadmap-arkiv.md`. Inget innehåll

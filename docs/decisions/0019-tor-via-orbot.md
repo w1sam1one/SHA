@@ -1,8 +1,20 @@
 # 0019 – Tor via Orbot
 
-Status: **Proposed – owner decides**. Skrivet 2026-11-30, efter ägarens
-beställning samma dag (punkt e). Rättat samma dag efter en oberoende
-granskning. Inget är byggt.
+Status: **Beslutat av ägaren 2026-11-30** (se "Ägarens beslut" nedan).
+Skrivet 2026-11-30, efter ägarens beställning samma dag (punkt e). Rättat
+samma dag efter en oberoende granskning. Inget är byggt.
+
+## Ägarens beslut (2026-11-30)
+
+1. **(T2)** HTTP CONNECT via `dart:io`, och (T1) beskrivet.
+2. **(O0)** ingen .onion-server nu; ett eget underlag efter G2.
+3. **(I1)** i snabbläget och **(I2)** med de längre intervallen.
+4. Ja, porten går att ändra (standard 8118).
+5. Nej, appen ser inte om Orbot är installerat.
+6. Ja, Claude föreslår ändringen i 0002 ("Tor eller liknande är
+   uppskjutet") och i färdplanen.
+7. Texterna i appen godkänner ägaren i varje PR när de byggs; PR:en listar
+   dem.
 
 ## Ägarens beställning (2026-11-30)
 

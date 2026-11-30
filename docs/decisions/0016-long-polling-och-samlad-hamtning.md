@@ -1,8 +1,30 @@
 # 0016 – Long polling och samlad hämtning
 
-Status: **Proposed – owner decides**. Skrivet 2026-11-30, efter ägarens
-beställning samma dag (punkt b). Rättat samma dag efter en oberoende
-granskning. Inget är byggt.
+Status: **Beslutat av ägaren 2026-11-30** (se "Ägarens beslut" nedan).
+Skrivet 2026-11-30, efter ägarens beställning samma dag (punkt b). Rättat
+samma dag efter en oberoende granskning. Inget är byggt.
+
+## Ägarens beslut (2026-11-30)
+
+1. **(B4)**.
+2. Ja: 5 s, 10 s och 30 s (byggda i F19) byts mot "Direkt (medan appen är
+   öppen)" när long polling byggs, och egna värden blir minst 1 minut.
+   Intervallen står i `CLAUDE.md`, "Målet", så den ändringen blir en PR som
+   bara ägaren mergar.
+3. F19 var redan byggt (se ovan).
+4. Ja, standarden är kvar på 5 minuter.
+5. Nej nu; frågan går till kryptoexperten.
+6. Nej.
+7. och 8. Underlaget hade inget rekommenderat svar. (B4) kräver båda, så de
+   läses som ja: taken (väntan 25 s, 256 brevlådor, 2 000 väntande, 50 per
+   adress, pausen 30 s), och att en hämtning som väntar ryms i "bara lämna
+   och hämta". Ägaren kan säga emot i PR:en för F25b.
+9. Ja, snabbläget står under "Före första utdelning".
+10. **Ordning**, om kryptoexperten inte invänder.
+11. Texterna i appen godkänner ägaren i varje PR när de byggs; PR:en listar
+    dem.
+
+Byggs i ordningen F25a (markören) först, sedan resten enligt färdplanen.
 
 ## Ägarens beställning (2026-11-30)
 

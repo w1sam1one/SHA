@@ -1,9 +1,23 @@
 # 0021 – Flytt till ny telefon
 
-Status: **Proposed – owner decides**. Skrivet 2026-11-30, efter ägarens
-beställning samma dag (punkt g). Rättat samma dag efter en oberoende
-granskning. **Bara underlag:** inget byggs nu, och inget av alternativen
-med nycklar byggs före kryptoexperten.
+Status: **Beslutat av ägaren 2026-11-30** (se "Ägarens beslut" nedan).
+Skrivet 2026-11-30, efter ägarens beställning samma dag (punkt g). Rättat
+samma dag efter en oberoende granskning. **Bara underlag:** inget byggs nu,
+och inget av alternativen med nycklar byggs före kryptoexperten.
+
+## Ägarens beslut (2026-11-30)
+
+Ägaren godkänner underlaget med de rekommenderade svaren:
+
+1. Kryptoexperten granskar **(G2)** ny identitet med besked genom den gamla.
+2. Nej, (G3) byggs inte före granskningen.
+3. Ja, historiken kan flyttas som användarens val, bara så mycket som
+   relayn rymmer på ett dygn.
+4. Nej, en kontakt som godkänner ett byte behåller inte "verifierad i
+   person", tills kryptoexperten har svarat.
+5. Ja, flytten kräver telefonens lås på den gamla telefonen.
+
+Bara underlag: inget byggs före G20.
 
 ## Ägarens beställning (2026-11-30)
 

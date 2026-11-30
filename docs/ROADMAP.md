@@ -90,7 +90,7 @@ Allt under "Före första utdelning" nedan ska då också vara gjort.
     2026-11-29); f-5: `distributionSha256Sum` för Gradle (väntar på
     kontrollsumman från services.gradle.org, som molnsessionen inte når);
   - **efter G3:** engelska systemtexter (d-7, ett SDK-paket, eget litet
-    beslutsunderlag);
+    beslutsunderlag); beslutat i 0022 (A), byggs i F17 (Språk);
   - beslutade 2026-11-29 och gjorda i egna PR:er efter granskningen, inte
     här: texterna i appen (d-A2, a-3, d-1, d-2, d-3, d-10, småsakerna; #72)
     och en runda när appen öppnas (b-B3; #73).
@@ -115,50 +115,56 @@ DEL 1 byggs nu, ett paket i taget och utan att röra kryptot. DEL 2 blir
 först beslutsunderlag ("Proposed – owner decides"), och byggs i ordning
 när ägaren har godkänt dem. Video tas senare.
 
+Ägaren beslutade G13–G17 2026-11-30 (0015–0023). Ordningen: F25a först,
+sedan F17 (radera, språk) och paketen nedan i tur. Texterna i appen
+godkänner ägaren i varje PR, som listar dem.
+
 ### Paket
 
 - [ ] **F17 – Inställningar**, i flera PR:er:
   - Chattar: radera en kontakt. Att radera en kontakt, och
     att "Radera alla chattar" också tar bort det som väntar i utkorgen,
-    kräver nya anrop i Olm-lagret (G15);
-  - Språk: beslutsunderlag först (G13);
-  - Notiser: beslutsunderlag först (G14). Av från början, "Visa inte
-    innehåll" som standard när de slås på, och en tydlig text om att de
-    bara fungerar medan appen kör;
+    kräver nya anrop i Olm-lagret (G15, ägarens ja 2026-11-30). Anropen
+    märks `OGRANSKAT (G15)` och står under "Före första utdelning";
+  - Språk enligt 0022: först (A), Flutters egna texter på svenska (d-7 i
+    F16), i en egen liten PR; sedan (B2), valet Språk med svenska och
+    engelska i egna Dart-tabeller, engelska när telefonen har ett annat
+    språk, och "Som telefonen" som standard;
+  - Notiser: väntar (0023 (D)). När relayn är i drift (G2) skriver Claude
+    ett eget underlag om notiser utan Google, till exempel UnifiedPush;
   - med flit inte: läskvitton, "skriver…", "senast online" och
     länkförhandsvisningar.
 - [ ] **F20 – Inbyggd serveradress i release-bygget**, som går att ändra
   under Inställningar. Efter G2.
+- [ ] **F25a – Markören** i relayn och appen (0016), först av DEL 2:
+  `?after=` lämnar bara ut nyare paket, och appen sparar markörerna.
+- [ ] **F24a – Eget namn och kontaktvyn**, utan bild (0015).
+- [ ] **F24b – Egen bild** (0015 (A1), (D1)), efter F25a.
+- [ ] **F25b – Samlad hämtning med väntan** i relayn (0016 (B4)), med
+  nginx och `relay/DRIFT.md`. Taken (fråga 7) bekräftar ägaren i PR:en.
+- [ ] **F25c – Snabbläget och de nya intervallen** i appen (0016): "Direkt
+  (medan appen är öppen)" ersätter 5 s, 10 s och 30 s, egna värden från 1
+  minut, och de längre intervallen hämtar varje kontakts brevlådor äldst
+  först (fråga 10). Intervallen i `CLAUDE.md`, "Målet", och 0002 ändras i
+  en PR som bara ägaren mergar.
+- [ ] **F26a – Bitar och lagring** (0017), gemensamt för bilder och röst,
+  märkt `OGRANSKAT (0017)`. Efter F25a.
+- [ ] **F26b – Bilder** (0017 (M1)): välja, göra om, skicka och visa.
+- [ ] **F27 – Röstmeddelanden** (0018), med `RECORD_AUDIO`. Efter F26a.
+- [ ] **F28 – Tor via Orbot** (0019 (T2)). .onion-servern efter G2.
+- [ ] **F29 – Introduktion via en vän** (0020 (F2)), efter G18, G19 och
+  fynden från granskningen. Ägaren mergar PR:en först när kryptoexperten
+  har godkänt 0020.
+- [ ] **F30 – Flytt till ny telefon** (0021), efter G20. Bara underlag nu.
 
 ### Grindar (bara ägaren)
 
-- **G13 – Språk.** Beslutsunderlaget
-  [0022](decisions/0022-sprak-i-appen.md) (tillsammans med d-7 i F16):
-  vilka beroenden (`flutter_localizations` ur SDK:n), och de engelska
-  texterna, som ägaren godkänner.
-- **G14 – Notiser.** Beslutsunderlaget
-  [0023](decisions/0023-notiser.md): en ny behörighet
-  (`POST_NOTIFICATIONS`), och om appen ska hämta medan den är i
-  bakgrunden. I dag hämtar den bara när den är öppen ("Målet" i
-  `CLAUDE.md` och 0002), så notiser kan bara komma medan appen är framme
-  om inte det ändras.
-- **G15 – Radering i Olm-lagret.** Att radera en kontakt med dess
-  sessioner, och att tömma utkorgen, kräver nya anrop i
-  `lib/crypto/src/sha_olm_service.dart` (ingen ny kryptografi, bara att
-  ta bort sparat). Ägarens ok behövs, som för a-2.
-- **G17 – DEL 2.** Ägaren godkänner underlagen, ett i taget eller alla,
-  och de byggs i ordningen a–g:
-  [0015](decisions/0015-eget-namn-och-bild.md) eget namn och bild,
-  [0016](decisions/0016-long-polling-och-samlad-hamtning.md) long polling
-  och samlad hämtning (påverkar F19 och G16),
-  [0017](decisions/0017-bilder.md) bilder,
-  [0018](decisions/0018-rostmeddelanden.md) röstmeddelanden,
-  [0019](decisions/0019-tor-via-orbot.md) Tor via Orbot,
-  [0020](decisions/0020-introduktion-via-en-van.md) introduktion via en vän
-  (kräver kryptoexperten före bygget) och
-  [0021](decisions/0021-flytt-till-ny-telefon.md) flytt till ny telefon
-  (bara underlag). Varje underlag slutar med "Ägaren beslutar"; paketen
-  (förslag F24–F30, G18–G20) förs in här när underlaget är beslutat.
+- **G18 – Kryptoexperten granskar 0020.** Inget av F29 byggs före den.
+- **G19 – "Verifierad i person".** Claude förbereder en PR som ändrar
+  `CLAUDE.md` ("En kontakt betyder verifierad i person") och 0001 D1 för
+  introduktion via en vän (0020, fråga 6). Bara ägaren mergar den.
+- **G20 – Kryptoexperten granskar 0021**, när ägaren vill gå vidare med
+  flytt till ny telefon (mål (G2)).
 
 ## Före första utdelning
 
@@ -185,6 +191,16 @@ någon annan än ägaren (0003, 0004 §13):
     en nyckel per konversation, och märks `OGRANSKAT (0004 §7)`.
   - Byggs inte i prototypen men står också i listan sist i 0004: §4
     alternativ C och ett yttre lager.
+  - **G15** – de nya anropen i Olm-lagret för att radera en kontakt med
+    dess sessioner och tömma utkorgen (F17), märkta `OGRANSKAT (G15)`
+    och listade i `docs/granskning/ogranskat.md` i samma PR.
+  - **0017** – bitarna för bilder och röst (F26a), märkta
+    `OGRANSKAT (0017)` och listade i `ogranskat.md` och `fragor.md`, och
+    frågan om utfyllnad av antalet bitar.
+- Snabbläget i 0016 (F25c) släpper krav 4 i 0004 §3 mot servern: servern
+  ser vilka brevlådor som hör ihop. Kryptoexperten tar ställning (0016,
+  fråga 9), också till ordningen äldst först (fråga 10).
+- Om F29 är byggd: introduktion via en vän (0020) är granskad (G18).
 - Raderingsregeln för gamla sessioner (0004 §2, F2) är granskad av
   kryptoexperten (G6). Den är byggd enligt (iv) i 0009 och märkt
   `OGRANSKAT (0009)`. Utan den skulle gamla sessioners nycklar ligga kvar i
@@ -199,7 +215,10 @@ någon annan än ägaren (0003, 0004 §13):
   butikstexterna och policyn, slumpkällorna, "ses på riktigt",
   hämtningstexterna, småsakerna, servertexten "Servern kan inte läsa dina
   meddelanden" (0002 hade en liknande mening som förslag; nu beslutad där)
-  och 5 respektive 30 sekunder i öppningsrundan (0004 §9). Kvar:
+  och 5 respektive 30 sekunder i öppningsrundan (0004 §9). Godkända
+  2026-11-30: raderna om hämtning, historik och lås i butikstexterna, och
+  meningarna om den offentliga nyckeln i QR-koden och om "För alltid" i
+  butikstexterna och integritetspolicyn. Kvar:
   historikens texter (F3, 0010),
   butikstexterna i helhet och hemsidan (F11, F13, `docs/butikstexter.md`
   har en ruta för det), ändringsloggen (F12) och integritetspolicyn med
@@ -274,6 +293,7 @@ och på hemsidan, och APK:ns SHA-256 i releasen och på hemsidan (0014,
 ## Efter version 1
 
 - iOS.
-- Tor eller liknande, och flera relays.
+- Tor via en .onion-server (0019 (O0), eget underlag efter G2), och flera
+  relays. Tor via Orbot byggs i F28.
 - Gruppchattar.
 - Ett kvantsäkert lager (frågan till kryptoexperten i 0003).

@@ -1,9 +1,17 @@
 # 0023 – Notiser (G14)
 
-Status: **Proposed – owner decides**. Skrivet 2026-11-30, efter ägarens
-beställning samma dag (F17, "Notiser"; G14 i
-[`docs/ROADMAP.md`](../ROADMAP.md)). Inget är byggt. Det rekommenderade
+Status: **Beslutat av ägaren 2026-11-30: (D) vänta** (se "Ägarens beslut" nedan).
+Skrivet 2026-11-30, efter ägarens beställning samma dag (F17, "Notiser"; G14
+i [`docs/ROADMAP.md`](../ROADMAP.md)). Inget är byggt. Det rekommenderade
 alternativet ändrar inget i `lib/crypto/`.
+
+## Ägarens beslut (2026-11-30)
+
+1. **(D) vänta.** Inga notiser än.
+
+Senare, när relayn är i drift (G2), skriver Claude ett eget underlag om
+notiser utan Google, till exempel UnifiedPush. Frågorna 2–13 gäller inte
+nu.
 
 ## Ägarens beställning (2026-11-30)
 

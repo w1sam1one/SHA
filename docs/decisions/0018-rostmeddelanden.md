@@ -1,8 +1,20 @@
 # 0018 – Röstmeddelanden
 
-Status: **Proposed – owner decides**. Skrivet 2026-11-30, efter ägarens
-beställning samma dag (punkt d). Rättat samma dag efter en oberoende
-granskning. Inget är byggt.
+Status: **Beslutat av ägaren 2026-11-30** (se "Ägarens beslut" nedan).
+Skrivet 2026-11-30, efter ägarens beställning samma dag (punkt d). Rättat
+samma dag efter en oberoende granskning. Inget är byggt.
+
+## Ägarens beslut (2026-11-30)
+
+1. **(R1)** egen Kotlin-kod i minnet.
+2. **(K1)** AAC LC.
+3. **(L1)** 960 000 byte (cirka 3:54).
+4. **(B1)** inspelningen slängs när appen går i bakgrunden.
+5. Ja, håll in knappen för att spela in.
+6. Ja, `RECORD_AUDIO` läggs till och CI:s kontroll ändras enligt
+   underlaget.
+7. Texterna i appen godkänner ägaren i varje PR när de byggs; PR:en listar
+   dem.
 
 ## Ägarens beställning (2026-11-30)
 

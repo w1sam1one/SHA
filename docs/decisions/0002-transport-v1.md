@@ -35,7 +35,9 @@ nu enligt 0004 och [`docs/ROADMAP.md`](../ROADMAP.md).*
   (`CLAUDE.md` "Målet", #89): 5, 10 eller 30 sekunder, 1, 5, 15 eller 60
   minuter, eller ett eget värde på minst 5 sekunder. Byggt i F19.
 - VPN är en rekommendation till användaren, inte en funktion i appen.
-- Tor eller liknande är uppskjutet.
+- Tor eller liknande är uppskjutet. Ändrat 2026-11-30 (0019, ägarens
+  beslut): Tor via Orbot byggs som ett val i appen (F28); en .onion-server
+  får ett eget underlag efter G2.
 
 **IP-adresser:** servern får aldrig spara IP-adresser på disk eller i
 loggar. En IP-adress får bara finnas i RAM för spamgränser och ska glömmas

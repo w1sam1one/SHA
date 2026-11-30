@@ -1,8 +1,21 @@
 # 0017 – Bilder
 
-Status: **Proposed – owner decides**. Skrivet 2026-11-30, efter ägarens
-beställning samma dag (punkt c). Rättat samma dag efter en oberoende
-granskning. Inget är byggt.
+Status: **Beslutat av ägaren 2026-11-30** (se "Ägarens beslut" nedan).
+Skrivet 2026-11-30, efter ägarens beställning samma dag (punkt c). Rättat
+samma dag efter en oberoende granskning. Inget är byggt.
+
+## Ägarens beslut (2026-11-30)
+
+1. **(M1)** 20 bitar och 960 000 byte.
+2. **(S1)** alltid största hinken.
+3. **(H2)** också SHA-256 av hela filen.
+4. **(P1)**, tills kryptoexperten har svarat.
+5. **(R1)** samma gränser i relayn.
+6. Ja, bitarna får byggas före granskningen, märkta `OGRANSKAT (0017)`.
+7. Ja, bilder sparas lika länge som historiken.
+8. Nej, en mottagen bild kan inte sparas i telefonens bilder.
+9. Texterna i appen godkänner ägaren i varje PR när de byggs; PR:en listar
+   dem.
 
 ## Ägarens beställning (2026-11-30)
 

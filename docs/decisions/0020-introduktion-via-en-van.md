@@ -1,9 +1,24 @@
 # 0020 – Introduktion via en vän
 
-Status: **Proposed – owner decides**. Skrivet 2026-11-30, efter ägarens
-beställning samma dag (punkt f). Rättat samma dag efter en oberoende
-granskning. Inget är byggt. **Bygget väntar på kryptoexperten**, som
-ägaren har bestämt.
+Status: **Beslutat av ägaren 2026-11-30** (se "Ägarens beslut" nedan).
+Skrivet 2026-11-30, efter ägarens beställning samma dag (punkt f). Rättat
+samma dag efter en oberoende granskning. Inget är byggt. **Bygget väntar på
+kryptoexperten**, som ägaren har bestämt.
+
+## Ägarens beslut (2026-11-30)
+
+1. **(F2)** med F:s intyg om N:s nyckel.
+2. Ja, F får skanna N:s QR-kod vid samma möte.
+3. Ja, A:s app väntar på N i 24 timmar.
+4. Nej, en presenterad kontakt får inte presentera andra.
+5. Ja, högst 3 förfrågningar per dygn och kontakt.
+6. Ja, Claude förbereder en PR som ändrar `CLAUDE.md` ("En kontakt betyder
+   verifierad i person") och 0001 D1. Bara ägaren mergar den (G19).
+7. Texterna i appen godkänner ägaren i PR:en när de byggs; PR:en listar
+   dem.
+
+**Inget byggs före kryptoexperten (G18).** PR:en för F29 mergar ägaren först
+när kryptoexperten har godkänt 0020.
 
 ## Ägarens beställning (2026-11-30)
 

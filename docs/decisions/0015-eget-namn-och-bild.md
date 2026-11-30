@@ -1,8 +1,20 @@
 # 0015 – Eget namn och egen bild
 
-Status: **Proposed – owner decides**. Skrivet 2026-11-30, efter ägarens
-beställning samma dag (punkt a). Rättat samma dag efter en oberoende
-granskning. Inget är byggt.
+Status: **Beslutat av ägaren 2026-11-30** (se "Ägarens beslut" nedan).
+Skrivet 2026-11-30, efter ägarens beställning samma dag (punkt a). Rättat
+samma dag efter en oberoende granskning. Inget är byggt.
+
+## Ägarens beslut (2026-11-30)
+
+1. **(A1)** egen Kotlin-kod utan nytt beroende.
+2. **(B1)** kontaktens bild bara i kontaktvyn.
+3. **(C2)** profilen skickas utspritt över en timme.
+4. **(D1)** 256 × 256 och högst 11 000 byte.
+5. **(E2)** bilden efter markören i 0016.
+6. Ja, profilen skickas automatiskt till en ny kontakt efter mötet.
+7. Nej i första steget: alla kontakter får profilen.
+8. Texterna i appen godkänner ägaren i varje PR när de byggs; PR:en listar
+   dem.
 
 ## Ägarens beställning (2026-11-30)
 
