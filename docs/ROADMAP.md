@@ -247,7 +247,8 @@ när ägaren har godkänt dem. Video tas senare.
     Historik med "För alltid" sist (0010); Chattar med "Radera alla
     chattar"; Om SHA med versionen, fingeravtrycket och licenserna~~ (gjort
     2026-11-30);
-  - Utseende: tema (system, ljust, mörkt) och textstorlek;
+  - ~~Utseende: tema (system, ljust, mörkt) och textstorlek~~ (gjort
+    2026-11-30);
   - Chattar: blockera och radera en kontakt. Att radera en kontakt, och
     att "Radera alla chattar" också tar bort det som väntar i utkorgen,
     kräver nya anrop i Olm-lagret (G15);
@@ -463,6 +464,15 @@ och på hemsidan, och APK:ns SHA-256 i releasen och på hemsidan (0014,
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-11-30 – F17, Utseende: tema som telefonen (från början), ljust
+  eller mörkt, och textstorleken Mindre, Normal, Större eller Störst
+  utöver telefonens egen. Färgerna är nu ett tema-tillägg (`ShaColors` med
+  `dark` och `light` i `lib/app/theme.dart`) som skärmarna läser med
+  `context.sha`; ett test stoppar en skärm som väljer palett själv, och
+  kontrasttestet gäller båda paletterna (4,5:1 för text, 3:1 för
+  fältkanter). De sista fasta färgerna utanför temat (identitetsskärmen,
+  skannerns ram) läses nu ur temat. QR-koden har en egen mörk färg i alla
+  teman, och skannern är alltid mörk (granskningen av #91).
 - 2026-11-30 – F23: beslutsunderlagen 0015–0021 för DEL 2 (Proposed –
   owner decides), med nya beroenden (inga föreslås; alternativen med
   version och licens), vad kryptoexperten behöver granska, och frågor till

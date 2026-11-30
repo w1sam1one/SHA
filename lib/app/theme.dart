@@ -1,39 +1,189 @@
 import 'package:flutter/material.dart';
 
-/// Colours from the SHA design (dark theme only for the MVP).
-abstract final class ShaColors {
-  static const background = Color(0xFF0E1316);
-  static const surface = Color(0xFF192024);
-  static const surfaceHigh = Color(0xFF232A2E);
-  static const navBar = Color(0xFF151B1E);
-  static const divider = Color(0xFF1C2327);
-  static const outline = Color(0xFF3C4549);
-  static const primary = Color(0xFF9DCBF7);
-  static const onPrimary = Color(0xFF0A3150);
-  static const primaryContainer = Color(0xFF1F4868);
-  static const onPrimaryContainer = Color(0xFFD2E6FF);
-  static const text = Color(0xFFE2E4E6);
-  static const textSecondary = Color(0xFFBCC5CB);
-  static const textMuted = Color(0xFF98A1A7);
-  static const success = Color(0xFF86D6A0);
-  static const onSuccess = Color(0xFF0D2B18);
-  static const warning = Color(0xFFEFC27B);
+/// The colours of the SHA design, as a theme extension (F17): [dark], the
+/// design's first theme, and [light]. Widgets read the current one with
+/// `context.sha`. Every colour in the app is defined here; the contrast of
+/// each pair that is used together is checked in test/ui/contrast_test.dart.
+@immutable
+final class ShaColors extends ThemeExtension<ShaColors> {
+  const ShaColors({
+    required this.brightness,
+    required this.background,
+    required this.surface,
+    required this.surfaceHigh,
+    required this.navBar,
+    required this.divider,
+    required this.outline,
+    required this.primary,
+    required this.onPrimary,
+    required this.primaryContainer,
+    required this.onPrimaryContainer,
+    required this.text,
+    required this.textSecondary,
+    required this.textMuted,
+    required this.success,
+    required this.onSuccess,
+    required this.warning,
+    required this.warningContainer,
+    required this.fieldBorder,
+    required this.danger,
+    required this.dangerContainer,
+    required this.qrBackground,
+    required this.qrForeground,
+    required this.bubbleOutgoingText,
+    required this.bubbleOutgoingMeta,
+    required this.bubbleIncomingMeta,
+    required this.scrim,
+  });
+
+  static const dark = ShaColors(
+    brightness: Brightness.dark,
+    background: Color(0xFF0E1316),
+    surface: Color(0xFF192024),
+    surfaceHigh: Color(0xFF232A2E),
+    navBar: Color(0xFF151B1E),
+    divider: Color(0xFF1C2327),
+    outline: Color(0xFF3C4549),
+    primary: Color(0xFF9DCBF7),
+    onPrimary: Color(0xFF0A3150),
+    primaryContainer: Color(0xFF1F4868),
+    onPrimaryContainer: Color(0xFFD2E6FF),
+    text: Color(0xFFE2E4E6),
+    textSecondary: Color(0xFFBCC5CB),
+    textMuted: Color(0xFF98A1A7),
+    success: Color(0xFF86D6A0),
+    onSuccess: Color(0xFF0D2B18),
+    warning: Color(0xFFEFC27B),
+    warningContainer: Color(0xFF3B2D14),
+    fieldBorder: Color(0xFF889197),
+    danger: Color(0xFFF2B8B5),
+    dangerContainer: Color(0xFF3B1A19),
+    qrBackground: Color(0xFFF4F6F7),
+    qrForeground: Color(0xFF0E1316),
+    bubbleOutgoingText: Color(0xFFE6F0FC),
+    bubbleOutgoingMeta: Color(0xFFA9C7E6),
+    bubbleIncomingMeta: Color(0xFFA3ACB2),
+    scrim: Color(0x99060A0B),
+  );
+
+  /// The light theme (F17): the same roles, with the same contrast rules.
+  static const light = ShaColors(
+    brightness: Brightness.light,
+    background: Color(0xFFF6F8F9),
+    surface: Color(0xFFFFFFFF),
+    surfaceHigh: Color(0xFFE8EDF0),
+    navBar: Color(0xFFEDF1F3),
+    divider: Color(0xFFDCE3E7),
+    outline: Color(0xFFC2CBD0),
+    primary: Color(0xFF1C5D8C),
+    onPrimary: Color(0xFFFFFFFF),
+    primaryContainer: Color(0xFFD2E5F7),
+    onPrimaryContainer: Color(0xFF0A3150),
+    text: Color(0xFF161C1F),
+    textSecondary: Color(0xFF3D474D),
+    textMuted: Color(0xFF566167),
+    success: Color(0xFF1D6A39),
+    onSuccess: Color(0xFFFFFFFF),
+    warning: Color(0xFF734800),
+    warningContainer: Color(0xFFFBEACB),
+    fieldBorder: Color(0xFF6A757B),
+    danger: Color(0xFFA3231D),
+    dangerContainer: Color(0xFFFBE0DE),
+    qrBackground: Color(0xFFFFFFFF),
+    qrForeground: Color(0xFF0E1316),
+    bubbleOutgoingText: Color(0xFF0A2740),
+    bubbleOutgoingMeta: Color(0xFF36536E),
+    bubbleIncomingMeta: Color(0xFF4E595F),
+    scrim: Color(0x99060A0B),
+  );
+
+  final Brightness brightness;
+  final Color background;
+  final Color surface;
+  final Color surfaceHigh;
+  final Color navBar;
+  final Color divider;
+  final Color outline;
+  final Color primary;
+  final Color onPrimary;
+  final Color primaryContainer;
+  final Color onPrimaryContainer;
+  final Color text;
+  final Color textSecondary;
+  final Color textMuted;
+  final Color success;
+  final Color onSuccess;
+  final Color warning;
 
   /// Background for device-protection warnings (with [warning] text).
-  static const warningContainer = Color(0xFF3B2D14);
+  final Color warningContainer;
 
-  /// Border of outlined text fields and buttons: 5.4–5.8:1 on background and
-  /// navBar, 5.1:1 on surface, 4.5:1 on surfaceHigh (the theme [outline] is
-  /// only 1.5–1.9:1).
-  static const fieldBorder = Color(0xFF889197);
+  /// Border of outlined text fields and buttons: at least 3:1 on the
+  /// background, the navigation bar and the surfaces (the theme [outline]
+  /// is fainter).
+  final Color fieldBorder;
 
   /// Destructive, irreversible actions only.
-  static const danger = Color(0xFFF2B8B5);
-  static const dangerContainer = Color(0xFF3B1A19);
-  static const qrBackground = Color(0xFFF4F6F7);
-  static const bubbleOutgoingText = Color(0xFFE6F0FC);
-  static const bubbleOutgoingMeta = Color(0xFFA9C7E6);
-  static const bubbleIncomingMeta = Color(0xFFA3ACB2);
+  final Color danger;
+  final Color dangerContainer;
+  final Color qrBackground;
+
+  /// The QR code's modules and the text on its card: dark in every theme,
+  /// so that the code can be scanned (review of #91).
+  final Color qrForeground;
+  final Color bubbleOutgoingText;
+  final Color bubbleOutgoingMeta;
+  final Color bubbleIncomingMeta;
+
+  /// Darkens what is behind the scanner's frame.
+  final Color scrim;
+
+  /// The colours of the theme around [context], or [dark] if it has none.
+  static ShaColors of(BuildContext context) =>
+      Theme.of(context).extension<ShaColors>() ?? dark;
+
+  @override
+  ShaColors copyWith() => this;
+
+  @override
+  ShaColors lerp(ShaColors? other, double t) {
+    if (other == null) return this;
+    Color l(Color a, Color b) => Color.lerp(a, b, t)!;
+    return ShaColors(
+      brightness: t < 0.5 ? brightness : other.brightness,
+      background: l(background, other.background),
+      surface: l(surface, other.surface),
+      surfaceHigh: l(surfaceHigh, other.surfaceHigh),
+      navBar: l(navBar, other.navBar),
+      divider: l(divider, other.divider),
+      outline: l(outline, other.outline),
+      primary: l(primary, other.primary),
+      onPrimary: l(onPrimary, other.onPrimary),
+      primaryContainer: l(primaryContainer, other.primaryContainer),
+      onPrimaryContainer: l(onPrimaryContainer, other.onPrimaryContainer),
+      text: l(text, other.text),
+      textSecondary: l(textSecondary, other.textSecondary),
+      textMuted: l(textMuted, other.textMuted),
+      success: l(success, other.success),
+      onSuccess: l(onSuccess, other.onSuccess),
+      warning: l(warning, other.warning),
+      warningContainer: l(warningContainer, other.warningContainer),
+      fieldBorder: l(fieldBorder, other.fieldBorder),
+      danger: l(danger, other.danger),
+      dangerContainer: l(dangerContainer, other.dangerContainer),
+      qrBackground: l(qrBackground, other.qrBackground),
+      qrForeground: l(qrForeground, other.qrForeground),
+      bubbleOutgoingText: l(bubbleOutgoingText, other.bubbleOutgoingText),
+      bubbleOutgoingMeta: l(bubbleOutgoingMeta, other.bubbleOutgoingMeta),
+      bubbleIncomingMeta: l(bubbleIncomingMeta, other.bubbleIncomingMeta),
+      scrim: l(scrim, other.scrim),
+    );
+  }
+}
+
+/// `context.sha.text` and so on: the colours of the current theme.
+extension ShaColorsOf on BuildContext {
+  ShaColors get sha => ShaColors.of(this);
 }
 
 abstract final class ShaFonts {
@@ -41,45 +191,56 @@ abstract final class ShaFonts {
   static const mono = 'JetBrainsMono';
 }
 
-ThemeData buildShaTheme() {
-  const scheme = ColorScheme.dark(
-    surface: ShaColors.background,
-    onSurface: ShaColors.text,
-    onSurfaceVariant: ShaColors.textSecondary,
-    surfaceContainerLow: ShaColors.navBar,
-    surfaceContainer: ShaColors.surface,
-    surfaceContainerHigh: ShaColors.surfaceHigh,
-    primary: ShaColors.primary,
-    onPrimary: ShaColors.onPrimary,
-    primaryContainer: ShaColors.primaryContainer,
-    onPrimaryContainer: ShaColors.onPrimaryContainer,
-    secondaryContainer: ShaColors.primaryContainer,
-    onSecondaryContainer: ShaColors.onPrimaryContainer,
-    outline: ShaColors.outline,
-    outlineVariant: ShaColors.divider,
-    error: ShaColors.danger,
-  );
+/// The theme of the scanner (F17): always dark, whatever the app's theme,
+/// because its text lies on the camera's image and a dark veil (review of
+/// #91).
+ThemeData buildCameraTheme() => buildShaTheme(ShaColors.dark);
+
+/// The app's theme with the colours [c] ([ShaColors.dark] by default).
+ThemeData buildShaTheme([ShaColors c = ShaColors.dark]) {
+  final scheme =
+      (c.brightness == Brightness.dark
+              ? const ColorScheme.dark()
+              : const ColorScheme.light())
+          .copyWith(
+            surface: c.background,
+            onSurface: c.text,
+            onSurfaceVariant: c.textSecondary,
+            surfaceContainerLow: c.navBar,
+            surfaceContainer: c.surface,
+            surfaceContainerHigh: c.surfaceHigh,
+            primary: c.primary,
+            onPrimary: c.onPrimary,
+            primaryContainer: c.primaryContainer,
+            onPrimaryContainer: c.onPrimaryContainer,
+            secondaryContainer: c.primaryContainer,
+            onSecondaryContainer: c.onPrimaryContainer,
+            outline: c.outline,
+            outlineVariant: c.divider,
+            error: c.danger,
+          );
   final base = ThemeData(
     useMaterial3: true,
     colorScheme: scheme,
     fontFamily: ShaFonts.sans,
-    scaffoldBackgroundColor: ShaColors.background,
+    scaffoldBackgroundColor: c.background,
+    extensions: [c],
   );
   return base.copyWith(
-    appBarTheme: const AppBarTheme(
-      backgroundColor: ShaColors.background,
+    appBarTheme: AppBarTheme(
+      backgroundColor: c.background,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
       titleTextStyle: TextStyle(
         fontFamily: ShaFonts.sans,
         fontSize: 22,
         fontWeight: FontWeight.w700,
-        color: ShaColors.text,
+        color: c.text,
       ),
     ),
     navigationBarTheme: NavigationBarThemeData(
-      backgroundColor: ShaColors.navBar,
-      indicatorColor: ShaColors.primaryContainer,
+      backgroundColor: c.navBar,
+      indicatorColor: c.primaryContainer,
       surfaceTintColor: Colors.transparent,
       labelTextStyle: WidgetStateProperty.resolveWith(
         (states) => TextStyle(
@@ -89,15 +250,15 @@ ThemeData buildShaTheme() {
               ? FontWeight.w700
               : FontWeight.w600,
           color: states.contains(WidgetState.selected)
-              ? ShaColors.text
-              : ShaColors.textSecondary,
+              ? c.text
+              : c.textSecondary,
         ),
       ),
       iconTheme: WidgetStateProperty.resolveWith(
         (states) => IconThemeData(
           color: states.contains(WidgetState.selected)
-              ? ShaColors.onPrimaryContainer
-              : ShaColors.textSecondary,
+              ? c.onPrimaryContainer
+              : c.textSecondary,
         ),
       ),
     ),
@@ -116,8 +277,8 @@ ThemeData buildShaTheme() {
       style: OutlinedButton.styleFrom(
         minimumSize: const Size.fromHeight(48),
         shape: const StadiumBorder(),
-        foregroundColor: ShaColors.text,
-        side: const BorderSide(color: ShaColors.fieldBorder),
+        foregroundColor: c.text,
+        side: BorderSide(color: c.fieldBorder),
         textStyle: const TextStyle(
           fontFamily: ShaFonts.sans,
           fontSize: 15,
@@ -125,8 +286,8 @@ ThemeData buildShaTheme() {
         ),
       ),
     ),
-    inputDecorationTheme: const InputDecorationTheme(
-      hintStyle: TextStyle(color: ShaColors.textMuted),
+    inputDecorationTheme: InputDecorationTheme(
+      hintStyle: TextStyle(color: c.textMuted),
     ),
     snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.floating),
   );

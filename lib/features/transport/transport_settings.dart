@@ -62,6 +62,34 @@ enum LockAfter {
   final String label;
 }
 
+/// The app's theme (F17): as the phone, light or dark, as the phone from
+/// the start.
+enum ThemeChoice {
+  system('Som telefonen'),
+  light('Ljust'),
+  dark('Mörkt');
+
+  const ThemeChoice(this.label);
+
+  final String label;
+}
+
+/// The size of the text (F17), on top of the phone's own text size.
+enum TextSize {
+  smaller(0.9, 'Mindre'),
+  normal(1.0, 'Normal'),
+  larger(1.15, 'Större'),
+  largest(1.3, 'Störst');
+
+  const TextSize(this.factor, this.label);
+
+  final double factor;
+  final String label;
+
+  /// How it is saved: the factor in percent.
+  String get stored => '${(factor * 100).round()}';
+}
+
 /// Thrown by [TransportSettings.parseServer]. [message] is shown as is.
 final class ServerAddressException implements Exception {
   const ServerAddressException(this.message);
@@ -71,8 +99,8 @@ final class ServerAddressException implements Exception {
 
 /// The app's settings, saved in the Olm state entry (0005, item 9) as one
 /// map, so all of them are here: the server address, the fetch interval,
-/// how long the history is kept, when the app locks again and whether the
-/// keyboard is asked not to learn.
+/// how long the history is kept, when the app locks again, whether the
+/// keyboard is asked not to learn, the theme and the text size.
 final class TransportSettings {
   const TransportSettings({
     this.server,
@@ -80,6 +108,8 @@ final class TransportSettings {
     this.history = defaultHistory,
     this.lockAfter = defaultLockAfter,
     this.incognitoKeyboard = true,
+    this.theme = ThemeChoice.system,
+    this.textSize = TextSize.normal,
   });
 
   static const FetchInterval defaultInterval = FetchInterval.five;
@@ -98,18 +128,25 @@ final class TransportSettings {
   /// listens.
   final bool incognitoKeyboard;
 
+  final ThemeChoice theme;
+  final TextSize textSize;
+
   TransportSettings copyWith({
     Uri? server,
     FetchInterval? interval,
     HistoryLength? history,
     LockAfter? lockAfter,
     bool? incognitoKeyboard,
+    ThemeChoice? theme,
+    TextSize? textSize,
   }) => TransportSettings(
     server: server ?? this.server,
     interval: interval ?? this.interval,
     history: history ?? this.history,
     lockAfter: lockAfter ?? this.lockAfter,
     incognitoKeyboard: incognitoKeyboard ?? this.incognitoKeyboard,
+    theme: theme ?? this.theme,
+    textSize: textSize ?? this.textSize,
   );
 
   Map<String, String> toMap() => {
@@ -118,6 +155,8 @@ final class TransportSettings {
     'history': history.stored,
     'lock': '${lockAfter.duration.inMinutes}',
     'incognitoKeyboard': '$incognitoKeyboard',
+    'theme': theme.name,
+    'textSize': textSize.stored,
   };
 
   /// Anything unknown or broken falls back to the default. The keyboard
@@ -144,6 +183,14 @@ final class TransportSettings {
         orElse: () => defaultLockAfter,
       ),
       incognitoKeyboard: map['incognitoKeyboard'] != 'false',
+      theme: ThemeChoice.values.firstWhere(
+        (t) => t.name == map['theme'],
+        orElse: () => ThemeChoice.system,
+      ),
+      textSize: TextSize.values.firstWhere(
+        (t) => t.stored == map['textSize'],
+        orElse: () => TextSize.normal,
+      ),
     );
   }
 

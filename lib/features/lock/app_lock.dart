@@ -248,7 +248,7 @@ class _AppLockGateState extends ConsumerState<AppLockGate>
               child: ScaffoldMessenger(child: widget.child),
             ),
           ),
-          if (covered) const ColoredBox(color: ShaColors.background),
+          if (covered) ColoredBox(color: context.sha.background),
         ],
       );
     }
@@ -275,10 +275,10 @@ class _LockScreen extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(
+                Icon(
                   Icons.lock_outline_rounded,
                   size: 48,
-                  color: ShaColors.primary,
+                  color: context.sha.primary,
                 ),
                 const SizedBox(height: 16),
                 const Text(
@@ -286,11 +286,11 @@ class _LockScreen extends StatelessWidget {
                   style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: 8),
-                const Text(
+                Text(
                   'Lås upp med telefonens eget lås, till exempel '
                   'fingeravtryck eller PIN-kod.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: ShaColors.textSecondary),
+                  style: TextStyle(color: context.sha.textSecondary),
                 ),
                 const SizedBox(height: 24),
                 if (showButton)

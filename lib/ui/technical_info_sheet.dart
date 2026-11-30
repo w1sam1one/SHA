@@ -26,7 +26,7 @@ Future<void> showTechnicalInfoSheet(BuildContext context) {
     context: context,
     isScrollControlled: true,
     showDragHandle: true,
-    backgroundColor: ShaColors.navBar,
+    backgroundColor: context.sha.navBar,
     builder: (context) => ConstrainedBox(
       constraints: BoxConstraints(
         maxHeight: MediaQuery.sizeOf(context).height * 0.85,
@@ -178,10 +178,10 @@ class _Section extends StatelessWidget {
                   Expanded(
                     child: Text(
                       line,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 14.5,
                         height: 1.45,
-                        color: ShaColors.textSecondary,
+                        color: context.sha.textSecondary,
                       ),
                     ),
                   ),
@@ -219,10 +219,10 @@ class AppSignatureSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final signature = ref.watch(appSignatureProvider);
-    const style = TextStyle(
+    final style = TextStyle(
       fontSize: 14.5,
       height: 1.45,
-      color: ShaColors.textSecondary,
+      color: context.sha.textSecondary,
     );
     return Padding(
       padding: const EdgeInsets.only(top: 20),
@@ -239,7 +239,7 @@ class AppSignatureSection extends ConsumerWidget {
           const SizedBox(height: 8),
           ...switch (signature) {
             AsyncData(:final value) => [
-              const Text(intro, style: style),
+              Text(intro, style: style),
               for (final fingerprint in value.sha256)
                 Padding(
                   padding: const EdgeInsets.only(top: 6),
@@ -253,17 +253,17 @@ class AppSignatureSection extends ConsumerWidget {
                   ),
                 ),
               if (value.debuggable)
-                const Padding(
-                  padding: EdgeInsets.only(top: 8),
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
                   child: Text(debug, style: style),
                 ),
-              const Padding(
-                padding: EdgeInsets.only(top: 8),
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
                 child: Text(notProof, style: style),
               ),
             ],
-            AsyncError() => [const Text(unreadable, style: style)],
-            _ => [const Text(reading, style: style)],
+            AsyncError() => [Text(unreadable, style: style)],
+            _ => [Text(reading, style: style)],
           },
         ],
       ),
