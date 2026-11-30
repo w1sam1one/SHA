@@ -164,4 +164,33 @@ void main() {
     expect(broken.theme, ThemeChoice.system);
     expect(broken.textSize, TextSize.normal);
   });
+
+  test('the chat theme: standard by default, "Svartvitt" per contact, kept '
+      'through the saved map, and nothing but contact IDs is read (F18)', () {
+    expect(ChatTheme.values.map((t) => t.label), ['Standard', 'Svartvitt']);
+    final a = 'a1' * 32;
+    final b = 'b2' * 32;
+    var s = const TransportSettings();
+    expect(s.chatTheme(a), ChatTheme.standard);
+    s = s.withChatTheme(a, ChatTheme.monochrome);
+    s = s.withChatTheme(b, ChatTheme.monochrome);
+    expect(s.toMap()['monochromeChats'], '$a,$b');
+    final back = TransportSettings.fromMap(s.toMap());
+    expect(back.chatTheme(a), ChatTheme.monochrome);
+    expect(back.chatTheme(b), ChatTheme.monochrome);
+    expect(
+      back.withChatTheme(a, ChatTheme.standard).chatTheme(a),
+      ChatTheme.standard,
+    );
+    expect(
+      const TransportSettings().toMap().containsKey('monochromeChats'),
+      isFalse,
+    );
+    expect(
+      TransportSettings.fromMap({
+        'monochromeChats': '$a,,NOT-HEX,${'x' * 10},$b',
+      }).monochromeChats,
+      {a, b},
+    );
+  });
 }

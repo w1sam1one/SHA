@@ -258,8 +258,8 @@ när ägaren har godkänt dem. Video tas senare.
     bara fungerar medan appen kör;
   - med flit inte: läskvitton, "skriver…", "senast online" och
     länkförhandsvisningar.
-- [ ] **F18 – Tema per chatt:** standard eller svartvitt (mörkare). Efter
-  Utseende i F17.
+- [x] **F18 – Tema per chatt:** standard eller svartvitt (mörkare). Efter
+  Utseende i F17. (Gjort 2026-11-30.)
 - [ ] **F19 – Hämtintervall:** 5 s, 10 s, 30 s, 1, 5, 15 och 60 minuter och
   ett eget värde (minst 5 s), med en varning när intervallet är för tätt
   för antalet kontakter (3 brevlådor per kontakt och 120 anrop i minuten
@@ -473,6 +473,12 @@ Nyast först. En rad per paket eller körning som ändrar något.
   notiser, G14). Flutters PNG-ikoner är borttagna, inga nya beroenden.
   `test/release/app_icon_test.dart` kontrollerar banorna, strecken, den
   säkra zonen och att inga PNG:er finns kvar.
+- 2026-11-30 – F18: tema per chatt, Standard eller Svartvitt, i chattens
+  meny (paletten-knappen överst). Svartvitt är en mörkare palett i grått,
+  svart och vitt (`ShaColors.monochrome`); grönt för "verifierad i person",
+  varning och fara behåller sina färger, eftersom de betyder något. Valet
+  sparas per kontakt i inställningarna (`monochromeChats`), bara kontakt-ID:n
+  läses. Kontrasttestet gäller också den paletten.
 - 2026-11-30 – F17, Utseende: tema som telefonen (från början), ljust
   eller mörkt, och textstorleken Mindre, Normal, Större eller Störst
   utöver telefonens egen. Färgerna är nu ett tema-tillägg (`ShaColors` med

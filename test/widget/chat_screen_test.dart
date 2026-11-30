@@ -23,8 +23,16 @@ final class _FixedSettings extends TransportSettingsStore {
 
   final TransportSettings _settings;
 
+  final List<TransportSettings> saved = [];
+
   @override
   Future<TransportSettings> build() async => _settings;
+
+  @override
+  Future<void> save(TransportSettings settings) async {
+    saved.add(settings);
+    state = AsyncData(settings);
+  }
 }
 
 Future<ProviderContainer> _pumpChat(
@@ -32,6 +40,7 @@ Future<ProviderContainer> _pumpChat(
   ServerStatus status = ServerStatus.ok,
   Uri? server,
   bool incognitoKeyboard = true,
+  Set<String> monochromeChats = const {},
 }) async {
   final container = ProviderContainer(
     overrides: [
@@ -41,6 +50,7 @@ Future<ProviderContainer> _pumpChat(
           TransportSettings(
             server: server,
             incognitoKeyboard: incognitoKeyboard,
+            monochromeChats: monochromeChats,
           ),
         ),
       ),
@@ -71,7 +81,32 @@ Future<ProviderContainer> _pumpChat(
   return container;
 }
 
+final _peerId = PublicIdentity(List.generate(32, (i) => i + 1)).hash.hex;
+
 void main() {
+  testWidgets('"Svartvitt" shows the chat in the black and white palette, '
+      'and the menu saves the choice for this chat only (F18)', (tester) async {
+    BuildContext field() => tester.element(find.text('Skriv ett meddelande'));
+    final container = await _pumpChat(tester);
+    expect(field().sha, ShaColors.dark);
+
+    await tester.tap(find.byTooltip('Chattens tema'));
+    await tester.pumpAndSettle();
+    expect(find.text('Standard'), findsOneWidget);
+    await tester.tap(find.text('Svartvitt'));
+    await tester.pumpAndSettle();
+    final saved = await container.read(transportSettingsProvider.future);
+    expect(saved.monochromeChats, {_peerId});
+    expect(field().sha, ShaColors.monochrome);
+
+    await tester.pumpWidget(const SizedBox());
+    await _pumpChat(tester, monochromeChats: {_peerId});
+    expect(field().sha, ShaColors.monochrome);
+    await tester.pumpWidget(const SizedBox());
+    await _pumpChat(tester, monochromeChats: {'ab' * 32});
+    expect(field().sha, ShaColors.dark);
+  });
+
   testWidgets('the incognito keyboard: on from the start, and off when the '
       'user turns it off (F17)', (tester) async {
     await _pumpChat(tester);

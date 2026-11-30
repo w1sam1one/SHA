@@ -35,6 +35,8 @@ en kryptoexpert har granskat kryptot (G6) och koden har licensen AGPL-3.0
 - Om SHA visar versionen, appens fingeravtryck och licenserna.
 - Ljust eller mörkt tema, eller som telefonen (från början), och fyra
   textstorlekar utöver telefonens egen, under Inställningar › Utseende.
+- Varje chatt kan visas i sitt eget tema: Standard eller Svartvitt (mörkare),
+  i chattens meny.
 - QR-koden läses på telefonen, utan Googles ML Kit.
 - Appens ikon är loggan "Länkade ringar": en sköld med två ringar som
   griper i varandra, också som temaikon på Android 13 och senare.

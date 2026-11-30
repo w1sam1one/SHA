@@ -9,6 +9,7 @@ import '../../ui/time_format.dart';
 import '../../ui/trust_display.dart';
 import '../contacts/contacts_store.dart';
 import '../transport/transport.dart';
+import '../transport/transport_settings.dart';
 import 'chat_controller.dart';
 import 'message_store.dart';
 import 'messaging_service.dart';
@@ -64,19 +65,59 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     }
   }
 
+  /// The chat's theme (F18): "Svartvitt" wraps the page in the black and
+  /// white palette; the rest of the app keeps its theme.
   @override
   Widget build(BuildContext context) {
+    // Everything the page shows is watched here, in the screen's own build,
+    // and handed to the page, which is built under the chat's theme (review
+    // of F18).
     final contact = ref.watch(
       contactsProvider.select(
         (all) => all.where((c) => c.id == widget.contactId).firstOrNull,
       ),
     );
-    if (contact == null) {
-      return const Scaffold(body: Center(child: Text('Kontakten finns inte.')));
-    }
     final view = ref.watch(chatProvider(widget.contactId));
     final status = ref.watch(serverStatusProvider);
     final settings = ref.watch(transportSettingsProvider).value;
+    final incognito = ref.watch(incognitoKeyboardProvider);
+    final mono = settings?.chatTheme(widget.contactId) == ChatTheme.monochrome;
+    // Always a Theme, so the page is not rebuilt from scratch when the
+    // choice changes.
+    return Theme(
+      data: mono ? buildShaTheme(ShaColors.monochrome) : Theme.of(context),
+      child: Builder(
+        builder: (context) =>
+            _page(context, contact, view, status, settings, incognito),
+      ),
+    );
+  }
+
+  Future<void> _setTheme(TransportSettings? settings, ChatTheme theme) async {
+    if (settings == null) return;
+    try {
+      await ref
+          .read(transportSettingsProvider.notifier)
+          .save(settings.withChatTheme(widget.contactId, theme));
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(describeError(e))));
+      }
+    }
+  }
+
+  Widget _page(
+    BuildContext context,
+    Contact? contact,
+    ChatView view,
+    ServerStatus status,
+    TransportSettings? settings,
+    bool incognito,
+  ) {
+    if (contact == null) {
+      return const Scaffold(body: Center(child: Text('Kontakten finns inte.')));
+    }
     final statusText = _statusText(
       noServer: settings != null && settings.server == null,
       status: status,
@@ -86,6 +127,21 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       appBar: AppBar(
         titleSpacing: 0,
         shape: Border(bottom: BorderSide(color: context.sha.divider)),
+        actions: [
+          PopupMenuButton<ChatTheme>(
+            tooltip: 'Chattens tema',
+            icon: const Icon(Icons.palette_outlined),
+            onSelected: (t) => _setTheme(settings, t),
+            itemBuilder: (_) => [
+              for (final t in ChatTheme.values)
+                CheckedPopupMenuItem<ChatTheme>(
+                  value: t,
+                  checked: settings?.chatTheme(widget.contactId) == t,
+                  child: Text(t.label),
+                ),
+            ],
+          ),
+        ],
         title: Row(
           children: [
             ContactAvatar(
@@ -146,9 +202,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                       buildCounter: _hideCounter,
                       // Ask the keyboard not to learn from what is typed,
                       // unless the user has turned it off (F17).
-                      enableIMEPersonalizedLearning: !ref.watch(
-                        incognitoKeyboardProvider,
-                      ),
+                      enableIMEPersonalizedLearning: !incognito,
                       textCapitalization: TextCapitalization.sentences,
                       onSubmitted: (_) => _send(),
                       decoration: InputDecoration(
