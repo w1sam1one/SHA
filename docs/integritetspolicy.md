@@ -33,7 +33,11 @@ En server med ett annat program kan spara mer.
 **Vad servern ser:** ett brevlåde-ID per kontakt och riktning, som byts
 varje dygn, paketets storlek,
 när det kom, när du hämtar och din IP-adress. Brevlådor som hämtas från
-samma IP-adress vid ungefär samma tid kan kopplas ihop. SHA:s serverprogram
+samma IP-adress vid ungefär samma tid kan kopplas ihop. I de första
+meddelandena till en kontakt, och efter en ny skanning, tills kontakten har
+svarat, ser servern också en offentlig nyckel som hör till dig och står i din
+QR-kod. De meddelandena kan då kopplas ihop med varandra, också mellan dygn,
+och med dig om servern har sett din QR-kod. SHA:s serverprogram
 sparar inte din IP-adress på disk eller i loggar; för spamgränsen finns den
 i serverns minne så länge det kommer anrop från den, även från andra på
 samma nät, och tas bort senast 90 sekunder efter det senaste. Den som
@@ -75,7 +79,11 @@ hours. A server running another program may keep more.
 **What the server sees:** a mailbox ID per contact and direction, which
 changes every day, the packet's
 size, when it arrived, when you fetch, and your IP address. Mailboxes
-fetched from the same IP address at about the same time can be linked.
+fetched from the same IP address at about the same time can be linked. In
+the first messages to a contact, and after a new scan, until the contact
+has replied, the server also sees a public key that belongs to you and is
+in your QR code. Those messages can then be linked to each other, also
+across days, and to you if the server has seen your QR code.
 SHA's server program does not store your IP address on disk or in logs; for
 the spam limit it is kept in the server's memory while requests come from
 it, also from others on the same network, and removed at most 90 seconds
