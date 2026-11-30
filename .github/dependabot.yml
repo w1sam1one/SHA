@@ -22,7 +22,9 @@
 #
 # Not covered by Dependabot, updated by hand: the Flutter SDK, Go and Rust
 # toolchains and the Android NDK/system image pinned in .github/workflows/,
-# and the Rust crates that flutter_vodozemac builds from its own Cargo.lock.
+# the Rust crates that flutter_vodozemac builds from its own Cargo.lock, and
+# the Gradle wrapper (a new version needs its SHA-256 from gradle.org in
+# test/security/gradle_wrapper_test.dart, F16 f-5).
 version: 2
 updates:
   # The app: pubspec.yaml and pubspec.lock in the repository root.

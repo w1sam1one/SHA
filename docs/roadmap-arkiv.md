@@ -132,6 +132,10 @@ Det som pågår och är kvar står i `ROADMAP.md`, och loggen i
     (gjort 2026-11-29);
   - ~~a-2 (ägarens ok 2026-11-29; rör Olm-lagret): städning av oanvända
     engångsnycklar i `removeOldSessions()`~~ (gjort 2026-11-29);
+  - ~~f-4: `cryptography` låst exakt med egen Dependabot-grupp~~ (gjort
+    2026-11-29); ~~f-5: `distributionSha256Sum` för Gradle~~ (gjort
+    2026-11-30: summan kontrollerad av ägaren mot gradle.org, i appens och
+    spikens wrapper, och `test/security/gradle_wrapper_test.dart`);
 
 ### Grindar som är klara
 
