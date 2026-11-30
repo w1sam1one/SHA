@@ -5,6 +5,14 @@ Loggen över paket och körningar, flyttad hit ur
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-11-30 – F17, radera en kontakt och tömma utkorgen (G15): två nya
+  anrop i Olm-lagret, `removeContact` och `clearOutbox`, märkta
+  `OGRANSKAT (G15)` och listade med frågor i `ogranskat.md`. Ingen ny
+  kryptografi, bara att sparat tas bort. Inställningar › Chattar har fått
+  "Radera en kontakt", och "Radera alla chattar" tar nu också bort det som
+  inte har skickats. En kontakt som raderas medan en hämtning pågår läses
+  inte och sparas inte igen. Nya och ändrade texter står i PR:en för
+  ägarens godkännande.
 - 2026-11-30 – F25a, appens del (0016): appen hämtar varje brevlåda från
   den sparade markören (`fetchAfter`) och sparar relayns nya markör när
   alla paket är lästa och sparade, bara om något kom. Markörerna ligger i

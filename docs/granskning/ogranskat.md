@@ -152,6 +152,57 @@ som är valt, var det finns, och vad granskaren ska ta ställning till.
   - ett inkommande meddelandes id i historiken är hashen av paketet, som
     sparas så länge historiken finns (`seen` sparar den bara 72 h).
 
+## G15 – Radera en kontakt och tömma utkorgen
+
+Ägarens ja 2026-11-30 (G15). Ingen ny kryptografi: sparat tas bort, inget
+annat ändras. Märkt `OGRANSKAT (G15)`.
+
+- **Valt:**
+  - `removeContact` tar bort kontakten ur tillståndet med sessionerna, det
+    mötet gav (namn, adresseringsnyckel, tid), felräknarna, de använda
+    engångsnycklarna, det som väntar i utkorgen till kontakten, det lästa
+    men inte visade och historiken. Historikens valvposter raderas först
+    och tillståndet sparas sedan, i en skrivning, som i `_pruneHistory`.
+    Appens inställningar (blockerad, svartvitt) rensas i samma skrivning.
+  - `clearOutbox` tar bort allt som väntar på att skickas, till alla
+    kontakter ("Radera alla chattar"). Sessionerna lämnas som de är.
+- **Var:**
+  - `lib/crypto/src/sha_olm_service.dart:566` (`clearOutbox`), `:584`
+    (`removeContact`)
+  - `lib/crypto/src/olm_service.dart:235`, `:271`
+  - `lib/features/transport/transport.dart:257` (`deleteAllChats`), `:290`
+    (`deleteContact`)
+- **Granska:**
+  - **Paket som aldrig skickas.** Ett paket i utkorgen är redan krypterat,
+    så sessionens kedja har gått förbi det. Kontakten ser en lucka i
+    kedjan, som när relayn tappar ett paket. Räcker Olm:s gräns för luckor
+    (vodozemac: högst 2 000, se 0003) om någon raderar en lång utkorg
+    flera gånger?
+  - **0009 (iv), villkor 2.** En session med ett paket i utkorgen raderas
+    inte. När utkorgen töms faller det skyddet för de paketen. De skickas
+    aldrig, så kontakten kan inte svara på dem, men `sent` och `qualified`
+    rörs inte. Stämmer resonemanget?
+  - **De använda engångsnycklarna försvinner med kontakten.** Samma
+    QR-kod som redan gav en session kan därför ge en till efter
+    raderingen, om någon har sparat en bild av den. Kontakten har då
+    redan förbrukat nyckeln och kan inte läsa det som skickas på den
+    sessionen (visas som "för sent" hos kontakten). Är det godtagbart,
+    eller ska nycklarna sparas kvar utan kontakten?
+  - **Våra egna engångsnycklar** som kontakten fick vid mötet ligger kvar
+    i kontot tills de används eller rensas efter 30 dagar (0004 §8).
+    Appen hämtar inte längre kontaktens brevlådor, och ett paket som
+    kommer in medan raderingen pågår läses inte
+    (`transport.dart`, `fetch`).
+  - **Det som inte tas bort:** hasharna av behandlade paket (`seen`,
+    72 h, säger inte vems de var), relayns markörer per brevlåda (72 h,
+    brevlåde-ID:n) och det som ligger kvar på flashminnet (som för
+    historiken, §7). Kontakten har kvar sina sessioner och får inget
+    veta; det den skickar ligger hos relayn i högst 48 timmar.
+  - **Ordningen vid krasch:** kraschar appen mellan raderingen av
+    historikposterna och skrivningen av tillståndet finns kontakten kvar
+    med en tom historik, och raderingen kan göras om
+    (`test/crypto/olm_remove_test.dart`).
+
 ## Byggs inte i prototypen, men står i listan sist i 0004
 
 - §4 alternativ C (utfyllnad utanför Olm).

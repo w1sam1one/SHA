@@ -61,6 +61,10 @@ class TransportSettingsStore extends AsyncNotifier<TransportSettings> {
     );
   }
 
+  /// [settings] are already saved, by a call that saved them with
+  /// something else in one write ([Transport.deleteContact]).
+  void adopt(TransportSettings settings) => state = AsyncData(settings);
+
   /// Removes from the history what is older than [length] allows, or all
   /// of it with [HistoryLength.none]. The messages that go from the disk go
   /// from the open chats too ([MessageStore.removeFinishedBefore]): the
@@ -240,20 +244,22 @@ class Transport {
     _restored = true; // only after it worked: a failure is tried again
   }
 
-  /// "Radera alla chattar" (F17): removes the whole history, the messages
-  /// read but not yet shown (as shown and not kept), and what the chats
-  /// show. Kept: what still waits to be sent, which is sent and then kept
-  /// as the history says, and a message that arrives while this runs. The
-  /// contacts and their sessions stay. Only existing calls of the Olm layer
-  /// are used.
+  /// "Radera alla chattar" (F17): removes what waits to be sent (G15), the
+  /// whole history, the messages read but not yet shown (as shown and not
+  /// kept), and what the chats show. Kept: a message that is written or
+  /// arrives while this runs. The contacts and their sessions stay.
   ///
   /// A restore that is running is waited for first, so it cannot add back
-  /// what was read before. The history goes last, after the inbox, so that
-  /// a message the chat keeps while this runs goes too.
+  /// what was read before. A send that is running stops before its next
+  /// packet; the one on its way to the server may still arrive there. The
+  /// history goes last, after the inbox, so that a message the chat keeps
+  /// while this runs goes too.
   Future<void> deleteAllChats() async {
     final olm = _crypto.olm;
     final running = _restoring;
     if (running != null) await running.catchError((_) {});
+    _outboxCleared++;
+    final unsent = (await olm.clearOutbox()).toSet();
     final removed = <String>{};
     for (final m in await olm.inbox()) {
       await olm.markShown(m.id);
@@ -264,9 +270,45 @@ class Transport {
         .read(messageStoreProvider.notifier)
         .removeWhere(
           (m) => m.outgoing
-              ? !m.pending
+              ? !m.pending || unsent.contains(m.savedId)
               : m.savedId == null || removed.contains(m.savedId),
         );
+  }
+
+  /// Counts [deleteAllChats]: a send that started before stops.
+  int _outboxCleared = 0;
+
+  /// Removes [contact] (F17, G15): the contact, its sessions, its chat and
+  /// history, what waits to be sent to it, and what the settings keep
+  /// about it, the last in the same write. The contact leaves the list
+  /// first, so nothing more is read from it or sent to it; a packet on its
+  /// way to the server may still arrive there. If removing fails, the
+  /// saved contacts are listed again and the error is passed on.
+  ///
+  /// Nothing is said to the contact, and nothing is removed from the
+  /// server: what waits there is not fetched and goes after 48 hours.
+  Future<void> deleteContact(Contact contact) async {
+    final saved = contact.olm;
+    if (saved == null) return;
+    final running = _restoring;
+    if (running != null) await running.catchError((_) {});
+    final contacts = _ref.read(contactsProvider.notifier);
+    final settings = (await _ref.read(transportSettingsProvider.future))
+        .withoutContact(contact.id);
+    contacts.remove(contact.id);
+    try {
+      await _crypto.olm.removeContact(
+        saved.identityKey,
+        settings: settings.toMap(),
+      );
+    } catch (_) {
+      try {
+        await contacts.reload();
+      } catch (_) {}
+      rethrow;
+    }
+    _ref.read(transportSettingsProvider.notifier).adopt(settings);
+    _ref.read(messageStoreProvider.notifier).removeChat(contact.id);
   }
 
   /// Reads the inbox and the outbox again, also after [restoreSaved] has
@@ -289,6 +331,8 @@ class Transport {
   /// the chat has shown it, and is kept in the history then (a-5, the
   /// review of #62).
   Future<void> _addIncoming(String contactId, OlmIncoming m) async {
+    // Removed while the packet was read: its message went with it (F17).
+    if (_ref.read(contactsProvider.notifier).isRemoved(contactId)) return;
     final store = _ref.read(messageStoreProvider.notifier);
     final message = _messaging.incomingMessage(m);
     if (store.add(contactId, message)) return;
@@ -326,9 +370,18 @@ class Transport {
     final store = _ref.read(messageStoreProvider.notifier);
     final keep = (await _ref.read(transportSettingsProvider.future)).history;
     final full = <String>{};
+    final cleared = _outboxCleared;
+    final removed = _ref.read(contactsProvider.notifier).isRemoved;
     for (final out in await _crypto.olm.outbox()) {
+      // "Radera alla chattar" emptied the outbox while this was sending:
+      // the rest of what was read from it is not sent (F17, G15).
+      if (cleared != _outboxCleared) {
+        _sendAgain = true; // what was written after it is still sent
+        return;
+      }
       final contact = _contactFor(contacts, out.peer);
       if (contact == null || full.contains(contact.id)) continue;
+      if (removed(contact.id)) continue;
       // A blocked contact's messages wait in the outbox until it is
       // unblocked (F17). Read for each message, so that a block saved
       // while this loop sends stops the rest (review of #98).
@@ -383,11 +436,13 @@ class Transport {
   }
 
   /// Fetches one mailbox of [contact] and reads every packet in it. Not
-  /// for a blocked contact (F17).
+  /// for a blocked or a removed contact (F17).
   Future<void> fetch(Contact contact, Uint8List mailbox) async {
     final client = _client();
     final olm = contact.olm;
     if (client == null || olm == null || _isBusy()) return;
+    final removed = _ref.read(contactsProvider.notifier).isRemoved;
+    if (removed(contact.id)) return;
     if ((await _blocked()).contains(contact.id)) return;
     final key = _hexOf(mailbox);
     final after = (await _cursors())[key];
@@ -404,6 +459,10 @@ class Transport {
     // any blocked contact (review of #98).
     if ((await _blocked()).contains(contact.id)) return;
     for (final packet in packets) {
+      // Removed while the fetch was on its way, or between two packets:
+      // nothing more is read, or the packet would save the contact's key
+      // again (F17, G15).
+      if (removed(contact.id)) return;
       try {
         await _receive(contact, olm.identityKey, packet);
       } catch (_) {

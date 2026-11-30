@@ -221,6 +221,19 @@ final class TransportSettings {
     },
   );
 
+  /// Without anything about the contact (F17, a removed contact): the
+  /// settings keep contacts by ID, which is a hash of the contact's key.
+  TransportSettings withoutContact(String contactId) => copyWith(
+    monochromeChats: {
+      for (final id in monochromeChats)
+        if (id != contactId) id,
+    },
+    blockedChats: {
+      for (final id in blockedChats)
+        if (id != contactId) id,
+    },
+  );
+
   ChatTheme chatTheme(String contactId) => monochromeChats.contains(contactId)
       ? ChatTheme.monochrome
       : ChatTheme.standard;

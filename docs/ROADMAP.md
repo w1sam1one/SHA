@@ -112,10 +112,9 @@ godkänner ägaren i varje PR, som listar dem.
 ### Paket
 
 - [ ] **F17 – Inställningar**, i flera PR:er:
-  - Chattar: radera en kontakt. Att radera en kontakt, och
-    att "Radera alla chattar" också tar bort det som väntar i utkorgen,
-    kräver nya anrop i Olm-lagret (G15, ägarens ja 2026-11-30). Anropen
-    märks `OGRANSKAT (G15)` och står under "Före första utdelning";
+  - Chattar: radera en kontakt, och "Radera alla chattar" tar också
+    bort det som väntar i utkorgen. **Byggt 2026-11-30** med två nya
+    anrop i Olm-lagret, märkta `OGRANSKAT (G15)`;
   - Språk enligt 0022: först (A), Flutters egna texter på svenska (d-7 i
     F16), i en egen liten PR; sedan (B2), valet Språk med svenska och
     engelska i egna Dart-tabeller, engelska när telefonen har ett annat
@@ -179,9 +178,9 @@ någon annan än ägaren (0003, 0004 §13):
     en nyckel per konversation, och märks `OGRANSKAT (0004 §7)`.
   - Byggs inte i prototypen men står också i listan sist i 0004: §4
     alternativ C och ett yttre lager.
-  - **G15** – de nya anropen i Olm-lagret för att radera en kontakt med
-    dess sessioner och tömma utkorgen (F17), märkta `OGRANSKAT (G15)`
-    och listade i `docs/granskning/ogranskat.md` i samma PR.
+  - **G15** – `removeContact` och `clearOutbox` i Olm-lagret (F17),
+    märkta `OGRANSKAT (G15)`; frågorna står i
+    `docs/granskning/ogranskat.md`, "G15".
   - **0017** – bitarna för bilder och röst (F26a), märkta
     `OGRANSKAT (0017)` och listade i `ogranskat.md` och `fragor.md`, och
     frågan om utfyllnad av antalet bitar.
