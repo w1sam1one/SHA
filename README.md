@@ -108,8 +108,12 @@ jämför en 20-siffrig kontrollkod innan kontakten läggs till.
 
 Ett paket är `3 || brevlåde-id || Olm-typ || Olm-meddelande` (0004 §5).
 Brevlåde-id:t är en pseudonym som byts varje dygn och skiljer sig per
-konversation och riktning; servern ser inte vem du är eller vem du skriver
-till, bara brevlåde-id:n, tider och IP-adresser.
+konversation och riktning. Servern ser brevlåde-id:n, tider och
+IP-adresser, och det Olm lämnar i klartext: i de första meddelandena till en
+kontakt, och efter en ny skanning, tills den har svarat, din
+Olm-identitetsnyckel (som står i din QR-kod), och samma ratchet-nyckel som
+binder ihop samtalet mellan dygn. Har servern sett båda QR-koderna kan den
+alltså se vem som skriver till vem (`docs/granskning/hotmodell.md`).
 Texten fylls ut till fem fasta storlekar innan Olm krypterar den. Detaljer i
 `lib/crypto/README.md` och `relay/README.md`.
 

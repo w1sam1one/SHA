@@ -199,6 +199,10 @@ klartext i Olm = utfyllnad( {"v":3,"id","t","m"} )
   slutar alltid med `}`, så utfyllnaden går att ta bort.
 - **OGRANSKAT (0004 §4 och §5):** storleken visar hinken, ett första
   meddelande (typ 0) och långa kedjor utan svar, och huvudet är inte skyddat.
+  Olm lämnar dessutom nycklar i klartext: typ 0 bär avsändarens
+  identitetsnyckel, basnyckeln och mottagarens engångsnyckel, och typ 1
+  avsändarens ratchet-nyckel och kedjeindex
+  (`docs/granskning/hotmodell.md`, `fragor.md` fråga 4).
 - **Testat:**
   - varje rad i storlekstabellen i 0004 §4 med riktiga Olm-meddelanden, och
     kedjeindex 127, 128 och 16 384: `test/crypto/olm_sizes_test.dart`;
@@ -268,6 +272,11 @@ nyckel som ger samma kod på några sekunder; med 66 bitar är det inte möjligt
   historiken ligger ändå krypterade i valvet på disk. Inkopplingen är inte
   granskad av en kryptoexpert (`OGRANSKAT`, `docs/granskning/ogranskat.md`,
   G6).
+- **Olm:s klartext kopplar ihop paket.** Identitetsnyckeln i typ 0 är
+  densamma till alla kontakter och står i QR-koden, och samma ratchet-nyckel
+  i typ 1 binder ihop en konversations brevlådor mellan dygn tills ett svar
+  har lästs. Paketformat 3 lägger inget lager utanpå (fråga 9 i
+  `docs/granskning/fragor.md`).
 - **Brevlåde-ID:n har ingen forward secrecy.** De härleds från de långlivade
   X25519-nycklarna (0004 §3 (A)): läcker en nyckel går det att räkna ut
   vilka brevlådor som hörde till kontakten, men inte att läsa paketen.

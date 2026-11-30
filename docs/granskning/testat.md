@@ -44,7 +44,7 @@ Alla tester körs i CI på varje PR (`.github/workflows/ci.yml`):
 | Android-biblioteken på licenssidan (0012): listan i `assets/licenses/android.txt` jämförs med Gradles lista för release-bygget, varje rad i Gradles träd måste ha en exakt version, licensnamnet ur bibliotekets POM måste stå på en kort lista, och ett bibliotek under BSD eller MIT måste ha sin text på sidan | – | `.github/scripts/android-licenses.py`, provat med `test-ci-scripts.sh` | CI (emulatorjobbet) |
 | JSON-texten v3 | 6 | `test/features/message_payload_test.dart` | Datorn |
 | Relay-klienten mot en server på datorn | 11 | `test/features/relay_client_test.dart` | Datorn |
-| Transporten med två appar och en låtsasserver: 204, 507, 429, dubbletter, krascher, rundor, kontaktens tid till 0009, historiken efter en omstart, "Spara inte", kallstart, kortare tid och en oläsbar post | 26 | `test/features/transport_test.dart` | Datorn |
+| Transporten med två appar och en låtsasserver: 204, 507, 429, dubbletter, krascher, rundor, kontaktens tid till 0009, historiken efter en omstart, "Spara inte", kallstart, kortare tid, en oläsbar post och intervallen i F19 | 27 | `test/features/transport_test.dart` | Datorn |
 | Rundorna i §9 (b) och spamgränsen | 4 | `test/features/fetch_plan_test.dart` | Datorn |
 | Hela kedjan mot den riktiga relayn | 5 | `test/chain/relay_chain_test.dart` | Datorn |
 | Texterna i §10 | 5 | `test/features/notice_texts_test.dart` | Datorn |
@@ -56,8 +56,8 @@ Alla tester körs i CI på varje PR (`.github/workflows/ci.yml`):
 | Slumptal för långlivade nycklar (`entropy.dart`) | 3 | `test/crypto/entropy_test.dart` | Datorn |
 | X25519, HKDF och brevlåde-ID (används för §3 (A)), och det gamla formatet 2 | 19 | `test/crypto/crypto_service_test.dart` | Datorn |
 | AES-256-GCM och utfyllnaden i format 2 | 9 | `test/crypto/aes_gcm_test.dart`, `test/crypto/padding_test.dart` | Datorn |
-| Serverns adress, intervallet, historikens längd (också "För alltid"), låstiden och tangentbordet | 6 | `test/features/transport_settings_test.dart` | Datorn |
-| Inställningarnas sidor (F17): en per område, Integritet, Historik med "För alltid", "Radera alla chattar" som frågar först, Om SHA med versionen | 7 | `test/widget/settings_test.dart` | Datorn |
+| Serverns adress, intervallen (F19: 5 s till 60 min, eget värde 5 s till ett dygn, val sparade före F19), varningen för för många kontakter, historikens längd (också "För alltid"), låstiden och tangentbordet | 10 | `test/features/transport_settings_test.dart` | Datorn |
+| Inställningarnas sidor (F17): en per område, Integritet, Historik med "För alltid", "Radera alla chattar" som frågar först, Om SHA med versionen, Server och hämtning med åtta val, eget värde och varningen (F19) | 8 | `test/widget/settings_test.dart` | Datorn |
 | "Radera alla chattar" (F17): historiken, det lästa men inte visade och chattarna tas bort, det som väntar på att skickas blir kvar och skickas; "För alltid" tar inte bort något efter tio år, och ett meddelande som kommer under raderingen blir kvar | 2 | `test/features/transport_test.dart` | Datorn |
 | Inkognitotangentbordet (F17): varje textfält sätter `enableIMEPersonalizedLearning`; chatten, namnet och sökningen följer inställningen, och sökningen är inkognito medan inställningarna läses och när de inte går att läsa | 5 | `test/security/keyboard_test.dart`, `test/widget/chat_screen_test.dart` | Datorn |
 | Versionen från Android (F17) | 1 | `integration_test/app_signature_test.dart` | Emulatorn |

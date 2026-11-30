@@ -261,20 +261,21 @@ när ägaren har godkänt dem. Video tas senare.
     länkförhandsvisningar.
 - [x] **F18 – Tema per chatt:** standard eller svartvitt (mörkare). Efter
   Utseende i F17. (Gjort 2026-11-30.)
-- [ ] **F19 – Hämtintervall:** 5 s, 10 s, 30 s, 1, 5, 15 och 60 minuter och
+- [x] **F19 – Hämtintervall:** 5 s, 10 s, 30 s, 1, 5, 15 och 60 minuter och
   ett eget värde (minst 5 s), med en varning när intervallet är för tätt
   för antalet kontakter (3 brevlådor per kontakt och 120 anrop i minuten
   per IP: ungefär 3 kontakter vid 5 s, 6 vid 10 s, 20 vid 30 s och 40 vid
-  1 minut). Väntar på G16.
+  1 minut; appen håller sig till 100 i minuten, så den varnar vid fler än
+  2, 5, 16 och 33). Gjort 2026-11-30, efter G16.
 - [ ] **F20 – Inbyggd serveradress i release-bygget**, som går att ändra
   under Inställningar. Efter G2.
-- [ ] **F21 – Appikonen "Länkade ringar":** källan i
+- [x] **F21 – Appikonen "Länkade ringar":** källan i
   `docs/brand/sha-ikon.svg`, adaptiv ikon som VectorDrawable med
   monokromt lager, notisikon, Flutters standardikoner borttagna, inga nya
-  beroenden.
-- [ ] **F22 – Lasttest av relayn** med Go:s egna verktyg: anrop per sekund
+  beroenden. (Gjort 2026-11-30.)
+- [x] **F22 – Lasttest av relayn** med Go:s egna verktyg: anrop per sekund
   och processorkärna, och byte per tom hämtning över HTTPS, i
-  `relay/DRIFT.md` med vad som är mätt och vad som är uppskattat.
+  `relay/DRIFT.md` med vad som är mätt och vad som är uppskattat. (Gjort 2026-11-30.)
 - [x] **F23 – Beslutsunderlag för DEL 2** (0015–0021): eget namn och bild,
   long polling och samlad hämtning, bilder, röstmeddelanden, Tor via
   Orbot, introduktion via en vän och flytt till ny telefon. Varje
@@ -283,10 +284,12 @@ när ägaren har godkänt dem. Video tas senare.
 
 ### Grindar (bara ägaren)
 
-- **G13 – Språk.** Ett eget litet beslutsunderlag (tillsammans med d-7 i
-  F16): vilka beroenden (`flutter_localizations` ur SDK:n), och de
-  engelska texterna, som ägaren godkänner.
-- **G14 – Notiser.** Beslutsunderlag: en ny behörighet
+- **G13 – Språk.** Beslutsunderlaget
+  [0022](decisions/0022-sprak-i-appen.md) (tillsammans med d-7 i F16):
+  vilka beroenden (`flutter_localizations` ur SDK:n), och de engelska
+  texterna, som ägaren godkänner.
+- **G14 – Notiser.** Beslutsunderlaget
+  [0023](decisions/0023-notiser.md): en ny behörighet
   (`POST_NOTIFICATIONS`), och om appen ska hämta medan den är i
   bakgrunden. I dag hämtar den bara när den är öppen ("Målet" i
   `CLAUDE.md` och 0002), så notiser kan bara komma medan appen är framme
@@ -295,8 +298,8 @@ när ägaren har godkänt dem. Video tas senare.
   sessioner, och att tömma utkorgen, kräver nya anrop i
   `lib/crypto/src/sha_olm_service.dart` (ingen ny kryptografi, bara att
   ta bort sparat). Ägarens ok behövs, som för a-2.
-- **G16 – Hämtintervallen i `CLAUDE.md`.** Claude föreslår ändringen i
-  "Målet" i en PR som bara ägaren mergar.
+- **G16 – Hämtintervallen i `CLAUDE.md`. Klar 2026-11-30:** ägaren mergade
+  #89.
 - **G17 – DEL 2.** Ägaren godkänner underlagen, ett i taget eller alla,
   och de byggs i ordningen a–g:
   [0015](decisions/0015-eget-namn-och-bild.md) eget namn och bild,
@@ -324,7 +327,8 @@ någon annan än ägaren (0003, 0004 §13):
   - **§3 (A)** – en separat statisk X25519-nyckel för brevlåde-ID:n.
     Kontrollkoden omfattar inte adresseringsnycklarna (P4).
   - **§4** – storleken visar typ 0 (allt före det första svaret) och
-    kedjeindex (P5).
+    kedjeindex (P5), och Olm lämnar avsändarens identitetsnyckel (typ 0) och
+    ratchet-nyckel (typ 1) i klartext (`fragor.md` fråga 4, 2026-11-30).
   - **§5** – paketets huvud är inte bundet till innehållet, och Olm version
     1 med 8 byte MAC används (P5).
   - **§6** – ordningen vid krascher, pickles och pickle-nyckeln, att typ 0
@@ -474,6 +478,57 @@ Nyast först. En rad per paket eller körning som ändrar något.
   Efter granskningen: blockeringen gäller också en hämtning eller sändning
   som redan pågår, rundtestet prövar nu rundan, och dialogen säger att det
   som skickats de senaste 48 timmarna visas när man avblockerar.
+- 2026-11-30 – F19: hämtintervallen 5, 10 och 30 sekunder, 1, 5, 15 och 60
+  minuter och ett eget värde (5 sekunder till ett dygn), efter G16 (#89).
+  Valet sparas som `fetch` och `fetchSeconds`; ett val sparat före F19
+  (minuter under `interval`) läses fortfarande. Under Server och hämtning
+  varnar appen när intervallet är för tätt för antalet kontakter (3
+  brevlådor per kontakt, högst 100 anrop i minuten från appen, under
+  serverns 120) och säger hur ofta den hämtar i stället; rundan blir längre
+  som förut (`planRound`). 0002, 0004 §9, ändringsloggen och butikstexterna
+  (behöver ägarens ok) säger det. 0016 i #93 kan ändra snabbläget senare.
+- 2026-11-30 – F21: appens ikon är loggan "Länkade ringar" (ägarens val
+  2026-11-30). Källan `docs/brand/sha-ikon.svg`; en adaptiv ikon i
+  `mipmap-anydpi-v26` (`ic_launcher` och `ic_launcher_round`) med
+  bakgrunden #0B1A26, förgrunden som VectorDrawable (skalad 0,84 och
+  flyttad 12/12,42, inom den säkra zonen på 66 dp), ett monokromt lager för
+  temaikoner och en vit notisikon (`ic_stat_sha`, används först med
+  notiser, G14). Flutters PNG-ikoner är borttagna, inga nya beroenden.
+  `test/release/app_icon_test.dart` kontrollerar banorna, strecken, den
+  säkra zonen och att inga PNG:er finns kvar.
+- 2026-11-30 – Beslutsunderlagen för G13 och G14 (Proposed – owner
+  decides): [0022](decisions/0022-sprak-i-appen.md) språk i appen
+  (rekommendation: Flutters egna texter på svenska nu med
+  `flutter_localizations`, sedan hela appen på engelska med egna tabeller)
+  och [0023](decisions/0023-notiser.md) notiser (rekommendation: en frivillig
+  förgrundstjänst om ägaren ändrar "Målet", annars vänta). 0023 fann att
+  valvets nyckel på Android 12 och senare kräver en upplåst telefon också
+  för att spara, så appen kan där troligen inte ta emot något medan
+  telefonen är låst (ej provat).
+- 2026-11-30 – F22: lasttest av relayn med Go:s egna verktyg
+  (`relay/load_test.go`, bara standardbiblioteket, körs bara med `-bench`)
+  och resultatet i `relay/DRIFT.md`, avsnitt 8. Mätt i molnmaskinen: en tom
+  hämtning med ny TLS-anslutning, som appen gör, kostar relayn 270–390 µs
+  CPU-tid (2 500–3 800 per sekund och kärna) och 2 138 byte TLS med testets
+  certifikat (cirka 3 000 byte med TCP- och IP-huvud, räknat); ett kort
+  paket tar 450–470 byte minne. Uppskattat: en VPS med 1 kärna och 1 GB
+  klarar cirka 1 000 tomma hämtningar per sekund, alltså minst 600
+  samtidigt öppna appar, och processorn tar slut före minnet. Inte mätt:
+  nginx framför, en riktig VPS, appens egen TLS-klient och long polling
+  (0016).
+- 2026-11-30 – Hotmodellen rättad: ett Olm-meddelande av typ 0 (allt före
+  det första svaret) bär avsändarens identitetsnyckel, basnyckeln och
+  mottagarens engångsnyckel i klartext (vodozemac 0.11.2,
+  `pre_key.rs:111-127`). Servern kan alltså känna igen samma avsändare i
+  flera brevlådor tills svaret kommit. Hittat under arbetet med
+  beslutsunderlagen för DEL 2.
+  Hotmodellen, frågan till kryptoexperten (`fragor.md` 4), `ogranskat.md`,
+  "Teknisk information", README, `relay/README.md`, `lib/crypto/README.md`,
+  Data safety, integritetspolicyn och butikstexterna (de två sista behöver
+  ägarens ok) säger det nu, också att samma ratchet-nyckel i typ 1 kopplar
+  ihop en konversations brevlådor mellan dygn tills ett svar har lästs.
+  Kommentaren i `olm_wire_format.dart` som sade att servern bara ser
+  brevlåde-ID och storlek är rättad. Ingen logik ändras, bara texter.
 - 2026-11-30 – F18: tema per chatt, Standard eller Svartvitt, i chattens
   meny (paletten-knappen överst). Svartvitt är en mörkare palett i grått,
   svart och vitt (`ShaColors.monochrome`); grönt för "verifierad i person",

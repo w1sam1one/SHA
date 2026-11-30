@@ -746,7 +746,10 @@ inte att läsa.
 
 **Krav** (0002):
 - Appen hämtar själv, bara när den är öppen, med ett fast intervall på 1, 5,
-  15 eller 60 minuter (`0002-transport-v1.md:27-28`). Ingen push.
+  15 eller 60 minuter (`0002-transport-v1.md:27-28`). Ingen push. Sedan
+  2026-11-30 (ägarens beslut, `CLAUDE.md` "Målet", F19) också 5, 10 och 30
+  sekunder och ett eget värde på minst 5 sekunder; rundan blir längre när
+  kontakterna är för många för servergränsen (b).
 - Öppen fråga (a) i 0002: flera brevlådor som hämtas från samma IP och vid
   samma tid kan kopplas ihop (`0002-transport-v1.md:67-72`).
 
