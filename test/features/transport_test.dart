@@ -1072,6 +1072,86 @@ void main() {
     expect(alice.texts, ['landade ändå']);
     sub.close();
   });
+
+  test('a markSent that saved but threw: the message is shown as sent now, '
+      'not at the next start (a-5, review of #78)', () async {
+    final relay = FakeRelay();
+    final aliceVault = FailingVault();
+    final alice = await App(relay, aliceVault).start();
+    final bob = await App(relay).start();
+    await exchange(alice, bob);
+    // "Spara inte": markSent saves once, the outbox without the message.
+    final now = await alice.container.read(transportSettingsProvider.future);
+    await alice.container
+        .read(transportSettingsProvider.notifier)
+        .save(now.copyWith(history: HistoryLength.none));
+    final (_, message) = await alice.messaging.send(
+      contact: alice.peer,
+      text: 'skickat',
+    );
+    alice.container
+        .read(messageStoreProvider.notifier)
+        .add(alice.peer.id, message);
+    expect(alice.messages.single.pending, isTrue);
+
+    aliceVault.throwAfterNextWrite = true;
+    await expectLater(
+      alice.transport.sendPending(),
+      throwsA(isA<CryptoException>()),
+    );
+    expect(await alice.crypto.olm.outbox(), isEmpty, reason: 'it landed');
+    expect(alice.messages.single.pending, isFalse);
+    await bob.fetchAll();
+    expect(bob.texts, ['skickat']);
+  });
+
+  test('a markSent that threw before saving: the message still waits '
+      '(a-5)', () async {
+    final relay = FakeRelay();
+    final aliceVault = FailingVault();
+    final alice = await App(relay, aliceVault).start();
+    final bob = await App(relay).start();
+    await exchange(alice, bob);
+    final (_, message) = await alice.messaging.send(
+      contact: alice.peer,
+      text: 'väntar',
+    );
+    alice.container
+        .read(messageStoreProvider.notifier)
+        .add(alice.peer.id, message);
+
+    aliceVault.failWrites = true;
+    await expectLater(
+      alice.transport.sendPending(),
+      throwsA(isA<CryptoException>()),
+    );
+    aliceVault.failWrites = false;
+    expect(await alice.crypto.olm.outbox(), hasLength(1));
+    expect(alice.messages.single.pending, isTrue);
+  });
+
+  test('an addContact that saved but threw: the contact is listed now, not '
+      'at the next start (a-5, review of #78)', () async {
+    final relay = FakeRelay();
+    final alice = await App(relay).start();
+    final bobVault = FailingVault();
+    final bob = await App(relay, bobVault).start();
+    final aliceCode = await alice.crypto.olm.publishBundle();
+    bobVault.throwAfterNextWrite = true;
+    await expectLater(
+      bob.container
+          .read(contactsProvider.notifier)
+          .addScanned(
+            bundle: aliceCode,
+            addressingKey: alice.identity,
+            name: 'Alice',
+            metAt: bob.now,
+          ),
+      throwsA(isA<CryptoException>()),
+    );
+    expect(await bob.crypto.olm.contacts(), hasLength(1), reason: 'saved');
+    expect(bob.container.read(contactsProvider).map((c) => c.name), ['Alice']);
+  });
 }
 
 /// A vault whose history entries cannot be decrypted once

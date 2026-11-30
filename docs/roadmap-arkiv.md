@@ -141,6 +141,10 @@ Det som pågår och är kvar står i `ROADMAP.md`, och loggen i
     `docs/release.md` att läsa diffen sedan förra releasen innan bygget,
     eftersom den som ändrar koden i repot annars får ägarens signatur~~
     (gjort 2026-11-30: steg 2 under "Bygg");
+  - ~~a-5 (resten, granskningen av #78): `markSent` och `addContact` som
+    sparade men kastade: meddelandet visas som väntande, respektive
+    kontakten syns, först vid nästa start~~ (gjort 2026-11-30: utkorgen
+    respektive kontakterna läses om efter felet);
 
 ### Grindar som är klara
 

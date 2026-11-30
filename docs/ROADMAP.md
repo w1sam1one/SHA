@@ -75,9 +75,6 @@ Allt under "Före första utdelning" nedan ska då också vara gjort.
   gjordes i granskningens egna PR:er
   ([`docs/granskning/helhetsgranskning-2026-11.md`](granskning/helhetsgranskning-2026-11.md),
   "Kvar som paketet F16"). Varje punkt i en egen PR, tester först:
-  - a-5 (resten, granskningen av #78): `markSent` och `addContact` som
-    sparade men kastade: meddelandet visas som väntande, respektive
-    kontakten syns, först vid nästa start;
   - ~~a-6: en global felhanterare som slänger texten, och bredare regler i
     `no_logging_test.dart` (`lib/crypto`, `System.out` i Kotlin)~~ (gjort
     2026-11-29; kvar: var Rusts stderr hamnar på Android är inte
