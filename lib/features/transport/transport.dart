@@ -329,6 +329,10 @@ class Transport {
     for (final out in await _crypto.olm.outbox()) {
       final contact = _contactFor(contacts, out.peer);
       if (contact == null || full.contains(contact.id)) continue;
+      // A blocked contact's messages wait in the outbox until it is
+      // unblocked (F17). Read for each message, so that a block saved
+      // while this loop sends stops the rest (review of #98).
+      if ((await _blocked()).contains(contact.id)) continue;
       final packet = PacketV3.wrap(
         await _messaging.outgoingMailbox(contact),
         out.packet,
@@ -355,16 +359,22 @@ class Transport {
     if (full.isNotEmpty) _status(ServerStatus.full);
   }
 
-  /// Fetches one mailbox of [contact] and reads every packet in it.
+  /// Fetches one mailbox of [contact] and reads every packet in it. Not
+  /// for a blocked contact (F17).
   Future<void> fetch(Contact contact, Uint8List mailbox) async {
     final client = _client();
     final olm = contact.olm;
     if (client == null || olm == null || _isBusy()) return;
+    if ((await _blocked()).contains(contact.id)) return;
     late List<Uint8List> packets;
     if (await _call(() async => packets = await client.fetch(mailbox)) !=
         null) {
       return;
     }
+    // Blocked while the fetch was on its way: nothing is read. Fetching
+    // removes nothing from the server, so the packets wait there as for
+    // any blocked contact (review of #98).
+    if ((await _blocked()).contains(contact.id)) return;
     for (final packet in packets) {
       try {
         await _receive(contact, olm.identityKey, packet);
@@ -457,8 +467,12 @@ class Transport {
       final mailboxes = <({Contact contact, Uint8List mailbox})>[];
       // The first round after start waits for the saved contacts.
       await _ref.read(contactsProvider.notifier).ready;
+      // A blocked contact's mailboxes are left out of the round, so it is
+      // not longer for them (F17). [fetch] checks it again, also after the
+      // call to the server.
+      final blocked = await _blocked();
       for (final c in _ref.read(contactsProvider)) {
-        if (c.olm == null) continue;
+        if (c.olm == null || blocked.contains(c.id)) continue;
         for (final m in await _messaging.inboxMailboxes(c)) {
           mailboxes.add((contact: c, mailbox: m));
         }
@@ -553,6 +567,10 @@ class Transport {
     }
     _timers.clear();
   }
+
+  /// The blocked contacts (F17), from the saved settings.
+  Future<Set<String>> _blocked() async =>
+      (await _ref.read(transportSettingsProvider.future)).blockedChats;
 
   static Contact? _contactFor(List<Contact> contacts, Uint8List peer) {
     for (final c in contacts) {

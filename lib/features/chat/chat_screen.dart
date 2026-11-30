@@ -187,55 +187,93 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             ),
           ),
           if (statusText != null) _StatusNotice(text: statusText),
-          SafeArea(
-            top: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _input,
-                      minLines: 1,
-                      maxLines: 5,
-                      maxLength: MessagingService.maxTextLength,
-                      buildCounter: _hideCounter,
-                      // Ask the keyboard not to learn from what is typed,
-                      // unless the user has turned it off (F17).
-                      enableIMEPersonalizedLearning: !incognito,
-                      textCapitalization: TextCapitalization.sentences,
-                      onSubmitted: (_) => _send(),
-                      decoration: InputDecoration(
-                        hintText: 'Skriv ett meddelande',
-                        filled: true,
-                        fillColor: context.sha.surfaceHigh,
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 20,
-                          vertical: 14,
-                        ),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(26),
-                          borderSide: BorderSide.none,
+          if (settings?.isBlocked(widget.contactId) ?? false)
+            _BlockedNotice(name: contact.name)
+          else
+            SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: _input,
+                        minLines: 1,
+                        maxLines: 5,
+                        maxLength: MessagingService.maxTextLength,
+                        buildCounter: _hideCounter,
+                        // Ask the keyboard not to learn from what is typed,
+                        // unless the user has turned it off (F17).
+                        enableIMEPersonalizedLearning: !incognito,
+                        textCapitalization: TextCapitalization.sentences,
+                        onSubmitted: (_) => _send(),
+                        decoration: InputDecoration(
+                          hintText: 'Skriv ett meddelande',
+                          filled: true,
+                          fillColor: context.sha.surfaceHigh,
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 20,
+                            vertical: 14,
+                          ),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(26),
+                            borderSide: BorderSide.none,
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  IconButton.filled(
-                    tooltip: 'Skicka',
-                    iconSize: 22,
-                    style: IconButton.styleFrom(fixedSize: const Size(52, 52)),
-                    onPressed: _sending ? null : _send,
-                    icon: const Icon(Icons.send_rounded),
-                  ),
-                ],
+                    const SizedBox(width: 8),
+                    IconButton.filled(
+                      tooltip: 'Skicka',
+                      iconSize: 22,
+                      style: IconButton.styleFrom(
+                        fixedSize: const Size(52, 52),
+                      ),
+                      onPressed: _sending ? null : _send,
+                      icon: const Icon(Icons.send_rounded),
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
         ],
       ),
     );
   }
+}
+
+/// In place of the input while the contact is blocked (F17).
+class _BlockedNotice extends StatelessWidget {
+  const _BlockedNotice({required this.name});
+
+  final String name;
+
+  static String text(String name) =>
+      'Du har blockerat $name. Appen hämtar inga meddelanden från $name och '
+      'skickar inga. Du avblockerar under Inställningar › Chattar.';
+
+  @override
+  Widget build(BuildContext context) => SafeArea(
+    top: false,
+    child: Container(
+      width: double.infinity,
+      color: context.sha.surfaceHigh,
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+      child: Row(
+        children: [
+          Icon(Icons.block_rounded, color: context.sha.textSecondary),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              text(name),
+              style: TextStyle(color: context.sha.textSecondary),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 /// What the chat says about the server (0004 §10). "No server" comes from

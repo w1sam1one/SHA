@@ -173,6 +173,7 @@ final class TransportSettings {
     this.theme = ThemeChoice.system,
     this.textSize = TextSize.normal,
     this.monochromeChats = const {},
+    this.blockedChats = const {},
   });
 
   static const FetchInterval defaultInterval = FetchInterval.five;
@@ -206,6 +207,20 @@ final class TransportSettings {
   /// The contacts (by [Contact.id]) whose chat is "Svartvitt" (F18).
   final Set<String> monochromeChats;
 
+  /// The contacts (by [Contact.id]) that are blocked (F17): their
+  /// mailboxes are not fetched and nothing is sent to them.
+  final Set<String> blockedChats;
+
+  bool isBlocked(String contactId) => blockedChats.contains(contactId);
+
+  TransportSettings withBlocked(String contactId, bool blocked) => copyWith(
+    blockedChats: {
+      for (final id in blockedChats)
+        if (id != contactId) id,
+      if (blocked) contactId,
+    },
+  );
+
   ChatTheme chatTheme(String contactId) => monochromeChats.contains(contactId)
       ? ChatTheme.monochrome
       : ChatTheme.standard;
@@ -229,6 +244,7 @@ final class TransportSettings {
     ThemeChoice? theme,
     TextSize? textSize,
     Set<String>? monochromeChats,
+    Set<String>? blockedChats,
   }) => TransportSettings(
     server: server ?? this.server,
     interval: interval ?? this.interval,
@@ -239,6 +255,7 @@ final class TransportSettings {
     theme: theme ?? this.theme,
     textSize: textSize ?? this.textSize,
     monochromeChats: monochromeChats ?? this.monochromeChats,
+    blockedChats: blockedChats ?? this.blockedChats,
   );
 
   Map<String, String> toMap() => {
@@ -252,6 +269,8 @@ final class TransportSettings {
     'textSize': textSize.stored,
     if (monochromeChats.isNotEmpty)
       'monochromeChats': (monochromeChats.toList()..sort()).join(','),
+    if (blockedChats.isNotEmpty)
+      'blocked': (blockedChats.toList()..sort()).join(','),
   };
 
   /// Anything unknown or broken falls back to the default. The keyboard
@@ -304,6 +323,10 @@ final class TransportSettings {
       ),
       monochromeChats: {
         for (final id in (map['monochromeChats'] ?? '').split(','))
+          if (_contactId.hasMatch(id)) id,
+      },
+      blockedChats: {
+        for (final id in (map['blocked'] ?? '').split(','))
           if (_contactId.hasMatch(id)) id,
       },
     );

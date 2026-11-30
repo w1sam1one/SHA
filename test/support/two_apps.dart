@@ -30,11 +30,19 @@ final class FakeRelay implements RelayClient {
   RelayException? failFetch;
   int fetches = 0;
 
+  /// Runs once, inside the next drop or fetch, before it answers: a test
+  /// can change something while a call is on its way.
+  Future<void> Function()? duringDrop;
+  Future<void> Function()? duringFetch;
+
   /// Mailboxes (hex) that answer 507 to every drop.
   final Set<String> full = {};
 
   @override
   Future<void> drop(Uint8List mailboxId, Uint8List packet) async {
+    final during = duringDrop;
+    duringDrop = null;
+    await during?.call();
     final e = failDrop;
     failDrop = null;
     if (e != null) throw e;
@@ -46,6 +54,9 @@ final class FakeRelay implements RelayClient {
   @override
   Future<List<Uint8List>> fetch(Uint8List mailboxId) async {
     fetches++;
+    final during = duringFetch;
+    duringFetch = null;
+    await during?.call();
     final e = failFetch;
     failFetch = null;
     if (e != null) throw e;
