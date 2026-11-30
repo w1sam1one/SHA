@@ -101,6 +101,21 @@ void main() {
         expectAtLeast('onSuccess on success', c.onSuccess, c.success, 4.5);
       });
 
+      test('the QR code is dark on light, strongly (7:1), so it can be '
+          'scanned (review of #91)', () {
+        expectAtLeast(
+          'qrForeground on qrBackground',
+          c.qrForeground,
+          c.qrBackground,
+          7,
+        );
+        expect(
+          c.qrForeground.computeLuminance(),
+          lessThan(c.qrBackground.computeLuminance()),
+          reason: 'dark modules on a light card',
+        );
+      });
+
       test('field borders are visible (3:1, WCAG 1.4.11)', () {
         for (final (name, bg) in [
           ('navBar', c.navBar),

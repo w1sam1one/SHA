@@ -201,6 +201,15 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Always the dark theme: the text lies on the camera's image and a
+    // dark veil, whatever the app's theme (review of #91).
+    return Theme(
+      data: buildCameraTheme(),
+      child: Builder(builder: _page),
+    );
+  }
+
+  Widget _page(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.black,
       body: Stack(

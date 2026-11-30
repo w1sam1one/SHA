@@ -460,7 +460,8 @@ Nyast först. En rad per paket eller körning som ändrar något.
   `context.sha`; ett test stoppar en skärm som väljer palett själv, och
   kontrasttestet gäller båda paletterna (4,5:1 för text, 3:1 för
   fältkanter). De sista fasta färgerna utanför temat (identitetsskärmen,
-  skannerns ram) läses nu ur temat.
+  skannerns ram) läses nu ur temat. QR-koden har en egen mörk färg i alla
+  teman, och skannern är alltid mörk (granskningen av #91).
 - 2026-11-30 – Olm 0.10.0 i appen och spiken, enligt ägarens besked
   2026-11-29 (0004 §12 punkt 4): Dependabots #86 gällde bara spiken, så
   båda uppdaterades här med Flutter 3.47.7 och #86 stängs. 0.10.0 är 0.9.2
