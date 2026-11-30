@@ -4,6 +4,7 @@ import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
 
 import '../../app/theme.dart';
+import '../../l10n/app_texts.dart';
 import 'qr_decoder.dart';
 
 /// The back camera's preview, with its frames read for a QR code
@@ -230,12 +231,11 @@ class _CameraError extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = AppTexts.of(context);
     final message = switch (problem) {
-      _Problem.permissionDenied =>
-        'SHA behöver tillgång till kameran för att skanna QR-koder. '
-            'Du kan ge behörighet i telefonens inställningar.',
-      _Problem.noCamera => 'Telefonen har ingen kamera som appen kan använda.',
-      _Problem.failed => 'Kameran kunde inte startas.',
+      _Problem.permissionDenied => t.cameraDenied,
+      _Problem.noCamera => t.cameraNone,
+      _Problem.failed => t.cameraFailed,
     };
     return ColoredBox(
       color: context.sha.background,

@@ -5,6 +5,12 @@ Loggen över paket och körningar, flyttad hit ur
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-11-30 – F17 Språk (B2), del 3 (0022): feltexterna
+  (`describeError`, nu i tabellen; `lib/core/errors.dart` är borta),
+  startsidans flikar och varningar, listan med chattar, Kontakter, Min QR,
+  skanningen med kamerans och kodens fel, och arket för en ny kontakt är
+  flyttade till `lib/l10n`. `ContactCodeException` bär en sorts fel i
+  stället för en text. Svenskan är oförändrad ord för ord.
 - 2026-11-30 – F17 Språk (B2), del 2 (0022): Server och hämtning är
   flyttad till `lib/l10n`, med hur ett intervall sägs ("Var 45:e sekund",
   "Every 45 seconds"), varningen när appen hämtar för ofta och felet för en

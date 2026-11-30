@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/theme.dart';
-import '../../core/errors.dart';
+import '../../l10n/app_texts.dart';
 import '../transport/transport.dart';
 import '../transport/transport_settings.dart';
 
@@ -44,7 +44,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       await ref.read(transportSettingsProvider.notifier).save(next);
       return true;
     } catch (e) {
-      if (mounted) setState(() => _error = describeError(e));
+      if (mounted)
+        setState(() => _error = AppTexts.of(context).describeError(e));
       return false;
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -77,7 +78,10 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
         AsyncError(:final error) => Center(
           child: Padding(
             padding: const EdgeInsets.all(32),
-            child: Text(describeError(error), textAlign: TextAlign.center),
+            child: Text(
+              AppTexts.of(context).describeError(error),
+              textAlign: TextAlign.center,
+            ),
           ),
         ),
         _ => const Center(child: CircularProgressIndicator()),

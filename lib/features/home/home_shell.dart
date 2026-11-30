@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/theme.dart';
+import '../../l10n/app_texts.dart';
 import '../../core/providers.dart';
 
 import '../chat/chats_screen.dart';
@@ -29,20 +30,18 @@ class _HomeShellState extends ConsumerState<HomeShell> {
   @override
   Widget build(BuildContext context) {
     final protection = ref.watch(keyProtectionProvider).value;
+    final t = AppTexts.of(context);
     final warning = protection == null
         ? null
         : !protection.deviceSecure
-        ? 'Telefonen har inget skärmlås. Utan skärmlås kan den som har '
-              'telefonen i handen läsa dina meddelanden. Ställ in en PIN-kod, '
-              'ett mönster eller ett lösenord.'
+        ? t.homeNoScreenLock
         : !protection.isHardwareBacked
-        ? 'Telefonen saknar säkerhetshårdvara för nycklar. Din nyckel '
-              'skyddas bara av mjukvara.'
+        ? t.homeNoSecureHardware
         : null;
-    return TransportLifecycle(child: _scaffold(warning));
+    return TransportLifecycle(child: _scaffold(t, warning));
   }
 
-  Widget _scaffold(String? warning) {
+  Widget _scaffold(AppTexts t, String? warning) {
     return Scaffold(
       body: Column(
         children: [
@@ -100,22 +99,22 @@ class _HomeShellState extends ConsumerState<HomeShell> {
           if (i == 2 && _index != 2) _qrShown++;
           _index = i;
         }),
-        destinations: const [
+        destinations: [
           NavigationDestination(
-            icon: Icon(Icons.chat_bubble_outline_rounded),
-            label: 'Chattar',
+            icon: const Icon(Icons.chat_bubble_outline_rounded),
+            label: t.chatsTitle,
           ),
           NavigationDestination(
-            icon: Icon(Icons.people_alt_outlined),
-            label: 'Kontakter',
+            icon: const Icon(Icons.people_alt_outlined),
+            label: t.contactsTitle,
           ),
           NavigationDestination(
-            icon: Icon(Icons.qr_code_2_rounded),
-            label: 'Min QR',
+            icon: const Icon(Icons.qr_code_2_rounded),
+            label: t.myQr,
           ),
           NavigationDestination(
-            icon: Icon(Icons.settings_outlined),
-            label: 'Inställningar',
+            icon: const Icon(Icons.settings_outlined),
+            label: t.settingsTitle,
           ),
         ],
       ),

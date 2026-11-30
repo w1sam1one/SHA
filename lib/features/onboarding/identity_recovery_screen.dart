@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/theme.dart';
-import '../../core/errors.dart';
+import '../../l10n/app_texts.dart';
 import '../../core/providers.dart';
 import '../chat/chat_controller.dart';
 import '../chat/message_store.dart';
@@ -44,7 +44,7 @@ class _IdentityRecoveryScreenState
       if (mounted) {
         setState(() {
           _busy = false;
-          _error = describeError(e);
+          _error = AppTexts.of(context).describeError(e);
         });
       }
       return;

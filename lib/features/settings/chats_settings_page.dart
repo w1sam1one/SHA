@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/theme.dart';
-import '../../core/errors.dart';
+import '../../l10n/app_texts.dart';
 import '../contacts/contacts_store.dart';
 import '../transport/transport.dart';
 import 'settings_page.dart';
@@ -83,7 +83,8 @@ class _ChatsSettingsPageState extends ConsumerState<ChatsSettingsPage> {
         ).showSnackBar(const SnackBar(content: Text(ChatsSettingsPage.done)));
       }
     } catch (e) {
-      if (mounted) setState(() => _error = describeError(e));
+      if (mounted)
+        setState(() => _error = AppTexts.of(context).describeError(e));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -123,7 +124,8 @@ class _ChatsSettingsPageState extends ConsumerState<ChatsSettingsPage> {
           .read(transportSettingsProvider.notifier)
           .save(settings.withBlocked(contact.id, blocked));
     } catch (e) {
-      if (mounted) setState(() => _error = describeError(e));
+      if (mounted)
+        setState(() => _error = AppTexts.of(context).describeError(e));
     } finally {
       if (mounted) setState(() => _busy = false);
     }

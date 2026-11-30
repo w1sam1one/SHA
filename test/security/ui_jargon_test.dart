@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 /// User-visible text stays plain: algorithm names appear only in
 /// lib/ui/technical_info_sheet.dart. Skips lib/crypto (its messages are never
-/// shown; see lib/core/errors.dart), comments and kDebugMode-only code (the
+/// shown; see `cryptoError` in lib/l10n), comments and kDebugMode-only code (the
 /// lines indented under a line that mentions kDebugMode).
 void main() {
   test('no crypto jargon in user-visible strings', () {

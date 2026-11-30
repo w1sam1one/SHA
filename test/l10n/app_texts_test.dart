@@ -4,6 +4,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sha/crypto/crypto.dart';
 import 'package:sha/features/transport/transport_settings.dart';
 import 'package:sha/l10n/app_texts.dart';
 import 'package:sha/l10n/texts_en.dart';
@@ -84,6 +85,49 @@ void main() {
     expect(
       const SvTexts().fetchTooOften(1, const Duration(milliseconds: 5400)),
       endsWith('ungefär var 6:e sekund.'),
+    );
+  });
+
+  test('the sheet for a new contact: "Eriks", "Jonas" and "den andras" in '
+      'Swedish, and the name as it is in English', () {
+    const sv = SvTexts();
+    const en = EnTexts();
+    expect(
+      sv.sharedCodeCheck('Erik'),
+      'Kontrollera att Eriks telefon visar exakt samma 20 siffror.',
+    );
+    expect(sv.sharedCodeCheck('Jonas'), startsWith('Kontrollera att Jonas t'));
+    expect(sv.sharedCodeCheck(''), startsWith('Kontrollera att den andras t'));
+    expect(
+      sv.askToScanYou(''),
+      'Be den andra också skanna din QR-kod, annars kan ni inte skriva till '
+      'varandra.',
+    );
+    expect(sv.askToScanYou('Erik'), startsWith('Be Erik också'));
+    expect(en.sharedCodeCheck('Erik'), startsWith("Check that Erik's phone"));
+    expect(en.sharedCodeCheck(''), startsWith("Check that the other person's"));
+    expect(sv.messageCount(1), '1 meddelande');
+    expect(sv.messageCount(2), '2 meddelanden');
+    expect(en.messageCount(1), '1 message');
+  });
+
+  test('an error is told with a fixed text, by its kind', () {
+    const sv = SvTexts();
+    expect(
+      sv.describeError(
+        const CryptoException('x', CryptoErrorKind.deviceLocked),
+      ),
+      'Telefonen är låst. Lås upp den och försök igen.',
+    );
+    expect(
+      sv.describeError(const CryptoException('x', CryptoErrorKind.unavailable)),
+      'Telefonens säkra lagring svarar inte. Lås upp telefonen och försök '
+      'igen.',
+    );
+    expect(sv.describeError(StateError('x')), 'Något gick fel.');
+    expect(
+      const EnTexts().describeError(StateError('x')),
+      isNot(contains('x')),
     );
   });
 

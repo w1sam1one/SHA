@@ -1,10 +1,12 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sha/core/errors.dart';
 import 'package:sha/crypto/crypto.dart';
 import 'package:sha/features/chat/notice_texts.dart';
 import 'package:sha/features/transport/relay_client.dart';
+import 'package:sha/l10n/app_texts.dart';
+import 'package:sha/l10n/texts_en.dart';
+import 'package:sha/l10n/texts_sv.dart';
 
 /// Guardrails for the security rules in lib/crypto/README.md.
 void main() {
@@ -78,10 +80,12 @@ void main() {
         ),
       NoticeTexts.serverBusy,
       NoticeTexts.serverFull,
-      for (final kind in CryptoErrorKind.values)
-        describeError(CryptoException('key ${'A' * 43}', kind)),
-      describeError(const RelayUnavailable()),
-      describeError(StateError('mailbox ${'f' * 32}')),
+      for (final AppTexts t in const [SvTexts(), EnTexts()]) ...[
+        for (final kind in CryptoErrorKind.values)
+          t.describeError(CryptoException('key ${'A' * 43}', kind)),
+        t.describeError(const RelayUnavailable()),
+        t.describeError(StateError('mailbox ${'f' * 32}')),
+      ],
     ];
     for (final t in texts) {
       expect(keyLike.hasMatch(t), isFalse, reason: t);

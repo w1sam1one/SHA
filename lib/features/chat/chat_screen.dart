@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/theme.dart';
-import '../../core/errors.dart';
+import '../../l10n/app_texts.dart';
 import '../../ui/avatar.dart';
 import '../../ui/technical_info_sheet.dart';
 import '../../ui/time_format.dart';
@@ -55,7 +55,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             content: Text(
               e is MessageTooLongException
                   ? 'Meddelandet är för långt.'
-                  : describeError(e),
+                  : AppTexts.of(context).describeError(e),
             ),
           ),
         );
@@ -101,8 +101,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
           .save(settings.withChatTheme(widget.contactId, theme));
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(describeError(e))));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(AppTexts.of(context).describeError(e))),
+        );
       }
     }
   }

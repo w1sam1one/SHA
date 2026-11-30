@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sha/crypto/crypto.dart';
 import 'package:sha/features/qr/contact_code.dart';
+import 'package:sha/l10n/texts_sv.dart';
 
 import '../support/in_memory_vault.dart';
 
@@ -61,12 +62,16 @@ void main() {
       () => ContactCode.parse('shaid:1:${addressing.hash.hex}:AAAA'),
       throwsA(
         isA<ContactCodeException>().having(
-          (e) => e.message,
-          'message',
-          'Koden kommer från en äldre version av SHA. Be den andra '
-              'uppdatera appen.',
+          (e) => e.problem,
+          'problem',
+          ContactCodeProblem.olderVersion,
         ),
       ),
+    );
+    expect(
+      const SvTexts().contactCodeProblem(ContactCodeProblem.olderVersion),
+      'Koden kommer från en äldre version av SHA. Be den andra '
+      'uppdatera appen.',
     );
   });
 
@@ -74,20 +79,40 @@ void main() {
     final good = ContactCode.encode(bundle, addressing);
     String withBytes(int n) =>
         'shaid:2:${base64Url.encode(Uint8List(n)).replaceAll('=', '')}';
-    for (final raw in [
-      'https://example.com',
-      'shaid:3:AAAA',
-      withBytes(95),
-      withBytes(97),
-      'shaid:2:!!!',
-      '$good:extra',
-      '$good${'A' * 30}',
+    for (final (raw, problem) in [
+      ('https://example.com', ContactCodeProblem.notSha),
+      ('shaid:3:AAAA', ContactCodeProblem.unsupportedVersion),
+      (withBytes(95), ContactCodeProblem.damaged),
+      (withBytes(97), ContactCodeProblem.damaged),
+      ('shaid:2:!!!', ContactCodeProblem.damaged),
+      ('$good:extra', ContactCodeProblem.damaged),
+      ('$good${'A' * 30}', ContactCodeProblem.notSha),
     ]) {
       expect(
         () => ContactCode.parse(raw),
-        throwsA(isA<ContactCodeException>()),
+        throwsA(
+          isA<ContactCodeException>().having(
+            (e) => e.problem,
+            'problem',
+            problem,
+          ),
+        ),
         reason: raw,
       );
     }
+    const sv = SvTexts();
+    expect(
+      sv.contactCodeProblem(ContactCodeProblem.notSha),
+      'Det här är inte en SHA-kod.',
+    );
+    expect(
+      sv.contactCodeProblem(ContactCodeProblem.unsupportedVersion),
+      'Koden kommer från en version av SHA som inte stöds. Uppdatera '
+      'appen, eller be den andra uppdatera sin.',
+    );
+    expect(
+      sv.contactCodeProblem(ContactCodeProblem.damaged),
+      'Koden verkar vara skadad. Skanna igen.',
+    );
   });
 }

@@ -1,3 +1,5 @@
+import '../crypto/crypto.dart';
+import '../features/qr/contact_code.dart';
 import '../features/transport/transport_settings.dart';
 import 'app_texts.dart';
 
@@ -7,6 +9,139 @@ import 'app_texts.dart';
 /// `test/security/wording_test.dart`).
 final class EnTexts extends AppTexts {
   const EnTexts();
+
+  @override
+  String cryptoError(CryptoErrorKind kind) => switch (kind) {
+    CryptoErrorKind.deviceLocked =>
+      'The phone is locked. Unlock it and try again.',
+    CryptoErrorKind.keyInvalidated =>
+      'The key in the phone\'s secure storage is no longer valid.',
+    CryptoErrorKind.corrupt => 'Encrypted data could not be verified.',
+    CryptoErrorKind.entropy =>
+      'The phone\'s random source gave an invalid result. Try again.',
+    CryptoErrorKind.invalidInput => 'Invalid key or data.',
+    CryptoErrorKind.unavailable =>
+      'The phone\'s secure storage is not responding. Unlock the phone and '
+          'try again.',
+  };
+  @override
+  String get errorGeneric => 'Something went wrong.';
+
+  @override
+  String get cancel => 'Cancel';
+  @override
+  String get save => 'Save';
+  @override
+  String get close => 'Close';
+
+  @override
+  String get homeNoScreenLock =>
+      'The phone has no screen lock. Without one, whoever holds the phone '
+      'can read your messages. Set a PIN, a pattern or a password.';
+  @override
+  String get homeNoSecureHardware =>
+      'The phone has no security hardware for keys. Your key is protected '
+      'by software only.';
+
+  @override
+  String get chatsTitle => 'Chats';
+  @override
+  String get chatsEmpty =>
+      'No chats yet. Open a contact to write your first message.';
+  @override
+  String messageCount(int count) =>
+      count == 1 ? '1 message' : '$count messages';
+
+  @override
+  String get contactsTitle => 'Contacts';
+  @override
+  String get scan => 'Scan';
+  @override
+  String get contactsSearch => 'Search contacts';
+  @override
+  String get contactsEmptyTitle => 'No contacts yet';
+  @override
+  String get contactsEmptyText =>
+      'Meet the person, scan each other\'s QR codes and compare the '
+      'verification code.';
+
+  @override
+  String get myQr => 'My QR';
+  @override
+  String get myQrLetScan => 'Let the person you meet scan the code';
+  @override
+  String get myQrSemantics => 'QR code with your identity';
+  @override
+  String get myQrIdentity => 'Your identity';
+  @override
+  String get myQrNotSecret =>
+      'The code is not secret. It only holds public keys and can be shown '
+      'to the person you meet. Your secret keys never leave the phone.';
+  @override
+  String get myQrScanOther => 'Scan a contact\'s code';
+
+  @override
+  String get scanTitle => 'Scan contact';
+  @override
+  String get torch => 'Flashlight';
+  @override
+  String get scanChecking => 'Checking the code …';
+  @override
+  String get scanAim =>
+      'Point the camera at your contact\'s QR code in the SHA app.';
+  @override
+  String get scanOwnCode => 'That is your own code.';
+  @override
+  String scanMismatch(String name) =>
+      'The code does not match the one you have saved as $name. '
+      'Scan again when you meet.';
+  @override
+  String scanAlreadyContact(String name) =>
+      '$name is already one of your contacts.';
+  @override
+  String get scanInvalidKey => 'The code holds an invalid key.';
+  @override
+  String scanAdded(String name) => '$name has been added.';
+  @override
+  String get scanShowMyQr => 'Show my QR';
+  @override
+  String contactCodeProblem(ContactCodeProblem problem) => switch (problem) {
+    ContactCodeProblem.notSha => 'This is not an SHA code.',
+    ContactCodeProblem.olderVersion =>
+      'The code comes from an older version of SHA. Ask the other person '
+          'to update the app.',
+    ContactCodeProblem.unsupportedVersion =>
+      'The code comes from a version of SHA that is not supported. Update '
+          'the app, or ask the other person to update theirs.',
+    ContactCodeProblem.damaged => 'The code seems to be damaged. Scan again.',
+  };
+  @override
+  String get cameraDenied =>
+      'SHA needs access to the camera to scan QR codes. You can give '
+      'permission in the phone\'s settings.';
+  @override
+  String get cameraNone => 'The phone has no camera that the app can use.';
+  @override
+  String get cameraFailed => 'The camera could not be started.';
+
+  @override
+  String get newContactTitle => 'New contact found';
+  @override
+  String get newContactName => 'Name of the contact';
+  @override
+  String get sharedCodeHeading => 'SHARED VERIFICATION CODE';
+  @override
+  String sharedCodeCheck(String name) =>
+      'Check that ${name.isEmpty ? 'the other person\'s' : _possessive(name)} '
+      'phone shows exactly the same 20 digits.';
+  @override
+  String askToScanYou(String name) =>
+      'Ask ${name.isEmpty ? 'the other person' : name} to scan your QR code '
+      'too, otherwise you cannot write to each other.';
+  @override
+  String get codeMismatchButton => 'Does not match';
+  @override
+  String get addContactButton => 'Yes, add';
 
   @override
   String get settingsTitle => 'Settings';
@@ -94,10 +229,6 @@ final class EnTexts extends AppTexts {
       'same IP address, which you may share with others on the same network '
       'or VPN. So the app fetches less often than you have chosen: about '
       '${describeInterval(AppTexts.wholeSeconds(real)).toLowerCase()}.';
-  @override
-  String get cancel => 'Cancel';
-  @override
-  String get save => 'Save';
 
   @override
   String get appearanceTitle => 'Appearance';
@@ -187,3 +318,6 @@ final class EnTexts extends AppTexts {
   @override
   String get licensesHint => 'Software and fonts that SHA is built on';
 }
+
+/// "Erik's", and "Jonas's".
+String _possessive(String name) => "$name's";
