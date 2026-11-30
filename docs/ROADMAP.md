@@ -82,10 +82,6 @@ Allt under "Före första utdelning" nedan ska då också vara gjort.
     `no_logging_test.dart` (`lib/crypto`, `System.out` i Kotlin)~~ (gjort
     2026-11-29; kvar: var Rusts stderr hamnar på Android är inte
     verifierat);
-  - ~~e-12: angriparna från utdelningen enligt 0014 i `hotmodell.md`~~
-    (gjort 2026-11-29); e-12 (resten, granskningen av #83): ett steg i
-    `docs/release.md` att läsa diffen sedan förra releasen innan bygget,
-    eftersom den som ändrar koden i repot annars får ägarens signatur;
   - **efter G3:** engelska systemtexter (d-7, ett SDK-paket, eget litet
     beslutsunderlag); beslutat i 0022 (A), byggs i F17 (Språk);
   - beslutade 2026-11-29 och gjorda i egna PR:er efter granskningen, inte

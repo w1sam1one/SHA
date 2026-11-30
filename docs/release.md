@@ -161,17 +161,30 @@ git status --short                           # key.properties får inte synas
    släppt" mot dagens datum när versionen släpps.
    `test/release/changelog_test.dart` stoppar en version som inte stämmer
    med `pubspec.yaml` eller som går bakåt.
-2. Bygg från den commit som ska släppas, med en ren arbetskopia
+2. **Läs diffen sedan förra releasen** innan du bygger. Allt som har
+   kommit in i repot får din signatur, också det som någon annan har
+   ändrat (helhetsgranskningen 2026-11, e-12):
+   ```sh
+   git fetch --tags
+   git log --format='%h %an %s' v<förra>..HEAD   # varje commit och vem som gjorde den
+   git diff --stat v<förra>..HEAD
+   git diff v<förra>..HEAD -- lib/crypto android .github pubspec.yaml pubspec.lock
+   ```
+   Läs särskilt kryptot (`lib/crypto/`), bygget och manifestet
+   (`android/`), CI (`.github/`) och beroendena. Bygg inte om något i
+   listan från `--stat` är okänt för dig. Första gången, utan en tidigare tagg: läs det som har
+   ändrats sedan kryptoexpertens granskning (G6).
+3. Bygg från den commit som ska släppas, med en ren arbetskopia
    (**ej verifierat**: inget release-bygge har gått att göra här):
    ```sh
    git status --short        # ska vara tomt
    flutter clean && flutter build apk --release
    ```
-3. Utfil: `build/app/outputs/flutter-apk/app-release.apk`, med alla
+4. Utfil: `build/app/outputs/flutter-apk/app-release.apk`, med alla
    processortyper i samma fil (**ej verifierat**, också för Olm-pluginets
    Rust-del). Byt namn till `SHA-<version>.apk`, till exempel
    `SHA-1.0.0.apk`.
-4. Kontrollera signaturen mot din nyckel. `apksigner` skriver
+5. Kontrollera signaturen mot din nyckel. `apksigner` skriver
    certifikatets SHA-256 med gemener utan kolon, keytool med versaler och
    kolon; kommandot jämför dem:
    ```sh
@@ -183,7 +196,7 @@ git status --short                           # key.properties får inte synas
    `apksigner` finns i Android SDK:s `build-tools`. Står det `FEL`, eller
    `CN=Android Debug` i utskriften: **dela inte ut filen**. Kommandot och
    utskriften är **ej verifierade** här.
-5. Räkna ut filens SHA-256:
+6. Räkna ut filens SHA-256:
    ```sh
    sha256sum SHA-1.0.0.apk > SHA256SUMS
    ```

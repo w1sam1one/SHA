@@ -136,6 +136,11 @@ Det som pågår och är kvar står i `ROADMAP.md`, och loggen i
     2026-11-29); ~~f-5: `distributionSha256Sum` för Gradle~~ (gjort
     2026-11-30: summan kontrollerad av ägaren mot gradle.org, i appens och
     spikens wrapper, och `test/security/gradle_wrapper_test.dart`);
+  - ~~e-12: angriparna från utdelningen enligt 0014 i `hotmodell.md`~~
+    (gjort 2026-11-29); ~~e-12 (resten, granskningen av #83): ett steg i
+    `docs/release.md` att läsa diffen sedan förra releasen innan bygget,
+    eftersom den som ändrar koden i repot annars får ägarens signatur~~
+    (gjort 2026-11-30: steg 2 under "Bygg");
 
 ### Grindar som är klara
 
