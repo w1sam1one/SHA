@@ -7,6 +7,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sha/crypto/crypto.dart';
 import 'package:sha/features/transport/transport_settings.dart';
 import 'package:sha/l10n/app_texts.dart';
+import 'package:sha/l10n/technical_en.dart';
+import 'package:sha/l10n/technical_info.dart';
+import 'package:sha/l10n/technical_sv.dart';
 import 'package:sha/l10n/texts_en.dart';
 import 'package:sha/l10n/texts_sv.dart';
 
@@ -197,6 +200,34 @@ void main() {
     expect(
       const EnTexts().describeError(StateError('x')),
       isNot(contains('x')),
+    );
+  });
+
+  test('"Teknisk information" says the same things in both languages: the '
+      'same sections with as many points each', () {
+    List<int> shape(List<TechnicalSection> sections) => [
+      for (final s in sections) s.lines.length,
+    ];
+    expect(shape(technicalEn.before), shape(technicalSv.before));
+    expect(shape(technicalEn.after), shape(technicalSv.after));
+    expect(shape(technicalSv.before), [3, 2, 4, 6]);
+    expect(shape(technicalSv.after), [2, 1]);
+    expect(const SvTexts().technical, same(technicalSv));
+    expect(const EnTexts().technical, same(technicalEn));
+    // The sentences the owner approved (0002, 0008, 0022).
+    expect(
+      technicalSv.before.last.lines,
+      contains(
+        'Vi rekommenderar VPN om du inte vill att servern ska se din '
+        'IP-adress.',
+      ),
+    );
+    expect(
+      technicalEn.before.last.lines,
+      contains(
+        'We recommend a VPN if you do not want the server to see your IP '
+        'address.',
+      ),
     );
   });
 

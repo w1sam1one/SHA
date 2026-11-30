@@ -21,7 +21,7 @@ import 'package:sha/features/settings/settings_screen.dart';
 import 'package:sha/features/transport/transport.dart';
 import 'package:sha/features/transport/transport_settings.dart';
 import 'package:sha/l10n/texts_sv.dart';
-import 'package:sha/ui/technical_info_sheet.dart';
+import 'package:sha/l10n/technical_sv.dart';
 
 import '../support/in_memory_vault.dart';
 
@@ -388,7 +388,7 @@ void main() {
   ) async {
     await pump(tester, const AboutPage());
     expect(find.text('1.0.0 (1)'), findsOneWidget);
-    expect(find.text(AppSignatureSection.title), findsOneWidget);
+    expect(find.text(technicalSv.signatureTitle), findsOneWidget);
     expect(find.text('Licenser'), findsOneWidget);
     expect(find.text('Teknisk information'), findsOneWidget);
   });

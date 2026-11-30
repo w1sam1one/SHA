@@ -5,6 +5,11 @@ Loggen över paket och körningar, flyttad hit ur
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-11-30 – F17 Språk (B2), del 6 (0022): "Teknisk information" är
+  flyttad till egna tabeller, `lib/l10n/technical_sv.dart` och
+  `technical_en.dart`. Jargongtestets undantag följer med texterna dit,
+  och arket har inget undantag längre. Ordvalstestet läser båda engelska
+  filerna. Svenskan är oförändrad.
 - 2026-11-30 – F17 Språk (B2), del 5 (0022): chatten, texterna om fel och
   servern ur 0004 §10 (`NoticeTexts` är borta), dagar och månader,
   "Verifierad i person" och chattens tema är flyttade till `lib/l10n`.

@@ -2,6 +2,8 @@ import '../crypto/crypto.dart';
 import '../features/qr/contact_code.dart';
 import '../features/transport/transport_settings.dart';
 import 'app_texts.dart';
+import 'technical_sv.dart';
+import 'technical_info.dart';
 
 /// The app's texts in Swedish: everyday Swedish, and by 0002,
 /// "Formuleringar i appen".
@@ -483,6 +485,8 @@ final class SvTexts extends AppTexts {
   String get versionUnreadable => 'Versionen gick inte att läsa.';
   @override
   String get technicalInfo => 'Teknisk information';
+  @override
+  TechnicalInfo get technical => technicalSv;
   @override
   String get technicalInfoHint => 'Hur appen krypterar, sparar och skickar';
   @override

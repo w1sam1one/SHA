@@ -5,6 +5,7 @@ import '../crypto/crypto.dart';
 import '../features/qr/contact_code.dart';
 import '../features/transport/transport_settings.dart';
 import '../ui/time_format.dart';
+import 'technical_info.dart';
 import 'texts_en.dart';
 import 'texts_sv.dart';
 
@@ -244,6 +245,9 @@ abstract class AppTexts {
   String get versionReading;
   String get versionUnreadable;
   String get technicalInfo;
+
+  /// What "Teknisk information" says.
+  TechnicalInfo get technical;
   String get technicalInfoHint;
   String get licenses;
   String get licensesHint;
