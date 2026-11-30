@@ -61,6 +61,12 @@ void main() {
 
   test('everything is inside the 66 dp safe zone of the 108 dp icon', () {
     for (final xml in [foreground, monochrome]) {
+      // All three paths inside the one group, so that all are scaled and
+      // moved (review of #92).
+      final group = RegExp(r'<group[\s\S]*?</group>').firstMatch(xml);
+      expect(group, isNotNull);
+      expect(paths(group![0]!), paths(svg));
+      expect(RegExp('<group').allMatches(xml), hasLength(1));
       expect(attr(xml, 'viewportWidth'), ['108']);
       expect(attr(xml, 'viewportHeight'), ['108']);
       expect(attr(xml, 'scaleX'), ['0.84']);
