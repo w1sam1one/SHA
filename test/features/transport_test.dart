@@ -309,6 +309,43 @@ void main() {
     },
   );
 
+  test(
+    'a blocked contact: its mailboxes are not fetched, not even in a '
+    'round, and nothing is sent to it; after unblocking both work (F17)',
+    () async {
+      final (alice, bob) = await met();
+      Future<void> block(bool on) async {
+        final now = await bob.container.read(transportSettingsProvider.future);
+        await bob.container
+            .read(transportSettingsProvider.notifier)
+            .save(now.withBlocked(bob.peer.id, on));
+      }
+
+      await block(true);
+      await alice.send('blockerad');
+      await bob.fetchAll();
+      expect(bob.texts, isEmpty);
+      final before = bob.relay.fetches;
+      bob.transport.resume();
+      await pumpEventQueue();
+      bob.transport.pause();
+      expect(bob.relay.fetches, before, reason: 'no mailbox of Alice fetched');
+      final dropped = bob.relay.dropped.length;
+      await bob.send('väntar på avblockering');
+      await bob.transport.sendPending();
+      expect(bob.relay.dropped.length, dropped);
+      expect(await bob.crypto.olm.outbox(), hasLength(1));
+
+      await block(false);
+      await bob.fetchAll();
+      expect(bob.texts, contains('blockerad'));
+      await bob.transport.sendPending();
+      expect(await bob.crypto.olm.outbox(), isEmpty);
+      await alice.fetchAll();
+      expect(alice.texts, contains('väntar på avblockering'));
+    },
+  );
+
   test('"För alltid" removes nothing by time: ten years on, a round and a '
       'start still show it (the owner\'s decision 2026-11-30, 0010)', () async {
     final (alice, bob) = await met();

@@ -41,6 +41,7 @@ Future<ProviderContainer> _pumpChat(
   Uri? server,
   bool incognitoKeyboard = true,
   Set<String> monochromeChats = const {},
+  Set<String> blockedChats = const {},
 }) async {
   final container = ProviderContainer(
     overrides: [
@@ -51,6 +52,7 @@ Future<ProviderContainer> _pumpChat(
             server: server,
             incognitoKeyboard: incognitoKeyboard,
             monochromeChats: monochromeChats,
+            blockedChats: blockedChats,
           ),
         ),
       ),
@@ -84,6 +86,21 @@ Future<ProviderContainer> _pumpChat(
 final _peerId = PublicIdentity(List.generate(32, (i) => i + 1)).hash.hex;
 
 void main() {
+  testWidgets('a blocked contact: the chat says so and has no input (F17)', (
+    tester,
+  ) async {
+    await _pumpChat(tester, blockedChats: {_peerId});
+    expect(
+      find.text(
+        'Du har blockerat Jonas. Appen hämtar inga meddelanden från Jonas och '
+        'skickar inga. Du avblockerar under Inställningar › Chattar.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.byType(TextField), findsNothing);
+    expect(find.byTooltip('Skicka'), findsNothing);
+  });
+
   testWidgets('"Svartvitt" shows the chat in the black and white palette, '
       'and the menu saves the choice for this chat only (F18)', (tester) async {
     BuildContext field() => tester.element(find.text('Skriv ett meddelande'));

@@ -58,7 +58,7 @@ class SettingsScreen extends ConsumerWidget {
           const _Entry(
             icon: Icons.chat_bubble_outline_rounded,
             title: ChatsSettingsPage.title,
-            subtitle: 'Radera alla chattar',
+            subtitle: 'Radera alla chattar och blockera',
             page: ChatsSettingsPage(),
           ),
           const _Entry(

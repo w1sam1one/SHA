@@ -193,4 +193,23 @@ void main() {
       {a, b},
     );
   });
+
+  test('blocked contacts: kept through the saved map, only contact IDs are '
+      'read, and unblocking removes one (F17)', () {
+    final a = 'c3' * 32;
+    final b = 'd4' * 32;
+    final s = const TransportSettings()
+        .withBlocked(a, true)
+        .withBlocked(b, true)
+        .withBlocked(b, false);
+    expect(s.isBlocked(a), isTrue);
+    expect(s.isBlocked(b), isFalse);
+    expect(s.toMap()['blocked'], a);
+    expect(TransportSettings.fromMap(s.toMap()).blockedChats, {a});
+    expect(
+      TransportSettings.fromMap({'blocked': '$a,inte-ett-id,'}).blockedChats,
+      {a},
+    );
+    expect(const TransportSettings().toMap().containsKey('blocked'), isFalse);
+  });
 }

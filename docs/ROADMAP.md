@@ -249,7 +249,8 @@ när ägaren har godkänt dem. Video tas senare.
     2026-11-30);
   - ~~Utseende: tema (system, ljust, mörkt) och textstorlek~~ (gjort
     2026-11-30);
-  - Chattar: blockera och radera en kontakt. Att radera en kontakt, och
+  - ~~Chattar: blockera en kontakt~~ (gjort 2026-11-30);
+  - Chattar: radera en kontakt. Att radera en kontakt, och
     att "Radera alla chattar" också tar bort det som väntar i utkorgen,
     kräver nya anrop i Olm-lagret (G15);
   - Språk: beslutsunderlag först (G13);
@@ -453,6 +454,12 @@ och på hemsidan, och APK:ns SHA-256 i releasen och på hemsidan (0014,
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-11-30 – F17, blockera: under Inställningar › Chattar kan en kontakt
+  blockeras (dialogen frågar först och säger vad som händer). Appen hämtar
+  då inga av kontaktens brevlådor och skickar inget till den; det som väntar
+  i utkorgen skickas när kontakten avblockeras, och chatten visar att den är
+  blockerad i stället för skrivfältet. Valet sparas i inställningarna
+  (`blocked`, bara kontakt-ID:n). Att radera en kontakt väntar på G15.
 - 2026-11-30 – F18: tema per chatt, Standard eller Svartvitt, i chattens
   meny (paletten-knappen överst). Svartvitt är en mörkare palett i grått,
   svart och vitt (`ShaColors.monochrome`); grönt för "verifierad i person",

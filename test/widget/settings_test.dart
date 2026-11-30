@@ -8,6 +8,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sha/core/providers.dart';
+import 'package:sha/crypto/crypto.dart';
+import 'package:sha/features/contacts/contacts_store.dart';
 import 'package:sha/features/app_info/app_signature.dart';
 import 'package:sha/features/app_info/app_version.dart';
 import 'package:sha/features/settings/about_page.dart';
@@ -205,6 +207,42 @@ void main() {
     await tester.pumpAndSettle();
     expect(transport.deletes, 1);
     expect(find.text(ChatsSettingsPage.done), findsOneWidget);
+  });
+
+  testWidgets('Chattar: blocking a contact asks first; unblocking does not '
+      '(F17)', (tester) async {
+    final (:settings, :container) = await pump(
+      tester,
+      const ChatsSettingsPage(),
+    );
+    final peer = PublicIdentity(List.generate(32, (i) => i + 7));
+    container
+        .read(contactsProvider.notifier)
+        .add(
+          Contact(identity: peer, name: 'Jonas', verifiedAt: DateTime(2026)),
+        );
+    await tester.pumpAndSettle();
+    expect(find.text(ChatsSettingsPage.blockText), findsOneWidget);
+    final jonas = find.widgetWithText(SwitchListTile, 'Jonas');
+    await tester.scrollUntilVisible(jonas, 100);
+    await tester.tap(jonas);
+    await tester.pumpAndSettle();
+    expect(find.text(ChatsSettingsPage.blockTitle('Jonas')), findsOneWidget);
+    expect(find.text(ChatsSettingsPage.blockConfirm('Jonas')), findsOneWidget);
+    await tester.tap(find.text('Avbryt'));
+    await tester.pumpAndSettle();
+    expect(settings.saved, isEmpty);
+
+    await tester.tap(jonas);
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(TextButton, 'Blockera'));
+    await tester.pumpAndSettle();
+    expect(settings.saved.last.isBlocked(peer.hash.hex), isTrue);
+
+    await tester.tap(jonas);
+    await tester.pumpAndSettle();
+    expect(find.text(ChatsSettingsPage.blockTitle('Jonas')), findsNothing);
+    expect(settings.saved.last.isBlocked(peer.hash.hex), isFalse);
   });
 
   testWidgets('Om SHA: the version, the fingerprint and the licenses', (

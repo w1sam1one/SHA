@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/theme.dart';
 import '../../core/errors.dart';
+import '../contacts/contacts_store.dart';
 import '../transport/transport.dart';
 import 'settings_page.dart';
 
@@ -26,6 +27,19 @@ class ChatsSettingsPage extends ConsumerStatefulWidget {
       'vanligt och sparas sedan som du har valt under Historik.';
 
   static const String done = 'Alla chattar är raderade.';
+
+  static const String blockText =
+      'En blockerad kontakt får du inga meddelanden från, och appen skickar '
+      'inga till den. Kontakten finns kvar.';
+
+  static String blockTitle(String name) => 'Blockera $name?';
+
+  static String blockConfirm(String name) =>
+      'Appen hämtar inga meddelanden från $name medan kontakten är '
+      'blockerad. Det $name skickar under tiden ligger kvar på servern i högst '
+      '48 timmar och försvinner sedan. Det du har skrivit men inte skickat än '
+      'skickas först när du avblockerar. SHA säger inget till $name, men '
+      'servern kan se att brevlådorna inte hämtas.';
 
   @override
   ConsumerState<ChatsSettingsPage> createState() => _ChatsSettingsPageState();
@@ -73,6 +87,44 @@ class _ChatsSettingsPageState extends ConsumerState<ChatsSettingsPage> {
     }
   }
 
+  Future<void> _setBlocked(Contact contact, bool blocked) async {
+    final settings = ref.read(transportSettingsProvider).value;
+    if (settings == null) return;
+    if (blocked) {
+      final sure = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(ChatsSettingsPage.blockTitle(contact.name)),
+          content: Text(ChatsSettingsPage.blockConfirm(contact.name)),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: const Text('Avbryt'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: const Text('Blockera'),
+            ),
+          ],
+        ),
+      );
+      if (sure != true || !mounted) return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await ref
+          .read(transportSettingsProvider.notifier)
+          .save(settings.withBlocked(contact.id, blocked));
+    } catch (e) {
+      if (mounted) setState(() => _error = describeError(e));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text(ChatsSettingsPage.title)),
@@ -102,6 +154,17 @@ class _ChatsSettingsPageState extends ConsumerState<ChatsSettingsPage> {
             label: const Text('Radera alla chattar'),
           ),
         ),
+        const SettingsHeading('Blockera'),
+        const SettingsText(ChatsSettingsPage.blockText),
+        for (final c in ref.watch(contactsProvider))
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(c.name),
+            value:
+                ref.watch(transportSettingsProvider).value?.isBlocked(c.id) ??
+                false,
+            onChanged: _busy ? null : (on) => _setBlocked(c, on),
+          ),
       ],
     ),
   );
