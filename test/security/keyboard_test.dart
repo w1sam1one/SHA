@@ -2,9 +2,52 @@
 // what is typed (`enableIMEPersonalizedLearning`), so a new field cannot
 // forget it and learn by default. The chat, the contact's name and the
 // search follow the setting (on from the start); the others never learn.
+import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sha/core/providers.dart';
+import 'package:sha/features/contacts/contacts_screen.dart';
+import 'package:sha/features/transport/transport.dart';
+import 'package:sha/features/transport/transport_settings.dart';
+
+import '../support/in_memory_vault.dart';
+
+/// Settings that are read after [read] completes, or fail with [error].
+final class _Settings extends TransportSettingsStore {
+  _Settings({this.settings = const TransportSettings(), this.read, this.error});
+
+  final TransportSettings settings;
+  final Completer<void>? read;
+  final Object? error;
+
+  @override
+  Future<TransportSettings> build() async {
+    await read?.future;
+    final e = error;
+    if (e != null) throw e;
+    return settings;
+  }
+}
+
+Future<bool> _searchLearns(WidgetTester tester, _Settings settings) async {
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [
+        keyVaultProvider.overrideWithValue(InMemoryVault()),
+        transportSettingsProvider.overrideWith(() => settings),
+      ],
+      retry: (count, error) => null,
+      child: const MaterialApp(home: ContactsScreen()),
+    ),
+  );
+  await tester.pump();
+  return tester
+      .widget<TextField>(find.byType(TextField))
+      .enableIMEPersonalizedLearning;
+}
 
 /// The arguments of each `TextField(` call in [source], to its closing
 /// parenthesis.
@@ -72,5 +115,30 @@ void main() {
     expect(calls, hasLength(2));
     expect(calls.first.contains('enableIMEPersonalizedLearning:'), isFalse);
     expect(calls.last.contains('enableIMEPersonalizedLearning:'), isTrue);
+  });
+
+  testWidgets('the search is incognito while the settings are read, when '
+      'they cannot be read, and by default; it learns only when the user '
+      'turns it off (review of #87)', (tester) async {
+    final read = Completer<void>();
+    expect(await _searchLearns(tester, _Settings(read: read)), isFalse);
+    read.complete();
+    await tester.pumpWidget(const SizedBox());
+    expect(
+      await _searchLearns(tester, _Settings(error: StateError('trasigt'))),
+      isFalse,
+    );
+    await tester.pumpWidget(const SizedBox());
+    expect(await _searchLearns(tester, _Settings()), isFalse);
+    await tester.pumpWidget(const SizedBox());
+    expect(
+      await _searchLearns(
+        tester,
+        _Settings(settings: const TransportSettings(incognitoKeyboard: false)),
+      ),
+      isTrue,
+    );
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(minutes: 1));
   });
 }

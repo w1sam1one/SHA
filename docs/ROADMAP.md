@@ -460,7 +460,8 @@ Nyast först. En rad per paket eller körning som ändrar något.
   alltid" sist (0010), som inte tar bort något efter tid. Chattar:
   "Radera alla chattar" tar bort historiken, det lästa men inte visade och
   chattarna med Olm-lagrets befintliga anrop; det som väntar i utkorgen
-  blir kvar och skickas, och dialogen säger det. Om SHA: versionen från
+  blir kvar, skickas och sparas sedan enligt Historik, och dialogen säger
+  det. Om SHA: versionen från
   Android, fingeravtrycket och licenserna. Texterna i "Teknisk
   information", ändringsloggen, butikstexterna (behöver ägarens ok igen),
   integritetspolicyn, Data safety, README, hotmodellen och

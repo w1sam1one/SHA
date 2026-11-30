@@ -246,14 +246,20 @@ class Transport {
   /// as the history says, and a message that arrives while this runs. The
   /// contacts and their sessions stay. Only existing calls of the Olm layer
   /// are used.
+  ///
+  /// A restore that is running is waited for first, so it cannot add back
+  /// what was read before. The history goes last, after the inbox, so that
+  /// a message the chat keeps while this runs goes too.
   Future<void> deleteAllChats() async {
     final olm = _crypto.olm;
-    await olm.clearHistory();
+    final running = _restoring;
+    if (running != null) await running.catchError((_) {});
     final removed = <String>{};
     for (final m in await olm.inbox()) {
       await olm.markShown(m.id);
       removed.add(m.id);
     }
+    await olm.clearHistory();
     _ref
         .read(messageStoreProvider.notifier)
         .removeWhere(
@@ -463,7 +469,8 @@ class Transport {
       // every start the settings listener restarts the first round while
       // the settings load, and the second one must still be the opening
       // round. Without a server, or after a failure, the first round that
-      // gets here is the opening round too.
+      // gets here is the opening round too. (Since F17 the app lock reads
+      // the settings at start, so they are often read before this.)
       final opening = _opening;
       _opening = false;
       _lastRoundAt = _now();

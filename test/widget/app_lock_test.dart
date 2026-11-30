@@ -1,6 +1,7 @@
 // F4, step 1 of (B) in 0011: the app is locked with the phone's own lock
 // when it opens and after the chosen time in the background, 5 minutes by
-// default (the owner's decision 2026-11-30: at once, 1, 5 or 15 minutes). The phone's prompt and
+// default (the owner's decision 2026-11-30: at once, 1, 5 or 15
+// minutes). The phone's prompt and
 // its clock are fakes here; on a phone they are BiometricPrompt or
 // KeyguardManager, and SystemClock.elapsedRealtime.
 import 'dart:async';
@@ -73,6 +74,10 @@ final class FakeSettings extends TransportSettingsStore {
     await read?.future;
     return TransportSettings(lockAfter: lockAfter);
   }
+
+  @override
+  Future<void> save(TransportSettings settings) async =>
+      state = AsyncData(settings);
 }
 
 /// The lock around the whole navigator, as in the app: a page opened on
@@ -260,6 +265,25 @@ void main() {
     expect(locked, findsOneWidget);
     expect(lock.asked, hasLength(2));
     read.complete();
+  });
+
+  testWidgets('a new choice while the app is open does not lock it or ask '
+      'again (the lock listens to the settings, review of #87)', (
+    tester,
+  ) async {
+    final lock = await unlocked(tester);
+    final container = ProviderScope.containerOf(tester.element(content));
+    await container
+        .read(transportSettingsProvider.notifier)
+        .save(const TransportSettings(lockAfter: LockAfter.one));
+    await tester.pumpAndSettle();
+    expect(content, findsOneWidget);
+    expect(lock.asked, hasLength(1));
+    // And the new choice is the one that counts.
+    await lifecycle(tester, toBackground);
+    lock.now += const Duration(minutes: 2);
+    await lifecycle(tester, toFront);
+    expect(locked, findsOneWidget);
   });
 
   testWidgets('a page opened on top is hidden when the app locks again, and '

@@ -22,8 +22,8 @@ class ChatsSettingsPage extends ConsumerStatefulWidget {
   static const String confirmText =
       'Alla meddelanden i alla chattar tas bort ur appen, också de du inte '
       'har läst. Kontakterna finns kvar. Det går inte att ångra.\n\n'
-      'Meddelanden som inte har skickats än ligger kvar tills de har '
-      'skickats.';
+      'Meddelanden som inte har skickats än ligger kvar. De skickas som '
+      'vanligt och sparas sedan som du har valt under Historik.';
 
   static const String done = 'Alla chattar är raderade.';
 
@@ -84,9 +84,12 @@ class _ChatsSettingsPageState extends ConsumerState<ChatsSettingsPage> {
         if (_error != null)
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
-            child: Text(
-              _error!,
-              style: const TextStyle(color: ShaColors.danger),
+            child: Semantics(
+              liveRegion: true,
+              child: Text(
+                _error!,
+                style: const TextStyle(color: ShaColors.danger),
+              ),
             ),
           ),
         const SizedBox(height: 6),

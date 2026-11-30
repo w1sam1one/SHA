@@ -50,16 +50,16 @@ Alla tester körs i CI på varje PR (`.github/workflows/ci.yml`):
 | Texterna i §10 | 5 | `test/features/notice_texts_test.dart` | Datorn |
 | Inga loggar, inga felobjekt i texter, inget som liknar nycklar | 5 | `test/security/no_logging_test.dart` | Datorn |
 | Inga kryptoord i texter, inga löften som inte håller (0002, "Formuleringar i appen"), låsta Olm-versioner | 4 | `test/security/` | Datorn |
-| Skärmar: chatten, QR-fliken, livscykeln, återställning, licenssidan (F5), vad servern ser och VPN-meningen (F5), valet av historik (F3), kontrast | 23 | `test/widget/`, `test/ui/` | Datorn |
-| App-låset (F4): låst vid start, avbrutet, den valda tiden i bakgrunden (direkt, 5 och 15 minuter, och direkt när inställningarna inte är lästa) mätt med telefonens tid sedan start, telefonens egen fråga, en långsam PIN-skärm, inget skärmlås, fel håller det låst, en öppen sida bakom låset, hemskärmen bakom låset, en notis, skärmen täckt vid återkomst, åter i bakgrunden under kontrollen, kanalen till Android | 23 | `test/widget/app_lock_test.dart` | Datorn (en låtsastelefon) |
+| Skärmar: chatten, QR-fliken, livscykeln, återställning, licenssidan (F5), vad servern ser och VPN-meningen (F5), kontrast | 22 | `test/widget/`, `test/ui/` | Datorn |
+| App-låset (F4): låst vid start, avbrutet, den valda tiden i bakgrunden (direkt, 5 och 15 minuter, och direkt när inställningarna inte är lästa) mätt med telefonens tid sedan start, telefonens egen fråga, en långsam PIN-skärm, inget skärmlås, fel håller det låst, en öppen sida bakom låset, hemskärmen bakom låset, en notis, skärmen täckt vid återkomst, åter i bakgrunden under kontrollen, kanalen till Android, ett nytt val medan appen är öppen låser inte | 24 | `test/widget/app_lock_test.dart` | Datorn (en låtsastelefon) |
 | Relayn: gränser, loggar utan IP, spamgräns | – | `relay/*_test.go` | Datorn |
 | Slumptal för långlivade nycklar (`entropy.dart`) | 3 | `test/crypto/entropy_test.dart` | Datorn |
 | X25519, HKDF och brevlåde-ID (används för §3 (A)), och det gamla formatet 2 | 19 | `test/crypto/crypto_service_test.dart` | Datorn |
 | AES-256-GCM och utfyllnaden i format 2 | 9 | `test/crypto/aes_gcm_test.dart`, `test/crypto/padding_test.dart` | Datorn |
 | Serverns adress, intervallet, historikens längd (också "För alltid"), låstiden och tangentbordet | 6 | `test/features/transport_settings_test.dart` | Datorn |
 | Inställningarnas sidor (F17): en per område, Integritet, Historik med "För alltid", "Radera alla chattar" som frågar först, Om SHA med versionen | 7 | `test/widget/settings_test.dart` | Datorn |
-| "Radera alla chattar" (F17): historiken, det lästa men inte visade och chattarna tas bort, det som väntar på att skickas blir kvar och skickas; "För alltid" tar inte bort något efter tio år | 2 | `test/features/transport_test.dart` | Datorn |
-| Inkognitotangentbordet (F17): varje textfält sätter `enableIMEPersonalizedLearning`, chatten, namnet och sökningen följer inställningen | 4 | `test/security/keyboard_test.dart`, `test/widget/chat_screen_test.dart` | Datorn |
+| "Radera alla chattar" (F17): historiken, det lästa men inte visade och chattarna tas bort, det som väntar på att skickas blir kvar och skickas; "För alltid" tar inte bort något efter tio år, och ett meddelande som kommer under raderingen blir kvar | 2 | `test/features/transport_test.dart` | Datorn |
+| Inkognitotangentbordet (F17): varje textfält sätter `enableIMEPersonalizedLearning`; chatten, namnet och sökningen följer inställningen, och sökningen är inkognito medan inställningarna läses och när de inte går att läsa | 5 | `test/security/keyboard_test.dart`, `test/widget/chat_screen_test.dart` | Datorn |
 | Versionen från Android (F17) | 1 | `integration_test/app_signature_test.dart` | Emulatorn |
 | "Verifierad i person" | 3 | `test/security/trust_display_test.dart` | Datorn |
 | Olm i appbygget: biblioteket laddas och en session går åt båda hållen | 2 | `integration_test/olm_build_test.dart` | Emulatorn |

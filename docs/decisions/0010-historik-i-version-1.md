@@ -91,8 +91,9 @@ kryptoexperten har granskat antagandet om Keystore ovan.
   fortfarande 30 dagar. Texten i appen: meddelandena sparas krypterade på
   telefonen tills du raderar dem själv. Beslutat 2026-11-30.
   - Byggt i F17: med "För alltid" tas inget bort efter tid, bara när
-    användaren väljer "Radera alla chattar" under Inställningar › Chattar
-    (eller "Spara inte", som tar bort hela historiken). Texten i appen
+    användaren väljer "Radera alla chattar" under Inställningar › Chattar,
+    "Spara inte" (som tar bort hela historiken) eller en kortare tid (som
+    genast tar bort det som är äldre, som förut). Texten i appen
     säger var: "Meddelandena sparas krypterade på telefonen tills du
     raderar dem själv, under Chattar."
   - Samma nyckel som allt annat (se (B) ovan): det som raderas tas bort ur

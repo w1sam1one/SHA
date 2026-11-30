@@ -63,9 +63,12 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
             if (_error != null)
               Padding(
                 padding: const EdgeInsets.only(bottom: 12),
-                child: Text(
-                  _error!,
-                  style: const TextStyle(color: ShaColors.danger),
+                child: Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    _error!,
+                    style: const TextStyle(color: ShaColors.danger),
+                  ),
                 ),
               ),
             ...widget.body(context, value, _save, _busy),
@@ -148,6 +151,7 @@ class SettingsChoice<T> extends StatelessWidget {
         for (final v in values)
           RadioListTile<T>(
             contentPadding: EdgeInsets.zero,
+            enabled: onChosen != null,
             value: v,
             title: Text(label(v)),
             subtitle: switch (subtitle?.call(v)) {

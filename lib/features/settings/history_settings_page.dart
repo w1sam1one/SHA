@@ -13,7 +13,7 @@ class HistorySettingsPage extends StatelessWidget {
   static const String intro =
       'Hur länge appen sparar meddelanden som har skickats eller visats. '
       'De sparas krypterade på telefonen och tas bort ur appen när tiden '
-      'har gått.';
+      'har gått, om du inte väljer För alltid.';
 
   /// The owner's text for "För alltid" (2026-11-30).
   static const String forever =

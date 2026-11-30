@@ -25,7 +25,8 @@ en kryptoexpert har granskat kryptot (G6) och koden har licensen AGPL-3.0
 - Historiken sparas i 30 dagar om du inte väljer något annat: Spara inte,
   7 dagar, 30 dagar, 1 år eller För alltid, tills du raderar den själv.
 - Du kan radera alla chattar under Inställningar › Chattar. Kontakterna
-  finns kvar.
+  finns kvar. Meddelanden som inte har skickats än skickas som vanligt
+  och sparas sedan som du har valt.
 - Har telefonen ett skärmlås, låses appen med det när den öppnas och när
   den har varit i bakgrunden så länge du väljer: direkt, efter 1, 5 eller
   15 minuter. Från början är det 5 minuter.

@@ -273,8 +273,25 @@ void main() {
       expect(await bob.crypto.olm.inbox(), hasLength(1));
       expect(await bob.crypto.olm.outbox(), hasLength(1));
 
+      // One that arrives while it runs: in the chat, not in the inbox read.
+      bob.container
+          .read(messageStoreProvider.notifier)
+          .add(
+            bob.peer.id,
+            ChatMessage(
+              id: 'under',
+              outgoing: false,
+              sentAt: DateTime.now().toUtc(),
+              text: 'under raderingen',
+              savedId: 'inte-läst-än',
+              shown: false,
+            ),
+          );
       await bob.transport.deleteAllChats();
-      expect(bob.texts, ['väntar']);
+      expect(bob.texts, ['väntar', 'under raderingen']);
+      bob.container
+          .read(messageStoreProvider.notifier)
+          .removeWhere((m) => m.id == 'under');
       expect(await bob.crypto.olm.history(), isEmpty);
       expect(await bob.crypto.olm.inbox(), isEmpty);
       expect(await bob.crypto.olm.contacts(), hasLength(1));
