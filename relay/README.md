@@ -72,12 +72,17 @@ Allt annat ger `404`, eller `405` för fel metod på en känd sökväg, även
   sedan relayn startade i mikrosekunder, alltid större än förra paketets i
   hela relayn. Relayn har också en slumpad **instans** (8 byte) som byts vid
   varje start. Varje `200` på `GET` har `Sha-Cursor` (markören att fråga
-  med nästa gång: det sista paketets, eller `after` om inget kom) och
+  med nästa gång: det sista paketets, eller `after` om inget kom, 0 vid en
+  annan instans) och
   `Sha-Instance`, båda som 16 hex-tecken. Med `after` och `instance` (båda
   eller ingen) lämnas bara paket efter markören ut. Är instansen en annan
   än den här starten lämnas allt ut, eftersom paketen ändå försvann vid
   omstarten. Utan dem är svaret som förut. En okänd och en tom brevlåda ger
   samma svar också med markör.
+- **Vad markören visar:** den som har brevlådans ID ser när varje paket
+  kom fram, på mikrosekunden, och hur länge relayn har varit igång.
+  Instansen visar att relayn har startat om. Instansen är densamma för
+  alla klienter och kopplar inte ihop dem.
 - **Alla svar** har `Cache-Control: no-store`.
 
 ## Gränser och varför
