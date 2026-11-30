@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/theme.dart';
+import '../../l10n/app_texts.dart';
 import '../transport/transport.dart';
 import '../transport/transport_settings.dart';
 import 'about_page.dart';
@@ -21,9 +22,10 @@ class SettingsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(transportSettingsProvider).value;
     final server = settings?.server;
+    final t = AppTexts.of(context);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Inställningar', style: TextStyle(fontSize: 26)),
+        title: Text(t.settingsTitle, style: const TextStyle(fontSize: 26)),
       ),
       body: ListView(
         padding: const EdgeInsets.symmetric(vertical: 8),
@@ -32,28 +34,31 @@ class SettingsScreen extends ConsumerWidget {
             icon: Icons.dns_outlined,
             title: ServerSettingsPage.title,
             subtitle: server == null
-                ? 'Ingen server är inställd'
+                ? t.settingsNoServer
                 : '${server.host} · ${describeInterval(settings!.fetchEvery).toLowerCase()}',
             page: const ServerSettingsPage(),
           ),
           _Entry(
             icon: Icons.palette_outlined,
-            title: AppearanceSettingsPage.title,
+            title: t.appearanceTitle,
             subtitle: settings == null
-                ? 'Tema och textstorlek'
-                : '${settings.theme.label} · text ${settings.textSize.label.toLowerCase()}',
+                ? t.settingsAppearanceHint
+                : t.settingsAppearanceSummary(
+                    settings.theme,
+                    settings.textSize,
+                  ),
             page: const AppearanceSettingsPage(),
           ),
-          const _Entry(
+          _Entry(
             icon: Icons.shield_outlined,
-            title: PrivacySettingsPage.title,
-            subtitle: 'Tangentbordet och app-låset',
-            page: PrivacySettingsPage(),
+            title: t.privacyTitle,
+            subtitle: t.settingsPrivacyHint,
+            page: const PrivacySettingsPage(),
           ),
           _Entry(
             icon: Icons.history_rounded,
-            title: HistorySettingsPage.title,
-            subtitle: settings?.history.label ?? '',
+            title: t.historyTitle,
+            subtitle: settings == null ? '' : t.historyLength(settings.history),
             page: const HistorySettingsPage(),
           ),
           const _Entry(
@@ -62,11 +67,11 @@ class SettingsScreen extends ConsumerWidget {
             subtitle: 'Radera alla chattar och blockera',
             page: ChatsSettingsPage(),
           ),
-          const _Entry(
+          _Entry(
             icon: Icons.info_outline_rounded,
-            title: AboutPage.title,
-            subtitle: 'Version, fingeravtryck och licenser',
-            page: AboutPage(),
+            title: t.aboutTitle,
+            subtitle: t.settingsAboutHint,
+            page: const AboutPage(),
           ),
         ],
       ),

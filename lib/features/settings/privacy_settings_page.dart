@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../l10n/app_texts.dart';
 import '../transport/transport_settings.dart';
 import 'settings_page.dart';
 
@@ -8,40 +9,31 @@ import 'settings_page.dart';
 class PrivacySettingsPage extends StatelessWidget {
   const PrivacySettingsPage({super.key});
 
-  static const String title = 'Integritet';
-
-  static const String keyboard =
-      'Appen ber tangentbordet att inte lära sig av det du skriver, till '
-      'exempel nya ord och namn. De flesta tangentbord följer det, men appen '
-      'kan inte kontrollera det.';
-
-  static const String lock =
-      'Appen låses när den öppnas, och igen när den har varit i bakgrunden '
-      'så länge som du väljer här. Du låser upp med telefonens eget lås. Har '
-      'telefonen inget skärmlås låses appen inte.';
-
   @override
-  Widget build(BuildContext context) => SettingsPage(
-    title: title,
-    body: (context, current, save, busy) => [
-      const SettingsHeading('Tangentbordet', first: true),
-      SwitchListTile(
-        contentPadding: EdgeInsets.zero,
-        title: const Text('Inkognitotangentbord'),
-        subtitle: const Text(keyboard),
-        value: current.incognitoKeyboard,
-        onChanged: busy
-            ? null
-            : (on) => save(current.copyWith(incognitoKeyboard: on)),
-      ),
-      const SettingsHeading('Lås appen'),
-      const SettingsText(lock),
-      SettingsChoice<LockAfter>(
-        values: LockAfter.values,
-        label: (l) => l.label,
-        chosen: current.lockAfter,
-        onChosen: busy ? null : (l) => save(current.copyWith(lockAfter: l)),
-      ),
-    ],
-  );
+  Widget build(BuildContext context) {
+    final t = AppTexts.of(context);
+    return SettingsPage(
+      title: t.privacyTitle,
+      body: (context, current, save, busy) => [
+        SettingsHeading(t.keyboardHeading, first: true),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text(t.incognitoKeyboard),
+          subtitle: Text(t.keyboardText),
+          value: current.incognitoKeyboard,
+          onChanged: busy
+              ? null
+              : (on) => save(current.copyWith(incognitoKeyboard: on)),
+        ),
+        SettingsHeading(t.lockHeading),
+        SettingsText(t.lockText),
+        SettingsChoice<LockAfter>(
+          values: LockAfter.values,
+          label: t.lockAfter,
+          chosen: current.lockAfter,
+          onChosen: busy ? null : (l) => save(current.copyWith(lockAfter: l)),
+        ),
+      ],
+    );
+  }
 }

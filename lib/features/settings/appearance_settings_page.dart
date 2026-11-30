@@ -1,41 +1,38 @@
 import 'package:flutter/material.dart';
 
+import '../../l10n/app_texts.dart';
 import '../transport/transport_settings.dart';
 import 'settings_page.dart';
 
-/// The theme and the text size (F17). The language comes with its own
-/// decision (G13 in docs/ROADMAP.md).
+/// The theme and the text size (F17). The language comes when every text
+/// is in `lib/l10n` (0022 (B2)).
 class AppearanceSettingsPage extends StatelessWidget {
   const AppearanceSettingsPage({super.key});
 
-  static const String title = 'Utseende';
-
-  static const String textSizeText =
-      'Gäller utöver telefonens egen textstorlek.';
-
-  static const String sample = 'Så här stor blir texten i appen.';
-
   @override
-  Widget build(BuildContext context) => SettingsPage(
-    title: title,
-    body: (context, current, save, busy) => [
-      const SettingsHeading('Tema', first: true),
-      SettingsChoice<ThemeChoice>(
-        values: ThemeChoice.values,
-        label: (t) => t.label,
-        chosen: current.theme,
-        onChosen: busy ? null : (t) => save(current.copyWith(theme: t)),
-      ),
-      const SettingsHeading('Textstorlek'),
-      const SettingsText(textSizeText),
-      SettingsChoice<TextSize>(
-        values: TextSize.values,
-        label: (t) => t.label,
-        chosen: current.textSize,
-        onChosen: busy ? null : (t) => save(current.copyWith(textSize: t)),
-      ),
-      const SizedBox(height: 8),
-      const Text(sample),
-    ],
-  );
+  Widget build(BuildContext context) {
+    final t = AppTexts.of(context);
+    return SettingsPage(
+      title: t.appearanceTitle,
+      body: (context, current, save, busy) => [
+        SettingsHeading(t.themeHeading, first: true),
+        SettingsChoice<ThemeChoice>(
+          values: ThemeChoice.values,
+          label: t.themeChoice,
+          chosen: current.theme,
+          onChosen: busy ? null : (c) => save(current.copyWith(theme: c)),
+        ),
+        SettingsHeading(t.textSizeHeading),
+        SettingsText(t.textSizeText),
+        SettingsChoice<TextSize>(
+          values: TextSize.values,
+          label: t.textSize,
+          chosen: current.textSize,
+          onChosen: busy ? null : (s) => save(current.copyWith(textSize: s)),
+        ),
+        const SizedBox(height: 8),
+        Text(t.textSizeSample),
+      ],
+    );
+  }
 }

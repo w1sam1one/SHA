@@ -69,17 +69,16 @@ const int mailboxesPerContact = 3;
 /// sent, as before F3. With [forever] nothing is removed by time: only by
 /// the user (the owner's decision 2026-11-30, 0010).
 enum HistoryLength {
-  none(Duration.zero, 'Spara inte'),
-  week(Duration(days: 7), '7 dagar'),
-  month(Duration(days: 30), '30 dagar'),
-  year(Duration(days: 365), '1 år'),
-  forever(null, 'För alltid');
+  none(Duration.zero),
+  week(Duration(days: 7)),
+  month(Duration(days: 30)),
+  year(Duration(days: 365)),
+  forever(null);
 
-  const HistoryLength(this.duration, this.label);
+  const HistoryLength(this.duration);
 
   /// Null for [forever].
   final Duration? duration;
-  final String label;
 
   bool get keeps => this != none;
 
@@ -101,40 +100,31 @@ enum HistoryLength {
 /// the owner's decision 2026-11-30): at once, or after 1, 5 or 15 minutes,
 /// with 5 minutes as before by default.
 enum LockAfter {
-  now(Duration.zero, 'Direkt'),
-  one(Duration(minutes: 1), 'Efter 1 minut'),
-  five(Duration(minutes: 5), 'Efter 5 minuter'),
-  fifteen(Duration(minutes: 15), 'Efter 15 minuter');
+  now(Duration.zero),
+  one(Duration(minutes: 1)),
+  five(Duration(minutes: 5)),
+  fifteen(Duration(minutes: 15));
 
-  const LockAfter(this.duration, this.label);
+  const LockAfter(this.duration);
 
   final Duration duration;
-  final String label;
 }
 
 /// The app's theme (F17): as the phone, light or dark, as the phone from
-/// the start.
-enum ThemeChoice {
-  system('Som telefonen'),
-  light('Ljust'),
-  dark('Mörkt');
-
-  const ThemeChoice(this.label);
-
-  final String label;
-}
+/// the start. What each choice is called is in `lib/l10n` (0022 (B2)), as
+/// for the other choices here.
+enum ThemeChoice { system, light, dark }
 
 /// The size of the text (F17), on top of the phone's own text size.
 enum TextSize {
-  smaller(0.9, 'Mindre'),
-  normal(1.0, 'Normal'),
-  larger(1.15, 'Större'),
-  largest(1.3, 'Störst');
+  smaller(0.9),
+  normal(1.0),
+  larger(1.15),
+  largest(1.3);
 
-  const TextSize(this.factor, this.label);
+  const TextSize(this.factor);
 
   final double factor;
-  final String label;
 
   /// How it is saved: the factor in percent.
   String get stored => '${(factor * 100).round()}';
