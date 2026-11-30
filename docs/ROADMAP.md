@@ -281,8 +281,9 @@ när ägaren har godkänt dem. Video tas senare.
 ### Grindar (bara ägaren)
 
 - **G13 – Språk.** Beslutsunderlaget
-  [0022](decisions/0022-sprak-i-appen.md) (tillsammans med d-7 i F16): vilka beroenden (`flutter_localizations` ur SDK:n), och de
-  engelska texterna, som ägaren godkänner.
+  [0022](decisions/0022-sprak-i-appen.md) (tillsammans med d-7 i F16):
+  vilka beroenden (`flutter_localizations` ur SDK:n), och de engelska
+  texterna, som ägaren godkänner.
 - **G14 – Notiser.** Beslutsunderlaget
   [0023](decisions/0023-notiser.md): en ny behörighet
   (`POST_NOTIFICATIONS`), och om appen ska hämta medan den är i
@@ -459,8 +460,9 @@ Nyast först. En rad per paket eller körning som ändrar något.
   `flutter_localizations`, sedan hela appen på engelska med egna tabeller)
   och [0023](decisions/0023-notiser.md) notiser (rekommendation: en frivillig
   förgrundstjänst om ägaren ändrar "Målet", annars vänta). 0023 fann att
-  valvets nyckel kräver en upplåst telefon också för att spara, så appen kan
-  troligen inte ta emot något medan telefonen är låst (ej provat).
+  valvets nyckel på Android 12 och senare kräver en upplåst telefon också
+  för att spara, så appen kan där troligen inte ta emot något medan
+  telefonen är låst (ej provat).
 - 2026-11-30 – Olm 0.10.0 i appen och spiken, enligt ägarens besked
   2026-11-29 (0004 §12 punkt 4): Dependabots #86 gällde bara spiken, så
   båda uppdaterades här med Flutter 3.47.7 och #86 stängs. 0.10.0 är 0.9.2

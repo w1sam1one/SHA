@@ -29,7 +29,7 @@ tillsammans.
 
 ## Fakta
 
-### Läst i repot (2026-11-30, `main` efter #87)
+### Läst i repot (2026-11-30, `main` efter #89)
 
 - **Appen är på svenska, men Flutters egna texter är engelska.**
   `MaterialApp` har varken `locale`, `localizationsDelegates` eller
@@ -119,9 +119,14 @@ här är läst i Flutters egen källkod för version 3.47.7, appens version
   - den skapade koden importerar alltid `package:intl/intl.dart`
     (`gen_l10n_templates.dart:11` och `:171`). Med `gen-l10n` måste `intl`
     alltså stå direkt i `pubspec.yaml`.
-- **Testerna:** `flutter_test` använder testmotorns språk om testet inte
-  sätter ett eget med `localeTestValue`
-  (`packages/flutter_test/lib/src/window.dart:280-286`).
+- **Språket som appen följer:** `MaterialApp` väljer språk ur listan
+  `platformDispatcher.locales`, alltså telefonens språk i ordning
+  (`packages/flutter/lib/src/widgets/localizations.dart:786` och `:813`).
+- **Testerna:** `flutter_test` använder testmotorns språklista om testet
+  inte sätter en egen med `localesTestValue`
+  (`packages/flutter_test/lib/src/window.dart:297-303`). `localeTestValue`
+  (`:280-286`) ändrar bara det första språket, som `MaterialApp` inte
+  läser.
 
 ### Läst i Androids dokumentation (2026-11-30)
 
@@ -158,7 +163,8 @@ här är läst i Flutters egen källkod för version 3.47.7, appens version
     Appens egna texter är svenska som i dag.
   - Licenssidan visar "Licenser", och TalkBack läser "Tillbaka" och
     "Kopiera". "Powered by Flutter" står kvar på engelska.
-  - Inget val under Inställningar, eftersom det bara finns ett språk.
+  - Inget val under Inställningar, eftersom det bara finns ett språk. (A)
+    ensamt ger alltså inte det ägaren har beställt, Språk under Utseende.
   - Nya beroenden: `flutter_localizations`, och `intl` indirekt.
   - Inga nya texter för ägaren att godkänna.
 - **(B) Hela appen på svenska och engelska**, med valet Språk under
@@ -263,9 +269,12 @@ klump, som småsakerna i helhetsgranskningen. PR:en mergas inte förrän
 - **Systemtexterna (A).** Ett widgettest öppnar licenssidan och hittar
   "Licenser", och tillbaka-knappen har etiketten "Tillbaka" för TalkBack.
   Mutation: utan `GlobalMaterialLocalizations.delegate` faller testet.
-- **De befintliga widgettesterna** letar efter svenska texter. De sätter
-  språket till svenska med `localeTestValue`, så att de inte beror på
-  testmotorns språk.
+- **De befintliga widgettesterna** letar efter svenska texter. Med (B) och
+  "Som telefonen" skulle de få engelska om testmotorns språk är engelska.
+  De sätter därför språklistan till svenska med `localesTestValue`, eller
+  väljer "Svenska" uttryckligen i appens inställningar, så att de inte
+  beror på testmotorns språk. Ett test med `localesTestValue` satt till
+  engelska visar att "Som telefonen" då ger engelska.
 - **På en telefon** (`docs/testprotokoll.md`, "Tillgänglighet"): TalkBack
   läser svenska etiketter, telefonens språk byts medan appen är öppen, och
   valet English.
@@ -358,6 +367,7 @@ granska.
   - https://raw.githubusercontent.com/flutter/flutter/3.47.7/packages/flutter_tools/lib/src/localizations/localizations_utils.dart
   - https://raw.githubusercontent.com/flutter/flutter/3.47.7/packages/flutter_tools/lib/src/commands/generate_localizations.dart
   - https://raw.githubusercontent.com/flutter/flutter/3.47.7/packages/flutter_test/lib/src/window.dart
+  - https://raw.githubusercontent.com/flutter/flutter/3.47.7/packages/flutter/lib/src/widgets/localizations.dart
   - https://raw.githubusercontent.com/flutter/flutter/3.47.7/LICENSE
 - pub.dev, `intl`: https://pub.dev/api/packages/intl och
   https://pub.dev/api/packages/intl/score; licensen:
