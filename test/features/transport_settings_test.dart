@@ -25,6 +25,8 @@ void main() {
       'history': '365',
       'lock': '5',
       'incognitoKeyboard': 'true',
+      'theme': 'system',
+      'textSize': '100',
     });
     final back = TransportSettings.fromMap(s.toMap());
     expect(back.server, s.server);
@@ -36,8 +38,12 @@ void main() {
         history: HistoryLength.forever,
         lockAfter: LockAfter.now,
         incognitoKeyboard: false,
+        theme: ThemeChoice.dark,
+        textSize: TextSize.largest,
       ).toMap(),
     );
+    expect(other.theme, ThemeChoice.dark);
+    expect(other.textSize, TextSize.largest);
     expect(other.history, HistoryLength.forever);
     expect(other.lockAfter, LockAfter.now);
     expect(other.incognitoKeyboard, isFalse);
@@ -133,5 +139,29 @@ void main() {
         reason: bad,
       );
     }
+  });
+
+  test('the theme: as the phone, light or dark, as the phone by default; '
+      'the text size: four steps, normal by default (F17)', () {
+    expect(ThemeChoice.values.map((t) => t.label), [
+      'Som telefonen',
+      'Ljust',
+      'Mörkt',
+    ]);
+    expect(TextSize.values.map((t) => (t.factor, t.label)), [
+      (0.9, 'Mindre'),
+      (1.0, 'Normal'),
+      (1.15, 'Större'),
+      (1.3, 'Störst'),
+    ]);
+    final empty = TransportSettings.fromMap(const {});
+    expect(empty.theme, ThemeChoice.system);
+    expect(empty.textSize, TextSize.normal);
+    final broken = TransportSettings.fromMap(const {
+      'theme': 'blå',
+      'textSize': '500',
+    });
+    expect(broken.theme, ThemeChoice.system);
+    expect(broken.textSize, TextSize.normal);
   });
 }

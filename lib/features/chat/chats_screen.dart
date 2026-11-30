@@ -28,14 +28,14 @@ class ChatsScreen extends ConsumerWidget {
         title: const Text('Chattar', style: TextStyle(fontSize: 26)),
       ),
       body: threads.isEmpty
-          ? const Center(
+          ? Center(
               child: Padding(
-                padding: EdgeInsets.all(40),
+                padding: const EdgeInsets.all(40),
                 child: Text(
                   'Inga chattar än. Öppna en kontakt för att skriva ditt första '
                   'meddelande.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: ShaColors.textSecondary),
+                  style: TextStyle(color: context.sha.textSecondary),
                 ),
               ),
             )
@@ -63,9 +63,9 @@ class ChatsScreen extends ConsumerWidget {
                     ),
                     trailing: Text(
                       formatWhen(t.messages.last.sentAt, DateTime.now()),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
-                        color: ShaColors.textMuted,
+                        color: context.sha.textMuted,
                       ),
                     ),
                     onTap: () => ChatScreen.open(context, t.contact.id),

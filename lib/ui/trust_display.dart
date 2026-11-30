@@ -11,7 +11,8 @@ import 'time_format.dart';
 
 const String verifiedInPersonLabel = 'Verifierad i person';
 
-const Color _verifiedColor = ShaColors.success;
+/// The colour of "verified in person" in the current theme.
+Color _verifiedColor(BuildContext context) => context.sha.success;
 const IconData _verifiedIcon = Icons.verified_rounded;
 
 /// `Möttes 12 okt`
@@ -41,16 +42,20 @@ class VerifiedInPerson extends StatelessWidget {
       excludeSemantics: true,
       child: Row(
         children: [
-          Icon(_verifiedIcon, size: fontSize + 2, color: _verifiedColor),
+          Icon(
+            _verifiedIcon,
+            size: fontSize + 2,
+            color: _verifiedColor(context),
+          ),
           const SizedBox(width: 4),
           Flexible(
             child: Text.rich(
               TextSpan(
                 children: [
-                  const TextSpan(
+                  TextSpan(
                     text: verifiedInPersonLabel,
                     style: TextStyle(
-                      color: _verifiedColor,
+                      color: _verifiedColor(context),
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -61,7 +66,7 @@ class VerifiedInPerson extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 fontSize: fontSize,
-                color: ShaColors.textSecondary,
+                color: context.sha.textSecondary,
               ),
             ),
           ),
@@ -85,11 +90,15 @@ class VerifiedBadge extends StatelessWidget {
       child: Container(
         width: size,
         height: size,
-        decoration: const BoxDecoration(
-          color: ShaColors.background,
+        decoration: BoxDecoration(
+          color: context.sha.background,
           shape: BoxShape.circle,
         ),
-        child: Icon(_verifiedIcon, size: size * 0.85, color: _verifiedColor),
+        child: Icon(
+          _verifiedIcon,
+          size: size * 0.85,
+          color: _verifiedColor(context),
+        ),
       ),
     );
   }
