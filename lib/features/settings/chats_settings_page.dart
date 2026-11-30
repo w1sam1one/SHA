@@ -47,7 +47,7 @@ class _ChatsSettingsPageState extends ConsumerState<ChatsSettingsPage> {
             child: const Text('Avbryt'),
           ),
           TextButton(
-            style: TextButton.styleFrom(foregroundColor: ShaColors.danger),
+            style: TextButton.styleFrom(foregroundColor: context.sha.danger),
             onPressed: () => Navigator.of(context).pop(true),
             child: const Text('Radera'),
           ),
@@ -86,10 +86,7 @@ class _ChatsSettingsPageState extends ConsumerState<ChatsSettingsPage> {
             padding: const EdgeInsets.only(bottom: 8),
             child: Semantics(
               liveRegion: true,
-              child: Text(
-                _error!,
-                style: const TextStyle(color: ShaColors.danger),
-              ),
+              child: Text(_error!, style: TextStyle(color: context.sha.danger)),
             ),
           ),
         const SizedBox(height: 6),
@@ -97,8 +94,8 @@ class _ChatsSettingsPageState extends ConsumerState<ChatsSettingsPage> {
           alignment: Alignment.centerLeft,
           child: OutlinedButton.icon(
             style: OutlinedButton.styleFrom(
-              foregroundColor: ShaColors.danger,
-              side: const BorderSide(color: ShaColors.danger),
+              foregroundColor: context.sha.danger,
+              side: BorderSide(color: context.sha.danger),
             ),
             onPressed: _busy ? null : _deleteAll,
             icon: const Icon(Icons.delete_outline_rounded),
