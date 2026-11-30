@@ -301,7 +301,12 @@ func TestCapsRejectNewPacketsAndKeepOldOnes(t *testing.T) {
 // its own length.
 func TestStoredPacketsTakeNoMoreThanCounted(t *testing.T) {
 	tr := newTestRelay(t, nil)
-	for _, size := range []int{1, 322, 4268} {
+	// Format 3 sizes (0004 §4-5): the header, then an Olm message for a
+	// padding bucket (256, 4096, 65536) as a normal or a pre-key message.
+	header := 1 + mailboxIDLen + 1
+	normal := olmMaxNormal - 65536 // Olm's overhead on a normal message
+	preKey := olmMaxPreKey - 65536 // and on a pre-key message
+	for _, size := range []int{1, header + 256 + normal, header + 4096 + preKey, maxPacketSize} {
 		if code := tr.post(idA, packetOf(size, 7)); code != http.StatusNoContent {
 			t.Fatalf("%d bytes: status %d", size, code)
 		}

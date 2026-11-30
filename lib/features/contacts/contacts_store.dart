@@ -68,6 +68,14 @@ class ContactsStore extends Notifier<List<Contact>> {
     return null;
   }
 
+  /// [byId] once the saved contacts have been read: right after start the
+  /// list is still empty, and a known contact would otherwise count as new
+  /// (helhetsgranskningen 2026-11, b-small). Throws if they cannot be read.
+  Future<Contact?> byIdWhenReady(String id) async {
+    await ready;
+    return byId(id);
+  }
+
   /// Keeps [contact] in the list only (tests and older code).
   void add(Contact contact) => _put(contact);
 
