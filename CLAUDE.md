@@ -114,8 +114,10 @@ bestämt.
    Allvarliga fynd rättas. Övriga skrivs i PR:en.
 6. **Ärlighet:** rapporten skiljer på kört, läst och ej verifierat. Claude
    påstår aldrig att något är testat om det inte är det.
-7. **Färdplanen uppdateras** i samma PR: paketets status och en rad i
-   loggen.
+7. **Färdplanen uppdateras** i samma PR: paketets status i
+   `docs/ROADMAP.md` och en rad överst i [`docs/logg.md`](docs/logg.md).
+   Färdiga paket flyttas till
+   [`docs/roadmap-arkiv.md`](docs/roadmap-arkiv.md).
 
 ## Merge
 
