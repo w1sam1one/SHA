@@ -7,7 +7,7 @@ Prototyp för beslut D3. Resultaten och slutsatserna står i
 > `pubspec.yaml` är orörd; spiken har sin egen med exakta versioner och egen
 > lockfil.
 
-- `flutter_vodozemac` **0.9.2**, `vodozemac` **0.9.2** och `flutter_rust_bridge`
+- `flutter_vodozemac` **0.10.0**, `vodozemac` **0.10.0** och `flutter_rust_bridge`
   **2.13.0**. Alla är låsta exakt, och `flutter_vodozemac` och `vodozemac`
   har licensen **AGPL-3.0**.
 - Ingen egen kryptografi. `lib/olm_spike.dart` sätter bara ihop

@@ -9,6 +9,7 @@ import 'package:sha/app/app.dart';
 import 'package:sha/app/theme.dart';
 import 'package:sha/core/providers.dart';
 import 'package:sha/features/lock/app_lock.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 import 'package:sha/features/settings/appearance_settings_page.dart';
 import 'package:sha/features/transport/transport.dart';
 import 'package:sha/features/transport/transport_settings.dart';
@@ -134,6 +135,31 @@ void main() {
     await tester.pumpAndSettle();
     expect(store.saved.last.textSize, TextSize.larger);
     expect(store.saved.last.theme, ThemeChoice.light);
+  });
+
+  testWidgets('in the light theme the QR code is dark on light (review of '
+      '#91)', (tester) async {
+    await pumpApp(tester, const TransportSettings(theme: ThemeChoice.light));
+    await tester.tap(find.text('Fortsätt'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Min QR').last);
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 100)),
+    );
+    await tester.pumpAndSettle();
+    final qr = tester.widget<QrImageView>(find.byType(QrImageView));
+    expect(qr.backgroundColor, ShaColors.light.qrBackground);
+    expect(qr.eyeStyle.color, ShaColors.light.qrForeground);
+    expect(qr.dataModuleStyle.color, ShaColors.light.qrForeground);
+  });
+
+  test('the scanner is always dark: its text lies on the camera (review of '
+      '#91)', () {
+    expect(buildCameraTheme().extension<ShaColors>(), ShaColors.dark);
+    expect(
+      File('lib/features/qr/scan_screen.dart').readAsStringSync(),
+      contains('data: buildCameraTheme(),'),
+    );
   });
 
   test('no screen picks a palette itself: lib/ reads the current theme, '

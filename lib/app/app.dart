@@ -33,15 +33,17 @@ class ShaApp extends ConsumerWidget {
       },
       // The lock is around the whole navigator, so that a chat or a dialog
       // opened on top is behind it too (review of #47).
+      // Always a MediaQuery, so that changing the text size does not
+      // rebuild what is under it (review of #91).
       builder: (context, child) {
-        final locked = _Locked(child: child!);
-        if (textSize == TextSize.normal) return locked;
         final media = MediaQuery.of(context);
         return MediaQuery(
           data: media.copyWith(
-            textScaler: ScaledText(media.textScaler, textSize.factor),
+            textScaler: textSize == TextSize.normal
+                ? media.textScaler
+                : ScaledText(media.textScaler, textSize.factor),
           ),
-          child: locked,
+          child: _Locked(child: child!),
         );
       },
       home: const _Root(),

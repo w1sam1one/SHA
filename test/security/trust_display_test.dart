@@ -26,12 +26,11 @@ void main() {
   test('the verified colour and icon appear only in $trustFile', () {
     expect(
       offenders(
-        // The theme's colours are read as `context.sha.success` (F17).
-        RegExp(
-          r'(ShaColors\.\w+|\bsha)\.(success|onSuccess)\b|'
-          r'Icons\.verified_rounded',
-        ),
-        allowed: {trustFile},
+        // Any read of the colour, however it is reached: context.sha.success,
+        // ShaColors.of(context).success, a local palette (review of #91).
+        RegExp(r'\.(success|onSuccess)\b|Icons\.verified_rounded'),
+        // The theme defines the colour; only trust_display shows it.
+        allowed: {trustFile, 'lib/app/theme.dart'},
       ),
       isEmpty,
     );

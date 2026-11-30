@@ -181,7 +181,7 @@ class ContactQrCode extends StatelessWidget {
                 : Text(
                     error,
                     textAlign: TextAlign.center,
-                    style: TextStyle(color: context.sha.background),
+                    style: TextStyle(color: context.sha.qrForeground),
                   )
           else
             QrImageView(
@@ -192,11 +192,11 @@ class ContactQrCode extends StatelessWidget {
               backgroundColor: context.sha.qrBackground,
               eyeStyle: QrEyeStyle(
                 eyeShape: QrEyeShape.square,
-                color: context.sha.background,
+                color: context.sha.qrForeground,
               ),
               dataModuleStyle: QrDataModuleStyle(
                 dataModuleShape: QrDataModuleShape.square,
-                color: context.sha.background,
+                color: context.sha.qrForeground,
               ),
             ),
           if (code != null)
@@ -204,12 +204,12 @@ class ContactQrCode extends StatelessWidget {
               width: 44,
               height: 44,
               decoration: BoxDecoration(
-                color: context.sha.background,
+                color: context.sha.qrForeground,
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Icon(
                 Icons.verified_user_outlined,
-                color: context.sha.primary,
+                color: context.sha.qrBackground,
                 size: 24,
               ),
             ),

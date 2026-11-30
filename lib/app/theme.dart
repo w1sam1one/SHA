@@ -29,6 +29,7 @@ final class ShaColors extends ThemeExtension<ShaColors> {
     required this.danger,
     required this.dangerContainer,
     required this.qrBackground,
+    required this.qrForeground,
     required this.bubbleOutgoingText,
     required this.bubbleOutgoingMeta,
     required this.bubbleIncomingMeta,
@@ -58,6 +59,7 @@ final class ShaColors extends ThemeExtension<ShaColors> {
     danger: Color(0xFFF2B8B5),
     dangerContainer: Color(0xFF3B1A19),
     qrBackground: Color(0xFFF4F6F7),
+    qrForeground: Color(0xFF0E1316),
     bubbleOutgoingText: Color(0xFFE6F0FC),
     bubbleOutgoingMeta: Color(0xFFA9C7E6),
     bubbleIncomingMeta: Color(0xFFA3ACB2),
@@ -88,6 +90,7 @@ final class ShaColors extends ThemeExtension<ShaColors> {
     danger: Color(0xFFA3231D),
     dangerContainer: Color(0xFFFBE0DE),
     qrBackground: Color(0xFFFFFFFF),
+    qrForeground: Color(0xFF0E1316),
     bubbleOutgoingText: Color(0xFF0A2740),
     bubbleOutgoingMeta: Color(0xFF36536E),
     bubbleIncomingMeta: Color(0xFF4E595F),
@@ -120,6 +123,7 @@ final class ShaColors extends ThemeExtension<ShaColors> {
     danger: Color(0xFFF2B8B5),
     dangerContainer: Color(0xFF3B1A19),
     qrBackground: Color(0xFFF4F6F7),
+    qrForeground: Color(0xFF0E1316),
     bubbleOutgoingText: Color(0xFFF2F2F2),
     bubbleOutgoingMeta: Color(0xFFBDBDBD),
     bubbleIncomingMeta: Color(0xFFA6A6A6),
@@ -156,6 +160,10 @@ final class ShaColors extends ThemeExtension<ShaColors> {
   final Color danger;
   final Color dangerContainer;
   final Color qrBackground;
+
+  /// The QR code's modules and the text on its card: dark in every theme,
+  /// so that the code can be scanned (review of #91).
+  final Color qrForeground;
   final Color bubbleOutgoingText;
   final Color bubbleOutgoingMeta;
   final Color bubbleIncomingMeta;
@@ -197,6 +205,7 @@ final class ShaColors extends ThemeExtension<ShaColors> {
       danger: l(danger, other.danger),
       dangerContainer: l(dangerContainer, other.dangerContainer),
       qrBackground: l(qrBackground, other.qrBackground),
+      qrForeground: l(qrForeground, other.qrForeground),
       bubbleOutgoingText: l(bubbleOutgoingText, other.bubbleOutgoingText),
       bubbleOutgoingMeta: l(bubbleOutgoingMeta, other.bubbleOutgoingMeta),
       bubbleIncomingMeta: l(bubbleIncomingMeta, other.bubbleIncomingMeta),
@@ -214,6 +223,11 @@ abstract final class ShaFonts {
   static const sans = 'Manrope';
   static const mono = 'JetBrainsMono';
 }
+
+/// The theme of the scanner (F17): always dark, whatever the app's theme,
+/// because its text lies on the camera's image and a dark veil (review of
+/// #91).
+ThemeData buildCameraTheme() => buildShaTheme(ShaColors.dark);
 
 /// The app's theme with the colours [c] ([ShaColors.dark] by default).
 ThemeData buildShaTheme([ShaColors c = ShaColors.dark]) {
