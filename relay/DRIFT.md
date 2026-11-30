@@ -1,7 +1,8 @@
 # Relayn i drift (F7)
 
-Hur relayn körs på en riktig VPS: härdning, TLS, uppdateringar och
-övervakning utan IP-adresser. Att sätta upp den första gången står i
+Hur relayn körs på en riktig VPS: härdning, TLS, uppdateringar,
+övervakning utan IP-adresser och hur mycket en liten VPS klarar (avsnitt 8).
+Att sätta upp den första gången står i
 [`docs/prototyp.md`](../docs/prototyp.md) och i [README.md](README.md).
 Claude hyr ingen server och hanterar inga lösenord eller nycklar
 (`CLAUDE.md`, "Aldrig"): stegen görs av ägaren.
@@ -253,3 +254,283 @@ Inga: relayn har inget tillstånd att spara. Spara bara
 
 Svaren och förslagen för version 1 står i
 [0008](../docs/decisions/0008-oppna-fragor-i-0002.md).
+
+## 8. Lasttest (F22)
+
+Hur mycket relayn klarar, mätt med Go:s egna verktyg (ägarens beställning
+2026-11-30). Varje siffra är märkt **mätt**, **räknat** (från mätta
+siffror) eller **uppskattat**. Inget är mätt på en riktig VPS, med nginx framför eller med appen som klient: det
+som står om en VPS är uppskattat utifrån mätningarna här.
+
+### Så körs testet
+
+Testet ligger i [`load_test.go`](load_test.go) och använder bara Go:s
+standardbibliotek. Det körs bara med `-bench`, inte i vanliga `go test`,
+på Linux och macOS (antalet TCP-segment bara på Linux), och tar ungefär
+13 minuter:
+
+```sh
+cd relay
+go test -run '^$' -bench . -benchtime 3s -count 3 -cpu 1,2,4 -timeout 30m
+```
+
+- **Relayns riktiga kod:** hanteraren, serverinställningarna
+  (`newHTTPServer`: tidsgränser, högst 8 KiB huvuden, felloggen) och
+  standardgränserna.
+- **Spamgränsen** är det enda som är ändrat. Alla anrop i testet kommer
+  från 127.0.0.1, så 120 anrop per minut skulle stoppa testet direkt.
+  Testet sätter gränsen till 2^30 anrop per minut. Räkningen görs ändå för
+  varje anrop, som i drift; den säger bara aldrig nej. Testet kontrollerar
+  att inget anrop fick `429` och att relayn inte loggade något fel.
+- **TLS 1.3 i Go**, i samma program som relayn. I drift sköter nginx TLS
+  (avsnitt 3). Certifikatkedjan är byggd som Let's Encrypts kedja för
+  ECDSA: ett P-256-certifikat för `relay.example.se` och ett
+  mellancertifikat, 891 byte tillsammans. Klienten litar bara på roten och
+  kontrollerar alltså två signaturer, som en telefon.
+- **Klienten gör som appen** (`relay_client.dart`): ingen `User-Agent`,
+  ingen `Accept-Encoding`, och **en ny anslutning för varje anrop** (0004
+  §9 (b)). Den tar emot en sessionsbiljett men återupptar aldrig en
+  session, så varje anslutning är en hel handskakning. Återanvända
+  anslutningar (keep-alive) mäts bara som jämförelse; appen gör inte så.
+- **Ett typiskt paket** är 322 byte: ett kort meddelande i paketformat 3
+  (huvudet 18 byte och ett vanligt Olm-meddelande i hinken 256).
+
+| Test | Vad det mäter |
+| --- | --- |
+| `BenchmarkRelayProcess` | Relayn i ett eget program med en kärna (`GOMAXPROCS=1`). Testet läser programmets CPU-tid före och efter: CPU-tid per anrop, och hur många anrop en helt upptagen kärna hinner med. `-cpu` gäller bara klienten. |
+| `BenchmarkLoad` | Klienten och relayn i samma program: anrop per sekund. Med `-cpu 1` delar de på en kärna. |
+| `BenchmarkWireBytes` | Byte per tom hämtning i båda riktningarna, på TCP-anslutningen (TLS) och inuti TLS (HTTP), och antal TCP-segment. |
+| `BenchmarkMemory` | Minne per sparat paket, och per klient i spamgränsens tabell. |
+
+Fallen i de två första:
+
+| Fall | Vad |
+| --- | --- |
+| `empty/tls-newconn` | Tom hämtning (`GET` mot en tom brevlåda: `200` och tom kropp), ny TLS-anslutning med X25519. **Så hämtar appen.** |
+| `empty/tls-newconn-mlkem` | Samma med X25519MLKEM768, Go:s standard (större nycklar). |
+| `empty/tls-keepalive` | Tom hämtning på en återanvänd anslutning. |
+| `empty/http-newconn` | Tom hämtning i vanlig HTTP med en ny anslutning per anrop: det relayn själv gör bakom nginx. |
+| `drop-fetch/…` | Lämna ett paket på 322 byte i en ny brevlåda och hämta det: två anrop. |
+
+### Maskinen
+
+Mätt 2026-11-30 i Claudes molnmaskin: Intel Xeon Processor @ 2,30 GHz
+(familj 6, modell 173), 4 virtuella kärnor under KVM, 16 GB RAM, Linux
+6.18, Go 1.27.4 (samma som CI). Klienten och relayn på samma maskin, via
+loopback.
+
+En annan session körde Flutter-tester på samma maskin under mätningen,
+ungefär halva tiden. Byte och minne påverkas inte av det, men anrop per
+sekund gör det. Därför kördes testerna för anrop per sekund en gång till,
+ett fall i taget, och varje fall startade först när maskinen var ledig.
+Andra program använde ändå 0–0,7 kärnor i snitt under ett fall, och 1,7
+under det viktigaste, `empty/tls-newconn`. Det kördes därför en tredje
+gång, nu med 0,00 kärnor för andra program: relayn använde då 255–333 µs
+CPU-tid per hämtning, och relayn med en kärna svarade på upp till 3 650
+hämtningar per sekund. CPU-tid per anrop påverkas mindre än anrop per
+sekund, eftersom den bara räknar relayns egen tid. Rådata ligger inte i
+repot.
+
+### Resultat
+
+**Relayns CPU-tid per anrop (mätt),** relayn i eget program. Spannet är
+medianerna för klientens `-cpu 1`, `2` och `4` i alla körningar. Den lägre
+siffran är när relayn hade mest att göra och ligger närmast en fullt
+lastad server. Anrop per sekund och kärna är 1 000 000 µs delat med
+CPU-tiden.
+
+| Fall | CPU-tid per anrop | Anrop per sekund och kärna |
+| --- | --- | --- |
+| `empty/tls-newconn` (som appen) | 270–390 µs | 2 500–3 800 |
+| `empty/tls-newconn-mlkem` | 330–450 µs | 2 200–3 000 |
+| `empty/tls-keepalive` | 13–17 µs | 57 000–76 000 |
+| `empty/http-newconn` (bakom nginx) | 32–50 µs | 20 000–32 000 |
+| `drop-fetch/tls-newconn` | 270–420 µs | 2 400–3 700 |
+| `drop-fetch/tls-keepalive` | 20–23 µs | 44 000–50 000 |
+
+**Klienten och relayn i samma program (mätt),** anrop per sekund, median av
+tre. Med `-cpu 1` delar de på en kärna. Klientens del av en handskakning
+(bland annat två signaturer att kontrollera) kostar ungefär lika mycket som
+relayns, så relayn ensam hinner ungefär dubbelt så många; det stämmer med
+tabellen ovan. Siffrorna med 2 och 4 kärnor är mer störda av de andra
+programmen och av att 4 virtuella kärnor inte är 4 riktiga.
+
+| Fall | `-cpu 1` | `-cpu 2` | `-cpu 4` |
+| --- | --- | --- | --- |
+| `empty/tls-newconn` | 1 480 | 2 590 | 4 120 |
+| `empty/tls-newconn-mlkem` | 1 090 | 1 930 | 1 720 |
+| `empty/tls-keepalive` | 50 100 | 53 600 | 69 400 |
+| `empty/http-newconn` | 17 300 | 19 600 | 27 100 |
+| `drop-fetch/tls-newconn` | 1 490 | 2 570 | 4 270 |
+| `drop-fetch/tls-keepalive` | 38 000 | 45 800 | 80 900 |
+
+**Byte per tom hämtning (mätt).** "Upp" är från telefonen till relayn. HTTP
+är huvuden och kropp inuti TLS; TLS är det TCP bär, utan TCP- och
+IP-huvuden. Siffrorna är desamma i alla körningar (certifikaten skapas på
+nytt varje gång, så de kan skilja ett par byte).
+
+| | Upp | Ner | Totalt |
+| --- | --- | --- | --- |
+| HTTP, ny anslutning | 123 | 192 | 315 |
+| TLS, ny anslutning, X25519 | 501 | 1 637 | 2 138 |
+| – varav sessionsbiljetten | | 144 | 144 |
+| TLS, ny anslutning, X25519MLKEM768 | 1 733 | 2 725 | 4 458 |
+| HTTP, befintlig anslutning | 104 | 173 | 277 |
+| TLS, befintlig anslutning | 126 | 195 | 321 |
+
+- **HTTP:** anropet är raden `GET /v1/mailbox/<32 hextecken> HTTP/1.1` och
+  `host`, `connection: close` och `content-length: 0`. Att dart:io skickar
+  just `content-length: 0` på `GET` är inte kontrollerat mot appen.
+  Svaret är statusraden, `Cache-Control`, `Content-Length`,
+  `Content-Type`, `Date`, `X-Content-Type-Options` och
+  `Connection: close`.
+- **TLS** lägger till 22 byte per post. En ny anslutning lägger dessutom
+  till handskakningen: klientens hälsning, relayns svar med
+  certifikatkedjan (891 byte), signaturen, avslutningen och en
+  sessionsbiljett.
+- **TCP-segment (mätt):** 16 för en ny anslutning, båda riktningarna, och
+  2 för ett anrop på en befintlig. Med 52 byte TCP- och IP-huvud per
+  segment (IPv4 med tidsstämplar; IPv6: 72 byte) blir det 832 byte
+  (IPv6: 1 152) för en ny anslutning (räknat).
+- **Sammanlagt per tom hämtning med ny anslutning (räknat):** cirka
+  **3 000 byte med IPv4** (2 138 + 832) och 3 300 med IPv6. Med
+  X25519MLKEM768 cirka 5 300 byte. I drift blir det mer, se nedan.
+
+**Minne (mätt),** heap efter skräpsamling, för paket på 322 byte:
+
+| | Heap per paket | Det relayn räknar mot `-max-total-mib` |
+| --- | --- | --- |
+| 1 paket per brevlåda | 467 byte | 514 byte |
+| 10 paket per brevlåda | 449 byte | 399 byte |
+| Spamgränsens tabell | 95 byte per klient | räknas inte |
+
+Med 10 paket per brevlåda är heapen alltså ungefär 13 % större än det
+relayn räknar: Go rundar paketet uppåt (322 till 352 byte), och listan med
+paket växer i steg. README:s uppskattning för spamgränsen, ungefär 100
+byte per klient, stämmer.
+
+### Vad en liten VPS (1 kärna, 1 GB RAM) klarar
+
+**Processorn sätter gränsen, inte minnet.** Det dyra är TLS-handskakningen,
+som appen gör för varje anrop. En tom hämtning på en befintlig anslutning
+kostar ungefär en tjugondel så mycket.
+
+**Anrop per sekund (uppskattat):**
+
+1. Relayn med Go:s TLS hinner 2 500–3 800 tomma hämtningar per sekund på
+   en kärna i den här maskinen (mätt CPU-tid), och svarade på cirka 3 500
+   per sekund med en kärna i den ostörda körningen (mätt).
+2. I drift sköter nginx TLS. Relayns egen del bakom nginx är mätt: 32–50
+   µs per anrop. nginx del är inte mätt; antag att den kostar ungefär som
+   Go:s TLS. Då blir det cirka 300–450 µs per hämtning, alltså 2 200–3 300
+   per sekund och kärna (uppskattat).
+3. En billig VPS-kärna kan vara långsammare eller delad med andra kunder.
+   Räkna med hälften till lika mycket: 1 100–3 300 per sekund
+   (uppskattat).
+4. Lämna hälften ledigt för toppar, kärnans nätverksarbete, sshd och
+   journald.
+
+**Planeringssiffra: cirka 1 000 tomma hämtningar per sekund** på 1 kärna
+(uppskattat; det kan vara hälften eller dubbelt så mycket). Siffran är ett
+riktvärde: mät på den riktiga servern innan den används för beslut.
+
+**Antal användare (uppskattat).** Bara appar som är öppna hämtar (0002), så
+siffrorna gäller **samtidigt öppna appar**. Appen hämtar 3 brevlådor per
+kontakt varje runda, och högst 100 anrop i minuten
+(`fetch_plan.dart`); med många kontakter blir rundan längre i stället.
+Relayn tillåter 120 per minut och IP-adress. Intervallen 5 s, 10 s och
+30 s kommer med F19; i dag finns 1, 5, 15 och 60 minuter. Vid 1 000 anrop
+per sekund:
+
+| Intervall | 5 kontakter (15 brevlådor) | 20 kontakter (60 brevlådor) |
+| --- | --- | --- |
+| 5 s | 600 | 600 |
+| 10 s | 670 | 600 |
+| 30 s | 2 000 | 600 |
+| 1 min | 4 000 | 1 000 |
+| 5 min | 20 000 | 5 000 |
+| 15 min | 60 000 | 15 000 |
+| 60 min | 240 000 | 60 000 |
+
+- En app hämtar högst 100 gånger i minuten, alltså 1,7 per sekund. **Minst
+  600 öppna appar samtidigt** fungerar därför oavsett intervall och antal
+  kontakter (uppskattat).
+- Att skicka lägger till ett anrop per meddelande, och rundan när appen
+  öppnas hämtar allt inom 5 sekunder. Många som öppnar appen samtidigt ger
+  toppar.
+- Flera telefoner bakom samma IP-adress (VPN, operatörens NAT) delar
+  relayns gräns på 120 per minut (0002, fråga e).
+
+**Trafik (uppskattat, utom där det står mätt):**
+
+- **Per tom hämtning i drift:** cirka 3 000 byte är mätt här, men en
+  riktig certifikatkedja från Let's Encrypt är större än testets 891 byte
+  (uppskattat 2 000–3 500 byte, ej mätt), och nginx (OpenSSL) skickar
+  normalt två sessionsbiljetter i stället för en. Räkna med **4 000–6 000
+  byte** (uppskattat), och cirka 2 300 byte mer om telefonen använder
+  X25519MLKEM768. Handskakningens storlek går att se på den riktiga
+  servern med
+  `openssl s_client -connect relay.example.se:443 </dev/null | grep "handshake has read"`
+  (provat lokalt mot OpenSSL 3.0, inte mot en riktig relay).
+- **För relayn** vid 1 000 hämtningar per sekund: 3–6 MB/s, alltså 24–48
+  Mbit/s. Pågår det dygnet runt blir det 8–16 TB på 30 dagar. Kontrollera
+  hur mycket trafik VPS:en har med i priset.
+- **För en telefon** med appen öppen, räknat med 3 000 byte per hämtning
+  (i drift troligen upp till dubbelt så mycket, se ovan):
+
+| Hämtningar | Per sekund | Per timme med appen öppen |
+| --- | --- | --- |
+| Appens tak, 100 per minut (t.ex. 5 s med 5 kontakter) | 1,7 | cirka 18 MB |
+| 5 kontakter, 1 min | 0,25 | cirka 2,7 MB |
+| 5 kontakter, 5 min | 0,05 | cirka 0,5 MB |
+
+**Minne (räknat från mätta värden, utom där det står uppskattat):**
+
+- Med `-max-total-mib 192` (avsnitt 2) får 390 000–500 000 korta paket
+  plats. Med 10 paket per brevlåda blir heapen då cirka 220 MiB (192 MiB
+  plus 13 %), under `GOMEMLIMIT=400MiB`.
+- Spamgränsens tabell: 100 000 olika adresser på 90 sekunder tar cirka
+  10 MB.
+- Anslutningar (uppskattat): vid 1 000 anrop per sekund och 0,1–0,3
+  sekunder per anrop över mobilnätet är 100–300 anslutningar öppna
+  samtidigt. Minnet per anslutning är inte mätt; några tiotal KB i Go,
+  alltså några MB sammanlagt.
+- 1 GB räcker alltså för relayn vid den här lasten, med inställningarna i
+  avsnitt 2 (uppskattat).
+
+### Varför uppskattningarna kan slå fel
+
+- **Molnmaskinen är inte en VPS.** Processorn här är en ny Xeon (2,30 GHz,
+  med AES-, SHA- och AVX-512-instruktioner). En billig VPS kan ha en äldre
+  processor, och kärnan kan delas med andra kunder ("steal").
+- **nginx eller Caddy framför relayn** gör TLS med en annan
+  implementation än Go:s, och anropet går ett extra steg över en lokal
+  anslutning (relayns del är mätt, nginx del inte).
+- **Nätet:** här gick allt över loopback, utan fördröjning och utan
+  förlorade paket. På mobilnätet tar varje anslutning längre tid, så fler
+  är öppna samtidigt, och nätkortets och brandväggens arbete i kärnan
+  syns inte i relayns CPU-tid. Med MTU 1 500 kan det bli något fler
+  segment.
+- **Klienten är Go, inte appen.** dart:io (BoringSSL) kan skicka en annan
+  hälsning, använda X25519MLKEM768 (cirka 2 300 byte mer och 10–30 % mer
+  CPU i relayn, mätt) eller återuppta sessioner (färre byte och
+  mindre CPU). Inget av det är kontrollerat.
+- **Certifikatet:** en riktig kedja är större än testets.
+- **Andra program** körde på maskinen under mätningen (se "Maskinen").
+- **Lasten är inte jämn:** många som öppnar appen på morgonen ger toppar.
+
+### Inte mätt
+
+- **Long polling och samlad hämtning** (beslutsunderlaget 0016 i F23):
+  många anslutningar som står öppna samtidigt, och minnet per anslutning.
+- nginx eller Caddy framför relayn, en riktig VPS, ett riktigt
+  certifikat, IPv6 och ett riktigt nät.
+- Appens egen TLS-klient: vilka nyckelutbyten den erbjuder, om den
+  återupptar sessioner, och dess exakta huvuden.
+- Vad som händer över gränsen: svarstider, appens tidsgräns på 30
+  sekunder och `429`.
+- Städningen var 30:e sekund när relayn har hundratusentals brevlådor (den
+  går igenom alla under samma lås som anropen).
+- Stora paket (upp till 65 712 byte) och fulla brevlådor (svar på 8 MiB):
+  testet använder bara paket på 322 byte.
+- Batteriet i telefonen.
