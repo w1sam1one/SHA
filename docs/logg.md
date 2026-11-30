@@ -5,6 +5,13 @@ Loggen över paket och körningar, flyttad hit ur
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-11-30 – F25a, appens del (0016): appen hämtar varje brevlåda från
+  den sparade markören (`fetchAfter`) och sparar relayns nya markör när
+  alla paket är lästa och sparade, bara om något kom. Markörerna ligger i
+  Olm-tillståndets valvpost (`relayCursors`, `saveRelayCursor`) och tas
+  bort efter 72 timmar, som hasharna. En egen skrivning, inte samma som
+  hasharna: kraschar appen däremellan hämtas paketen igen och känns igen.
+  En relay utan markör fungerar som förut.
 - 2026-11-30 – F25a, relayns del (0016): varje paket får en markör
   (mikrosekunder sedan start, alltid växande i hela relayn) och relayn en
   slumpad instans per start. `GET` svarar med `Sha-Cursor` och

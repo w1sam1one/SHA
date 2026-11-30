@@ -37,6 +37,59 @@ abstract interface class RelayClient {
   /// `GET /v1/mailbox/{id}`: every packet in the mailbox. Fetching deletes
   /// nothing, so the same packets come back until they expire.
   Future<List<Uint8List>> fetch(Uint8List mailboxId);
+
+  /// `GET /v1/mailbox/{id}` from the marker [after] (0016, F25a): only
+  /// packets that came after it, or all of them if [after] is null or from
+  /// an earlier start of the relay. The answer has the marker to fetch from
+  /// next time, or null from a relay without markers.
+  Future<RelayFetch> fetchAfter(Uint8List mailboxId, RelayCursor? after);
+}
+
+/// The relay's marker for one mailbox (relay/README.md, 0016 F25a): the
+/// relay's instance and the marker, 16 hex digits each.
+final class RelayCursor {
+  const RelayCursor._(this.instance, this.cursor);
+
+  /// Null unless both are exactly 16 hex digits.
+  static RelayCursor? tryParse(String? instance, String? cursor) {
+    if (instance == null || cursor == null) return null;
+    if (!_hex16.hasMatch(instance) || !_hex16.hasMatch(cursor)) return null;
+    return RelayCursor._(instance.toLowerCase(), cursor.toLowerCase());
+  }
+
+  /// From [stored]; null for anything else.
+  static RelayCursor? fromStored(String? stored) {
+    final parts = stored?.split(':');
+    if (parts == null || parts.length != 2) return null;
+    return tryParse(parts[0], parts[1]);
+  }
+
+  static final _hex16 = RegExp(r'^[0-9a-fA-F]{16}$');
+
+  final String instance;
+  final String cursor;
+
+  /// How it is saved (OlmService.saveRelayCursor).
+  String get stored => '$instance:$cursor';
+
+  @override
+  bool operator ==(Object other) =>
+      other is RelayCursor &&
+      other.instance == instance &&
+      other.cursor == cursor;
+
+  @override
+  int get hashCode => Object.hash(instance, cursor);
+}
+
+/// The answer to [RelayClient.fetchAfter].
+final class RelayFetch {
+  const RelayFetch(this.packets, this.cursor);
+
+  final List<Uint8List> packets;
+
+  /// Null from a relay without markers.
+  final RelayCursor? cursor;
 }
 
 /// [RelayClient] over `dart:io` (no new dependency, P6).
@@ -100,21 +153,45 @@ final class HttpRelayClient implements RelayClient {
       });
 
   @override
-  Future<List<Uint8List>> fetch(Uint8List mailboxId) =>
-      _request('GET', mailboxId, null, (response) async {
-        if (response.statusCode != HttpStatus.ok) {
-          await response.drain<void>();
-          throw const RelayUnavailable();
-        }
-        return _frames(await _readAll(response));
-      });
+  Future<List<Uint8List>> fetch(Uint8List mailboxId) async =>
+      (await fetchAfter(mailboxId, null)).packets;
+
+  @override
+  Future<RelayFetch> fetchAfter(Uint8List mailboxId, RelayCursor? after) =>
+      _request(
+        'GET',
+        mailboxId,
+        null,
+        (response) async {
+          if (response.statusCode != HttpStatus.ok) {
+            await response.drain<void>();
+            throw const RelayUnavailable();
+          }
+          final packets = _frames(await _readAll(response));
+          return RelayFetch(
+            packets,
+            RelayCursor.tryParse(
+              response.headers.value(instanceHeader),
+              response.headers.value(cursorHeader),
+            ),
+          );
+        },
+        query: after == null
+            ? null
+            : {'after': after.cursor, 'instance': after.instance},
+      );
+
+  /// The relay's headers for the marker (relay/README.md).
+  static const cursorHeader = 'sha-cursor';
+  static const instanceHeader = 'sha-instance';
 
   Future<T> _request<T>(
     String method,
     Uint8List mailboxId,
     Uint8List? body,
-    Future<T> Function(HttpClientResponse) read,
-  ) async {
+    Future<T> Function(HttpClientResponse) read, {
+    Map<String, String>? query,
+  }) async {
     if (mailboxId.length != PacketV3.mailboxIdLength) {
       throw ArgumentError.value(mailboxId.length, 'mailboxId');
     }
@@ -127,7 +204,10 @@ final class HttpRelayClient implements RelayClient {
       return await () async {
         final request = await client.openUrl(
           method,
-          server.replace(path: '/v1/mailbox/${_hex(mailboxId)}'),
+          server.replace(
+            path: '/v1/mailbox/${_hex(mailboxId)}',
+            queryParameters: query,
+          ),
         );
         request
           ..persistentConnection = false

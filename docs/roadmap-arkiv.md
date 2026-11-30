@@ -189,6 +189,9 @@ Det som pågår och är kvar står i `ROADMAP.md`, och loggen i
   Orbot, introduktion via en vän och flytt till ny telefon. Varje
   underlag med nya beroenden och vad kryptoexperten behöver granska.
   (Gjort 2026-11-30.)
+- [x] **F25a – Markören** i relayn och appen (0016), först av DEL 2:
+  `?after=` lämnar bara ut nyare paket, och appen sparar markörerna.
+  (Gjort 2026-11-30.)
 
 ### F17, gjorda delpunkter
 

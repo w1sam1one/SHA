@@ -82,6 +82,12 @@ final class Counting implements RelayClient {
     calls++;
     return _inner.fetch(mailboxId);
   }
+
+  @override
+  Future<RelayFetch> fetchAfter(Uint8List mailboxId, RelayCursor? after) {
+    calls++;
+    return _inner.fetchAfter(mailboxId, after);
+  }
 }
 
 /// Alice and Bob on [relay], after meeting.

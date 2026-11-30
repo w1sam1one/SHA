@@ -26,6 +26,9 @@ final class FakeServer {
       >[];
   Future<void> Function(HttpRequest, Uint8List body)? handle;
 
+  /// Each request's query string, in order.
+  final queries = <String>[];
+
   Uri get uri => Uri.parse('http://127.0.0.1:${_server.port}');
 
   static Future<FakeServer> start() async {
@@ -34,6 +37,7 @@ final class FakeServer {
       final body = BytesBuilder();
       await req.forEach(body.add);
       final bytes = body.takeBytes();
+      s.queries.add(req.uri.query);
       s.requests.add((
         method: req.method,
         path: req.uri.path,
@@ -148,6 +152,50 @@ void main() {
     }
     server.handle = (req, _) async => req.response.statusCode = 204;
     await expectLater(client.fetch(mailbox), throwsA(isA<RelayUnavailable>()));
+  });
+
+  // F25a (0016): the marker.
+  test('fetchAfter sends the marker and reads the next one', () async {
+    const instance = '0123456789abcdef';
+    server.handle = (req, _) async {
+      req.response.headers
+        ..set('Sha-Cursor', '00000000000000FF')
+        ..set('Sha-Instance', instance);
+      req.response.add(frames([List.filled(10, 7)]));
+    };
+    final first = await client.fetchAfter(mailbox, null);
+    expect(first.packets, [List.filled(10, 7)]);
+    expect(server.queries.last, isEmpty, reason: 'no marker yet');
+    expect(first.cursor, RelayCursor.tryParse(instance, '00000000000000ff'));
+    expect(first.cursor!.stored, '$instance:00000000000000ff');
+
+    await client.fetchAfter(mailbox, first.cursor);
+    expect(server.requests.last.path, '/v1/mailbox/$mailboxHex');
+    expect(Uri.splitQueryString(server.queries.last), {
+      'after': '00000000000000ff',
+      'instance': instance,
+    });
+  });
+
+  test('without usable marker headers the answer has no marker', () async {
+    for (final headers in [
+      <String, String>{},
+      {'Sha-Cursor': '00000000000000ff'},
+      {'Sha-Cursor': 'ff', 'Sha-Instance': '0123456789abcdef'},
+      {'Sha-Cursor': 'zz000000000000ff', 'Sha-Instance': '0123456789abcdef'},
+    ]) {
+      server.handle = (req, _) async {
+        headers.forEach(req.response.headers.set);
+        req.response.statusCode = 200;
+      };
+      expect((await client.fetchAfter(mailbox, null)).cursor, isNull);
+    }
+    expect(RelayCursor.fromStored('a:b'), isNull);
+    expect(RelayCursor.fromStored(null), isNull);
+    expect(
+      RelayCursor.fromStored('0123456789abcdef:00000000000000ff')!.cursor,
+      '00000000000000ff',
+    );
   });
 
   test('fetch reads every packet, and an empty mailbox gives none', () async {

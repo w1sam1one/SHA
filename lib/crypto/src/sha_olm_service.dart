@@ -822,6 +822,24 @@ final class ShaOlmService implements OlmService {
         await _save(next);
       });
 
+  @override
+  Future<Map<String, String>> relayCursors() => _serial(() async {
+    final state = await _load();
+    return {
+      for (final e in (state?.cursors ?? const <String, _Cursor>{}).entries)
+        e.key: e.value.value,
+    };
+  });
+
+  @override
+  Future<void> saveRelayCursor(String mailbox, String cursor) =>
+      _serial(() async {
+        final (state, _) = await _require();
+        final next = state.copy()
+          ..cursors[mailbox] = _Cursor(value: cursor, at: _now());
+        await _save(next);
+      });
+
   // ---------------------------------------------------------------------
 
   /// Loads the native library once per process (flutter_rust_bridge throws
@@ -899,6 +917,7 @@ final class ShaOlmService implements OlmService {
   Future<void> _save(_State next) async {
     final cutoff = _now() - keepHashes.inMilliseconds;
     next.seen.removeWhere((_, at) => at < cutoff);
+    next.cursors.removeWhere((_, c) => c.at < cutoff);
     _removeOld(next);
     final bytes = next.encode();
     try {
@@ -1026,7 +1045,9 @@ final class _State {
     Map<String, int>? shown,
     Map<String, String>? settings,
     Map<String, List<_HistoryRef>>? history,
+    Map<String, _Cursor>? cursors,
   }) : history = history ?? {},
+       cursors = cursors ?? {},
        contacts = contacts ?? {},
        seen = seen ?? {},
        outbox = outbox ?? [],
@@ -1068,6 +1089,12 @@ final class _State {
               _HistoryRef.fromJson(r! as Map<String, Object?>),
           ],
       },
+      // Missing in states saved before F25a.
+      cursors: {
+        for (final e
+            in ((j['cursors'] as Map<String, Object?>?) ?? const {}).entries)
+          e.key: _Cursor.fromJson(e.value! as Map<String, Object?>),
+      },
     );
   }
 
@@ -1091,6 +1118,9 @@ final class _State {
 
   /// The history entries per contact, oldest first (0010 (B)).
   final Map<String, List<_HistoryRef>> history;
+
+  /// The relay's marker per mailbox (hex), 0016 F25a.
+  final Map<String, _Cursor> cursors;
 
   int nextNumber() => ++counter;
 
@@ -1120,6 +1150,7 @@ final class _State {
       for (final e in history.entries)
         e.key: [for (final r in e.value) r.toJson()],
     },
+    'cursors': {for (final e in cursors.entries) e.key: e.value.toJson()},
   };
 
   Uint8List encode() => Uint8List.fromList(utf8.encode(jsonEncode(toJson())));
@@ -1351,4 +1382,17 @@ final class _HistoryItem {
     'at': at,
     'text': text,
   };
+}
+
+/// The relay's marker for one mailbox, and when it was saved (ms).
+final class _Cursor {
+  _Cursor({required this.value, required this.at});
+
+  factory _Cursor.fromJson(Map<String, Object?> j) =>
+      _Cursor(value: j['v']! as String, at: j['at']! as int);
+
+  final String value;
+  final int at;
+
+  Map<String, Object?> toJson() => {'v': value, 'at': at};
 }

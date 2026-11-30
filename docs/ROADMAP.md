@@ -126,9 +126,6 @@ godkänner ägaren i varje PR, som listar dem.
     länkförhandsvisningar.
 - [ ] **F20 – Inbyggd serveradress i release-bygget**, som går att ändra
   under Inställningar. Efter G2.
-- [ ] **F25a – Markören** i relayn och appen (0016), först av DEL 2:
-  `?after=` lämnar bara ut nyare paket, och appen sparar markörerna.
-  Relayns del gjord 2026-11-30; appens del kvar.
 - [ ] **F24a – Eget namn och kontaktvyn**, utan bild (0015).
 - [ ] **F24b – Egen bild** (0015 (A1), (D1)), efter F25a.
 - [ ] **F25b – Samlad hämtning med väntan** i relayn (0016 (B4)), med

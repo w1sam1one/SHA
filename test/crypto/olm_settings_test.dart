@@ -45,6 +45,37 @@ void main() {
     expect(await alice.olm.appSettings(), isEmpty);
   });
 
+  // F25a (0016): the relay's marker per mailbox, in the same state entry.
+  test('relay markers are saved, survive a restart and go with the '
+      'identity', () async {
+    final alice = await Person().start();
+    expect(await alice.olm.relayCursors(), isEmpty);
+    await alice.olm.saveRelayCursor('aa', 'i:1');
+    await alice.olm.saveRelayCursor('bb', 'i:2');
+    await alice.olm.saveRelayCursor('aa', 'i:3');
+    expect(alice.vault.values.keys, {stateName, pickleKeyName});
+    alice.restart();
+    expect(await alice.olm.relayCursors(), {'aa': 'i:3', 'bb': 'i:2'});
+    await alice.service.resetIdentity();
+    expect(await alice.olm.relayCursors(), isEmpty);
+    await expectLater(
+      alice.olm.saveRelayCursor('aa', 'i:1'),
+      throwsA(isA<CryptoException>()),
+    );
+  });
+
+  test('a relay marker older than the kept hashes is removed', () async {
+    var now = DateTime.utc(2026, 11, 30, 12);
+    final alice = await Person(null, () => now).start();
+    await alice.olm.saveRelayCursor('old', 'i:1');
+    now = now.add(const Duration(hours: 71));
+    await alice.olm.saveRelayCursor('new', 'i:2');
+    expect((await alice.olm.relayCursors()).keys, {'old', 'new'});
+    now = now.add(const Duration(hours: 2)); // 'old' is 73 hours old
+    await alice.olm.saveRelayCursor('new', 'i:3');
+    expect(await alice.olm.relayCursors(), {'new': 'i:3'});
+  });
+
   test('shown failures are taken off; newer ones stay', () async {
     final (alice, bob) = await established();
     Future<void> broken(int n) async {
