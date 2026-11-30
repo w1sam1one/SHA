@@ -345,18 +345,41 @@ class Transport {
         continue;
       }
       if (error != null) return;
-      await _crypto.olm.markSent(out.id, keep: keep.keeps);
-      final message = _messaging.outgoingMessage(out);
-      if (message != null) {
-        store.update(
-          contact.id,
-          message.id,
-          (m) => m.copyWith(pending: false, clearSavedId: true, keptAt: _now()),
-        );
+      void shownAsSent() {
+        final message = _messaging.outgoingMessage(out);
+        if (message != null) {
+          store.update(
+            contact.id,
+            message.id,
+            (m) =>
+                m.copyWith(pending: false, clearSavedId: true, keptAt: _now()),
+          );
+        }
       }
+
+      try {
+        await _crypto.olm.markSent(out.id, keep: keep.keeps);
+      } catch (_) {
+        // The call may have saved although it threw (olm_service.dart). If
+        // the message has left the outbox it was sent, and the chat says
+        // so now, not at the next start (helhetsgranskningen 2026-11, a-5,
+        // review of #78). The original error is the one kept.
+        if (await _leftOutbox(out.id)) shownAsSent();
+        rethrow;
+      }
+      shownAsSent();
     }
     // Another contact's success must not hide a message that waits.
     if (full.isNotEmpty) _status(ServerStatus.full);
+  }
+
+  /// True only if the outbox could be read and [id] is no longer in it.
+  Future<bool> _leftOutbox(String id) async {
+    try {
+      return !(await _crypto.olm.outbox()).any((o) => o.id == id);
+    } catch (_) {
+      return false;
+    }
   }
 
   /// Fetches one mailbox of [contact] and reads every packet in it. Not

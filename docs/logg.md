@@ -5,6 +5,12 @@ Loggen över paket och körningar, flyttad hit ur
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-11-30 – F16 a-5 (resten): kastar `markSent` efter att ha sparat,
+  läser transporten utkorgen och visar meddelandet som skickat om det har
+  lämnat den. Kastar `addContact` efter att ha sparat, läser
+  kontaktlistan om de sparade kontakterna. Felet kastas vidare som förut.
+  Tre tester, varav ett som visar att ett meddelande som inte sparades
+  fortfarande väntar.
 - 2026-11-30 – F16 e-12 (resten): nytt steg 2 under "Bygg" i
   `docs/release.md`: läs diffen sedan förra releasen innan bygget, särskilt
   kryptot, Android-bygget, CI och beroendena, eftersom allt i repot får

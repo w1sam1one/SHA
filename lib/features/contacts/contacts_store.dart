@@ -86,15 +86,27 @@ class ContactsStore extends Notifier<List<Contact>> {
     required String name,
     required DateTime metAt,
   }) async {
-    final saved = await ref
-        .read(cryptoServiceProvider)
-        .olm
-        .addContact(
-          bundle: bundle,
-          addressingKey: addressingKey.publicKey,
-          name: name,
-          metAt: metAt,
-        );
+    final olm = ref.read(cryptoServiceProvider).olm;
+    final OlmContact saved;
+    try {
+      saved = await olm.addContact(
+        bundle: bundle,
+        addressingKey: addressingKey.publicKey,
+        name: name,
+        metAt: metAt,
+      );
+    } catch (_) {
+      // The call may have saved although it threw (olm_service.dart): the
+      // saved contacts are read again, so a saved one is listed now, not at
+      // the next start (helhetsgranskningen 2026-11, a-5, review of #78).
+      // The original error is the one kept.
+      try {
+        for (final c in await olm.contacts()) {
+          _put(Contact.fromOlm(c));
+        }
+      } catch (_) {}
+      rethrow;
+    }
     final contact = Contact.fromOlm(saved);
     _put(contact);
     return contact;
