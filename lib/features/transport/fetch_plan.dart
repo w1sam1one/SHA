@@ -11,6 +11,10 @@ final class FetchRound<T> {
   final List<({T item, Duration at})> requests;
 }
 
+/// The most calls a minute the app makes: under the server's 120 per IP
+/// address (`relay/limits.go`), with room for sending.
+const int fetchesPerMinute = 100;
+
 /// Plans a round: every item (a mailbox) is fetched once, at a random time,
 /// in a random order (0004 §9 (b)).
 ///
@@ -22,7 +26,7 @@ FetchRound<T> planRound<T>(
   List<T> items,
   Duration interval,
   Random random, {
-  int perMinute = 100,
+  int perMinute = fetchesPerMinute,
 }) {
   final shuffled = [...items]..shuffle(random);
   final needed = Duration(

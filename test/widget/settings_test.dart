@@ -8,6 +8,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sha/core/providers.dart';
+import 'package:sha/crypto/crypto.dart';
+import 'package:sha/features/contacts/contacts_store.dart';
 import 'package:sha/features/app_info/app_signature.dart';
 import 'package:sha/features/app_info/app_version.dart';
 import 'package:sha/features/settings/about_page.dart';
@@ -24,10 +26,13 @@ import '../support/in_memory_vault.dart';
 
 /// Settings in memory. [saved] records each save.
 final class _RecordingSettings extends TransportSettingsStore {
+  _RecordingSettings([this.initial = const TransportSettings()]);
+
+  final TransportSettings initial;
   final List<TransportSettings> saved = [];
 
   @override
-  Future<TransportSettings> build() async => const TransportSettings();
+  Future<TransportSettings> build() async => initial;
 
   @override
   Future<void> save(TransportSettings settings) async {
@@ -69,8 +74,9 @@ Future<({_RecordingSettings settings, ProviderContainer container})> pump(
   WidgetTester tester,
   Widget home, {
   Future<AppVersion> Function()? version,
+  TransportSettings initial = const TransportSettings(),
 }) async {
-  final settings = _RecordingSettings();
+  final settings = _RecordingSettings(initial);
   final container = ProviderContainer(
     overrides: [
       keyVaultProvider.overrideWithValue(InMemoryVault()),
@@ -96,6 +102,20 @@ Future<({_RecordingSettings settings, ProviderContainer container})> pump(
 }
 
 void main() {
+  testWidgets('the server entry says the host and how often (F19)', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      const SettingsScreen(),
+      initial: TransportSettings(
+        server: Uri.parse('https://server.example.se'),
+        interval: FetchInterval.sixty,
+      ),
+    );
+    expect(find.text('server.example.se · varje timme'), findsOneWidget);
+  });
+
   testWidgets('one entry per area, each opening its page', (tester) async {
     await pump(tester, const SettingsScreen());
     for (final (title, page) in [
@@ -113,6 +133,87 @@ void main() {
     }
     expect(find.text('Ingen server är inställd'), findsOneWidget);
     expect(find.text('30 dagar'), findsOneWidget);
+  });
+
+  testWidgets('Server och hämtning: the eight choices, a value of its own '
+      'with at least 5 seconds, and the warning when it is too often for the '
+      'contacts (F19)', (tester) async {
+    final (:settings, :container) = await pump(
+      tester,
+      const ServerSettingsPage(),
+    );
+    for (final i in FetchInterval.values) {
+      await tester.scrollUntilVisible(
+        find.text(i.label),
+        100,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text(i.label), findsOneWidget, reason: i.label);
+    }
+    // A value of its own: 4 is refused, 45 is saved.
+    final custom = find.byType(RadioListTile<FetchInterval>).last;
+    await tester.ensureVisible(custom);
+    await tester.pumpAndSettle();
+    await tester.tap(custom);
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsOneWidget);
+    await tester.enterText(find.byType(TextField).last, '4');
+    await tester.tap(find.text('Spara'));
+    await tester.pumpAndSettle();
+    expect(find.text(ServerSettingsPage.customError), findsOneWidget);
+    expect(settings.saved, isEmpty);
+    await tester.enterText(find.byType(TextField).last, '45');
+    await tester.tap(find.text('Spara'));
+    await tester.pumpAndSettle();
+    expect(settings.saved.last.interval, FetchInterval.custom);
+    expect(settings.saved.last.fetchEvery, const Duration(seconds: 45));
+    expect(find.text('Var 45:e sekund'), findsOneWidget);
+    // Cancelled: nothing changes.
+    await tester.ensureVisible(find.text('Ändra eget värde'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ändra eget värde'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, '600');
+    await tester.tap(find.text('Avbryt'));
+    await tester.pumpAndSettle();
+    expect(settings.saved.last.fetchEvery, const Duration(seconds: 45));
+    // Changed again with its own button, which TalkBack reaches too: a
+    // chosen radio does not answer a second tap.
+    final edit = find.text('Ändra eget värde');
+    await tester.ensureVisible(edit);
+    await tester.tap(edit);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, '120');
+    await tester.tap(find.text('Spara'));
+    await tester.pumpAndSettle();
+    expect(settings.saved.last.fetchEvery, const Duration(minutes: 2));
+
+    // Every 5 seconds with 3 contacts: too often, and the page says so.
+    await tester.tap(find.text('Var 5:e sekund'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('hämtar appen mer sällan'), findsNothing);
+    for (var i = 0; i < 3; i++) {
+      container
+          .read(contactsProvider.notifier)
+          .add(
+            Contact(
+              identity: PublicIdentity(List.generate(32, (j) => j + i * 40)),
+              name: 'K$i',
+              verifiedAt: DateTime(2026),
+            ),
+          );
+    }
+    await tester.pumpAndSettle();
+    // Rounded up: 5.4 s is "about every 6 seconds", never "every 5".
+    expect(
+      find.text(
+        'Du har 3 kontakter. Appen hämtar 3 brevlådor per kontakt och håller '
+        'sig under serverns gräns på 120 anrop i minuten från samma '
+        'IP-adress, som du kan dela med andra på samma nät eller VPN. Därför '
+        'hämtar appen mer sällan än du har valt: ungefär var 6:e sekund.',
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('Integritet: the incognito keyboard is on from the start, and '

@@ -20,8 +20,10 @@ en kryptoexpert har granskat kryptot (G6) och koden har licensen AGPL-3.0
   Det behövs inget telefonnummer och inget konto.
 - Meddelandena krypteras på telefonen och går via en server vars adress du
   anger. Servern kan inte läsa dem.
-- Appen hämtar nya meddelanden bara när den är öppen: varje minut, var 5:e
-  eller 15:e minut, eller varje timme.
+- Appen hämtar nya meddelanden bara när den är öppen: var 5:e, 10:e eller
+  30:e sekund, varje minut, var 5:e eller 15:e minut, varje timme, eller så
+  ofta du själv väljer (minst var 5:e sekund). Har du för många kontakter
+  för det valda intervallet säger appen det och hämtar mer sällan.
 - Historiken sparas i 30 dagar om du inte väljer något annat: Spara inte,
   7 dagar, 30 dagar, 1 år eller För alltid, tills du raderar den själv.
 - Du kan radera alla chattar under Inställningar › Chattar. Kontakterna

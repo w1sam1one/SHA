@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/theme.dart';
 import '../transport/transport.dart';
+import '../transport/transport_settings.dart';
 import 'about_page.dart';
 import 'appearance_settings_page.dart';
 import 'chats_settings_page.dart';
@@ -32,7 +33,7 @@ class SettingsScreen extends ConsumerWidget {
             title: ServerSettingsPage.title,
             subtitle: server == null
                 ? 'Ingen server är inställd'
-                : '${server.host} · ${settings!.interval.label.toLowerCase()}',
+                : '${server.host} · ${describeInterval(settings!.fetchEvery).toLowerCase()}',
             page: const ServerSettingsPage(),
           ),
           _Entry(

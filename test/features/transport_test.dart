@@ -545,9 +545,9 @@ void main() {
     expect(alice.timers, hasLength(8));
     // Then the chosen interval, each mailbox at its own time inside it.
     final round = alice.timers.last;
-    expect(round.after, FetchInterval.five.duration);
+    expect(round.after, FetchInterval.five.duration!);
     for (final t in alice.timers.skip(4).take(3)) {
-      expect(t.after, lessThan(FetchInterval.five.duration));
+      expect(t.after, lessThan(FetchInterval.five.duration!));
     }
     round.fire();
     await pumpEventQueue();
@@ -583,9 +583,39 @@ void main() {
     await pumpEventQueue();
     expect(
       alice.timers.where((t) => t.isActive).last.after,
-      FetchInterval.sixty.duration,
+      FetchInterval.sixty.duration!,
     );
     expect(alice.timers.take(4).where((t) => t.isActive), isEmpty);
+  });
+
+  test('a value of its own sets the round, and so do 5 seconds with one '
+      'contact (F19)', () async {
+    final (alice, _) = await met();
+    alice.transport.resume();
+    await pumpEventQueue();
+    for (final (settings, every) in [
+      (
+        TransportSettings(
+          server: Uri.parse('https://server.test'),
+          interval: FetchInterval.custom,
+          customInterval: const Duration(seconds: 45),
+        ),
+        const Duration(seconds: 45),
+      ),
+      (
+        TransportSettings(
+          server: Uri.parse('https://server.test'),
+          interval: FetchInterval.s5,
+        ),
+        const Duration(seconds: 5),
+      ),
+    ]) {
+      await alice.container
+          .read(transportSettingsProvider.notifier)
+          .save(settings);
+      await pumpEventQueue();
+      expect(alice.timers.where((t) => t.isActive).last.after, every);
+    }
   });
 
   test(
@@ -691,7 +721,7 @@ void main() {
     await pumpEventQueue();
     expect(
       alice.timers.where((t) => t.isActive).last.after,
-      FetchInterval.five.duration,
+      FetchInterval.five.duration!,
     );
     // Opened again after a long pause: an opening round again.
     alice.transport.pause();
@@ -712,7 +742,7 @@ void main() {
     await pumpEventQueue();
     expect(
       alice.timers.where((t) => t.isActive).last.after,
-      FetchInterval.sixty.duration,
+      FetchInterval.sixty.duration!,
     );
   });
 
@@ -748,7 +778,7 @@ void main() {
     await pumpEventQueue();
     expect(
       alice.timers.where((t) => t.isActive).last.after,
-      FetchInterval.five.duration,
+      FetchInterval.five.duration!,
     );
   });
 

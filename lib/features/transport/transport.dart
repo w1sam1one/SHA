@@ -427,7 +427,7 @@ class Transport {
     final settings = _ref.read(transportSettingsProvider).value;
     final server = settings?.server;
     var next =
-        (settings?.interval ?? TransportSettings.defaultInterval).duration;
+        settings?.fetchEvery ?? TransportSettings.defaultInterval.duration!;
     bool current() => _running && generation == _generation;
     try {
       // What the history may no longer keep goes first, also before a server
