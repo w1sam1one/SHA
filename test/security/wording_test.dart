@@ -28,6 +28,25 @@ const bannedSwedish = [
   'loggar ingenting',
 ];
 
+/// The same rules in English (0002, "Formuleringar i appen"): for the
+/// store texts, the change log, and the app's English texts (0022 (B2)).
+const bannedEnglish = [
+  'anonym', // "anonymous", "anonymity"
+  'untraceable',
+  'no logs',
+  'not see your ip', // "cannot see your IP address", "does not see …"
+  "n't see your ip", // "can't see your IP address"
+  'nobody can see that you use',
+  'no one can see',
+  'trace', // "untraceable", "leaves no trace", "cannot be traced"
+  'zero logs',
+  'never log',
+  'never sees your ip',
+];
+
+/// The app's English texts.
+const englishTexts = 'lib/l10n/texts_en.dart';
+
 /// One Dart string literal.
 final String _literal = [
   "r?'''[\\s\\S]*?'''",
@@ -57,10 +76,16 @@ List<String> texts(String source) {
   ];
 }
 
+/// The Swedish rules for every file, and the English ones too for
+/// [englishTexts].
 List<String> offenders(Map<String, String> files) => [
   for (final MapEntry(key: path, value: source) in files.entries)
     for (final t in texts(source))
-      for (final b in [...banned, ...bannedSwedish])
+      for (final b in [
+        ...banned,
+        ...bannedSwedish,
+        if (path == englishTexts) ...bannedEnglish,
+      ])
         if (t.toLowerCase().contains(b)) '$path: $t',
 ];
 
@@ -74,7 +99,35 @@ void main() {
           f.path: f.readAsStringSync(),
     };
     expect(files, isNotEmpty);
+    expect(files, contains(englishTexts));
     expect(offenders(files), isEmpty);
+  });
+
+  test('the English texts keep to the same rules in English (0022)', () {
+    expect(
+      offenders({englishTexts: "String get a => 'Nobody can trace you.';"}),
+      hasLength(1),
+    );
+    expect(
+      offenders({
+        englishTexts: "String get a => 'The server does '\n    'not see your IP address.';",
+      }),
+      hasLength(1),
+    );
+    // Only there: "trace" is no Swedish word, and a Swedish file is not
+    // read by the English list.
+    expect(
+      offenders({'lib/l10n/texts_sv.dart': "const a = 'no logs';"}),
+      isEmpty,
+    );
+    expect(
+      offenders({
+        englishTexts:
+            "const a = 'We recommend a VPN if you do not want the server "
+            "to see your IP address.';",
+      }),
+      isEmpty,
+    );
   });
 
   test('the check finds a banned phrase, also split over two literals', () {

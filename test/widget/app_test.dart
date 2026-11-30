@@ -4,6 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sha/app/app.dart';
 import 'package:sha/core/providers.dart';
 import 'package:sha/features/lock/app_lock.dart';
+import 'package:sha/l10n/app_texts.dart';
+import 'package:sha/l10n/texts_sv.dart';
 
 import '../support/in_memory_vault.dart';
 import '../support/no_screen_lock.dart';
@@ -60,5 +62,7 @@ void main() {
     expect(texts.licensesPageTitle, 'Licenser');
     expect(texts.backButtonTooltip, 'Tillbaka');
     expect(texts.copyButtonLabel, 'Kopiera');
+    // The app's own texts too: English is not turned on yet (0022 (B2)).
+    expect(AppTexts.of(context), isA<SvTexts>());
   });
 }

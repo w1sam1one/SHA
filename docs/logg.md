@@ -5,6 +5,13 @@ Loggen över paket och körningar, flyttad hit ur
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-11-30 – F17 Språk (B2), del 1 (0022): appens egna texter flyttas
+  till tabeller i `lib/l10n` (`AppTexts` med `SvTexts` och `EnTexts`), ett
+  område i taget. Först sidorna Utseende, Integritet, Historik och Om SHA
+  och listan under Inställningar. Appen är fortfarande bara på svenska:
+  engelskan slås på i sista delen, när alla texter är flyttade och ägaren
+  har godkänt de engelska. Ordvalstestet läser den engelska tabellen med
+  den engelska listan över förbjudna ord.
 - 2026-11-30 – F17, radera en kontakt och tömma utkorgen (G15): två nya
   anrop i Olm-lagret, `removeContact` och `clearOutbox`, märkta
   `OGRANSKAT (G15)` och listade med frågor i `ogranskat.md`. Ingen ny

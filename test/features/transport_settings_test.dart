@@ -3,6 +3,9 @@ import 'dart:math';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sha/features/transport/fetch_plan.dart';
 import 'package:sha/features/transport/transport_settings.dart';
+import 'package:sha/l10n/texts_sv.dart';
+
+const sv = SvTexts();
 
 void main() {
   test('the intervals: 5, 10 and 30 seconds, 1, 5, 15 and 60 minutes and a '
@@ -165,7 +168,7 @@ void main() {
 
   test('the history: the owner\'s choices, "För alltid" last after "1 år", '
       '30 days by default (0010 (B), 2026-11-30)', () {
-    expect(HistoryLength.values.map((h) => h.label), [
+    expect(HistoryLength.values.map(sv.historyLength), [
       'Spara inte',
       '7 dagar',
       '30 dagar',
@@ -213,12 +216,15 @@ void main() {
 
   test('the lock: at once, or after 1, 5 or 15 minutes, 5 by default (0011, '
       '2026-11-30)', () {
-    expect(LockAfter.values.map((l) => (l.duration.inMinutes, l.label)), [
-      (0, 'Direkt'),
-      (1, 'Efter 1 minut'),
-      (5, 'Efter 5 minuter'),
-      (15, 'Efter 15 minuter'),
-    ]);
+    expect(
+      LockAfter.values.map((l) => (l.duration.inMinutes, sv.lockAfter(l))),
+      [
+        (0, 'Direkt'),
+        (1, 'Efter 1 minut'),
+        (5, 'Efter 5 minuter'),
+        (15, 'Efter 15 minuter'),
+      ],
+    );
     expect(const TransportSettings().lockAfter, LockAfter.five);
     expect(const TransportSettings().incognitoKeyboard, isTrue);
   });
@@ -257,12 +263,12 @@ void main() {
 
   test('the theme: as the phone, light or dark, as the phone by default; '
       'the text size: four steps, normal by default (F17)', () {
-    expect(ThemeChoice.values.map((t) => t.label), [
+    expect(ThemeChoice.values.map(sv.themeChoice), [
       'Som telefonen',
       'Ljust',
       'Mörkt',
     ]);
-    expect(TextSize.values.map((t) => (t.factor, t.label)), [
+    expect(TextSize.values.map((t) => (t.factor, sv.textSize(t))), [
       (0.9, 'Mindre'),
       (1.0, 'Normal'),
       (1.15, 'Större'),

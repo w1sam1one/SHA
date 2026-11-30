@@ -13,6 +13,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 import 'package:sha/features/settings/appearance_settings_page.dart';
 import 'package:sha/features/transport/transport.dart';
 import 'package:sha/features/transport/transport_settings.dart';
+import 'package:sha/l10n/texts_sv.dart';
 
 import '../support/in_memory_vault.dart';
 import '../support/no_screen_lock.dart';
@@ -127,7 +128,7 @@ void main() {
     ]) {
       expect(find.text(label), findsOneWidget, reason: label);
     }
-    expect(find.text(AppearanceSettingsPage.textSizeText), findsOneWidget);
+    expect(find.text(const SvTexts().textSizeText), findsOneWidget);
     await tester.tap(find.text('Ljust'));
     await tester.pumpAndSettle();
     expect(store.saved.last.theme, ThemeChoice.light);

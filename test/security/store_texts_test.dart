@@ -4,22 +4,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
-import 'wording_test.dart' show banned, bannedSwedish;
-
-/// The same rules in English (0002, "Formuleringar i appen").
-const bannedEnglish = [
-  'anonym', // "anonymous", "anonymity"
-  'untraceable',
-  'no logs',
-  'not see your ip', // "cannot see your IP address", "does not see …"
-  "n't see your ip", // "can't see your IP address"
-  'nobody can see that you use',
-  'no one can see',
-  'trace', // "untraceable", "leaves no trace", "cannot be traced"
-  'zero logs',
-  'never log',
-  'never sees your ip',
-];
+import 'wording_test.dart' show banned, bannedEnglish, bannedSwedish;
 
 /// Name, short and full description, in Swedish and then in English.
 const limits = [30, 80, 4000, 30, 80, 4000];
