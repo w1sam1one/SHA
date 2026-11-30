@@ -9,6 +9,7 @@ import '../../ui/time_format.dart';
 import '../../ui/trust_display.dart';
 import '../contacts/contacts_store.dart';
 import '../transport/transport.dart';
+import '../transport/transport_settings.dart';
 import 'chat_controller.dart';
 import 'message_store.dart';
 import 'messaging_service.dart';
@@ -64,8 +65,36 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     }
   }
 
+  /// The chat's theme (F18): "Svartvitt" wraps the page in the black and
+  /// white palette; the rest of the app keeps its theme.
   @override
   Widget build(BuildContext context) {
+    final mono = ref.watch(
+      transportSettingsProvider.select(
+        (s) => s.value?.chatTheme(widget.contactId) == ChatTheme.monochrome,
+      ),
+    );
+    final page = Builder(builder: _page);
+    return mono
+        ? Theme(data: buildShaTheme(ShaColors.monochrome), child: page)
+        : page;
+  }
+
+  Future<void> _setTheme(TransportSettings? settings, ChatTheme theme) async {
+    if (settings == null) return;
+    try {
+      await ref
+          .read(transportSettingsProvider.notifier)
+          .save(settings.withChatTheme(widget.contactId, theme));
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(describeError(e))));
+      }
+    }
+  }
+
+  Widget _page(BuildContext context) {
     final contact = ref.watch(
       contactsProvider.select(
         (all) => all.where((c) => c.id == widget.contactId).firstOrNull,
@@ -86,6 +115,21 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       appBar: AppBar(
         titleSpacing: 0,
         shape: Border(bottom: BorderSide(color: context.sha.divider)),
+        actions: [
+          PopupMenuButton<ChatTheme>(
+            tooltip: 'Chattens tema',
+            icon: const Icon(Icons.palette_outlined),
+            onSelected: (t) => _setTheme(settings, t),
+            itemBuilder: (_) => [
+              for (final t in ChatTheme.values)
+                CheckedPopupMenuItem<ChatTheme>(
+                  value: t,
+                  checked: settings?.chatTheme(widget.contactId) == t,
+                  child: Text(t.label),
+                ),
+            ],
+          ),
+        ],
         title: Row(
           children: [
             ContactAvatar(

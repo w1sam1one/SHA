@@ -94,6 +94,38 @@ final class ShaColors extends ThemeExtension<ShaColors> {
     scrim: Color(0x99060A0B),
   );
 
+  /// "Svartvitt" for one chat (F18): darker, in grey, black and white. The
+  /// colours that mean something keep their colour: green for "verified in
+  /// person" (lib/ui/trust_display.dart), and the warning and danger colours.
+  static const monochrome = ShaColors(
+    brightness: Brightness.dark,
+    background: Color(0xFF000000),
+    surface: Color(0xFF0E0E0E),
+    surfaceHigh: Color(0xFF1B1B1B),
+    navBar: Color(0xFF080808),
+    divider: Color(0xFF1E1E1E),
+    outline: Color(0xFF3A3A3A),
+    primary: Color(0xFFE6E6E6),
+    onPrimary: Color(0xFF000000),
+    primaryContainer: Color(0xFF2E2E2E),
+    onPrimaryContainer: Color(0xFFF2F2F2),
+    text: Color(0xFFEDEDED),
+    textSecondary: Color(0xFFC2C2C2),
+    textMuted: Color(0xFF9E9E9E),
+    success: Color(0xFF86D6A0),
+    onSuccess: Color(0xFF0D2B18),
+    warning: Color(0xFFEFC27B),
+    warningContainer: Color(0xFF3B2D14),
+    fieldBorder: Color(0xFF8C8C8C),
+    danger: Color(0xFFF2B8B5),
+    dangerContainer: Color(0xFF3B1A19),
+    qrBackground: Color(0xFFF4F6F7),
+    bubbleOutgoingText: Color(0xFFF2F2F2),
+    bubbleOutgoingMeta: Color(0xFFBDBDBD),
+    bubbleIncomingMeta: Color(0xFFA6A6A6),
+    scrim: Color(0x99000000),
+  );
+
   final Brightness brightness;
   final Color background;
   final Color surface;

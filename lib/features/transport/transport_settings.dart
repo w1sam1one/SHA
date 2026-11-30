@@ -90,6 +90,16 @@ enum TextSize {
   String get stored => '${(factor * 100).round()}';
 }
 
+/// The theme of one chat (F18): the app's, or darker in black and white.
+enum ChatTheme {
+  standard('Standard'),
+  monochrome('Svartvitt');
+
+  const ChatTheme(this.label);
+
+  final String label;
+}
+
 /// Thrown by [TransportSettings.parseServer]. [message] is shown as is.
 final class ServerAddressException implements Exception {
   const ServerAddressException(this.message);
@@ -110,6 +120,7 @@ final class TransportSettings {
     this.incognitoKeyboard = true,
     this.theme = ThemeChoice.system,
     this.textSize = TextSize.normal,
+    this.monochromeChats = const {},
   });
 
   static const FetchInterval defaultInterval = FetchInterval.five;
@@ -131,6 +142,22 @@ final class TransportSettings {
   final ThemeChoice theme;
   final TextSize textSize;
 
+  /// The contacts (by [Contact.id]) whose chat is "Svartvitt" (F18).
+  final Set<String> monochromeChats;
+
+  ChatTheme chatTheme(String contactId) => monochromeChats.contains(contactId)
+      ? ChatTheme.monochrome
+      : ChatTheme.standard;
+
+  TransportSettings withChatTheme(String contactId, ChatTheme theme) =>
+      copyWith(
+        monochromeChats: {
+          for (final id in monochromeChats)
+            if (id != contactId) id,
+          if (theme == ChatTheme.monochrome) contactId,
+        },
+      );
+
   TransportSettings copyWith({
     Uri? server,
     FetchInterval? interval,
@@ -139,6 +166,7 @@ final class TransportSettings {
     bool? incognitoKeyboard,
     ThemeChoice? theme,
     TextSize? textSize,
+    Set<String>? monochromeChats,
   }) => TransportSettings(
     server: server ?? this.server,
     interval: interval ?? this.interval,
@@ -147,6 +175,7 @@ final class TransportSettings {
     incognitoKeyboard: incognitoKeyboard ?? this.incognitoKeyboard,
     theme: theme ?? this.theme,
     textSize: textSize ?? this.textSize,
+    monochromeChats: monochromeChats ?? this.monochromeChats,
   );
 
   Map<String, String> toMap() => {
@@ -157,6 +186,8 @@ final class TransportSettings {
     'incognitoKeyboard': '$incognitoKeyboard',
     'theme': theme.name,
     'textSize': textSize.stored,
+    if (monochromeChats.isNotEmpty)
+      'monochromeChats': (monochromeChats.toList()..sort()).join(','),
   };
 
   /// Anything unknown or broken falls back to the default. The keyboard
@@ -191,8 +222,15 @@ final class TransportSettings {
         (t) => t.stored == map['textSize'],
         orElse: () => TextSize.normal,
       ),
+      monochromeChats: {
+        for (final id in (map['monochromeChats'] ?? '').split(','))
+          if (_contactId.hasMatch(id)) id,
+      },
     );
   }
+
+  /// A contact's ID: the hex of its identity hash.
+  static final RegExp _contactId = RegExp(r'^[0-9a-f]{1,128}$');
 
   /// The address as typed. `https://` is added when there is no scheme.
   static Uri parseServer(String text) {

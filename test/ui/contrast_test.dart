@@ -11,8 +11,13 @@ double contrast(Color a, Color b) {
   return (hi + 0.05) / (lo + 0.05);
 }
 
-/// Every palette the app can show (F17: the dark and the light theme).
-const palettes = {'dark': ShaColors.dark, 'light': ShaColors.light};
+/// Every palette the app can show (F17: the dark and the light theme; F18:
+/// "Svartvitt" for a chat).
+const palettes = {
+  'dark': ShaColors.dark,
+  'light': ShaColors.light,
+  'monochrome': ShaColors.monochrome,
+};
 
 void main() {
   void expectAtLeast(String name, Color fg, Color bg, double minimum) {
