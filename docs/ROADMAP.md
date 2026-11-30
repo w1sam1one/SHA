@@ -263,7 +263,8 @@ när ägaren har godkänt dem. Video tas senare.
   ett eget värde (minst 5 s), med en varning när intervallet är för tätt
   för antalet kontakter (3 brevlådor per kontakt och 120 anrop i minuten
   per IP: ungefär 3 kontakter vid 5 s, 6 vid 10 s, 20 vid 30 s och 40 vid
-  1 minut). Gjort 2026-11-30, efter G16.
+  1 minut; appen håller sig till 100 i minuten, så den varnar vid fler än
+  2, 5, 16 och 33). Gjort 2026-11-30, efter G16.
 - [ ] **F20 – Inbyggd serveradress i release-bygget**, som går att ändra
   under Inställningar. Efter G2.
 - [ ] **F21 – Appikonen "Länkade ringar":** källan i
@@ -295,11 +296,6 @@ när ägaren har godkänt dem. Video tas senare.
   ta bort sparat). Ägarens ok behövs, som för a-2.
 - **G16 – Hämtintervallen i `CLAUDE.md`. Klar 2026-11-30:** ägaren mergade
   #89.
-- **G17 – DEL 2.** Ägaren godkänner underlagen 0015–0021, ett i taget
-  eller alla, och de byggs i ordningen a–g. Introduktion via en vän (f)
-  kräver kryptoexperten före bygget.
-- **G16 – Hämtintervallen i `CLAUDE.md`.** Claude föreslår ändringen i
-  "Målet" i en PR som bara ägaren mergar.
 - **G17 – DEL 2.** Ägaren godkänner underlagen, ett i taget eller alla,
   och de byggs i ordningen a–g:
   [0015](decisions/0015-eget-namn-och-bild.md) eget namn och bild,

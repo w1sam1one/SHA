@@ -44,7 +44,7 @@ Alla tester körs i CI på varje PR (`.github/workflows/ci.yml`):
 | Android-biblioteken på licenssidan (0012): listan i `assets/licenses/android.txt` jämförs med Gradles lista för release-bygget, varje rad i Gradles träd måste ha en exakt version, licensnamnet ur bibliotekets POM måste stå på en kort lista, och ett bibliotek under BSD eller MIT måste ha sin text på sidan | – | `.github/scripts/android-licenses.py`, provat med `test-ci-scripts.sh` | CI (emulatorjobbet) |
 | JSON-texten v3 | 6 | `test/features/message_payload_test.dart` | Datorn |
 | Relay-klienten mot en server på datorn | 11 | `test/features/relay_client_test.dart` | Datorn |
-| Transporten med två appar och en låtsasserver: 204, 507, 429, dubbletter, krascher, rundor, kontaktens tid till 0009, historiken efter en omstart, "Spara inte", kallstart, kortare tid och en oläsbar post | 26 | `test/features/transport_test.dart` | Datorn |
+| Transporten med två appar och en låtsasserver: 204, 507, 429, dubbletter, krascher, rundor, kontaktens tid till 0009, historiken efter en omstart, "Spara inte", kallstart, kortare tid, en oläsbar post och intervallen i F19 | 27 | `test/features/transport_test.dart` | Datorn |
 | Rundorna i §9 (b) och spamgränsen | 4 | `test/features/fetch_plan_test.dart` | Datorn |
 | Hela kedjan mot den riktiga relayn | 5 | `test/chain/relay_chain_test.dart` | Datorn |
 | Texterna i §10 | 5 | `test/features/notice_texts_test.dart` | Datorn |

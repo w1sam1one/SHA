@@ -16,13 +16,16 @@ class ServerSettingsPage extends ConsumerStatefulWidget {
   static const String title = 'Server och hämtning';
 
   /// The warning when the interval is too short for the contacts (F19).
-  static String tooOften(int contacts, Duration real) =>
-      'Du har $contacts ${contacts == 1 ? 'kontakt' : 'kontakter'}. Appen '
-      'hämtar $mailboxesPerContact brevlådor per kontakt, och servern tar '
-      'emot högst 120 anrop i minuten från samma IP-adress. Därför hämtar '
-      'appen mer sällan än du har valt: '
-      '${describeInterval(Duration(seconds: real.inSeconds)).toLowerCase()} '
-      'i stället.';
+  /// The real interval is rounded up: never shorter than the app keeps to.
+  static String tooOften(int contacts, Duration real) {
+    final seconds = (real.inMilliseconds / 1000).ceil();
+    return 'Du har $contacts ${contacts == 1 ? 'kontakt' : 'kontakter'}. '
+        'Appen hämtar $mailboxesPerContact brevlådor per kontakt och håller '
+        'sig under serverns gräns på 120 anrop i minuten från samma '
+        'IP-adress, som du kan dela med andra på samma nät eller VPN. Därför '
+        'hämtar appen mer sällan än du har valt: ungefär '
+        '${describeInterval(Duration(seconds: seconds)).toLowerCase()}.';
+  }
 
   static const String customTitle = 'Eget värde';
   static const String customHint = 'Antal sekunder, minst 5';
@@ -65,10 +68,8 @@ class _ServerSettingsPageState extends ConsumerState<ServerSettingsPage> {
   Future<void> _chooseCustom(TransportSettings current) async {
     final seconds = await showDialog<int>(
       context: context,
-      builder: (context) => _CustomIntervalDialog(
-        initial: current.customInterval.inSeconds,
-        incognito: ref.read(incognitoKeyboardProvider),
-      ),
+      builder: (context) =>
+          _CustomIntervalDialog(initial: current.customInterval.inSeconds),
     );
     if (seconds == null || !mounted) return;
     await _save(
@@ -188,21 +189,22 @@ class _ServerSettingsPageState extends ConsumerState<ServerSettingsPage> {
                   subtitle: i == FetchInterval.custom
                       ? Text(describeInterval(current.customInterval))
                       : null,
-                  // A chosen radio does not answer a second tap: the value
-                  // is changed here.
-                  secondary: i == FetchInterval.custom
-                      ? IconButton(
-                          tooltip: 'Ändra eget värde',
-                          icon: const Icon(Icons.edit_outlined),
-                          onPressed: _busy
-                              ? null
-                              : () => _chooseCustom(current),
-                        )
-                      : null,
                 ),
             ],
           ),
         ),
+        // A chosen radio does not answer a second tap, and a button inside
+        // the tile is merged into it for TalkBack: the value is changed with
+        // a button of its own (review of #94).
+        if (current.interval == FetchInterval.custom)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: _busy ? null : () => _chooseCustom(current),
+              icon: const Icon(Icons.edit_outlined),
+              label: const Text('Ändra eget värde'),
+            ),
+          ),
         if (stretchedRound(
               ref.watch(contactsProvider).length,
               current.fetchEvery,
@@ -227,10 +229,9 @@ class _ServerSettingsPageState extends ConsumerState<ServerSettingsPage> {
 }
 
 class _CustomIntervalDialog extends StatefulWidget {
-  const _CustomIntervalDialog({required this.initial, required this.incognito});
+  const _CustomIntervalDialog({required this.initial});
 
   final int initial;
-  final bool incognito;
 
   @override
   State<_CustomIntervalDialog> createState() => _CustomIntervalDialogState();
@@ -262,7 +263,8 @@ class _CustomIntervalDialogState extends State<_CustomIntervalDialog> {
       controller: _seconds,
       autofocus: true,
       keyboardType: TextInputType.number,
-      enableIMEPersonalizedLearning: !widget.incognito,
+      // A number: nothing for the keyboard to learn.
+      enableIMEPersonalizedLearning: false,
       decoration: InputDecoration(
         labelText: ServerSettingsPage.customHint,
         errorText: _error,

@@ -33,7 +33,9 @@ enum FetchInterval {
 /// said in the app.
 String describeInterval(Duration every) {
   final seconds = every.inSeconds;
-  final (n, unit) = seconds % 60 == 0
+  final (n, unit) = seconds % 3600 == 0
+      ? (seconds ~/ 3600, 'timme')
+      : seconds % 60 == 0
       ? (seconds ~/ 60, 'minut')
       : (seconds, 'sekund');
   if (n == 1) return 'Varje $unit';
@@ -206,7 +208,10 @@ final class TransportSettings {
               orElse: () => defaultInterval,
             )
           : FetchInterval.values.firstWhere(
-              (i) => i.duration != null && i.duration!.inMinutes == minutes,
+              (i) =>
+                  i.duration != null &&
+                  minutes != null &&
+                  i.duration!.inSeconds == minutes * 60,
               orElse: () => defaultInterval,
             ),
       customInterval: isAllowedCustom(custom) ? custom! : defaultCustomInterval,

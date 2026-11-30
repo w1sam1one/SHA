@@ -1,4 +1,7 @@
+import 'dart:math';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sha/features/transport/fetch_plan.dart';
 import 'package:sha/features/transport/transport_settings.dart';
 
 void main() {
@@ -59,6 +62,14 @@ void main() {
         TransportSettings.fromMap({'interval': '60'}).interval,
         FetchInterval.sixty,
       );
+      // A broken old value is the default, never the shortest interval.
+      for (final bad in ['0', '-1', 'x']) {
+        expect(
+          TransportSettings.fromMap({'interval': bad}).interval,
+          FetchInterval.five,
+          reason: bad,
+        );
+      }
     },
   );
 
@@ -72,6 +83,10 @@ void main() {
     expect(describeInterval(const Duration(minutes: 1)), 'Varje minut');
     expect(describeInterval(const Duration(minutes: 2)), 'Var 2:a minut');
     expect(describeInterval(const Duration(seconds: 90)), 'Var 90:e sekund');
+    expect(describeInterval(const Duration(hours: 1)), 'Varje timme');
+    expect(describeInterval(const Duration(hours: 2)), 'Var 2:a timme');
+    expect(describeInterval(const Duration(days: 1)), 'Var 24:e timme');
+    expect(describeInterval(const Duration(minutes: 90)), 'Var 90:e minut');
   });
 
   test('the warning: 3 mailboxes per contact and at most 100 calls a minute '
@@ -87,6 +102,23 @@ void main() {
       expect(stretchedRound(most + 1, every), isNotNull, reason: '$every');
     }
     expect(stretchedRound(0, const Duration(seconds: 5)), isNull);
+    // The warning and the round agree: stretchedRound gives what planRound
+    // makes the round, for every count and interval tried.
+    for (final contacts in [1, 2, 3, 7, 20, 33, 34, 100]) {
+      for (final seconds in [5, 10, 30, 45, 60, 300]) {
+        final every = Duration(seconds: seconds);
+        final round = planRound(
+          List.filled(contacts * mailboxesPerContact, 0),
+          every,
+          Random(1),
+        );
+        expect(
+          stretchedRound(contacts, every) ?? every,
+          round.length,
+          reason: '$contacts contacts every $seconds s',
+        );
+      }
+    }
     // 4 contacts at 5 s: 12 calls a round, at most 100 a minute: 7.2 s.
     expect(
       stretchedRound(4, const Duration(seconds: 5)),
