@@ -273,10 +273,11 @@ när ägaren har godkänt dem. Video tas senare.
 - [ ] **F22 – Lasttest av relayn** med Go:s egna verktyg: anrop per sekund
   och processorkärna, och byte per tom hämtning över HTTPS, i
   `relay/DRIFT.md` med vad som är mätt och vad som är uppskattat.
-- [ ] **F23 – Beslutsunderlag för DEL 2** (0015–0021): eget namn och bild,
+- [x] **F23 – Beslutsunderlag för DEL 2** (0015–0021): eget namn och bild,
   long polling och samlad hämtning, bilder, röstmeddelanden, Tor via
   Orbot, introduktion via en vän och flytt till ny telefon. Varje
   underlag med nya beroenden och vad kryptoexperten behöver granska.
+  (Gjort 2026-11-30.)
 
 ### Grindar (bara ägaren)
 
@@ -297,6 +298,21 @@ när ägaren har godkänt dem. Video tas senare.
 - **G17 – DEL 2.** Ägaren godkänner underlagen 0015–0021, ett i taget
   eller alla, och de byggs i ordningen a–g. Introduktion via en vän (f)
   kräver kryptoexperten före bygget.
+- **G16 – Hämtintervallen i `CLAUDE.md`.** Claude föreslår ändringen i
+  "Målet" i en PR som bara ägaren mergar.
+- **G17 – DEL 2.** Ägaren godkänner underlagen, ett i taget eller alla,
+  och de byggs i ordningen a–g:
+  [0015](decisions/0015-eget-namn-och-bild.md) eget namn och bild,
+  [0016](decisions/0016-long-polling-och-samlad-hamtning.md) long polling
+  och samlad hämtning (påverkar F19 och G16),
+  [0017](decisions/0017-bilder.md) bilder,
+  [0018](decisions/0018-rostmeddelanden.md) röstmeddelanden,
+  [0019](decisions/0019-tor-via-orbot.md) Tor via Orbot,
+  [0020](decisions/0020-introduktion-via-en-van.md) introduktion via en vän
+  (kräver kryptoexperten före bygget) och
+  [0021](decisions/0021-flytt-till-ny-telefon.md) flytt till ny telefon
+  (bara underlag). Varje underlag slutar med "Ägaren beslutar"; paketen
+  (förslag F24–F30, G18–G20) förs in här när underlaget är beslutat.
 
 ## Före första utdelning
 
@@ -461,6 +477,13 @@ Nyast först. En rad per paket eller körning som ändrar något.
   serverns 120) och säger hur ofta den hämtar i stället; rundan blir längre
   som förut (`planRound`). 0002, 0004 §9, ändringsloggen och butikstexterna
   (behöver ägarens ok) säger det. 0016 i #93 kan ändra snabbläget senare.
+- 2026-11-30 – F23: beslutsunderlagen 0015–0021 för DEL 2 (Proposed –
+  owner decides), med nya beroenden (inga föreslås; alternativen med
+  version och licens), vad kryptoexperten behöver granska, och frågor till
+  ägaren. Granskade av en separat agent; de allvarliga fynden (radnummer,
+  Darts proxy, krocken med F19 och #89, paketnummer, ratchet-nyckeln i typ
+  1, ordningen vid hämtning, ljudets storlek och "ingen fil") är rättade.
+  0016 föreslår att F19 väntar på beslutet om long polling.
 - 2026-11-30 – Olm 0.10.0 i appen och spiken, enligt ägarens besked
   2026-11-29 (0004 §12 punkt 4): Dependabots #86 gällde bara spiken, så
   båda uppdaterades här med Flutter 3.47.7 och #86 stängs. 0.10.0 är 0.9.2
