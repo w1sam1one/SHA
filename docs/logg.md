@@ -5,6 +5,11 @@ Loggen över paket och körningar, flyttad hit ur
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-11-30 – F16 f-5: `distributionSha256Sum` för gradle-9.3.1-all.zip
+  i appens och spikens `gradle-wrapper.properties`, med summan som ägaren
+  kontrollerade mot gradle.org. `gradle_wrapper_test.dart` stoppar en
+  wrapper utan summa, med fel summa eller med en ny version utan
+  kontrollerad summa.
 - 2026-11-30 – Ägarens beslut om G13–G17 inskrivna: 0015–0021 med de
   rekommenderade svaren och ägarens tillägg, 0022 (A) nu och (B2) sedan,
   0023 (D) vänta. Paketen F24a–F30 och grindarna G18–G20 i färdplanen,

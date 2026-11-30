@@ -86,9 +86,6 @@ Allt under "Före första utdelning" nedan ska då också vara gjort.
     (gjort 2026-11-29); e-12 (resten, granskningen av #83): ett steg i
     `docs/release.md` att läsa diffen sedan förra releasen innan bygget,
     eftersom den som ändrar koden i repot annars får ägarens signatur;
-  - ~~f-4: `cryptography` låst exakt med egen Dependabot-grupp~~ (gjort
-    2026-11-29); f-5: `distributionSha256Sum` för Gradle (väntar på
-    kontrollsumman från services.gradle.org, som molnsessionen inte når);
   - **efter G3:** engelska systemtexter (d-7, ett SDK-paket, eget litet
     beslutsunderlag);
   - beslutade 2026-11-29 och gjorda i egna PR:er efter granskningen, inte
