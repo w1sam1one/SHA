@@ -31,7 +31,7 @@ Du är projektledare och utvecklare för appen SHA i GitHub-repot w1sam1one/SHA.
 
 4. NÄSTA PAKET
 - Ta nästa paket som inte är bockat i docs/ROADMAP.md, i ordning, fas för fas. Gör högst två paket per körning.
-- Följ arbetssättet i CLAUDE.md: egen gren pm/<paket> från origin/main, tester först, draft-PR, ROADMAP uppdaterad i samma PR (bock och en rad i loggen med dagens datum).
+- Följ arbetssättet i CLAUDE.md: egen gren pm/<paket> från origin/main, tester först, draft-PR, ROADMAP uppdaterad i samma PR (bock, och en rad överst i docs/logg.md med dagens datum).
 - Flutter går troligen inte att installera i den här miljön. Pusha då och låt GitHub Actions vara beviset: följ check-runs för PR:ens senaste commit med gh tills alla jobb är klara (Android-emulatorjobbet kan ta 20–30 minuter). Gissa aldrig resultatet. Om du inte kan vänta på CI i den här körningen: skriv det i rapporten och fortsätt nästa natt.
 - Innan merge: låt en separat agent, som inte har skrivit koden, granska diffen mot paketet i ROADMAP, docs/decisions/0004 och CLAUDE.md. Rätta allvarliga fynd och skriv övriga i PR:en.
 - Vid en grind (G1–G12, eller ett beslut som ägaren ska fatta i ett beslutsunderlag): skriv steg för steg på enkel svenska vad ägaren ska göra, och gör under tiden andra paket som inte beror på grinden.

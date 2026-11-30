@@ -1,0 +1,233 @@
+# Färdplan: arkiv
+
+Färdiga paket, gjorda delpunkter i paket som pågår och grindar som är
+klara, flyttade hit ordagrant ur [`ROADMAP.md`](ROADMAP.md) 2026-11-30.
+Det som pågår och är kvar står i `ROADMAP.md`, och loggen i
+[`logg.md`](logg.md). Länkarna nedan gäller från `docs/`.
+
+## Fas 1 – Intern prototyp
+
+### Paket
+
+- [x] **P0 – Styrning.** `CLAUDE.md` och den här filen.
+- [x] **P1 – 0004 godkänd.** Merga PR #8. Skriv in ägarens beslut i 0004:
+  status, merge-reglerna i §12 enligt `CLAUDE.md`, och listan över
+  OGRANSKAT-punkter under "Före första utdelning" nedan.
+- [x] **P2 – Olm i bygget.** `flutter_vodozemac` med exakt samma version som
+  spiken i appens `pubspec.yaml`. Rust i CI. Ett Android-emulatorjobb för
+  appen, som `spike-android.yml`. Ingen funktion i appen ändras.
+- [x] **P3 – Olm bakom `CryptoService`.** Konto, sessioner och pickles, med
+  pickle-nyckeln i `KeyVault` (0003 R6, 0004 §6). Ordningen vid krascher
+  enligt §6, OGRANSKAT. `resetIdentity()` raderar allt. Spikens R1–R7 som
+  tester mot appens klasser. Enligt 0005 (A) och (i):
+  - Först görs valvet säkert: skrivningen ger fel om fsync eller namnbytet
+    misslyckas, mappen fsyncas, och `reset()` raderar nyckeln först.
+  - Valvet får ett emulatortest: skriva, läsa, återställa och en stor post.
+    En misslyckad skrivning ger fel, och poster som blev kvar efter en
+    avbruten återställning går inte att läsa.
+  - Hela tillståndet sparas som en enda valvpost, och meddelanden bara
+    tills de har visats (ändrat i F3: historik enligt 0010 (B)).
+  - Tester: krasch efter varje steg i §6, och att `resetIdentity()` lämnar
+    inget kvar.
+  - Skrivning och läsning mäts på emulatorn. Tar en skrivning mer än
+    300 ms stannar Claude och frågar ägaren.
+- [x] **P4 – Mötet och kontakten.** QR-koden `shaid:2` och kontrollkoden
+  (§1, OGRANSKAT). Adresseringsnyckel och brevlåde-ID enligt §3 (A), OGRANSKAT.
+  Sessionsregeln enligt 0006 (b) och (iii): den senast aktiva sessionen,
+  ordnad med en räknare, och inga sessioner raderas. En engångsnyckel som
+  redan har gett en session med kontakten ger aldrig en till. Testerna och
+  de två mutationerna i 0006, plus en mutation som låter samma
+  engångsnyckel ge en andra session. P4 mäter också en skrivning med många
+  sessioner för en kontakt; tar den mer än 300 ms stannar Claude och frågar
+  ägaren. Texterna i §10 är godkända (2026-11-16).
+  Engångsnycklar (§8), med 30 dagar för oanvända nycklar tills ägaren
+  väljer antal dagar. Kontakterna sparas i tillståndets valvpost (0005 (A)).
+- [x] **P5 – Paketformat version 3.** Format och utfyllnad (§4, §5). Relayns
+  största paketstorlek i `relay/limits.go` och dess tester.
+- [x] **P6 – Transport.** En relay-klient utan nytt beroende (`dart:io`).
+  Hämtning enligt §9 (b). Intervallet 1, 5, 15 eller 60 minuter i
+  inställningarna. Felfall och texter enligt §10 (godkända 2026-11-16) och
+  0002. I allt användaren ser heter relayn "servern", även i
+  `lib/ui/technical_info_sheet.dart` ("reläer", "Ett relä"). `INTERNET` i
+  release-manifestet, med motivering i README. Serverns adress går att
+  ställa in.
+- [x] **P7 – Hela kedjan i CI.** Två klienter mot en riktig relay: svaren
+  204, 507 och 429, dubbletter, krascher och mutationer (§11).
+- [x] **P8 – Leverans till ägaren.** `docs/prototyp.md`, med hur ägaren
+  bygger debug-APK:n själv (0007 (b)) och sätter upp relayn. Stegen för
+  bygget är **ej provade**: appen har aldrig byggts för en riktig telefon.
+
+### Grindar som är klara
+
+- **G-P8 – Hur APK:n når ägaren. Klar 2026-11-18.** Ägaren valde (b) i
+  [0007](decisions/0007-debug-apk-som-ci-artefakt.md): ägaren bygger APK:n
+  själv, och CI laddar inte upp någon.
+- **G4 – Lagring (före P3). Klar 2026-11-14.** Ägaren valde (A) och (i) i
+  [0005](decisions/0005-lagring-i-prototypen.md): hela tillståndet i en enda
+  valvpost, meddelanden sparas bara tills de har visats (ändrat i F3, 0010),
+  och gränsen 300 ms för en skrivning.
+- **G5 – Sessionsregeln (före P4). Klar 2026-11-16.** Ägaren valde (b) och
+  (iii) i [0006](decisions/0006-sessionsregeln.md): appen skickar på den
+  senast aktiva sessionen, ordnad med en räknare, och inga sessioner raderas
+  i prototypen.
+
+## Fas 2 – Klar för första utdelning (bara till testare)
+
+### Paket
+
+- [x] **F1 – Granskningspaket.** `docs/granskning/` med:
+  - en hotmodell;
+  - alla OGRANSKAT-punkter, med fil och rad;
+  - vad som är testat och hur;
+  - öppna frågor till kryptoexperten.
+- [x] **F2 – Radering av gamla sessioner** enligt (iv) i
+  [0009](decisions/0009-radering-av-gamla-sessioner.md), med 24 h marginal
+  för klockor, märkt `OGRANSKAT (0009)`. Granskas av kryptoexperten (G6).
+- [x] **F3 – Historik i version 1** enligt (B) i
+  [0010](decisions/0010-historik-i-version-1.md): egna valvposter, 30 dagar
+  som standard. Texten i appen godkänns av ägaren.
+- [x] **F4 – App-lås med PIN eller biometri**, steg 1 enligt (B) i
+  [0011](decisions/0011-app-las.md): telefonens eget lås när appen öppnas
+  och efter 5 minuter i bakgrunden. Steg 2, att valvets nyckel kräver
+  upplåsning, kommer efter G6 med ett eget beslutsunderlag.
+- [x] **F5 – Ärliga texter för en fungerande app:**
+  - förhandsvarningen (`lib/features/chat/chat_screen.dart`, "Förhandsversion")
+    tas bort när transporten fungerar, liksom de andra texterna som då
+    inte stämmer: "Finns inte än" i `lib/ui/technical_info_sheet.dart`
+    (§7 i `docs/release.md` är klar i F10);
+  - en enkel förklaring i appen av vad servern ser, och rekommendationen om
+    VPN (0002, "Formuleringar i appen");
+  - en licenssida med alla tredjepartslicenser: typsnitten, AGPL- och
+    Apache-paketen, och Android-biblioteken i release-bygget;
+  - QR-skannern utan ML Kit (0012 (C1)): `zxing2` med `camera`. Klar i en
+    egen PR, se loggen.
+- [x] **F6 – Testprotokoll för två riktiga telefoner** (`docs/testprotokoll.md`):
+  steg, förväntat resultat och en ruta för ägarens resultat. Med en mätning
+  av farten i StrongBox och ett test med TalkBack.
+- [x] **F7 – Relayn i drift:**
+  - härdning och driftinstruktioner för en riktig VPS: förnyelse av TLS,
+    uppdateringar och övervakning utan IP-adresser;
+  - svar eller beslutsunderlag för de öppna frågorna i 0002 som påverkar
+    version 1.
+
+### F16, gjorda delpunkter
+
+  - ~~a-4: återställningsskärmen också för ett skadat Olm-tillstånd~~
+    (gjort 2026-11-29: `OlmService.checkSaved()` när identiteten läses);
+  - ~~a-5: `restoreSaved` igen efter ett fel vid sparandet, och
+    dubblettvägen i `_addIncoming`~~ (gjort 2026-11-29:
+    `Transport.reloadSaved()` efter ett fel från `receive` och `encrypt`;
+    dubblett bara när det befintliga har ett annat `savedId`);
+  - ~~a-1 (resten): fasta testvektorer för brevlåde-ID (0004 §11.4) och för
+    kopian av kontrollkoden i `sha_crypto_service.dart`~~ (gjort 2026-11-29);
+  - ~~d-6: ordtestet läser också integritetspolicyn, README, SECURITY.md
+    och `data-safety.md`~~ (gjort 2026-11-29);
+  - ~~CI: arm64-jobbet ska inte fråga Maven Central efter Flutters motor~~
+    (gjort 2026-11-29, `android/build.gradle.kts`);
+  - ~~b-små: `byId` i skannern väntar på `ready`; c-små: relayns tester
+    använder storlekar från format 3; f-små: `check-manifest.py`
+    kontrollerar `allowBackup`, `usesCleartextTraffic` och `exported`~~
+    (gjort 2026-11-29);
+  - ~~a-2 (ägarens ok 2026-11-29; rör Olm-lagret): städning av oanvända
+    engångsnycklar i `removeOldSessions()`~~ (gjort 2026-11-29);
+
+### Grindar som är klara
+
+- **Besluten i F2, F3 och F4. Klara 2026-11-18.**
+  - F2: (iv) i [0009](decisions/0009-radering-av-gamla-sessioner.md), med
+    24 h marginal för klockor.
+  - F3: (B) i [0010](decisions/0010-historik-i-version-1.md), 30 dagar som
+    standard, med valen Spara inte, 7 dagar, 30 dagar och 1 år.
+  - F4: (B) i [0011](decisions/0011-app-las.md). Steg 1 i version 1, med 5
+    minuter i bakgrunden. Steg 2 först efter telefontester och G6.
+- **Besluten i F7. Klara 2026-11-18.** Ägaren valde i
+  [0008](decisions/0008-oppna-fragor-i-0002.md) att VPN-texten används (den
+  behövs för F5) och att paket som försvinner vid en omstart godtas för
+  version 1.
+- **QR-skannern och AGPL (F5). Klar 2026-11-18.** Ägaren valde (C1) i
+  [0012](decisions/0012-qr-skannern-och-agpl.md): `zxing2` med `camera`
+  ersätter `mobile_scanner` och ML Kit. Bygget görs i en egen PR inom F5,
+  och licenserna för Android-biblioteken på licenssidan tas fram efter
+  det.
+
+## Fas 2b – Ägarens beställning 2026-11-30
+
+### Paket
+
+- [x] **F18 – Tema per chatt:** standard eller svartvitt (mörkare). Efter
+  Utseende i F17. (Gjort 2026-11-30.)
+- [x] **F19 – Hämtintervall:** 5 s, 10 s, 30 s, 1, 5, 15 och 60 minuter och
+  ett eget värde (minst 5 s), med en varning när intervallet är för tätt
+  för antalet kontakter (3 brevlådor per kontakt och 120 anrop i minuten
+  per IP: ungefär 3 kontakter vid 5 s, 6 vid 10 s, 20 vid 30 s och 40 vid
+  1 minut; appen håller sig till 100 i minuten, så den varnar vid fler än
+  2, 5, 16 och 33). Gjort 2026-11-30, efter G16.
+- [x] **F21 – Appikonen "Länkade ringar":** källan i
+  `docs/brand/sha-ikon.svg`, adaptiv ikon som VectorDrawable med
+  monokromt lager, notisikon, Flutters standardikoner borttagna, inga nya
+  beroenden. (Gjort 2026-11-30.)
+- [x] **F22 – Lasttest av relayn** med Go:s egna verktyg: anrop per sekund
+  och processorkärna, och byte per tom hämtning över HTTPS, i
+  `relay/DRIFT.md` med vad som är mätt och vad som är uppskattat. (Gjort 2026-11-30.)
+- [x] **F23 – Beslutsunderlag för DEL 2** (0015–0021): eget namn och bild,
+  long polling och samlad hämtning, bilder, röstmeddelanden, Tor via
+  Orbot, introduktion via en vän och flytt till ny telefon. Varje
+  underlag med nya beroenden och vad kryptoexperten behöver granska.
+  (Gjort 2026-11-30.)
+
+### F17, gjorda delpunkter
+
+  - ~~en sida per område; Integritet med inkognitotangentbordet (på från
+    början) och låset direkt, efter 1, 5 eller 15 minuter (0011);
+    Historik med "För alltid" sist (0010); Chattar med "Radera alla
+    chattar"; Om SHA med versionen, fingeravtrycket och licenserna~~ (gjort
+    2026-11-30);
+  - ~~Utseende: tema (system, ljust, mörkt) och textstorlek~~ (gjort
+    2026-11-30);
+  - ~~Chattar: blockera en kontakt~~ (gjort 2026-11-30);
+
+### Grindar som är klara
+
+- **G16 – Hämtintervallen i `CLAUDE.md`. Klar 2026-11-30:** ägaren mergade
+  #89.
+
+## Fas 3 – Version 1.0 som APK
+
+### Paket
+
+- [x] **F10 – Integritetspolicy och Data safety.** Ett utkast till
+  integritetspolicy på svenska och engelska, och svaren till Data safety.
+  Bara det koden faktiskt gör, med fil som källa. Efter 0014 behövs Data
+  safety inte för Play, men underlaget beskriver datan. Integritetspolicyn
+  får ett stycke om uppdateringskontrollen i F15.
+- [x] **F11 – Butikstexter och skärmbilder.** Butikstexter som inte lovar mer
+  än appen gör. Ett sätt att ta skärmbilder som bara finns i debug och aldrig
+  i release, där `FLAG_SECURE` alltid gäller. Texterna i
+  [`docs/butikstexter.md`](butikstexter.md) godkänns av ägaren. Efter 0014
+  blir de hemsidans och releasens texter, och Plays längder gäller inte
+  (F13).
+- [x] **F12 – Version och ändringslogg.** Versionsnummer, ändringslogg och
+  `docs/release.md` uppdaterade. Ändringsloggen blir releasens text, och
+  versionCode ska öka för varje version (0014). Resten av `docs/release.md`
+  skrivs om i F13.
+- [x] **F13 – Utdelning utan Play** (0014 (1a), (2b)):
+  - `docs/release.md` skrivs om: bygga, signera, kontrollera och publicera
+    på hemsidan och i GitHub Releases;
+  - plats för certifikatets fingeravtryck i README, SECURITY.md och på
+    hemsidan (värdet skrivs in i G9, när nyckeln finns), en länk till
+    releasen för APK:ns SHA-256, och ett test som jämför fingeravtrycken;
+  - ett test som stoppar nyckelfiler och `key.properties` i repot;
+  - hemsidans och releasens texter, från butikstexterna;
+  - `applicationId` byts till `io.github.w1sam1one.sha`, och `minSdk` höjs
+    till 28.
+- [x] **F14 – Appens fingeravtryck i "Teknisk information"** (0014 (2c)),
+  med texten om vad det inte bevisar.
+
+### Grindar som är klara
+
+- **G12 – Hur appen delas ut. Klar 2026-11-25.** Ägaren valde i
+  [0014](decisions/0014-utdelning-av-appen.md): (1a) hemsidan och GitHub
+  Releases, F-Droid efter G8, Google Play uppskjutet; (2b) och (2c) för
+  fingeravtrycken; (3b) med versionsfilen på GitHub Pages; ADB eller (V2)
+  under testfasen; `applicationId` `io.github.w1sam1one.sha` och `minSdk`
+  28. Öppen fråga: hemsidans adress, som blir den fasta länken i F15.
