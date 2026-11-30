@@ -31,14 +31,13 @@ eller Google Play. Längderna nedan är Plays och gäller bara där.
 - [ ] Intervallen, historikens val och app-låsets tider stämmer med
   appen (`lib/features/transport/transport_settings.dart`,
   `lib/features/lock/app_lock.dart`). Raderna om historiken och låset
-  ändrades i F17 (2026-11-30) och behöver ägarens godkännande igen.
-  Raden om hur ofta appen hämtar ändrades i F19 (2026-11-30) och behöver
-  också ägarens godkännande.
+  ändrades i F17 (2026-11-30), och raden om hur ofta appen hämtar i F19
+  (2026-11-30). Ägaren godkände de nya raderna 2026-11-30.
 - [ ] Att skärmdumpar är avstängda är provat på en riktig telefon
   (`docs/testprotokoll.md`, 1.4).
 - [ ] Ägaren har godkänt texterna. Meningen om den offentliga nyckeln i
   "Vad servern ser" kom till 2026-11-30 (hotmodellen, Olm typ 0) och
-  behöver ägarens godkännande.
+  godkändes av ägaren samma dag.
 
 ## Svenska
 
