@@ -46,6 +46,14 @@ updates:
           - "flutter_vodozemac"
           - "vodozemac"
           - "flutter_rust_bridge"
+      # The crypto package (AES-GCM, HKDF, SHA-256, X25519), pinned exactly
+      # in pubspec.yaml: its own group, all update types, so a change to it
+      # is never hidden in a batch once the app's version updates are on
+      # again (helhetsgranskningen 2026-11, f-4).
+      crypto:
+        applies-to: version-updates
+        patterns:
+          - "cryptography"
       app-minor-and-patch:
         applies-to: version-updates
         update-types:
