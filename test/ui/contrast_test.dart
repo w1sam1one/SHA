@@ -11,8 +11,13 @@ double contrast(Color a, Color b) {
   return (hi + 0.05) / (lo + 0.05);
 }
 
-/// Every palette the app can show (F17: the dark and the light theme).
-const palettes = {'dark': ShaColors.dark, 'light': ShaColors.light};
+/// Every palette the app can show (F17: the dark and the light theme; F18:
+/// "Svartvitt" for a chat).
+const palettes = {
+  'dark': ShaColors.dark,
+  'light': ShaColors.light,
+  'monochrome': ShaColors.monochrome,
+};
 
 void main() {
   void expectAtLeast(String name, Color fg, Color bg, double minimum) {
@@ -141,6 +146,30 @@ void main() {
       contrast(ShaColors.dark.textMuted, ShaColors.dark.surfaceHigh),
       closeTo(5.54, 0.01),
     );
+  });
+
+  test('"Svartvitt" keeps the colours that mean something: green for '
+      '"verified in person", warning and danger (F18)', () {
+    const mono = ShaColors.monochrome;
+    const dark = ShaColors.dark;
+    expect(mono.success, dark.success);
+    expect(mono.onSuccess, dark.onSuccess);
+    expect(mono.warning, dark.warning);
+    expect(mono.warningContainer, dark.warningContainer);
+    expect(mono.danger, dark.danger);
+    expect(mono.dangerContainer, dark.dangerContainer);
+    // Everything else is grey: red, green and blue the same.
+    for (final c in [
+      mono.background,
+      mono.surface,
+      mono.primary,
+      mono.primaryContainer,
+      mono.text,
+      mono.textSecondary,
+    ]) {
+      expect(c.r, c.g, reason: '$c');
+      expect(c.g, c.b, reason: '$c');
+    }
   });
 
   test('the light and the dark palette have the right brightness', () {

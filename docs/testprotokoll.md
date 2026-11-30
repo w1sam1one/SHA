@@ -102,6 +102,7 @@ riktiga testet: en kontakt som läggs till så är inte verifierad i person.
 | 5c.7b | **Server och hämtning › Var 5:e sekund** med tre kontakter, sedan **Eget värde** 45 | Med tre kontakter säger appen att den hämtar mer sällan (ungefär var 6:e sekund). Med 45 sekunder kommer ett meddelande fram inom ungefär 45 sekunder | |
 | 5c.8 | **Utseende › Ljust**, sedan **Mörkt**, sedan **Som telefonen** och byt telefonens mörka läge | Appen byter tema direkt. All text går att läsa i båda, också i chatten, på Min QR och i skannern | |
 | 5c.9 | **Utseende › Störst**, öppna en chatt och Inställningar | Texten är större och inget klipps av eller hamnar utanför skärmen | |
+| 5c.10 | Öppna en chatt › paletten överst › **Svartvitt** | Chatten blir svartvit och mörkare, de andra chattarna och resten av appen behåller sitt tema. "Verifierad i person" är fortfarande grön | |
 ## 6. Tillgänglighet (TalkBack)
 
 | # | Gör | Förväntat | Resultat |
