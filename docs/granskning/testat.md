@@ -61,6 +61,8 @@ Alla tester körs i CI på varje PR (`.github/workflows/ci.yml`):
 | "Radera alla chattar" (F17): historiken, det lästa men inte visade och chattarna tas bort, det som väntar på att skickas blir kvar och skickas; "För alltid" tar inte bort något efter tio år, och ett meddelande som kommer under raderingen blir kvar | 2 | `test/features/transport_test.dart` | Datorn |
 | Inkognitotangentbordet (F17): varje textfält sätter `enableIMEPersonalizedLearning`; chatten, namnet och sökningen följer inställningen, och sökningen är inkognito medan inställningarna läses och när de inte går att läsa | 5 | `test/security/keyboard_test.dart`, `test/widget/chat_screen_test.dart` | Datorn |
 | Versionen från Android (F17) | 1 | `integration_test/app_signature_test.dart` | Emulatorn |
+| Utseende (F17): Ljust och Mörkt väljer palett, Som telefonen följer telefonen, textstorleken läggs på telefonens, sidan sparar valen, ingen skärm väljer palett själv | 5 | `test/widget/appearance_test.dart` | Datorn |
+| Kontrast i båda paletterna (F17): text 4,5:1 på alla ytor, status, knappar och bubblor, fältkanter 3:1 | 11 | `test/ui/contrast_test.dart` | Datorn |
 | "Verifierad i person" | 3 | `test/security/trust_display_test.dart` | Datorn |
 | Olm i appbygget: biblioteket laddas och en session går åt båda hållen | 2 | `integration_test/olm_build_test.dart` | Emulatorn |
 | Debug-APK:n för arm64: bygget går igenom, och Flutter, Olm och varje inbyggt bibliotek som APK:n har för något annat ABI finns för arm64-v8a | – | `.github/scripts/check-apk-abi.py`, provat med `test-ci-scripts.sh` | CI (`app-arm64`) |

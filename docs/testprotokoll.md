@@ -99,6 +99,8 @@ riktiga testet: en kontakt som läggs till så är inte verifierad i person.
 | 5c.5 | **Historik › För alltid**, stäng SHA helt och öppna igen | Gamla meddelanden finns kvar | |
 | 5c.6 | **Chattar › Radera alla chattar** › **Radera** | Alla chattar är tomma, kontakterna finns kvar, och ni kan skriva vidare | |
 | 5c.7 | **Om SHA** | Versionen är samma som `version:` i `pubspec.yaml`, och fingeravtrycket och licenserna syns | |
+| 5c.8 | **Utseende › Ljust**, sedan **Mörkt**, sedan **Som telefonen** och byt telefonens mörka läge | Appen byter tema direkt. All text går att läsa i båda, också i chatten, på Min QR och i skannern | |
+| 5c.9 | **Utseende › Störst**, öppna en chatt och Inställningar | Texten är större och inget klipps av eller hamnar utanför skärmen | |
 ## 6. Tillgänglighet (TalkBack)
 
 | # | Gör | Förväntat | Resultat |
