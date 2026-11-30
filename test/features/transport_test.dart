@@ -1137,6 +1137,8 @@ void main() {
     final bobVault = FailingVault();
     final bob = await App(relay, bobVault).start();
     final aliceCode = await alice.crypto.olm.publishBundle();
+    // The list is read first, so that only the fix can list Alice below.
+    await bob.container.read(contactsProvider.notifier).ready;
     bobVault.throwAfterNextWrite = true;
     await expectLater(
       bob.container
