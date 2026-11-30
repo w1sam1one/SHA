@@ -63,6 +63,13 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <!-- androidx.profileinstaller (pulled in by AndroidX) adds an exported
+             receiver that installs baseline profiles when a developer sends
+             a broadcast with adb. The app needs no such profile, and the only
+             component other apps may start is the launcher activity
+             (.github/scripts/check-manifest.py, F16). -->
+        <receiver android:name="androidx.profileinstaller.ProfileInstallReceiver"
+            tools:node="remove"/>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data
