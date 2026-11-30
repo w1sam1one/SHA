@@ -386,6 +386,15 @@ och på hemsidan, och APK:ns SHA-256 i releasen och på hemsidan (0014,
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-11-30 – F21: appens ikon är loggan "Länkade ringar" (ägarens val
+  2026-11-30). Källan `docs/brand/sha-ikon.svg`; en adaptiv ikon i
+  `mipmap-anydpi-v26` (`ic_launcher` och `ic_launcher_round`) med
+  bakgrunden #0B1A26, förgrunden som VectorDrawable (skalad 0,84 och
+  flyttad 12/12,42, inom den säkra zonen på 66 dp), ett monokromt lager för
+  temaikoner och en vit notisikon (`ic_stat_sha`, används först med
+  notiser, G14). Flutters PNG-ikoner är borttagna, inga nya beroenden.
+  `test/release/app_icon_test.dart` kontrollerar banorna, strecken, den
+  säkra zonen och att inga PNG:er finns kvar.
 - 2026-11-29 – F16 småsakerna i koden: skannern väntar på att de sparade
   kontakterna lästs innan den avgör om en kod är en känd kontakt
   (`ContactsStore.byIdWhenReady`, två tester); relayns minnestest använder
