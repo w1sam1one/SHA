@@ -166,13 +166,13 @@ git status --short                           # key.properties får inte synas
    ändrat (helhetsgranskningen 2026-11, e-12):
    ```sh
    git fetch --tags
-   git log --oneline v<förra>..HEAD       # varje commit, och vem som gjorde den
+   git log --format='%h %an %s' v<förra>..HEAD   # varje commit och vem som gjorde den
    git diff --stat v<förra>..HEAD
    git diff v<förra>..HEAD -- lib/crypto android .github pubspec.yaml pubspec.lock
    ```
    Läs särskilt kryptot (`lib/crypto/`), bygget och manifestet
-   (`android/`), CI (`.github/`) och beroendena. Bygg inte om något är
-   okänt för dig. Första gången, utan en tidigare tagg: läs det som har
+   (`android/`), CI (`.github/`) och beroendena. Bygg inte om något i
+   listan från `--stat` är okänt för dig. Första gången, utan en tidigare tagg: läs det som har
    ändrats sedan kryptoexpertens granskning (G6).
 3. Bygg från den commit som ska släppas, med en ren arbetskopia
    (**ej verifierat**: inget release-bygge har gått att göra här):
