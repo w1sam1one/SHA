@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../crypto/crypto.dart';
+import '../l10n/app_texts.dart';
 
 /// 5×5 mirrored pattern drawn from the identity hash, so two identities are
 /// easy to tell apart at a glance.
@@ -22,7 +23,7 @@ class Identicon extends StatelessWidget {
     }
 
     return Semantics(
-      label: 'Bild som räknas fram ur identiteten',
+      label: AppTexts.of(context).identiconLabel,
       child: SizedBox.square(
         dimension: size,
         child: Column(

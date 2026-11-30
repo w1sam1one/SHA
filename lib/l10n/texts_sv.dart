@@ -134,6 +134,90 @@ final class SvTexts extends AppTexts {
   String messageCount(int count) =>
       count == 1 ? '1 meddelande' : '$count meddelanden';
 
+  static const _months = [
+    'jan',
+    'feb',
+    'mars',
+    'apr',
+    'maj',
+    'juni',
+    'juli',
+    'aug',
+    'sep',
+    'okt',
+    'nov',
+    'dec',
+  ];
+
+  @override
+  String day(DateTime t) => '${t.day} ${_months[t.month - 1]}';
+
+  @override
+  String get verifiedInPerson => 'Verifierad i person';
+  @override
+  String metOn(DateTime verifiedAt) => 'Möttes ${day(verifiedAt)}';
+  @override
+  String verifiedSpoken(DateTime verifiedAt) =>
+      '$verifiedInPerson, möttes ${day(verifiedAt)}';
+  @override
+  String verifiedSectionTitle(int count) => 'Verifierade i person · $count';
+  @override
+  String get identiconLabel => 'Bild som räknas fram ur identiteten';
+
+  @override
+  String get contactMissing => 'Kontakten finns inte.';
+  @override
+  String get chatThemeTooltip => 'Chattens tema';
+  @override
+  String chatTheme(ChatTheme theme) => switch (theme) {
+    ChatTheme.standard => 'Standard',
+    ChatTheme.monochrome => 'Svartvitt',
+  };
+  @override
+  String get messageHint => 'Skriv ett meddelande';
+  @override
+  String get send => 'Skicka';
+  @override
+  String get messageTooLong => 'Meddelandet är för långt.';
+  @override
+  String blockedNotice(String name) =>
+      'Du har blockerat $name. Appen hämtar inga meddelanden från $name och '
+      'skickar inga. Du avblockerar under Inställningar › Chattar.';
+  @override
+  String get chatNoServer =>
+      'Ingen server är inställd än. Meddelanden sparas och skickas när '
+      'du har skrivit in serverns adress under Inställningar.';
+  @override
+  String get serverFull =>
+      'Meddelandet väntar. Servern har inte plats för det just nu. Appen '
+      'försöker igen.';
+  @override
+  String get serverBusy =>
+      'Servern är upptagen. Appen försöker igen om en stund.';
+
+  static const String _meetAgain =
+      'Händer det igen, träffas och skanna varandras QR-koder på nytt.';
+
+  @override
+  List<String> failureNotices(String name, OlmFailureCounts counts) => [
+    if (counts.unreadable == 1)
+      'Ett meddelande från $name kunde inte läsas. $_meetAgain',
+    if (counts.unreadable > 1)
+      '${counts.unreadable} meddelanden från $name kunde inte läsas. '
+          '$_meetAgain',
+    if (counts.tooLate > 0)
+      'Ett äldre meddelande från $name kom fram för sent och kan inte läsas.',
+    if (counts.gapTooBig > 0)
+      'Några meddelanden från $name saknas. Be $name skriva igen.',
+  ];
+  @override
+  String chatEncrypted(String name) =>
+      'Meddelanden är krypterade. Bara du och $name kan läsa dem.';
+  @override
+  String get messageUnreadable => 'Meddelandet kunde inte läsas.';
+  @override
+  String notSentYet(String time) => 'Inte skickat än · $time';
+
   @override
   String get contactsTitle => 'Kontakter';
   @override

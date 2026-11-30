@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/theme.dart';
 import '../../l10n/app_texts.dart';
 import '../../ui/avatar.dart';
-import '../../ui/time_format.dart';
 import '../contacts/contacts_store.dart';
 import 'chat_screen.dart';
 import 'message_store.dart';
@@ -59,7 +58,7 @@ class ChatsScreen extends ConsumerWidget {
                     ),
                     subtitle: Text(texts.messageCount(t.messages.length)),
                     trailing: Text(
-                      formatWhen(t.messages.last.sentAt, DateTime.now()),
+                      texts.timeOrDay(t.messages.last.sentAt, DateTime.now()),
                       style: TextStyle(
                         fontSize: 12,
                         color: context.sha.textMuted,

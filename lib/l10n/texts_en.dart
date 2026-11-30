@@ -133,6 +133,90 @@ final class EnTexts extends AppTexts {
   String messageCount(int count) =>
       count == 1 ? '1 message' : '$count messages';
 
+  static const _months = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
+  ];
+
+  @override
+  String day(DateTime t) => '${t.day} ${_months[t.month - 1]}';
+
+  @override
+  String get verifiedInPerson => 'Verified in person';
+  @override
+  String metOn(DateTime verifiedAt) => 'Met ${day(verifiedAt)}';
+  @override
+  String verifiedSpoken(DateTime verifiedAt) =>
+      '$verifiedInPerson, met ${day(verifiedAt)}';
+  @override
+  String verifiedSectionTitle(int count) => 'Verified in person · $count';
+  @override
+  String get identiconLabel => 'Picture worked out from the identity';
+
+  @override
+  String get contactMissing => 'The contact does not exist.';
+  @override
+  String get chatThemeTooltip => 'Theme of the chat';
+  @override
+  String chatTheme(ChatTheme theme) => switch (theme) {
+    ChatTheme.standard => 'Standard',
+    ChatTheme.monochrome => 'Black and white',
+  };
+  @override
+  String get messageHint => 'Write a message';
+  @override
+  String get send => 'Send';
+  @override
+  String get messageTooLong => 'The message is too long.';
+  @override
+  String blockedNotice(String name) =>
+      'You have blocked $name. The app fetches no messages from $name and '
+      'sends none. You unblock under Settings › Chats.';
+  @override
+  String get chatNoServer =>
+      'No server is set yet. Messages are saved and sent once you have '
+      'entered the server\'s address under Settings.';
+  @override
+  String get serverFull =>
+      'The message is waiting. The server has no room for it right now. The '
+      'app will try again.';
+  @override
+  String get serverBusy =>
+      'The server is busy. The app will try again in a while.';
+
+  static const String _meetAgain =
+      'If it happens again, meet and scan each other\'s QR codes anew.';
+
+  @override
+  List<String> failureNotices(String name, OlmFailureCounts counts) => [
+    if (counts.unreadable == 1)
+      'A message from $name could not be read. $_meetAgain',
+    if (counts.unreadable > 1)
+      '${counts.unreadable} messages from $name could not be read. '
+          '$_meetAgain',
+    if (counts.tooLate > 0)
+      'An older message from $name arrived too late and cannot be read.',
+    if (counts.gapTooBig > 0)
+      'Some messages from $name are missing. Ask $name to write again.',
+  ];
+  @override
+  String chatEncrypted(String name) =>
+      'Messages are encrypted. Only you and $name can read them.';
+  @override
+  String get messageUnreadable => 'The message could not be read.';
+  @override
+  String notSentYet(String time) => 'Not sent yet · $time';
+
   @override
   String get contactsTitle => 'Contacts';
   @override
