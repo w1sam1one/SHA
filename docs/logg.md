@@ -5,6 +5,11 @@ Loggen över paket och körningar, flyttad hit ur
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-11-30 – F17 Språk (B2), del 4 (0022): första starten, sidan när
+  identiteten inte kan öppnas och app-låsets egen skärm är flyttade till
+  `lib/l10n`, med beskrivningen av var nyckeln skyddas. Rutan från
+  telefonens skärmlås ("Lås upp SHA") flyttas i sista delen, när appen vet
+  vilket språk som gäller utanför en sida. Svenskan är oförändrad.
 - 2026-11-30 – F17 Språk (B2), del 3 (0022): feltexterna
   (`describeError`, nu i tabellen; `lib/core/errors.dart` är borta),
   startsidans flikar och varningar, listan med chattar, Kontakter, Min QR,

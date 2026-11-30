@@ -49,6 +49,37 @@ abstract class AppTexts {
   String get save;
   String get close;
 
+  String get tryAgain;
+
+  // The first start.
+  String get welcomeTitle;
+  String get welcomeText;
+
+  /// An honest description of where the identity key is protected.
+  String keyProtection(KeyProtection protection);
+  String get keyProtectionChecking;
+  String get welcomeNoNumber;
+  String get welcomeContacts;
+  String get continueButton;
+  String get whatIsIdentity;
+  String get identityExplained;
+  String get identityHeading;
+
+  // When the identity cannot be opened.
+  String get recoveryTitle;
+  String get recoveryText;
+  String get recoveryWorking;
+  String get recoveryStartOver;
+  String get recoveryConfirmTitle;
+  String get recoveryConfirmText;
+  String get recoveryUnderstood;
+  String get recoveryConfirm;
+
+  // The app lock's own screen.
+  String get lockedTitle;
+  String get lockedText;
+  String get unlock;
+
   // The start page: the tabs and the warnings above them.
   String get homeNoScreenLock;
   String get homeNoSecureHardware;

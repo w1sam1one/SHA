@@ -111,6 +111,52 @@ void main() {
     expect(en.messageCount(1), '1 message');
   });
 
+  test('where the key is protected is said honestly, with the missing '
+      'screen lock last', () {
+    const sv = SvTexts();
+    expect(
+      sv.keyProtection(
+        const KeyProtection(
+          level: KeyProtectionLevel.strongBox,
+          deviceSecure: true,
+          unlockedDeviceRequired: true,
+        ),
+      ),
+      'Nyckeln sparas krypterad med en nyckel i ett separat säkerhetschip',
+    );
+    expect(
+      sv.keyProtection(
+        const KeyProtection(
+          level: KeyProtectionLevel.secureHardware,
+          deviceSecure: false,
+          unlockedDeviceRequired: true,
+        ),
+      ),
+      'Nyckeln sparas krypterad med en nyckel i telefonens säkerhetshårdvara '
+      '– men skärmlås saknas',
+    );
+    for (final AppTexts t in const [SvTexts(), EnTexts()]) {
+      final software = t.keyProtection(
+        const KeyProtection(
+          level: KeyProtectionLevel.software,
+          deviceSecure: true,
+          unlockedDeviceRequired: true,
+        ),
+      );
+      expect(
+        software,
+        t.keyProtection(
+          const KeyProtection(
+            level: KeyProtectionLevel.unknown,
+            deviceSecure: true,
+            unlockedDeviceRequired: true,
+          ),
+        ),
+      );
+      expect(software, anyOf(startsWith('Varning:'), startsWith('Warning:')));
+    }
+  });
+
   test('an error is told with a fixed text, by its kind', () {
     const sv = SvTexts();
     expect(
