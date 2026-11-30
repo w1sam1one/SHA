@@ -34,13 +34,13 @@ class IdentityScreen extends ConsumerWidget {
                     child: Stack(
                       alignment: Alignment.center,
                       children: [
-                        _ring(176, const Color(0xFF1B2327)),
-                        _ring(136, const Color(0xFF253035)),
+                        _ring(176, context.sha.surface),
+                        _ring(136, context.sha.surfaceHigh),
                         Container(
                           width: 100,
                           height: 100,
                           decoration: BoxDecoration(
-                            color: ShaColors.primaryContainer,
+                            color: context.sha.primaryContainer,
                             borderRadius: BorderRadius.circular(30),
                           ),
                           alignment: Alignment.center,
@@ -56,7 +56,7 @@ class IdentityScreen extends ConsumerWidget {
                     style: TextStyle(fontSize: 28, fontWeight: FontWeight.w700),
                   ),
                   const SizedBox(height: 8),
-                  const Text(
+                  Text(
                     'SHA har skapat en unik nyckel åt dig, direkt i telefonen. '
                     'Den hemliga delen lämnar aldrig enheten – det är bara du '
                     'som äger den.',
@@ -64,7 +64,7 @@ class IdentityScreen extends ConsumerWidget {
                     style: TextStyle(
                       fontSize: 15,
                       height: 22 / 15,
-                      color: ShaColors.textSecondary,
+                      color: context.sha.textSecondary,
                     ),
                   ),
                   const SizedBox(height: 22),
@@ -139,7 +139,7 @@ class IdentityScreen extends ConsumerWidget {
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
-      backgroundColor: ShaColors.navBar,
+      backgroundColor: context.sha.navBar,
       builder: (context) => const Padding(
         padding: EdgeInsets.fromLTRB(24, 0, 24, 32),
         child: Text(
@@ -159,12 +159,16 @@ class _Brand extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Row(
+    return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        Icon(Icons.verified_user_outlined, color: ShaColors.primary, size: 22),
-        SizedBox(width: 8),
-        Text(
+        Icon(
+          Icons.verified_user_outlined,
+          color: context.sha.primary,
+          size: 22,
+        ),
+        const SizedBox(width: 8),
+        const Text(
           'SHA',
           style: TextStyle(
             fontSize: 17,
@@ -188,7 +192,7 @@ class _HashCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(18, 8, 8, 16),
       decoration: BoxDecoration(
-        color: ShaColors.surface,
+        color: context.sha.surface,
         borderRadius: BorderRadius.circular(20),
       ),
       child: Column(
@@ -196,21 +200,21 @@ class _HashCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: Text(
                   'DIN IDENTITET',
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
                     letterSpacing: 1,
-                    color: ShaColors.textSecondary,
+                    color: context.sha.textSecondary,
                   ),
                 ),
               ),
               if (kDebugMode)
                 IconButton(
                   tooltip: 'Kopiera identitetshash',
-                  color: ShaColors.textSecondary,
+                  color: context.sha.textSecondary,
                   icon: const Icon(Icons.copy_rounded, size: 20),
                   onPressed: () async {
                     await Clipboard.setData(ClipboardData(text: hex));
@@ -225,13 +229,13 @@ class _HashCard extends StatelessWidget {
           for (final line in lines)
             Text(
               line,
-              style: const TextStyle(
+              style: TextStyle(
                 fontFamily: ShaFonts.mono,
                 fontSize: 18,
                 height: 28 / 18,
                 fontWeight: FontWeight.w500,
                 letterSpacing: 0.9,
-                color: Color(0xFFEEF0F2),
+                color: context.sha.text,
               ),
             ),
         ],
@@ -255,17 +259,17 @@ class _Point extends StatelessWidget {
           Container(
             width: 36,
             height: 36,
-            decoration: const BoxDecoration(
-              color: ShaColors.surface,
+            decoration: BoxDecoration(
+              color: context.sha.surface,
               shape: BoxShape.circle,
             ),
-            child: Icon(icon, size: 18, color: ShaColors.primary),
+            child: Icon(icon, size: 18, color: context.sha.primary),
           ),
           const SizedBox(width: 14),
           Expanded(
             child: Text(
               text,
-              style: const TextStyle(fontSize: 14, color: Color(0xFFD5DADD)),
+              style: TextStyle(fontSize: 14, color: context.sha.text),
             ),
           ),
         ],

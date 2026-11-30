@@ -46,6 +46,6 @@ void main() {
 
     final field = tester.widget<TextField>(find.byType(TextField));
     final enabled = field.decoration!.enabledBorder! as OutlineInputBorder;
-    expect(enabled.borderSide.color, ShaColors.fieldBorder);
+    expect(enabled.borderSide.color, ShaColors.dark.fieldBorder);
   });
 }

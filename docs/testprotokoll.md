@@ -100,6 +100,8 @@ riktiga testet: en kontakt som läggs till så är inte verifierad i person.
 | 5c.6 | **Chattar › Radera alla chattar** › **Radera** | Alla chattar är tomma, kontakterna finns kvar, och ni kan skriva vidare | |
 | 5c.7 | **Om SHA** | Versionen är samma som `version:` i `pubspec.yaml`, och fingeravtrycket och licenserna syns | |
 | 5c.7b | **Server och hämtning › Var 5:e sekund** med tre kontakter, sedan **Eget värde** 45 | Med tre kontakter säger appen att den hämtar mer sällan (ungefär var 6:e sekund). Med 45 sekunder kommer ett meddelande fram inom ungefär 45 sekunder | |
+| 5c.8 | **Utseende › Ljust**, sedan **Mörkt**, sedan **Som telefonen** och byt telefonens mörka läge | Appen byter tema direkt. All text går att läsa i båda, också i chatten, på Min QR och i skannern | |
+| 5c.9 | **Utseende › Störst**, öppna en chatt och Inställningar | Texten är större och inget klipps av eller hamnar utanför skärmen | |
 ## 6. Tillgänglighet (TalkBack)
 
 | # | Gör | Förväntat | Resultat |

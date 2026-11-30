@@ -8,23 +8,69 @@ import '../features/lock/app_lock.dart';
 import '../features/onboarding/identity_controller.dart';
 import '../features/onboarding/identity_recovery_screen.dart';
 import '../features/onboarding/identity_screen.dart';
+import '../features/transport/transport.dart';
+import '../features/transport/transport_settings.dart';
 import 'theme.dart';
 
-class ShaApp extends StatelessWidget {
+class ShaApp extends ConsumerWidget {
   const ShaApp({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    // The theme and the text size (F17). Until the settings are read: as
+    // the phone, and the phone's own text size.
+    final settings = ref.watch(transportSettingsProvider).value;
+    final textSize = settings?.textSize ?? TextSize.normal;
     return MaterialApp(
       title: 'SHA',
       debugShowCheckedModeBanner: false,
-      theme: buildShaTheme(),
+      theme: buildShaTheme(ShaColors.light),
+      darkTheme: buildShaTheme(ShaColors.dark),
+      themeMode: switch (settings?.theme ?? ThemeChoice.system) {
+        ThemeChoice.system => ThemeMode.system,
+        ThemeChoice.light => ThemeMode.light,
+        ThemeChoice.dark => ThemeMode.dark,
+      },
       // The lock is around the whole navigator, so that a chat or a dialog
       // opened on top is behind it too (review of #47).
-      builder: (context, child) => _Locked(child: child!),
+      // Always a MediaQuery, so that changing the text size does not
+      // rebuild what is under it (review of #91).
+      builder: (context, child) {
+        final media = MediaQuery.of(context);
+        return MediaQuery(
+          data: media.copyWith(
+            textScaler: textSize == TextSize.normal
+                ? media.textScaler
+                : ScaledText(media.textScaler, textSize.factor),
+          ),
+          child: _Locked(child: child!),
+        );
+      },
       home: const _Root(),
     );
   }
+}
+
+/// The phone's text size times [factor] (F17).
+final class ScaledText extends TextScaler {
+  const ScaledText(this.base, this.factor);
+
+  final TextScaler base;
+  final double factor;
+
+  @override
+  double scale(double fontSize) => base.scale(fontSize) * factor;
+
+  @override
+  // ignore: deprecated_member_use, overridden as TextScaler requires
+  double get textScaleFactor => base.textScaleFactor * factor;
+
+  @override
+  bool operator ==(Object other) =>
+      other is ScaledText && other.base == base && other.factor == factor;
+
+  @override
+  int get hashCode => Object.hash(base, factor);
 }
 
 /// Loads (or creates) the identity, then shows onboarding or the main app.
