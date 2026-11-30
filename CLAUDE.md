@@ -29,7 +29,9 @@ vad "klar" betyder står i `docs/ROADMAP.md` under "Klart när" för varje fas.
 - Protokoll: Olm via `flutter_vodozemac` (0003).
 - Relay v1: bara lämna och hämta, inga konton, ingen push, ingen FCM. IP
   sparas aldrig på disk eller i loggar. Appen hämtar själv, bara när den är
-  öppen, med 1, 5, 15 eller 60 minuter. VPN är en rekommendation (0002).
+  öppen, med 5, 10 eller 30 sekunder, 1, 5, 15 eller 60 minuter, eller ett
+  eget värde på minst 5 sekunder (ägarens beslut 2026-11-30). VPN är en
+  rekommendation (0002).
 - Repot är publikt för insyn, men koden är "All rights reserved" och får inte
   kopieras eller delas ut. `LICENSE` byts till AGPL-3.0 före första
   utdelningen av appen (0002, "Licens"; G8). Då blir koden öppen källkod.
