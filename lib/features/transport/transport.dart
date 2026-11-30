@@ -468,8 +468,8 @@ class Transport {
       // The first round after start waits for the saved contacts.
       await _ref.read(contactsProvider.notifier).ready;
       // A blocked contact's mailboxes are left out of the round, so it is
-      // not longer for them (F17). The rule itself is in [fetch], which
-      // never fetches for a blocked contact; the tests hold it there.
+      // not longer for them (F17). [fetch] checks it again, also after the
+      // call to the server.
       final blocked = await _blocked();
       for (final c in _ref.read(contactsProvider)) {
         if (c.olm == null || blocked.contains(c.id)) continue;
