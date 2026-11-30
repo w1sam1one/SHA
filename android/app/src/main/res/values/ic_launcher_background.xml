@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The app icon's background (F21, docs/brand/sha-ikon.svg). -->
+<resources>
+    <color name="ic_launcher_background">#0B1A26</color>
+</resources>

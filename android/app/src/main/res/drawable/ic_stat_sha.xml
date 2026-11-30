@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The notification icon (F21): the same paths in white on transparent.
+     Not used until there are notifications (G14 in docs/ROADMAP.md). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+    <path
+        android:pathData="M50 16l27 10v19c0 18-11.5 31-27 38-15.5-7-27-20-27-38V26z"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="6"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M52.23 44.16A10 10 0 1 1 46.65 38.69"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="5" />
+    <path
+        android:pathData="M47.77 51.84A10 10 0 1 1 53.35 57.31"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="5" />
+</vector>

@@ -62,9 +62,10 @@ pröva är märkt **ej verifierat**.
     `.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` kommer från androidx.core
     (`androidx.core:core:1.13.1` i CI:s sammanslagningsrapport) och är
     intern för appen.
-- **App-ikonen** är fortfarande Flutters standardikon (byte för byte samma
-  som Flutters mall). Byt den i `android/app/src/main/res/mipmap-*/` innan
-  du släpper.
+- **App-ikonen** är loggan "Länkade ringar" (F21) som adaptiv vektorikon i
+  `android/app/src/main/res/mipmap-anydpi-v26/`, från
+  `docs/brand/sha-ikon.svg`. Titta på den på en riktig telefon, också som
+  temaikon (Android 13 och senare), innan du släpper.
 
 ## 1. Skapa signeringsnyckeln (en gång, G9)
 

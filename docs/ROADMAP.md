@@ -267,10 +267,10 @@ när ägaren har godkänt dem. Video tas senare.
   1 minut). Väntar på G16.
 - [ ] **F20 – Inbyggd serveradress i release-bygget**, som går att ändra
   under Inställningar. Efter G2.
-- [ ] **F21 – Appikonen "Länkade ringar":** källan i
+- [x] **F21 – Appikonen "Länkade ringar":** källan i
   `docs/brand/sha-ikon.svg`, adaptiv ikon som VectorDrawable med
   monokromt lager, notisikon, Flutters standardikoner borttagna, inga nya
-  beroenden.
+  beroenden. (Gjort 2026-11-30.)
 - [x] **F22 – Lasttest av relayn** med Go:s egna verktyg: anrop per sekund
   och processorkärna, och byte per tom hämtning över HTTPS, i
   `relay/DRIFT.md` med vad som är mätt och vad som är uppskattat. (Gjort 2026-11-30.)
@@ -467,6 +467,15 @@ och på hemsidan, och APK:ns SHA-256 i releasen och på hemsidan (0014,
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-11-30 – F21: appens ikon är loggan "Länkade ringar" (ägarens val
+  2026-11-30). Källan `docs/brand/sha-ikon.svg`; en adaptiv ikon i
+  `mipmap-anydpi-v26` (`ic_launcher` och `ic_launcher_round`) med
+  bakgrunden #0B1A26, förgrunden som VectorDrawable (skalad 0,84 och
+  flyttad 12/12,42, inom den säkra zonen på 66 dp), ett monokromt lager för
+  temaikoner och en vit notisikon (`ic_stat_sha`, används först med
+  notiser, G14). Flutters PNG-ikoner är borttagna, inga nya beroenden.
+  `test/release/app_icon_test.dart` kontrollerar banorna, strecken, den
+  säkra zonen och att inga PNG:er finns kvar.
 - 2026-11-30 – Beslutsunderlagen för G13 och G14 (Proposed – owner
   decides): [0022](decisions/0022-sprak-i-appen.md) språk i appen
   (rekommendation: Flutters egna texter på svenska nu med
