@@ -308,4 +308,15 @@ abstract interface class OlmService {
   /// Saves [settings] in place of the old ones. Throws if there is no
   /// account: call [ensureAccount] first.
   Future<void> saveAppSettings(Map<String, String> settings);
+
+  /// The relay's marker per mailbox (0016, F25a): mailbox ID (hex) ->
+  /// where the next fetch starts, as the app gave it. Opaque here. Empty if
+  /// none are saved or there is no account.
+  Future<Map<String, String>> relayCursors();
+
+  /// Saves [cursor] for [mailbox] (hex) in the state entry. Markers saved
+  /// longer ago than the packets' hashes are kept are removed on every
+  /// save, since the relay's packets are gone by then too. Throws if there
+  /// is no account.
+  Future<void> saveRelayCursor(String mailbox, String cursor);
 }

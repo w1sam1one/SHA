@@ -45,7 +45,10 @@ void main() {
       await alice.send('en gång');
       final ticks = bob.container.read(failureTickProvider);
       await bob.fetchAll();
+      // Another instance: the relay hands out the same packet again.
+      bob.relay.instance = '0000000000000002';
       await bob.fetchAll();
+      expect(bob.relay.handedOut, 2);
       expect(bob.texts, ['en gång']);
       expect(bob.container.read(failureTickProvider), ticks);
       expect((await bob.crypto.olm.inbox()), hasLength(1));
@@ -142,7 +145,10 @@ void main() {
     }
     final ticks = bob.container.read(failureTickProvider);
     await bob.fetchAll();
+    // Another instance: the relay hands out all four packets again.
+    bob.relay.instance = '0000000000000002';
     await bob.fetchAll();
+    expect(bob.relay.handedOut, 8);
     expect(bob.texts, ['x']);
     expect(bob.container.read(failureTickProvider), ticks);
     final counts = await bob.crypto.olm.failureCounts(
@@ -1153,6 +1159,76 @@ void main() {
     );
     expect(await bob.crypto.olm.contacts(), hasLength(1), reason: 'saved');
     expect(bob.container.read(contactsProvider).map((c) => c.name), ['Alice']);
+  });
+
+  // F25a (0016): the relay's marker per mailbox.
+  group('the marker', () {
+    Future<Map<String, String>> cursors(App app) =>
+        app.crypto.olm.relayCursors();
+
+    test('the next fetch asks from the marker and gets only what is new, '
+        'also after a restart', () async {
+      final (alice, bob) = await met();
+      await alice.send('ett');
+      await bob.fetchAll();
+      expect(bob.texts, ['ett']);
+      final saved = await cursors(bob);
+      expect(saved.values, ['0000000000000001:0000000000000001']);
+      final handed = bob.relay.handedOut;
+
+      await bob.fetchAll();
+      expect(bob.relay.handedOut, handed, reason: 'nothing fetched again');
+      expect(
+        bob.relay.asked.whereType<RelayCursor>().map((c) => c.stored),
+        contains('0000000000000001:0000000000000001'),
+      );
+
+      await bob.restart();
+      await alice.send('två');
+      await bob.fetchAll();
+      expect(bob.relay.handedOut, handed + 1, reason: 'only the new one');
+      expect(bob.texts, contains('två'));
+    });
+
+    test('an empty mailbox saves no marker', () async {
+      final (_, bob) = await met();
+      await bob.fetchAll();
+      expect(await cursors(bob), isEmpty);
+    });
+
+    test(
+      'a new relay start hands out everything again, once in the chat',
+      () async {
+        final (alice, bob) = await met();
+        await alice.send('före');
+        await bob.fetchAll();
+        final handed = bob.relay.handedOut;
+        bob.relay.instance = '0000000000000002';
+        await bob.fetchAll();
+        expect(bob.relay.handedOut, greaterThan(handed));
+        expect(bob.texts, ['före']);
+        expect((await cursors(bob)).values, [
+          '0000000000000002:0000000000000001',
+        ]);
+      },
+    );
+
+    test('a packet that could not be saved is fetched again: the marker '
+        'only moves after everything is saved', () async {
+      final relay = FakeRelay();
+      final alice = await App(relay).start();
+      final bobVault = FailingVault();
+      final bob = await App(relay, bobVault).start();
+      await exchange(alice, bob);
+      await alice.send('sparas sedan');
+      bobVault.failWrites = true;
+      await expectLater(bob.fetchAll(), throwsA(isA<CryptoException>()));
+      bobVault.failWrites = false;
+      expect(bob.texts, isEmpty);
+      expect(await cursors(bob), isEmpty);
+      await bob.fetchAll();
+      expect(bob.texts, ['sparas sedan']);
+    });
   });
 }
 

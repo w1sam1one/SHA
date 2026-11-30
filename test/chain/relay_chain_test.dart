@@ -82,6 +82,12 @@ final class Counting implements RelayClient {
     calls++;
     return _inner.fetch(mailboxId);
   }
+
+  @override
+  Future<RelayFetch> fetchAfter(Uint8List mailboxId, RelayCursor? after) {
+    calls++;
+    return _inner.fetchAfter(mailboxId, after);
+  }
 }
 
 /// Alice and Bob on [relay], after meeting.
@@ -106,8 +112,8 @@ Future<void> moveTo(App app, RelayProcess relay) => app.container
     .save(TransportSettings(server: relay.uri));
 
 void main() {
-  test('204: Alice → relay → Bob and back, and packets fetched again give '
-      'one message each', () async {
+  test('204: Alice → relay → Bob and back, and a second fetch with the '
+      'marker gives nothing new', () async {
     final relay = await RelayProcess.start();
     final (alice, bob) = await onRelay(relay);
     await alice.send('Hej Bob');
@@ -115,7 +121,7 @@ void main() {
     expect(alice.messages.single.pending, isFalse);
 
     await bob.fetchAll();
-    await bob.fetchAll(); // the relay hands out the same packets again
+    await bob.fetchAll(); // with the marker: nothing new
     expect(bob.texts, ['Hej Bob']);
 
     await bob.send('Hej Alice');

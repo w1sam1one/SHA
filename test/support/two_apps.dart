@@ -62,6 +62,33 @@ final class FakeRelay implements RelayClient {
     if (e != null) throw e;
     return [...?boxes[hex(mailboxId)]];
   }
+
+  /// Changes at every "start" of the relay (0016, F25a).
+  String instance = '0000000000000001';
+
+  /// The markers asked with, in order, and how many packets were handed
+  /// out by [fetchAfter].
+  final List<RelayCursor?> asked = [];
+  int handedOut = 0;
+
+  /// Markers like the relay's (F25a), counted per mailbox here: the number
+  /// of packets handed out so far. Another instance gives everything.
+  @override
+  Future<RelayFetch> fetchAfter(Uint8List mailboxId, RelayCursor? after) async {
+    asked.add(after);
+    final all = await fetch(mailboxId);
+    final from = after == null || after.instance != instance
+        ? 0
+        : int.parse(after.cursor, radix: 16).clamp(0, all.length);
+    handedOut += all.length - from;
+    return RelayFetch(
+      all.sublist(from),
+      RelayCursor.tryParse(
+        instance,
+        all.length.toRadixString(16).padLeft(16, '0'),
+      ),
+    );
+  }
 }
 
 final class FakeTimer implements Timer {

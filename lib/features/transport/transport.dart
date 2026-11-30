@@ -389,11 +389,16 @@ class Transport {
     final olm = contact.olm;
     if (client == null || olm == null || _isBusy()) return;
     if ((await _blocked()).contains(contact.id)) return;
-    late List<Uint8List> packets;
-    if (await _call(() async => packets = await client.fetch(mailbox)) !=
+    final key = _hexOf(mailbox);
+    final after = (await _cursors())[key];
+    late RelayFetch got;
+    if (await _call(
+          () async => got = await client.fetchAfter(mailbox, after),
+        ) !=
         null) {
       return;
     }
+    final packets = got.packets;
     // Blocked while the fetch was on its way: nothing is read. Fetching
     // removes nothing from the server, so the packets wait there as for
     // any blocked contact (review of #98).
@@ -413,7 +418,39 @@ class Transport {
         rethrow;
       }
     }
+    // Every packet is read and saved: the next fetch starts after them
+    // (0016, F25a). Only when something came, so an empty mailbox costs no
+    // write. If saving fails, the packets come again and are known by
+    // their hashes (0004 §6).
+    final cursor = got.cursor;
+    if (cursor != null && packets.isNotEmpty && cursor != after) {
+      (await _cursors())[key] = cursor;
+      try {
+        await _crypto.olm.saveRelayCursor(key, cursor.stored);
+      } catch (_) {}
+    }
   }
+
+  /// The saved markers per mailbox (hex), read once. If they cannot be
+  /// read, everything is fetched as before F25a and reading is tried again
+  /// next time.
+  Future<Map<String, RelayCursor>> _cursors() async {
+    final cached = _cursorCache;
+    if (cached != null) return cached;
+    try {
+      return _cursorCache = {
+        for (final e in (await _crypto.olm.relayCursors()).entries)
+          e.key: ?RelayCursor.fromStored(e.value),
+      };
+    } catch (_) {
+      return {};
+    }
+  }
+
+  Map<String, RelayCursor>? _cursorCache;
+
+  static String _hexOf(Uint8List bytes) =>
+      [for (final b in bytes) b.toRadixString(16).padLeft(2, '0')].join();
 
   /// Reads one packet and shows the message, if there is one.
   Future<void> _receive(
