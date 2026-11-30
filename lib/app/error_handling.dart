@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
+import '../l10n/app_texts.dart';
+
 /// Drops every uncaught error without keeping or showing its text.
 ///
 /// A library's error text can hold keys or addresses (0004 §10,
@@ -20,5 +22,5 @@ void dropUncaughtErrors() {
   // A build that throws is replaced by this widget; the default shows the
   // error's text on the screen in a debug build (review of #81).
   ErrorWidget.builder = (FlutterErrorDetails details) =>
-      ErrorWidget.withDetails(message: 'Något gick fel i appen.');
+      ErrorWidget.withDetails(message: AppTexts.current.appError);
 }

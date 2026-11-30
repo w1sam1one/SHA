@@ -318,10 +318,11 @@ final class EnTexts extends AppTexts {
   String settingsServerSummary(String host, Duration every) =>
       '$host · ${describeInterval(every).toLowerCase()}';
   @override
-  String get settingsAppearanceHint => 'Theme and text size';
+  String get settingsAppearanceHint => 'Theme, text size and language';
   @override
   String settingsAppearanceSummary(ThemeChoice theme, TextSize size) =>
-      '${themeChoice(theme)} · text ${textSize(size).toLowerCase()}';
+      '$languageName · theme ${themeChoice(theme).toLowerCase()} · '
+      'text ${textSize(size).toLowerCase()}';
   @override
   String get settingsPrivacyHint => 'The keyboard and the app lock';
   @override
@@ -411,6 +412,31 @@ final class EnTexts extends AppTexts {
   };
   @override
   String get textSizeHeading => 'Text size';
+  @override
+  String get languageName => 'English';
+  @override
+  String get languageHeading => 'Language';
+  @override
+  String languageChoice(AppLanguage language) => switch (language) {
+    AppLanguage.system => 'Same as the phone',
+    AppLanguage.sv => 'Svenska',
+    AppLanguage.en => 'English',
+  };
+
+  @override
+  String get lockPromptTitle => 'Unlock SHA';
+  @override
+  String get lockPromptText => "Use the phone's screen lock.";
+  @override
+  String get appError => 'Something went wrong in the app.';
+  @override
+  String licenseFont(String font) => '$font (font)';
+  @override
+  String get licenseRust => 'Rust packages in the encryption library';
+  @override
+  String get licenseAndroid => 'Android libraries';
+  @override
+  String get licenseZxing => 'ZXing (the QR decoding)';
   @override
   String get textSizeText => "Applies on top of the phone's own text size.";
   @override

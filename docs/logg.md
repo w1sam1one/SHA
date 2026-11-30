@@ -5,6 +5,13 @@ Loggen över paket och körningar, flyttad hit ur
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-11-30 – F17 Språk (B2), sista delen (0022): valet Språk under
+  Utseende ("Som telefonen", "Svenska", "English"), sparat som de andra
+  inställningarna, och engelskan påslagen. En telefon på ett tredje språk
+  får engelska. Rutan från telefonens skärmlås, licensnamnen och felrutan
+  följer appens språk. Butikstexten säger "Swedish and English" och den
+  engelska integritetspolicyn använder valens engelska namn. Mergas när
+  ägaren har godkänt de engelska texterna.
 - 2026-11-30 – F17 Språk (B2), del 7 (0022): sidan Chattar under
   Inställningar är flyttad till `lib/l10n`. Kvar utanför tabellerna är
   bara rutan från telefonens skärmlås, licensnamnen, felrutan ("Något gick

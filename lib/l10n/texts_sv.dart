@@ -319,10 +319,11 @@ final class SvTexts extends AppTexts {
   String settingsServerSummary(String host, Duration every) =>
       '$host · ${describeInterval(every).toLowerCase()}';
   @override
-  String get settingsAppearanceHint => 'Tema och textstorlek';
+  String get settingsAppearanceHint => 'Tema, textstorlek och språk';
   @override
   String settingsAppearanceSummary(ThemeChoice theme, TextSize size) =>
-      '${themeChoice(theme)} · text ${textSize(size).toLowerCase()}';
+      '$languageName · tema ${themeChoice(theme).toLowerCase()} · '
+      'text ${textSize(size).toLowerCase()}';
   @override
   String get settingsPrivacyHint => 'Tangentbordet och app-låset';
   @override
@@ -417,6 +418,31 @@ final class SvTexts extends AppTexts {
   };
   @override
   String get textSizeHeading => 'Textstorlek';
+  @override
+  String get languageName => 'Svenska';
+  @override
+  String get languageHeading => 'Språk';
+  @override
+  String languageChoice(AppLanguage language) => switch (language) {
+    AppLanguage.system => 'Som telefonen',
+    AppLanguage.sv => 'Svenska',
+    AppLanguage.en => 'English',
+  };
+
+  @override
+  String get lockPromptTitle => 'Lås upp SHA';
+  @override
+  String get lockPromptText => 'Använd telefonens skärmlås.';
+  @override
+  String get appError => 'Något gick fel i appen.';
+  @override
+  String licenseFont(String font) => '$font (typsnitt)';
+  @override
+  String get licenseRust => 'Rust-paket i krypteringsbiblioteket';
+  @override
+  String get licenseAndroid => 'Android-bibliotek';
+  @override
+  String get licenseZxing => 'ZXing (QR-avkodningen)';
   @override
   String get textSizeText => 'Gäller utöver telefonens egen textstorlek.';
   @override

@@ -1,14 +1,38 @@
 // F5: the license page lists what Flutter does not collect by itself: the
 // fonts, the Rust crates, the Android libraries and ZXing.
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sha/app/licenses.dart';
 
 void main() {
-  TestWidgetsFlutterBinding.ensureInitialized();
+  final binding = TestWidgetsFlutterBinding.ensureInitialized();
+  setUpAll(registerExtraLicenses);
+
+  // The names are in the app's language (0022 (B2)): here as the phone.
+  test('the names of the extra licenses are in English on an English '
+      'phone', () async {
+    binding.platformDispatcher.localesTestValue = const [Locale('en', 'GB')];
+    addTearDown(binding.platformDispatcher.clearLocalesTestValue);
+    final names = <String>{};
+    await for (final entry in LicenseRegistry.licenses) {
+      names.addAll(entry.packages);
+    }
+    expect(
+      names,
+      containsAll([
+        'Manrope (font)',
+        'JetBrains Mono (font)',
+        'Rust packages in the encryption library',
+        'Android libraries',
+        'ZXing (the QR decoding)',
+      ]),
+    );
+  });
 
   test('the fonts and the Rust crates are on the license page', () async {
-    registerExtraLicenses();
+    binding.platformDispatcher.localesTestValue = const [Locale('sv', 'SE')];
+    addTearDown(binding.platformDispatcher.clearLocalesTestValue);
     final entries = await LicenseRegistry.licenses.toList();
     String textOf(String package) => entries
         .where((e) => e.packages.contains(package))
