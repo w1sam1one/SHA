@@ -470,6 +470,11 @@ Nyast först. En rad per paket eller körning som ändrar något.
   Darts proxy, krocken med F19 och #89, paketnummer, ratchet-nyckeln i typ
   1, ordningen vid hämtning, ljudets storlek och "ingen fil") är rättade.
   0016 föreslår att F19 väntar på beslutet om long polling.
+- 2026-11-30 – Olm 0.10.0 i appen och spiken, enligt ägarens besked
+  2026-11-29 (0004 §12 punkt 4): Dependabots #86 gällde bara spiken, så
+  båda uppdaterades här med Flutter 3.47.7 och #86 stängs. 0.10.0 är 0.9.2
+  utgiven på nytt: Rust-koden, cargokit, Android-delen och Dart-koden är
+  identiska, och `rust.txt` är oförändrad.
 - 2026-11-30 – Ägarens beställning efter G3 i fas 2b (F17–F23, G13–G17).
   F17, första delen: Inställningar har en sida per område. Integritet:
   inkognitotangentbordet (på från början; chatten, kontaktens namn och
