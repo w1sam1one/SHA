@@ -5,6 +5,10 @@
 // tickets like a real server and counts resumed sessions; its Go test shows
 // that it does see one when a client resumes.
 //
+// The probe is a Go server, so only tickets (and TLS 1.3 PSK) are seen;
+// resumption by session ID is not, as Go has no server session cache. A
+// client that keeps sessions offers tickets too.
+//
 // Runs dart:io on this computer, not on Android: the same BoringSSL code in
 // the Dart runtime, but not measured on a phone.
 //
@@ -43,6 +47,7 @@ Future<(Process, int, String)> startProbe(List<String> flags) async {
       pem.writeln(line);
     }
   }
+  if (port == 0) fail('The TLS probe stopped before it was ready.');
   return (process, port, pem.toString());
 }
 
