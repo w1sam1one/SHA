@@ -258,12 +258,9 @@ när ägaren har godkänt dem. Video tas senare.
     bara fungerar medan appen kör;
   - med flit inte: läskvitton, "skriver…", "senast online" och
     länkförhandsvisningar.
-- [ ] **F18 – Tema per chatt:** standard eller svartvitt (mörkare). Efter
-  Utseende i F17.
-- [x] **F19 – Hämtintervall:** 5 s, 10 s, 30 s, 1, 5, 15 och 60 minuter och
 - [x] **F18 – Tema per chatt:** standard eller svartvitt (mörkare). Efter
   Utseende i F17. (Gjort 2026-11-30.)
-- [ ] **F19 – Hämtintervall:** 5 s, 10 s, 30 s, 1, 5, 15 och 60 minuter och
+- [x] **F19 – Hämtintervall:** 5 s, 10 s, 30 s, 1, 5, 15 och 60 minuter och
   ett eget värde (minst 5 s), med en varning när intervallet är för tätt
   för antalet kontakter (3 brevlådor per kontakt och 120 anrop i minuten
   per IP: ungefär 3 kontakter vid 5 s, 6 vid 10 s, 20 vid 30 s och 40 vid
