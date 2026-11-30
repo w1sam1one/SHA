@@ -280,10 +280,11 @@ när ägaren har godkänt dem. Video tas senare.
 
 ### Grindar (bara ägaren)
 
-- **G13 – Språk.** Ett eget litet beslutsunderlag (tillsammans med d-7 i
-  F16): vilka beroenden (`flutter_localizations` ur SDK:n), och de
+- **G13 – Språk.** Beslutsunderlaget
+  [0022](decisions/0022-sprak-i-appen.md) (tillsammans med d-7 i F16): vilka beroenden (`flutter_localizations` ur SDK:n), och de
   engelska texterna, som ägaren godkänner.
-- **G14 – Notiser.** Beslutsunderlag: en ny behörighet
+- **G14 – Notiser.** Beslutsunderlaget
+  [0023](decisions/0023-notiser.md): en ny behörighet
   (`POST_NOTIFICATIONS`), och om appen ska hämta medan den är i
   bakgrunden. I dag hämtar den bara när den är öppen ("Målet" i
   `CLAUDE.md` och 0002), så notiser kan bara komma medan appen är framme
@@ -452,6 +453,14 @@ och på hemsidan, och APK:ns SHA-256 i releasen och på hemsidan (0014,
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-11-30 – Beslutsunderlagen för G13 och G14 (Proposed – owner
+  decides): [0022](decisions/0022-sprak-i-appen.md) språk i appen
+  (rekommendation: Flutters egna texter på svenska nu med
+  `flutter_localizations`, sedan hela appen på engelska med egna tabeller)
+  och [0023](decisions/0023-notiser.md) notiser (rekommendation: en frivillig
+  förgrundstjänst om ägaren ändrar "Målet", annars vänta). 0023 fann att
+  valvets nyckel kräver en upplåst telefon också för att spara, så appen kan
+  troligen inte ta emot något medan telefonen är låst (ej provat).
 - 2026-11-30 – Olm 0.10.0 i appen och spiken, enligt ägarens besked
   2026-11-29 (0004 §12 punkt 4): Dependabots #86 gällde bara spiken, så
   båda uppdaterades här med Flutter 3.47.7 och #86 stängs. 0.10.0 är 0.9.2
