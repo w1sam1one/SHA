@@ -37,9 +37,9 @@ class ChatsSettingsPage extends ConsumerStatefulWidget {
   static String blockConfirm(String name) =>
       'Appen hämtar inga meddelanden från $name medan kontakten är '
       'blockerad. Det $name skickar under tiden ligger kvar på servern i högst '
-      '48 timmar. När du avblockerar visas det som $name har skickat de '
-      'senaste 48 timmarna, och det som är äldre har försvunnit. Det du har '
-      'skrivit men inte skickat än skickas först när du avblockerar. SHA '
+      '48 timmar. När du har avblockerat visas vid nästa hämtning det som '
+      'fortfarande ligger kvar, och det som är äldre har försvunnit. Det du '
+      'har skrivit men inte skickat än skickas först när du avblockerar. SHA '
       'säger inget till $name, men servern kan se att appen inte hämtar det '
       '$name skickar.';
 
