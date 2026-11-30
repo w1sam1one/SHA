@@ -45,7 +45,10 @@ void main() {
       await alice.send('en gång');
       final ticks = bob.container.read(failureTickProvider);
       await bob.fetchAll();
+      // Another instance: the relay hands out the same packet again.
+      bob.relay.instance = '0000000000000002';
       await bob.fetchAll();
+      expect(bob.relay.handedOut, 2);
       expect(bob.texts, ['en gång']);
       expect(bob.container.read(failureTickProvider), ticks);
       expect((await bob.crypto.olm.inbox()), hasLength(1));
@@ -142,7 +145,10 @@ void main() {
     }
     final ticks = bob.container.read(failureTickProvider);
     await bob.fetchAll();
+    // Another instance: the relay hands out all four packets again.
+    bob.relay.instance = '0000000000000002';
     await bob.fetchAll();
+    expect(bob.relay.handedOut, 8);
     expect(bob.texts, ['x']);
     expect(bob.container.read(failureTickProvider), ticks);
     final counts = await bob.crypto.olm.failureCounts(

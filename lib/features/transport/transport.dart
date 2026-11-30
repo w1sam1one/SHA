@@ -440,7 +440,7 @@ class Transport {
     try {
       return _cursorCache = {
         for (final e in (await _crypto.olm.relayCursors()).entries)
-          if (RelayCursor.fromStored(e.value) case final c?) e.key: c,
+          e.key: ?RelayCursor.fromStored(e.value),
       };
     } catch (_) {
       return {};
