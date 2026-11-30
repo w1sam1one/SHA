@@ -4,9 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/theme.dart';
-import '../../core/errors.dart';
 import '../../core/providers.dart';
 import '../../crypto/crypto.dart';
+import '../../l10n/app_texts.dart';
 import '../contacts/contacts_store.dart';
 import '../onboarding/identity_controller.dart';
 import '../transport/transport.dart';
@@ -52,7 +52,9 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
   }
 
   Future<void> _handleCode(String raw) async {
-    if (_busy) return;
+    if (_busy || !mounted) return;
+    // Read before the first wait: the screen may be gone after it.
+    final t = AppTexts.of(context);
     setState(() => _busy = true);
     try {
       final crypto = ref.read(cryptoServiceProvider);
@@ -60,7 +62,7 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
       try {
         scanned = ContactCode.parse(raw);
       } on ContactCodeException catch (e) {
-        _showError(e.message);
+        _showError(t.contactCodeProblem(e.problem));
         return;
       }
       final Uint8List ownOlmKey;
@@ -69,7 +71,7 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
         ownOlmKey = await crypto.olm.ensureAccount();
         if (_sameKey(scanned.bundle.identityKey, ownOlmKey) ||
             scanned.addressingKey == ref.read(ownIdentityProvider)) {
-          _showError('Det där är din egen kod.');
+          _showError(t.scanOwnCode);
           return;
         }
         existing = await ref
@@ -81,16 +83,13 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
           // The addressing key must be the saved one, as in addContact:
           // otherwise the code is not this contact's.
           if (existing.identity != scanned.addressingKey) {
-            _showError(
-              'Koden stämmer inte med den du har sparat som ${existing.name}. '
-              'Skanna igen när ni ses.',
-            );
+            _showError(t.scanMismatch(existing.name));
             return;
           }
           // A new scan starts a new session, which is sent on at once
           // (0006 (b)). The same QR display gives none (0004 §2).
           await crypto.olm.startSession(scanned.bundle);
-          _showError('${existing.name} finns redan bland dina kontakter.');
+          _showError(t.scanAlreadyContact(existing.name));
           return;
         }
         // Derive once to reject invalid (e.g. low-order) addressing keys
@@ -99,14 +98,14 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
       } on CryptoException catch (e) {
         _showError(
           e.kind == CryptoErrorKind.invalidInput
-              ? 'Koden innehåller en ogiltig nyckel.'
-              : describeError(e),
+              ? t.scanInvalidKey
+              : t.describeError(e),
         );
         return;
       } catch (e) {
         // Anything else, e.g. a saved contact that cannot be read: the user
         // is told, not left with nothing (review of #85).
-        _showError(describeError(e));
+        _showError(t.describeError(e));
         return;
       }
       final code = await crypto.olm.verificationCode(
@@ -131,7 +130,7 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
               metAt: accepted.verifiedAt,
             );
       } on CryptoException catch (e) {
-        _showError(describeError(e));
+        _showError(t.describeError(e));
         return;
       }
       if (!mounted) return;
@@ -140,13 +139,13 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
       final navigator = Navigator.of(context)..pop();
       messenger.showSnackBar(
         SnackBar(
-          content: Text('${contact.name} är tillagd.'),
+          content: Text(t.scanAdded(contact.name)),
           duration: const Duration(seconds: 8),
           // A snackbar with an action would otherwise never time out. Keep
           // that only for screen-reader users, so they can reach the action.
           persist: screenReader,
           action: SnackBarAction(
-            label: 'Visa min QR',
+            label: t.scanShowMyQr,
             onPressed: () => navigator.push(
               MaterialPageRoute<void>(builder: (_) => const MyQrScreen()),
             ),
@@ -210,6 +209,7 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
   }
 
   Widget _page(BuildContext context) {
+    final t = AppTexts.of(context);
     return Scaffold(
       backgroundColor: Colors.black,
       body: Stack(
@@ -228,15 +228,15 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
                   child: Row(
                     children: [
                       IconButton.filledTonal(
-                        tooltip: 'Stäng',
+                        tooltip: t.close,
                         onPressed: () => Navigator.of(context).pop(),
                         icon: const Icon(Icons.close_rounded),
                       ),
-                      const Expanded(
+                      Expanded(
                         child: Text(
-                          'Skanna kontakt',
+                          t.scanTitle,
                           textAlign: TextAlign.center,
-                          style: TextStyle(
+                          style: const TextStyle(
                             fontSize: 17,
                             fontWeight: FontWeight.w700,
                           ),
@@ -249,7 +249,7 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
                               valueListenable: _torch,
                               builder: (context, torchOn, _) =>
                                   IconButton.filledTonal(
-                                    tooltip: 'Ficklampa',
+                                    tooltip: t.torch,
                                     onPressed: running
                                         ? () => _torch.value = !torchOn
                                         : null,
@@ -278,7 +278,7 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        _busy ? 'Kontrollerar koden …' : 'Rikta kameran mot din kontakts QR-kod i appen SHA.',
+                        _busy ? t.scanChecking : t.scanAim,
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           fontSize: 14.5,

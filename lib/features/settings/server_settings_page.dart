@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/theme.dart';
-import '../../core/errors.dart';
 import '../../l10n/app_texts.dart';
 import '../transport/transport.dart';
 import '../contacts/contacts_store.dart';
@@ -40,7 +39,9 @@ class _ServerSettingsPageState extends ConsumerState<ServerSettingsPage> {
           .read(transportSettingsProvider.notifier)
           .save(current.copyWith(server: server));
     } catch (e) {
-      if (mounted) setState(() => _error = describeError(e));
+      if (mounted) {
+        setState(() => _error = AppTexts.of(context).describeError(e));
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -89,7 +90,10 @@ class _ServerSettingsPageState extends ConsumerState<ServerSettingsPage> {
         AsyncError(:final error) => Center(
           child: Padding(
             padding: const EdgeInsets.all(32),
-            child: Text(describeError(error), textAlign: TextAlign.center),
+            child: Text(
+              AppTexts.of(context).describeError(error),
+              textAlign: TextAlign.center,
+            ),
           ),
         ),
         _ => const Center(child: CircularProgressIndicator()),

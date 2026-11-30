@@ -3,14 +3,17 @@ import 'dart:typed_data';
 
 import '../../crypto/crypto.dart';
 
-class ContactCodeException implements Exception {
-  const ContactCodeException(this.message);
+/// Why a scanned code is not read. What the user is told is
+/// `contactCodeProblem` in `lib/l10n`.
+enum ContactCodeProblem { notSha, olderVersion, unsupportedVersion, damaged }
 
-  /// User-facing (Swedish) reason.
-  final String message;
+class ContactCodeException implements Exception {
+  const ContactCodeException(this.problem);
+
+  final ContactCodeProblem problem;
 
   @override
-  String toString() => 'ContactCodeException: $message';
+  String toString() => 'ContactCodeException: ${problem.name}';
 }
 
 /// What a scanned code gives: the Olm bundle and the contact's addressing
@@ -39,7 +42,7 @@ abstract final class ContactCode {
   static const int version = 2;
   static const int maxLength = 160;
   static const int _bytes = 3 * olmKeyLength;
-  static const String _damaged = 'Koden verkar vara skadad. Skanna igen.';
+  static const _damaged = ContactCodeProblem.damaged;
 
   static String encode(OlmContactBundle bundle, PublicIdentity addressingKey) {
     final payload = Uint8List.fromList([
@@ -55,19 +58,13 @@ abstract final class ContactCode {
     final text = raw.trim();
     final parts = text.split(':');
     if (text.length > maxLength || parts.length < 3 || parts[0] != scheme) {
-      throw const ContactCodeException('Det här är inte en SHA-kod.');
+      throw const ContactCodeException(ContactCodeProblem.notSha);
     }
     if (parts[1] == '1') {
-      throw const ContactCodeException(
-        'Koden kommer från en äldre version av SHA. Be den andra uppdatera '
-        'appen.',
-      );
+      throw const ContactCodeException(ContactCodeProblem.olderVersion);
     }
     if (parts[1] != '$version') {
-      throw const ContactCodeException(
-        'Koden kommer från en version av SHA som inte stöds. Uppdatera '
-        'appen, eller be den andra uppdatera sin.',
-      );
+      throw const ContactCodeException(ContactCodeProblem.unsupportedVersion);
     }
     if (parts.length != 3) throw const ContactCodeException(_damaged);
     final Uint8List bytes;

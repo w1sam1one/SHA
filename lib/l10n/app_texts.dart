@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
+import '../crypto/crypto.dart';
+import '../features/qr/contact_code.dart';
 import '../features/transport/transport_settings.dart';
 import 'texts_en.dart';
 import 'texts_sv.dart';
@@ -35,6 +37,66 @@ abstract class AppTexts {
 
   /// The mailboxes fetched per contact each round.
   static int get mailboxes => mailboxesPerContact;
+
+  // Errors. Never with details from the error: Olm's own texts hold keys.
+  String describeError(Object error) =>
+      error is CryptoException ? cryptoError(error.kind) : errorGeneric;
+  String cryptoError(CryptoErrorKind kind);
+  String get errorGeneric;
+
+  // Shared buttons.
+  String get cancel;
+  String get save;
+  String get close;
+
+  // The start page: the tabs and the warnings above them.
+  String get homeNoScreenLock;
+  String get homeNoSecureHardware;
+
+  // The list of chats.
+  String get chatsTitle;
+  String get chatsEmpty;
+  String messageCount(int count);
+
+  // Kontakter.
+  String get contactsTitle;
+  String get scan;
+  String get contactsSearch;
+  String get contactsEmptyTitle;
+  String get contactsEmptyText;
+
+  // Min QR.
+  String get myQr;
+  String get myQrLetScan;
+  String get myQrSemantics;
+  String get myQrIdentity;
+  String get myQrNotSecret;
+  String get myQrScanOther;
+
+  // Scanning a contact's code.
+  String get scanTitle;
+  String get torch;
+  String get scanChecking;
+  String get scanAim;
+  String get scanOwnCode;
+  String scanMismatch(String name);
+  String scanAlreadyContact(String name);
+  String get scanInvalidKey;
+  String scanAdded(String name);
+  String get scanShowMyQr;
+  String contactCodeProblem(ContactCodeProblem problem);
+  String get cameraDenied;
+  String get cameraNone;
+  String get cameraFailed;
+
+  // The sheet for a new contact. [name] is empty until one is typed.
+  String get newContactTitle;
+  String get newContactName;
+  String get sharedCodeHeading;
+  String sharedCodeCheck(String name);
+  String askToScanYou(String name);
+  String get codeMismatchButton;
+  String get addContactButton;
 
   // Inställningar: the list of areas.
   String get settingsTitle;
@@ -72,8 +134,6 @@ abstract class AppTexts {
   /// The warning when the interval is too short for the contacts (F19).
   /// The real interval is rounded up: never shorter than the app keeps to.
   String fetchTooOften(int contacts, Duration real);
-  String get cancel;
-  String get save;
 
   // Utseende.
   String get appearanceTitle;

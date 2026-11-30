@@ -1,3 +1,5 @@
+import '../crypto/crypto.dart';
+import '../features/qr/contact_code.dart';
 import '../features/transport/transport_settings.dart';
 import 'app_texts.dart';
 
@@ -5,6 +7,141 @@ import 'app_texts.dart';
 /// "Formuleringar i appen".
 final class SvTexts extends AppTexts {
   const SvTexts();
+
+  @override
+  String cryptoError(CryptoErrorKind kind) => switch (kind) {
+    CryptoErrorKind.deviceLocked =>
+      'Telefonen är låst. Lås upp den och försök igen.',
+    CryptoErrorKind.keyInvalidated =>
+      'Nyckeln i telefonens säkra lagring är inte längre giltig.',
+    CryptoErrorKind.corrupt => 'Krypterad data kunde inte verifieras.',
+    CryptoErrorKind.entropy =>
+      'Telefonens slumpkälla gav ett ogiltigt resultat. Försök igen.',
+    CryptoErrorKind.invalidInput => 'Ogiltig nyckel eller data.',
+    CryptoErrorKind.unavailable =>
+      'Telefonens säkra lagring svarar inte. Lås upp telefonen och försök '
+          'igen.',
+  };
+  @override
+  String get errorGeneric => 'Något gick fel.';
+
+  @override
+  String get cancel => 'Avbryt';
+  @override
+  String get save => 'Spara';
+  @override
+  String get close => 'Stäng';
+
+  @override
+  String get homeNoScreenLock =>
+      'Telefonen har inget skärmlås. Utan skärmlås kan den som har '
+      'telefonen i handen läsa dina meddelanden. Ställ in en PIN-kod, '
+      'ett mönster eller ett lösenord.';
+  @override
+  String get homeNoSecureHardware =>
+      'Telefonen saknar säkerhetshårdvara för nycklar. Din nyckel '
+      'skyddas bara av mjukvara.';
+
+  @override
+  String get chatsTitle => 'Chattar';
+  @override
+  String get chatsEmpty =>
+      'Inga chattar än. Öppna en kontakt för att skriva ditt första '
+      'meddelande.';
+  @override
+  String messageCount(int count) =>
+      count == 1 ? '1 meddelande' : '$count meddelanden';
+
+  @override
+  String get contactsTitle => 'Kontakter';
+  @override
+  String get scan => 'Skanna';
+  @override
+  String get contactsSearch => 'Sök bland kontakter';
+  @override
+  String get contactsEmptyTitle => 'Inga kontakter än';
+  @override
+  String get contactsEmptyText =>
+      'Träffa personen, skanna varandras QR-koder och jämför '
+      'kontrollkoden.';
+
+  @override
+  String get myQr => 'Min QR';
+  @override
+  String get myQrLetScan => 'Låt den du möter skanna koden';
+  @override
+  String get myQrSemantics => 'QR-kod med din identitet';
+  @override
+  String get myQrIdentity => 'Din identitet';
+  @override
+  String get myQrNotSecret =>
+      'Koden är inte hemlig. Den innehåller bara offentliga '
+      'nycklar och kan visas för den du träffar. Dina hemliga '
+      'nycklar lämnar aldrig telefonen.';
+  @override
+  String get myQrScanOther => 'Skanna en kontakts kod';
+
+  @override
+  String get scanTitle => 'Skanna kontakt';
+  @override
+  String get torch => 'Ficklampa';
+  @override
+  String get scanChecking => 'Kontrollerar koden …';
+  @override
+  String get scanAim => 'Rikta kameran mot din kontakts QR-kod i appen SHA.';
+  @override
+  String get scanOwnCode => 'Det där är din egen kod.';
+  @override
+  String scanMismatch(String name) =>
+      'Koden stämmer inte med den du har sparat som $name. '
+      'Skanna igen när ni ses.';
+  @override
+  String scanAlreadyContact(String name) =>
+      '$name finns redan bland dina kontakter.';
+  @override
+  String get scanInvalidKey => 'Koden innehåller en ogiltig nyckel.';
+  @override
+  String scanAdded(String name) => '$name är tillagd.';
+  @override
+  String get scanShowMyQr => 'Visa min QR';
+  @override
+  String contactCodeProblem(ContactCodeProblem problem) => switch (problem) {
+    ContactCodeProblem.notSha => 'Det här är inte en SHA-kod.',
+    ContactCodeProblem.olderVersion =>
+      'Koden kommer från en äldre version av SHA. Be den andra uppdatera '
+          'appen.',
+    ContactCodeProblem.unsupportedVersion =>
+      'Koden kommer från en version av SHA som inte stöds. Uppdatera '
+          'appen, eller be den andra uppdatera sin.',
+    ContactCodeProblem.damaged => 'Koden verkar vara skadad. Skanna igen.',
+  };
+  @override
+  String get cameraDenied =>
+      'SHA behöver tillgång till kameran för att skanna QR-koder. '
+      'Du kan ge behörighet i telefonens inställningar.';
+  @override
+  String get cameraNone => 'Telefonen har ingen kamera som appen kan använda.';
+  @override
+  String get cameraFailed => 'Kameran kunde inte startas.';
+
+  @override
+  String get newContactTitle => 'Ny kontakt hittad';
+  @override
+  String get newContactName => 'Namn på kontakten';
+  @override
+  String get sharedCodeHeading => 'GEMENSAM KONTROLLKOD';
+  @override
+  String sharedCodeCheck(String name) =>
+      'Kontrollera att ${name.isEmpty ? 'den andras' : _genitive(name)} '
+      'telefon visar exakt samma 20 siffror.';
+  @override
+  String askToScanYou(String name) =>
+      'Be ${name.isEmpty ? 'den andra' : name} också skanna din QR-kod, '
+      'annars kan ni inte skriva till varandra.';
+  @override
+  String get codeMismatchButton => 'Stämmer inte';
+  @override
+  String get addContactButton => 'Ja, lägg till';
 
   @override
   String get settingsTitle => 'Inställningar';
@@ -97,10 +234,6 @@ final class SvTexts extends AppTexts {
       'IP-adress, som du kan dela med andra på samma nät eller VPN. Därför '
       'hämtar appen mer sällan än du har valt: ungefär '
       '${describeInterval(AppTexts.wholeSeconds(real)).toLowerCase()}.';
-  @override
-  String get cancel => 'Avbryt';
-  @override
-  String get save => 'Spara';
 
   @override
   String get appearanceTitle => 'Utseende';
@@ -191,3 +324,7 @@ final class SvTexts extends AppTexts {
   @override
   String get licensesHint => 'Programvara och typsnitt som SHA bygger på';
 }
+
+/// Swedish genitive: "Eriks", but "Jonas" stays "Jonas".
+String _genitive(String name) =>
+    RegExp(r'[sxzSXZ]$').hasMatch(name) ? name : '${name}s';
