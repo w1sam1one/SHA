@@ -40,9 +40,10 @@ abstract interface class AppSignaturePlatform {
 final class MethodChannelAppSignature implements AppSignaturePlatform {
   const MethodChannelAppSignature();
 
-  static const MethodChannel _channel = MethodChannel(
-    'se.sha.sha/app_signature',
-  );
+  /// `AppSignatureChannel.NAME`; the version is read on it too.
+  static const String name = 'se.sha.sha/app_signature';
+
+  static const MethodChannel _channel = MethodChannel(name);
 
   @override
   Future<AppSignature> read() async {

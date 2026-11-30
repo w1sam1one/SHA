@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sha/core/providers.dart';
-import 'package:sha/features/settings/settings_screen.dart';
+import 'package:sha/features/settings/server_settings_page.dart';
 import 'package:sha/features/transport/transport.dart';
 import 'package:sha/features/transport/transport_settings.dart';
 import 'package:sha/ui/technical_info_sheet.dart';
@@ -48,7 +48,7 @@ void main() {
   testWidgets('Inställningar says what the server sees, and recommends VPN', (
     tester,
   ) async {
-    await pump(tester, const SettingsScreen());
+    await pump(tester, const ServerSettingsPage());
     expect(
       find.text(
         'Servern kan inte läsa dina meddelanden. Den ser din IP-adress, när '

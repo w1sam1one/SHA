@@ -16,19 +16,50 @@ enum FetchInterval {
 
 /// How long the history is kept (0010 (B), F3): the owner's choices, with
 /// 30 days as the default. With [none] nothing is kept after it is shown or
-/// sent, as before F3.
+/// sent, as before F3. With [forever] nothing is removed by time: only by
+/// the user (the owner's decision 2026-11-30, 0010).
 enum HistoryLength {
   none(Duration.zero, 'Spara inte'),
   week(Duration(days: 7), '7 dagar'),
   month(Duration(days: 30), '30 dagar'),
-  year(Duration(days: 365), '1 år');
+  year(Duration(days: 365), '1 år'),
+  forever(null, 'För alltid');
 
   const HistoryLength(this.duration, this.label);
 
-  final Duration duration;
+  /// Null for [forever].
+  final Duration? duration;
   final String label;
 
   bool get keeps => this != none;
+
+  /// What is kept from before this is removed; null when time removes
+  /// nothing ([forever]). With [none] it is [now]: nothing is kept.
+  DateTime? oldestKept(DateTime now) {
+    final d = duration;
+    return d == null ? null : now.subtract(d);
+  }
+
+  /// How it is saved: the days, as before F17, or `forever`.
+  String get stored {
+    final d = duration;
+    return d == null ? 'forever' : '${d.inDays}';
+  }
+}
+
+/// How long the app may be in the background before it locks again (0011,
+/// the owner's decision 2026-11-30): at once, or after 1, 5 or 15 minutes,
+/// with 5 minutes as before by default.
+enum LockAfter {
+  now(Duration.zero, 'Direkt'),
+  one(Duration(minutes: 1), 'Efter 1 minut'),
+  five(Duration(minutes: 5), 'Efter 5 minuter'),
+  fifteen(Duration(minutes: 15), 'Efter 15 minuter');
+
+  const LockAfter(this.duration, this.label);
+
+  final Duration duration;
+  final String label;
 }
 
 /// Thrown by [TransportSettings.parseServer]. [message] is shown as is.
@@ -38,45 +69,64 @@ final class ServerAddressException implements Exception {
   final String message;
 }
 
-/// The app's settings, saved in the Olm state entry (0005, item 9): the
-/// server address, the fetch interval and how long the history is kept.
+/// The app's settings, saved in the Olm state entry (0005, item 9) as one
+/// map, so all of them are here: the server address, the fetch interval,
+/// how long the history is kept, when the app locks again and whether the
+/// keyboard is asked not to learn.
 final class TransportSettings {
   const TransportSettings({
     this.server,
     this.interval = defaultInterval,
     this.history = defaultHistory,
+    this.lockAfter = defaultLockAfter,
+    this.incognitoKeyboard = true,
   });
 
   static const FetchInterval defaultInterval = FetchInterval.five;
   static const HistoryLength defaultHistory = HistoryLength.month;
+  static const LockAfter defaultLockAfter = LockAfter.five;
 
   /// Null until the user has set one: then nothing is sent or fetched.
   final Uri? server;
   final FetchInterval interval;
   final HistoryLength history;
+  final LockAfter lockAfter;
+
+  /// On from the start: every text field asks the keyboard not to learn
+  /// from what is typed (`enableIMEPersonalizedLearning: false`, Android's
+  /// `IME_FLAG_NO_PERSONALIZED_LEARNING`). The keyboard decides whether it
+  /// listens.
+  final bool incognitoKeyboard;
 
   TransportSettings copyWith({
     Uri? server,
     FetchInterval? interval,
     HistoryLength? history,
+    LockAfter? lockAfter,
+    bool? incognitoKeyboard,
   }) => TransportSettings(
     server: server ?? this.server,
     interval: interval ?? this.interval,
     history: history ?? this.history,
+    lockAfter: lockAfter ?? this.lockAfter,
+    incognitoKeyboard: incognitoKeyboard ?? this.incognitoKeyboard,
   );
 
   Map<String, String> toMap() => {
     if (server != null) 'server': server.toString(),
     'interval': '${interval.duration.inMinutes}',
-    'history': '${history.duration.inDays}',
+    'history': history.stored,
+    'lock': '${lockAfter.duration.inMinutes}',
+    'incognitoKeyboard': '$incognitoKeyboard',
   };
 
-  /// Anything unknown or broken falls back to the default.
+  /// Anything unknown or broken falls back to the default. The keyboard
+  /// stays incognito unless `false` was saved.
   factory TransportSettings.fromMap(Map<String, String> map) {
     final raw = map['server'];
     final server = raw == null ? null : Uri.tryParse(raw);
     final minutes = int.tryParse(map['interval'] ?? '');
-    final days = int.tryParse(map['history'] ?? '');
+    final lockMinutes = int.tryParse(map['lock'] ?? '');
     return TransportSettings(
       server: server != null && HttpRelayClient.isAllowedServer(server)
           ? server
@@ -86,9 +136,14 @@ final class TransportSettings {
         orElse: () => defaultInterval,
       ),
       history: HistoryLength.values.firstWhere(
-        (h) => h.duration.inDays == days,
+        (h) => h.stored == map['history'],
         orElse: () => defaultHistory,
       ),
+      lockAfter: LockAfter.values.firstWhere(
+        (l) => l.duration.inMinutes == lockMinutes,
+        orElse: () => defaultLockAfter,
+      ),
+      incognitoKeyboard: map['incognitoKeyboard'] != 'false',
     );
   }
 

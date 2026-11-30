@@ -71,7 +71,7 @@ för det just nu". **Ägaren godkände texterna i §10 den 2026-11-16,** med tv�
   - `crate/…` betyder vodozemac-craten 0.11.2, som pluginets `Cargo.lock`
     hämtar.
   - `api.dart` betyder Dart-paketet `vodozemac` 0.9.1, `lib/src/api.dart`
-    (oförändrad i 0.9.2).
+    (oförändrad i 0.9.2 och 0.10.0).
   - Båda är lästa 2026-11-13 och 2026-11-14.
 - **"Ej verifierat"** betyder att det inte är kört eller läst.
 
@@ -512,7 +512,7 @@ vilken typ av Olm-meddelande det är.
        (`crate/src/olm/account/mod.rs:257-324`). Men Dart-bindningen kan
        ge ett fel efter att nyckeln redan är borttagen, när klartexten
        inte är giltig UTF-8 (`flutter_vodozemac-0.9.1/rust/src/bindings.rs:654-672`,
-       samma rader i 0.9.2).
+       samma rader i 0.9.2 och 0.10.0).
        Då är kontot i minnet ändrat, och sessionen finns inte.
    - **Varför felet inte får en egen text:** `unknown one-time key` betyder
      oftast att nyckeln redan är använd, alltså att meddelandet hör till en
@@ -925,7 +925,7 @@ Det här måste finnas och vara grönt i CI innan inkopplingen får mergas:
 - **Rust i Android-bygget är inte låst.** Pluginets cargokit bygger med
   `rustup run stable` och utan `--locked`
   (`flutter_vodozemac-0.9.1/cargokit/build_tool/lib/src/builder.dart:150-180`,
-  läst 2026-11-14; samma fil i 0.9.2). Android-bygget använder alltså CI-maskinens
+  läst 2026-11-14; samma fil i 0.9.2 och 0.10.0). Android-bygget använder alltså CI-maskinens
   förinstallerade stabila Rust, vars version skrivs i loggen, och cargo
   följer pluginets `Cargo.lock` men tvingas inte följa den.
   - Det går inte att ändra från appen. Cargokit läser byggval bara ur
@@ -989,6 +989,15 @@ Det här måste finnas och vara grönt i CI innan inkopplingen får mergas:
      för spiken görs samma uppdatering i appen, på samma sätt som 0.9.2.
      Det vill säga som i #75: båda i en PR med Flutter 3.47.7, `rust.txt`
      på nytt, oberoende granskning, Dependabots PR stängs.
+   - **Gjort 2026-11-30:** Dependabot öppnade #86 för spiken (0.9.2 →
+     0.10.0). Appen och spiken uppdaterades tillsammans i en egen PR med
+     Flutter 3.47.7, och #86 stängs. Jämfört med 0.9.2 (pub-cachen och
+     arkiven på pub.dev) är `rust/` med `Cargo.lock`, `cargokit/`,
+     `android/` och `lib/` i `flutter_vodozemac` identiska, och `lib/` och
+     `android/` i `vodozemac`. Det som skiljer: versionsnumren (och
+     `vodozemac: ^0.10.0` i `flutter_vodozemac`), ändringsloggarna,
+     README i `vodozemac` och iOS/macOS-ramverkets adress och kontrollsumma
+     i `Package.swift`. `rust.txt` blev oförändrad.
    - **Förslag:** versionsuppdateringarna för appen är avstängda tills en
      Dependabot-PR har visat att låsfilen räknas fram med 3.47.7: en
      säkerhets-PR, eller en provomgång där ägaren sätter

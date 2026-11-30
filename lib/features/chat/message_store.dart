@@ -112,6 +112,17 @@ class MessageStore extends Notifier<Map<String, List<ChatMessage>>> {
     if (changed) state = next;
   }
 
+  /// Removes every message for which [remove] is true, in all chats.
+  void removeWhere(bool Function(ChatMessage) remove) {
+    state = {
+      for (final MapEntry(key: contactId, value: list) in state.entries)
+        contactId: [
+          for (final m in list)
+            if (!remove(m)) m,
+        ],
+    };
+  }
+
   /// Changes the message with [id], if there is one.
   void update(
     String contactId,

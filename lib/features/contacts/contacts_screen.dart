@@ -6,6 +6,7 @@ import '../../ui/avatar.dart';
 import '../../ui/trust_display.dart';
 import '../chat/chat_screen.dart';
 import '../qr/scan_screen.dart';
+import '../transport/transport.dart';
 import 'contacts_store.dart';
 
 class ContactsScreen extends ConsumerStatefulWidget {
@@ -39,7 +40,9 @@ class _ContactsScreenState extends ConsumerState<ContactsScreen> {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: TextField(
-              enableIMEPersonalizedLearning: false,
+              enableIMEPersonalizedLearning: !ref.watch(
+                incognitoKeyboardProvider,
+              ),
               onChanged: (value) => setState(() => _query = value),
               decoration: InputDecoration(
                 hintText: 'Sök bland kontakter',
