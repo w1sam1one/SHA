@@ -220,6 +220,21 @@ void main() {
       isA<EnTexts>(),
     );
     expect(on(const [Locale('sv'), Locale('en')]), isA<SvTexts>());
+    // The order decides, not which of them names a country (review of
+    // #116).
+    expect(
+      on(const [Locale('fi', 'FI'), Locale('sv', 'SE'), Locale('en')]),
+      isA<SvTexts>(),
+    );
+    expect(
+      on(const [Locale('fi'), Locale('en', 'US'), Locale('sv')]),
+      isA<EnTexts>(),
+    );
+    expect(
+      AppTexts.phoneLocale(const [Locale('sv', 'FI')]),
+      const Locale('sv'),
+    );
+    expect(AppTexts.phoneLocale(const [Locale('nb')]), const Locale('en'));
   });
 
   test('"Svenska" and "English" hold whatever the phone has, and each '

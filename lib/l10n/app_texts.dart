@@ -25,23 +25,30 @@ abstract class AppTexts {
   static AppTexts of(BuildContext context) =>
       Localizations.of<AppTexts>(context, AppTexts) ?? const SvTexts();
 
-  /// English for `en`, Swedish for everything else.
+  /// English for `en`, Swedish for everything else. Only for a language
+  /// already settled as one of the two: a phone's own languages go through
+  /// [phoneLocale].
   static AppTexts forLanguage(String languageCode) =>
       languageCode == 'en' ? const EnTexts() : const SvTexts();
 
   static const LocalizationsDelegate<AppTexts> delegate = _AppTextsDelegate();
 
-  /// The texts for the phone's languages, in the user's order: the first
-  /// of them that is Swedish or English, and English when none is (the
-  /// owner's decision 2026-11-30). The same answer as Flutter gives from
-  /// `supportedLocales` in `lib/app/app.dart`.
-  static AppTexts forPhone(List<Locale> phone) {
+  /// The app's language for the phone's languages, in the user's order:
+  /// the first of them that is Swedish or English, and English when none
+  /// is (the owner's decision 2026-11-30). `ShaApp` gives this to Flutter
+  /// too (`localeListResolutionCallback`), so the pages and what is shown
+  /// without a page always agree.
+  static Locale phoneLocale(List<Locale> phone) {
     for (final locale in phone) {
-      if (locale.languageCode == 'sv') return const SvTexts();
-      if (locale.languageCode == 'en') return const EnTexts();
+      if (locale.languageCode == 'sv') return const Locale('sv');
+      if (locale.languageCode == 'en') return const Locale('en');
     }
-    return const EnTexts();
+    return const Locale('en');
   }
+
+  /// The texts for [phoneLocale].
+  static AppTexts forPhone(List<Locale> phone) =>
+      forLanguage(phoneLocale(phone).languageCode);
 
   /// The texts for what is chosen under Utseende, on a phone with the
   /// languages [phone].

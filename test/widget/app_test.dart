@@ -52,6 +52,17 @@ void main() {
     ([Locale('en', 'US')], AppLanguage.system, false),
     ([Locale('fi', 'FI')], AppLanguage.system, false),
     ([Locale('ar'), Locale('sv', 'SE')], AppLanguage.system, true),
+    // Flutter's own rule would take English here (review of #116).
+    (
+      [Locale('fi', 'FI'), Locale('sv', 'SE'), Locale('en')],
+      AppLanguage.system,
+      true,
+    ),
+    (
+      [Locale('fi'), Locale('en', 'US'), Locale('sv')],
+      AppLanguage.system,
+      false,
+    ),
     ([Locale('en', 'US')], AppLanguage.sv, true),
     ([Locale('fi', 'FI')], AppLanguage.sv, true),
     ([Locale('sv', 'SE')], AppLanguage.en, false),

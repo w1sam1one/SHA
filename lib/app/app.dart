@@ -38,6 +38,11 @@ class ShaApp extends ConsumerWidget {
         ...GlobalMaterialLocalizations.delegates,
       ],
       supportedLocales: const [Locale('en'), Locale('sv')],
+      // The same rule as for what is shown without a page, also for a
+      // list like Finnish, Swedish (Sweden), English, where Flutter's own
+      // rule would take English (review of #116).
+      localeListResolutionCallback: (phone, _) =>
+          AppTexts.phoneLocale(phone ?? const []),
       // Null follows the phone.
       locale: switch (language) {
         AppLanguage.system => null,

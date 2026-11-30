@@ -108,11 +108,11 @@ riktiga testet: en kontakt som läggs till så är inte verifierad i person.
 
 | # | Gör | Förväntat | Resultat |
 | --- | --- | --- | --- |
-| 5c.12 | Telefonen på svenska: **Utseende › Språk › English**, gå igenom flikarna och Inställningar, lås appen och lås upp. Välj sedan **Svenska** | Allt byter språk direkt, också rutan från telefonens skärmlås och licenssidan. "Svenska" och "English" heter likadant på båda språken | |
-| 5c.13 | Välj **Som telefonen**. Byt telefonens språk till engelska medan appen är öppen, och sedan till ett tredje språk, till exempel finska | Appen blir engelsk, och är engelsk också på det tredje språket | |
 | 6.1 | Slå på TalkBack. Gå igenom Kontakter, Min QR, Skanna, en chatt och Inställningar | Allt läses upp på appens språk, och knapparna har namn | |
 | 6.2 | I en chatt | "Verifierad i person" läses upp i rubriken | |
 | 6.3 | Skicka ett meddelande med TalkBack | Det går | |
+| 6.4 | Telefonen på svenska: **Utseende › Språk › English**, gå igenom flikarna och Inställningar, lämna appen tills den låses och lås upp. Välj sedan **Svenska** | Allt byter språk direkt, också rutan från telefonens skärmlås och licenssidan. "Svenska" och "English" heter likadant på båda språken | |
+| 6.5 | Välj **Som telefonen**. Byt telefonens språk till engelska medan appen är öppen, och sedan till ett tredje språk, till exempel finska | Appen blir engelsk, och är engelsk också på det tredje språket | |
 
 ## 7. Farten i valvet (StrongBox)
 

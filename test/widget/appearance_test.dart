@@ -120,8 +120,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    // Once for the theme and once for the language.
-    expect(find.text('Som telefonen'), findsNWidgets(2));
+    expect(find.text('Som telefonen'), findsOneWidget);
     for (final label in [
       'Ljust',
       'Mörkt',
@@ -129,8 +128,6 @@ void main() {
       'Normal',
       'Större',
       'Störst',
-      'Svenska',
-      'English',
     ]) {
       expect(find.text(label), findsOneWidget, reason: label);
     }
@@ -143,7 +140,12 @@ void main() {
     expect(store.saved.last.textSize, TextSize.larger);
     expect(store.saved.last.theme, ThemeChoice.light);
     expect(store.saved.last.language, AppLanguage.system);
-    await tester.ensureVisible(find.text('English'));
+    // The language is last on the page, below what fits on the screen.
+    await tester.scrollUntilVisible(find.text('English'), 100);
+    await tester.pumpAndSettle();
+    expect(find.text('Språk'), findsOneWidget);
+    expect(find.text('Svenska'), findsOneWidget);
+    expect(find.text('Som telefonen'), findsWidgets);
     await tester.tap(find.text('English'));
     await tester.pumpAndSettle();
     expect(store.saved.last.language, AppLanguage.en);
@@ -180,13 +182,18 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('Utseende'), findsOneWidget);
-    await tester.ensureVisible(find.text('English'));
+    await tester.scrollUntilVisible(
+      find.text('English'),
+      100,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.text('English'));
     await tester.pumpAndSettle();
     expect(find.text('Appearance'), findsOneWidget);
     expect(find.text('Utseende'), findsNothing);
-    expect(find.text('Same as the phone'), findsNWidgets(2));
-    await tester.ensureVisible(find.text('Svenska'));
+    expect(find.text('Language'), findsOneWidget);
+    expect(find.text('Same as the phone'), findsWidgets);
     await tester.tap(find.text('Svenska'));
     await tester.pumpAndSettle();
     expect(find.text('Utseende'), findsOneWidget);
