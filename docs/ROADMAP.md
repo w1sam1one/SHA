@@ -121,7 +121,9 @@ PR:erna och att ägaren läser texterna i efterhand (ännu inte i
 - [ ] **F20 – Inbyggd serveradress i release-bygget**, som går att ändra
   under Inställningar. Efter G2.
 - [ ] **F26b – Bilder** (0017 (M1)): välja, göra om, skicka och visa.
-  Bygger på F26a (i arkivet). Kvar därifrån:
+  Del 1 klar: telefonen gör om bilden, och appen kontrollerar filen
+  (`ChatImage`). Kvar: spara, skicka och ta emot (del 2), skärmen och
+  texterna (del 3). Kvar från F26a (i arkivet):
   - den som visar filer tar emot dem via `receivedFileHandlerProvider`
     och sparar en hel fil innan anropet är klart. Samma fil kan lämnas
     över två gånger (efter en krasch), och mottagaren får inte vänta på

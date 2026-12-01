@@ -5,6 +5,15 @@ Loggen över paket och körningar, flyttad hit ur
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-12-01 – F26b, del 1 (0017, "Avsändaren" 2): telefonen gör om en
+  vald bild för en chatt (`pickLarge` och `remakeLarge` i
+  `ProfileImageChannel`): hela bilden, vriden rätt, långa sidan högst
+  1 600, JPEG med kvaliteten 80 som sänks stegvis och sedan mindre bild
+  tills filen är högst 960 000 byte. Appens egen kontroll av filen
+  (`ChatImage`, `lib/core/clean_jpeg.dart`, flyttad från profilbilden)
+  vägrar allt utom en ren JPEG, både före sändning (högst 1 600 per sida)
+  och för en bild från en kontakt (högst 2 048). Inget i appen använder
+  det än. Mutationer bedömda genom läsning, inte körda.
 - 2026-12-01 – F26a, del 3 (0017, "Mottagaren" 3, 6 och 7): appen tar
   emot bitar utan att visa dem som meddelanden, sätter ihop filen och
   lämnar över den, tar bort ofullständiga filer efter 72 timmar och
