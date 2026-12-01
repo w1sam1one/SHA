@@ -144,7 +144,8 @@ godkänner ägaren i varje PR, som listar dem.
   - bildväljaren och omgörningen i Kotlin, utan nytt beroende, med appens
     egen kontroll av den nya filen och test på emulatorn, **byggt
     2026-12-01**;
-  - bilden i profilmeddelandet och lagringen hos avsändaren och mottagaren;
+  - bilden i profilmeddelandet och lagringen hos avsändaren och mottagaren,
+    **byggt 2026-12-01**;
   - bilden under "Om dig" och i kontaktvyn, med texterna för ägarens
     godkännande.
 - [ ] **F25b – Samlad hämtning med väntan** i relayn (0016 (B4)), med

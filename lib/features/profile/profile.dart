@@ -1,10 +1,13 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
-/// What a person says about itself (0015): a name of its own choice. The
-/// picture comes in F24b. It is shown only in the contact view, marked as
-/// the person's own choice and never checked, under the name the user gave.
+import 'profile_image.dart';
+
+/// What a person says about itself (0015): a name and a picture of its
+/// own choice. It is shown only in the contact view, marked as the
+/// person's own choice and never checked, under the name the user gave.
 final class Profile {
-  const Profile({required this.serial, required this.name});
+  const Profile({required this.serial, required this.name, this.image});
 
   /// The longest name, in characters (code points).
   static const int maxNameLength = 40;
@@ -19,6 +22,10 @@ final class Profile {
 
   /// Cleaned ([cleanName]). Empty when the person has chosen none.
   final String name;
+
+  /// A picture that [ProfileImage.check] accepts (F24b): a JPEG of
+  /// 256 x 256 and at most 11 000 bytes. Null when the person has none.
+  final Uint8List? image;
 
   /// [raw] without control characters, line breaks, the characters that
   /// turn the direction of the text (such as U+202E), characters that do
@@ -54,8 +61,13 @@ final class Profile {
       (rune >= 0xe0000 && rune <= 0xe007f) || // tags
       (rune >= 0xd800 && rune <= 0xdfff); // half a character
 
-  /// The `p` field of a [ProfilePayload].
-  Map<String, Object?> toJson() => {'n': name, 'r': serial};
+  /// The `p` field of a [ProfilePayload]. The picture is `b`, as base64,
+  /// and left out when there is none.
+  Map<String, Object?> toJson() => {
+    'n': name,
+    'r': serial,
+    if (image != null) 'b': base64.encode(image!),
+  };
 
   /// Null for anything that is not a profile. The name is cleaned here
   /// too: what a contact sends is never trusted.
@@ -64,7 +76,28 @@ final class Profile {
     final (n, r) = (value['n'], value['r']);
     if (r is! int || r < 0 || r > maxSerial) return null;
     if (n != null && n is! String) return null;
-    return Profile(serial: r, name: cleanName((n as String?) ?? ''));
+    return Profile(
+      serial: r,
+      name: cleanName((n as String?) ?? ''),
+      image: _image(value['b']),
+    );
+  }
+
+  /// The picture in `b`, or null if there is none or it is anything but a
+  /// picture the app itself would send: the name and the number still
+  /// count then, and the person is shown without a picture.
+  static Uint8List? _image(Object? b) {
+    // Longer than the largest picture as base64: not read at all.
+    if (b is! String || b.length > (ProfileImage.maxBytes + 2) ~/ 3 * 4) {
+      return null;
+    }
+    final Uint8List bytes;
+    try {
+      bytes = base64.decode(b);
+    } on FormatException {
+      return null;
+    }
+    return ProfileImage.check(bytes);
   }
 
   /// As kept in the vault (`OlmService.keepContactProfile`).
@@ -82,7 +115,7 @@ final class Profile {
 
 /// A profile inside an Olm message, before padding (0015, item 3):
 ///
-///     {"v":3,"id":…,"t":…,"p":{"n":"Sara","r":7}}
+///     {"v":3,"id":…,"t":…,"p":{"n":"Sara","r":7,"b":"<base64>"}}
 ///
 /// The same `v`, `id` and `t` as a `MessagePayload`, with `p` in place of
 /// the text `m`. It is an ordinary Olm message on the contact's session,

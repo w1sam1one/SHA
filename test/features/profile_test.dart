@@ -6,6 +6,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sha/crypto/crypto.dart';
 import 'package:sha/features/chat/message_payload.dart';
 import 'package:sha/features/profile/profile.dart';
+import 'package:sha/features/profile/profile_image.dart';
+
+import '../support/test_jpeg.dart';
 
 void main() {
   final sentAt = DateTime.utc(2026, 11, 30, 12);
@@ -252,5 +255,84 @@ void main() {
       utf8.encode(OlmPadding.pad(longest)).length,
       OlmPadding.buckets.first - 1,
     );
+  });
+
+  // F24b: the picture travels in `b`, as base64.
+  test('a picture reads back, and without one there is no `b`', () {
+    final picture = testJpeg(padding: 500);
+    final encoded = ProfilePayload(
+      id: 'abc',
+      sentAt: sentAt,
+      profile: Profile(serial: 2, name: 'Sara', image: picture),
+    ).encode();
+    final p = (jsonDecode(encoded) as Map<String, Object?>)['p']! as Map;
+    expect(p['b'], base64.encode(picture));
+    final back = ProfilePayload.decode(encoded)!.profile;
+    expect(back.image, picture);
+    expect(back.name, 'Sara');
+    expect(back.serial, 2);
+    // As kept in the vault.
+    expect(Profile.decode(back.encode())!.image, picture);
+
+    const none = Profile(serial: 3, name: 'Sara');
+    expect(none.toJson().containsKey('b'), isFalse);
+    expect(Profile.decode(none.encode())!.image, isNull);
+  });
+
+  test('a picture that the app would not send itself is dropped; the name '
+      'and the number still count', () {
+    Profile read(Object? b) => Profile.fromJson({'n': 'Sara', 'r': 4, 'b': b})!;
+    final withExif = testJpeg(extra: jpegSegment(0xE1, [1, 2, 3]));
+    final tooBig = testJpeg(padding: ProfileImage.maxBytes);
+    for (final b in <Object?>[
+      base64.encode(withExif),
+      base64.encode(testJpeg(frame: jpegFrame(width: 512, height: 512))),
+      base64.encode(tooBig),
+      base64.encode(utf8.encode('inte en bild')),
+      'inte base64 !',
+      '',
+      7,
+      ['x'],
+    ]) {
+      final profile = read(b);
+      expect(
+        profile.image,
+        isNull,
+        reason: '$b'.substring(0, '$b'.length.clamp(0, 20)),
+      );
+      expect(profile.name, 'Sara');
+      expect(profile.serial, 4);
+    }
+    expect(read(base64.encode(testJpeg())).image, isNotNull);
+  });
+
+  // 0015 (D1): the largest picture and the longest name fit in one packet
+  // of the size 16 384, and a picture is never in a smaller one than 4 096
+  // would be: it shows in the size that there is a picture (question 16
+  // in docs/granskning/fragor.md).
+  test('a profile with the largest picture is padded to 16 384', () {
+    final most = testJpeg(padding: ProfileImage.maxBytes - testJpeg().length);
+    expect(most, hasLength(ProfileImage.maxBytes));
+    final largest = ProfilePayload(
+      id: 'f' * 32,
+      sentAt: sentAt,
+      profile: Profile(
+        serial: 999999999,
+        name: '"' * Profile.maxNameLength, // two bytes each in JSON
+        image: most,
+      ),
+    ).encode();
+    expect(utf8.encode(largest).length, lessThan(16384));
+    expect(utf8.encode(OlmPadding.pad(largest)).length, 16383);
+    final wide = ProfilePayload(
+      id: 'f' * 32,
+      sentAt: sentAt,
+      profile: Profile(
+        serial: 999999999,
+        name: '🙂' * Profile.maxNameLength,
+        image: most,
+      ),
+    ).encode();
+    expect(utf8.encode(OlmPadding.pad(wide)).length, 16383);
   });
 }
