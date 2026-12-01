@@ -63,7 +63,10 @@ const technicalEn = TechnicalInfo(
             'differs per contact and direction. The server sees the mailbox '
             'ID, the size of the packet, when the packet arrived, when you '
             'fetch and your IP address. Mailboxes fetched from the same IP '
-            'address at about the same time can be linked together.',
+            'address at about the same time can be linked together. With '
+            'the choice "Instantly" all your mailboxes are fetched in one '
+            'request, and the server sees that they belong together even '
+            'if the IP address changes.',
         'In the first messages to a contact, and after every new scan, '
             'until the contact has answered, your Olm identity key stands '
             'unencrypted in the packet (that is how Olm works). The server '

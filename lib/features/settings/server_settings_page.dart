@@ -142,6 +142,11 @@ class _ServerSettingsPageState extends ConsumerState<ServerSettingsPage> {
         ),
         SettingsHeading(t.fetchHeading),
         Text(t.fetchText, style: TextStyle(color: context.sha.textSecondary)),
+        const SizedBox(height: 8),
+        Text(
+          t.fetchSeparateText,
+          style: TextStyle(color: context.sha.textSecondary),
+        ),
         RadioGroup<FetchInterval>(
           groupValue: current.interval,
           onChanged: (i) {
@@ -159,9 +164,13 @@ class _ServerSettingsPageState extends ConsumerState<ServerSettingsPage> {
                   contentPadding: EdgeInsets.zero,
                   value: i,
                   title: Text(t.fetchInterval(i)),
-                  subtitle: i == FetchInterval.custom
-                      ? Text(t.describeInterval(current.customInterval))
-                      : null,
+                  subtitle: switch (i) {
+                    FetchInterval.custom => Text(
+                      t.describeInterval(current.customInterval),
+                    ),
+                    FetchInterval.direct => Text(t.fetchDirectText),
+                    _ => null,
+                  },
                 ),
             ],
           ),

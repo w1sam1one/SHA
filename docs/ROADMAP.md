@@ -154,10 +154,11 @@ godkänner ägaren i varje PR, som listar dem.
 - [ ] **F25c – Snabbläget och de nya intervallen** i appen (0016).
   **Del 1 byggd 2026-12-01:** intervall under en minut hämtar med ett
   samlat anrop som väntar hos servern, och de längre hämtar varje kontakts
-  brevlådor äldst först (fråga 10). Mergas ihop med del 2. **Del 2:**
-  "Direkt (medan appen är öppen)" ersätter 5 s, 10 s och 30 s, egna värden
-  från 1 minut, texterna och integritetspolicyn. Intervallen i `CLAUDE.md`,
-  "Målet", och 0002 ändras i en PR som bara ägaren mergar.
+  brevlådor äldst först (fråga 10). Mergas ihop med del 2. **Del 2 byggd
+  2026-12-01:** "Direkt (medan appen är öppen)" ersätter 5 s, 10 s och 30
+  s, egna värden från 1 minut, texterna och integritetspolicyn; ägaren
+  godkänner texterna i PR:en. Intervallen i `CLAUDE.md`, "Målet", och 0002
+  ändras i en PR som bara ägaren mergar.
 - [ ] **F26a – Bitar och lagring** (0017), gemensamt för bilder och röst,
   märkt `OGRANSKAT (0017)`. Efter F25a.
 - [ ] **F26b – Bilder** (0017 (M1)): välja, göra om, skicka och visa.

@@ -65,7 +65,9 @@ const technicalSv = TechnicalInfo(
             'dygn och skiljer sig per kontakt och riktning. Servern ser '
             'brevlåde-id, paketets storlek, när paketet kom fram, när '
             'du hämtar och din IP-adress. Brevlådor som hämtas från '
-            'samma IP-adress vid ungefär samma tid kan kopplas ihop.',
+            'samma IP-adress vid ungefär samma tid kan kopplas ihop. Med '
+            'valet "Direkt" hämtas alla dina brevlådor i samma fråga, och '
+            'servern ser att de hör ihop även om IP-adressen ändras.',
         'I de första meddelandena till en kontakt, och efter varje '
             'ny skanning, tills kontakten har svarat, står din '
             'Olm-identitetsnyckel okrypterad i paketet (så fungerar '

@@ -5,6 +5,13 @@ Loggen över paket och körningar, flyttad hit ur
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-12-01 – F25c, del 2 (0016, fråga 2): valet "Direkt (medan appen är
+  öppen)" ersätter 5, 10 och 30 sekunder, och ett eget värde är minst en
+  minut. Sparade val på 5–59 sekunder läses som "Direkt", som de redan
+  betedde sig efter del 1. Under valet står vad servern då ser, och samma
+  sak står i "Teknisk information", integritetspolicyn, butikstexterna,
+  Data safety och README. Varningen om för täta hämtningar visas inte för
+  "Direkt" upp till 85 kontakter. Ägaren godkänner texterna i PR:en.
 - 2026-12-01 – F25c, del 1 (0016 (B4)): appen använder `POST /v2/fetch`.
   Med ett intervall under en minut (5, 10, 30 s och egna värden) frågar
   appen efter alla brevlådor i ett anrop, varje kontakts äldsta först, och

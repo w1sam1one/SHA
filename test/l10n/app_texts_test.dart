@@ -75,7 +75,7 @@ void main() {
     // The choices and the free value say the same thing the same way.
     for (final AppTexts t in const [SvTexts(), EnTexts()]) {
       for (final i in FetchInterval.values) {
-        if (i.duration case final d?) {
+        if (i.duration case final d? when i != FetchInterval.direct) {
           expect(t.fetchInterval(i), t.describeInterval(d), reason: i.name);
         }
       }

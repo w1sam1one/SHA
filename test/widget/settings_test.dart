@@ -138,9 +138,9 @@ void main() {
     expect(find.text('30 dagar'), findsOneWidget);
   });
 
-  testWidgets('Server och hämtning: the eight choices, a value of its own '
-      'with at least 5 seconds, and the warning when it is too often for the '
-      'contacts (F19)', (tester) async {
+  testWidgets('Server och hämtning: the six choices, what "Direkt" means, a '
+      'value of its own with at least a minute, and the warning when it is '
+      'too often for the contacts (F19, F25c)', (tester) async {
     final (:settings, :container) = await pump(
       tester,
       const ServerSettingsPage(),
@@ -153,24 +153,47 @@ void main() {
       );
       expect(find.text(sv.fetchInterval(i)), findsOneWidget, reason: i.name);
     }
-    // A value of its own: 4 is refused, 45 is saved.
+    expect(FetchInterval.values, hasLength(6));
+    expect(find.text('Direkt (medan appen är öppen)'), findsOneWidget);
+    expect(
+      find.text(
+        'Appen håller en fråga öppen hos servern och hämtar alla dina '
+        'brevlådor i samma fråga. Nya meddelanden hämtas så fort servern har '
+        'dem, medan appen är öppen. Servern ser då att brevlådorna hör ihop, '
+        'även om din IP-adress ändras, och det gäller också dina kontakters '
+        'brevlådor till dig.',
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.text(
+        'Med de andra valen hämtas varje brevlåda för sig, vid en slumpad '
+        'tid.',
+      ),
+      findsOneWidget,
+    );
+    // A value of its own: 59 is refused, 90 is saved.
     final custom = find.byType(RadioListTile<FetchInterval>).last;
     await tester.ensureVisible(custom);
     await tester.pumpAndSettle();
     await tester.tap(custom);
     await tester.pumpAndSettle();
     expect(find.byType(AlertDialog), findsOneWidget);
-    await tester.enterText(find.byType(TextField).last, '4');
+    expect(find.text('Antal sekunder, minst 60'), findsOneWidget);
+    await tester.enterText(find.byType(TextField).last, '59');
     await tester.tap(find.text('Spara'));
     await tester.pumpAndSettle();
-    expect(find.text(sv.customIntervalError), findsOneWidget);
+    expect(
+      find.text('Skriv ett antal sekunder, från 60 till 86 400 (ett dygn).'),
+      findsOneWidget,
+    );
     expect(settings.saved, isEmpty);
-    await tester.enterText(find.byType(TextField).last, '45');
+    await tester.enterText(find.byType(TextField).last, '90');
     await tester.tap(find.text('Spara'));
     await tester.pumpAndSettle();
     expect(settings.saved.last.interval, FetchInterval.custom);
-    expect(settings.saved.last.fetchEvery, const Duration(seconds: 45));
-    expect(find.text('Var 45:e sekund'), findsOneWidget);
+    expect(settings.saved.last.fetchEvery, const Duration(seconds: 90));
+    expect(find.text('Var 90:e sekund'), findsOneWidget);
     // Cancelled: nothing changes.
     await tester.ensureVisible(find.text('Ändra eget värde'));
     await tester.pumpAndSettle();
@@ -179,7 +202,7 @@ void main() {
     await tester.enterText(find.byType(TextField).last, '600');
     await tester.tap(find.text('Avbryt'));
     await tester.pumpAndSettle();
-    expect(settings.saved.last.fetchEvery, const Duration(seconds: 45));
+    expect(settings.saved.last.fetchEvery, const Duration(seconds: 90));
     // Changed again with its own button, which TalkBack reaches too: a
     // chosen radio does not answer a second tap.
     final edit = find.text('Ändra eget värde');
@@ -191,32 +214,60 @@ void main() {
     await tester.pumpAndSettle();
     expect(settings.saved.last.fetchEvery, const Duration(minutes: 2));
 
-    // Every 5 seconds with 3 contacts: too often, and the page says so.
-    await tester.tap(find.text('Var 5:e sekund'));
+    // "Direkt" is one call however many the contacts are: no warning.
+    final direct = find.text('Direkt (medan appen är öppen)');
+    await tester.ensureVisible(direct);
     await tester.pumpAndSettle();
-    expect(find.textContaining('hämtar appen mer sällan'), findsNothing);
-    for (var i = 0; i < 3; i++) {
+    await tester.tap(direct);
+    await tester.pumpAndSettle();
+    expect(settings.saved.last.interval, FetchInterval.direct);
+    for (var i = 0; i < 40; i++) {
       container
           .read(contactsProvider.notifier)
           .add(
             Contact(
-              identity: PublicIdentity(List.generate(32, (j) => j + i * 40)),
+              identity: PublicIdentity(
+                List.generate(32, (j) => (j + i * 7) & 0xff),
+              ),
               name: 'K$i',
               verifiedAt: DateTime(2026),
             ),
           );
     }
     await tester.pumpAndSettle();
-    // Rounded up: 5.4 s is "about every 6 seconds", never "every 5".
-    expect(
-      find.text(
-        'Du har 3 kontakter. Appen hämtar 3 brevlådor per kontakt och håller '
-        'sig under serverns gräns på 120 anrop i minuten från samma '
-        'IP-adress, som du kan dela med andra på samma nät eller VPN. Därför '
-        'hämtar appen mer sällan än du har valt: ungefär var 6:e sekund.',
-      ),
-      findsOneWidget,
+    expect(find.textContaining('hämtar appen mer sällan'), findsNothing);
+    // Every minute with 40 contacts: too often, and the page says so.
+    final minute = find.text('Varje minut');
+    await tester.ensureVisible(minute);
+    await tester.pumpAndSettle();
+    await tester.tap(minute);
+    await tester.pumpAndSettle();
+    final warning = find.text(
+      'Du har 40 kontakter. Appen hämtar 3 brevlådor per kontakt och håller '
+      'sig under serverns gräns på 120 anrop i minuten från samma '
+      'IP-adress, som du kan dela med andra på samma nät eller VPN. Därför '
+      'hämtar appen mer sällan än du har valt: ungefär var 72:a sekund.',
     );
+    await tester.scrollUntilVisible(
+      warning,
+      100,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(warning, findsOneWidget);
+  });
+
+  testWidgets('the server entry says "direkt" for the fast choice', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      const SettingsScreen(),
+      initial: TransportSettings(
+        server: Uri.parse('https://server.example.se'),
+        interval: FetchInterval.direct,
+      ),
+    );
+    expect(find.text('server.example.se · direkt'), findsOneWidget);
   });
 
   testWidgets('Server och hämtning: an address without https is refused '

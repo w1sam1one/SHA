@@ -869,7 +869,7 @@ class Transport {
   /// round is as long as that needs.
   static bool isFast(Duration interval, [int mailboxes = 0]) =>
       interval < fastBelow && mailboxes <= HttpRelayClient.maxFetchMailboxes;
-  static const Duration fastBelow = Duration(minutes: 1);
+  static const Duration fastBelow = FetchInterval.shortest;
 
   /// How long the server is asked to hold a call (relay/fetch.go).
   static const Duration fastWait = HttpRelayClient.maxFetchWait;

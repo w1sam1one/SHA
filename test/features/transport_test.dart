@@ -1164,10 +1164,12 @@ void main() {
 
   // F25a (0016): the relay's marker per mailbox.
   group('the fast mode (0016 (B4), F25c)', () {
-    Future<void> fast(App app, [FetchInterval interval = FetchInterval.s5]) =>
-        app.container
-            .read(transportSettingsProvider.notifier)
-            .save(TransportSettings(server: app.server, interval: interval));
+    Future<void> fast(
+      App app, [
+      FetchInterval interval = FetchInterval.direct,
+    ]) => app.container
+        .read(transportSettingsProvider.notifier)
+        .save(TransportSettings(server: app.server, interval: interval));
 
     List<FakeTimer> active(App app) => [
       for (final t in app.timers)
@@ -1175,13 +1177,7 @@ void main() {
     ];
 
     test('an interval under a minute is the fast mode, a minute is not', () {
-      for (final i in [
-        FetchInterval.s5,
-        FetchInterval.s10,
-        FetchInterval.s30,
-      ]) {
-        expect(Transport.isFast(i.duration!), isTrue, reason: '$i');
-      }
+      expect(Transport.isFast(FetchInterval.direct.duration!), isTrue);
       expect(Transport.isFast(const Duration(seconds: 59)), isTrue);
       expect(Transport.isFast(FetchInterval.one.duration!), isFalse);
       expect(Transport.isFast(FetchInterval.five.duration!), isFalse);
