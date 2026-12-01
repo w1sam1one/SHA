@@ -94,7 +94,11 @@ class VoiceDraft extends Notifier<VoiceDraftState> {
     }
     _starting = true;
     _held = true;
-    final platform = _platform ??= ref.read(voiceRecorderPlatformProvider);
+    // The type is given: read for a field that may be null, it would
+    // else be taken to be one that may be null.
+    final platform = _platform ??= ref.read<VoiceRecorderPlatform>(
+      voiceRecorderPlatformProvider,
+    );
     try {
       if (!await platform.hasPermission()) return false;
       // Let go already, or the contact was removed: nothing is recorded.
@@ -137,7 +141,9 @@ class VoiceDraft extends Notifier<VoiceDraftState> {
   /// Shows Android's question, after the chat has explained why (0018,
   /// "Så skulle det fungera" 1).
   Future<void> ask() async {
-    final platform = _platform ??= ref.read(voiceRecorderPlatformProvider);
+    final platform = _platform ??= ref.read<VoiceRecorderPlatform>(
+      voiceRecorderPlatformProvider,
+    );
     try {
       final may = await platform.requestPermission();
       if (!ref.mounted) return;
@@ -276,7 +282,9 @@ class VoicePlaying extends Notifier<VoicePlayingState> {
   /// Plays [clip], the file of the message [messageId], in place of what
   /// is being played.
   Future<void> play(String messageId, Uint8List clip) async {
-    final platform = _platform ??= ref.read(voicePlayerPlatformProvider);
+    final platform = _platform ??= ref.read<VoicePlayerPlatform>(
+      voicePlayerPlatformProvider,
+    );
     _signals ??= platform.playback.listen(_ended);
     final call = ++_calls;
     _starting = true;
