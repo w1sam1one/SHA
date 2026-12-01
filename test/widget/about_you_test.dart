@@ -33,7 +33,7 @@ final class _Settings extends TransportSettingsStore {
 const sv = SvTexts();
 final _now = DateTime.utc(2026, 12, 1, 10, 30, 15, 250);
 
-Future<_Settings> pump(
+Future<_Settings> _pump(
   WidgetTester tester,
   Widget home, {
   TransportSettings initial = const TransportSettings(),
@@ -60,7 +60,7 @@ Future<_Settings> pump(
 void main() {
   testWidgets('the page says what happens to the name, in the words of '
       '0015 without the picture', (tester) async {
-    await pump(tester, const AboutYouPage());
+    await _pump(tester, const AboutYouPage());
     expect(find.text('Om dig'), findsOneWidget);
     expect(
       find.text(
@@ -81,7 +81,7 @@ void main() {
 
   testWidgets('a name is saved cleaned, with number 1 and the time of the '
       'change', (tester) async {
-    final settings = await pump(tester, const AboutYouPage());
+    final settings = await _pump(tester, const AboutYouPage());
     await tester.enterText(find.byType(TextField), '  Sara  ');
     await tester.tap(find.text(sv.save));
     await tester.pumpAndSettle();
@@ -99,7 +99,7 @@ void main() {
 
   testWidgets('the same name again saves nothing, and a new one raises the '
       'number', (tester) async {
-    final settings = await pump(
+    final settings = await _pump(
       tester,
       const AboutYouPage(),
       initial: const TransportSettings().withProfileName('Sara', _now),
@@ -118,7 +118,7 @@ void main() {
   });
 
   testWidgets('removing the name is saved too', (tester) async {
-    final settings = await pump(
+    final settings = await _pump(
       tester,
       const AboutYouPage(),
       initial: const TransportSettings().withProfileName('Sara', _now),
@@ -132,7 +132,7 @@ void main() {
 
   testWidgets('the field stops at 40 characters, counted as the name is '
       'kept', (tester) async {
-    final settings = await pump(tester, const AboutYouPage());
+    final settings = await _pump(tester, const AboutYouPage());
     final forty = 'a' * Profile.maxNameLength;
     await tester.enterText(find.byType(TextField), forty);
     await tester.enterText(find.byType(TextField), '${forty}b');
@@ -146,7 +146,7 @@ void main() {
   });
 
   testWidgets('the field follows the keyboard setting (F17)', (tester) async {
-    await pump(tester, const AboutYouPage());
+    await _pump(tester, const AboutYouPage());
     expect(
       tester
           .widget<TextField>(find.byType(TextField))
@@ -154,7 +154,7 @@ void main() {
       isFalse,
     );
     await tester.pumpWidget(const SizedBox());
-    await pump(
+    await _pump(
       tester,
       const AboutYouPage(),
       initial: const TransportSettings(incognitoKeyboard: false),
@@ -169,14 +169,14 @@ void main() {
 
   testWidgets('Inställningar shows the name, or that there is none, and '
       'opens the page', (tester) async {
-    await pump(tester, const SettingsScreen());
+    await _pump(tester, const SettingsScreen());
     expect(find.text('Inget namn'), findsOneWidget);
     await tester.tap(find.text('Om dig'));
     await tester.pumpAndSettle();
     expect(find.byType(AboutYouPage), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox());
-    await pump(
+    await _pump(
       tester,
       const SettingsScreen(),
       initial: const TransportSettings().withProfileName('Sara', _now),

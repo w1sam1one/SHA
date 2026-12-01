@@ -44,7 +44,7 @@ final class _Profiles extends ContactProfiles {
 final _peer = PublicIdentity(List.generate(32, (i) => i + 1));
 final _id = _peer.hash.hex;
 
-Future<_Profiles> pump(
+Future<_Profiles> _pump(
   WidgetTester tester,
   Widget home, {
   Map<String, Profile> profiles = const {},
@@ -97,7 +97,7 @@ double _top(WidgetTester tester, String text) =>
 void main() {
   testWidgets('the name you gave first, the person\'s own name under it and '
       'marked as not checked, then "Verifierad i person"', (tester) async {
-    await pump(
+    await _pump(
       tester,
       ContactScreen(contactId: _id),
       profiles: {_id: const Profile(serial: 3, name: 'Kungen')},
@@ -126,7 +126,7 @@ void main() {
 
   testWidgets('without a name of its own, or with one taken away, nothing '
       'is said about it', (tester) async {
-    final profiles = await pump(tester, ContactScreen(contactId: _id));
+    final profiles = await _pump(tester, ContactScreen(contactId: _id));
     expect(find.text('Jonas'), findsOneWidget);
     expect(find.text('Kallar sig'), findsNothing);
     expect(find.textContaining('valt själv'), findsNothing);
@@ -144,13 +144,13 @@ void main() {
   testWidgets('the view reads the kept profiles again when it opens', (
     tester,
   ) async {
-    final profiles = await pump(tester, ContactScreen(contactId: _id));
+    final profiles = await _pump(tester, ContactScreen(contactId: _id));
     expect(profiles.tries, 1);
   });
 
   testWidgets('the chat\'s header opens the view, and shows only the name '
       'you gave', (tester) async {
-    await pump(
+    await _pump(
       tester,
       ChatScreen(contactId: _id),
       profiles: {_id: const Profile(serial: 1, name: 'Kungen')},
@@ -167,7 +167,7 @@ void main() {
     tester,
   ) async {
     for (final list in const [ChatsScreen(), ContactsScreen()]) {
-      await pump(
+      await _pump(
         tester,
         list,
         profiles: {_id: const Profile(serial: 1, name: 'Kungen')},
@@ -180,7 +180,7 @@ void main() {
   });
 
   testWidgets('a contact that does not exist', (tester) async {
-    await pump(tester, const ContactScreen(contactId: 'saknas'));
+    await _pump(tester, const ContactScreen(contactId: 'saknas'));
     expect(find.text('Kontakten finns inte.'), findsOneWidget);
     expect(find.text('Namnet du gav'), findsNothing);
   });
