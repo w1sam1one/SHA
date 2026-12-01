@@ -246,7 +246,8 @@ abstract interface class OlmService {
 
   /// Removes the contact [peer] and everything saved for it: its sessions,
   /// what the meeting gave, its failure counters, what waits to be sent to
-  /// it, what is read from it but not shown, and its history. With
+  /// it, what is read from it but not shown, its history, and what it has
+  /// said about itself ([keepContactProfile]). With
   /// [settings], the app's settings are replaced in the same write, so that
   /// nothing about the contact stays in them. Does nothing but that for a
   /// contact that is not saved. No new cryptography: saved data is taken

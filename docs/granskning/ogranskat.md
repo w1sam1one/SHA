@@ -164,15 +164,19 @@ annat ändras. Märkt `OGRANSKAT (G15)`.
     men inte visade, historiken och det kontakten har sagt om sig själv
     (0015). Historikens och profilens valvposter raderas först
     och tillståndet sparas sedan, i en skrivning, som i `_pruneHistory`.
-    Appens inställningar (blockerad, svartvitt) rensas i samma skrivning.
+    Appens inställningar (blockerad, svartvitt, och att kontakten har fått
+    din profil) rensas i samma skrivning, i tur och ordning med appens
+    andra sparningar av inställningarna.
   - `clearOutbox` tar bort allt som väntar på att skickas, till alla
-    kontakter ("Radera alla chattar"). Sessionerna lämnas som de är.
+    kontakter ("Radera alla chattar"). Sessionerna lämnas som de är. En
+    profil som väntade där går också; kontakten antecknas då som att den
+    inte har fått profilen, så att den skickas igen.
 - **Var:**
   - `lib/crypto/src/sha_olm_service.dart:566` (`clearOutbox`), `:584`
     (`removeContact`)
-  - `lib/crypto/src/olm_service.dart:235`, `:271`
-  - `lib/features/transport/transport.dart:262` (`deleteAllChats`), `:295`
-    (`deleteContact`)
+  - `lib/crypto/src/olm_service.dart` (`removeContact`, `clearOutbox`)
+  - `lib/features/transport/transport.dart` (`deleteAllChats`,
+    `deleteContact`, och `TransportSettingsStore.removeContact`)
 - **Granska:**
   - **Paket som aldrig skickas.** Ett paket i utkorgen är redan krypterat,
     så sessionens kedja har gått förbi det. Kontakten ser en lucka i
@@ -206,7 +210,9 @@ annat ändras. Märkt `OGRANSKAT (G15)`.
   - **Ordningen vid krasch:** kraschar appen mellan raderingen av
     historikposterna och skrivningen av tillståndet finns kontakten kvar
     med en tom historik, och raderingen kan göras om
-    (`test/crypto/olm_remove_test.dart`).
+    (`test/crypto/olm_remove_test.dart`). Samma gäller kontaktens profil:
+    posten är borta, tillståndet listar den fortfarande, och den läses då
+    som att kontakten inte har sagt något om sig själv.
 
 ## §7 – Kontaktens egen profil (F24a, 0015 punkt 6)
 

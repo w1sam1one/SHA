@@ -406,4 +406,42 @@ void main() {
     expect(alice.settings.profileSentTo, isEmpty);
     expect(alice.settings.profileName, 'Sara');
   });
+
+  test(
+    'a profile on its way to a contact that is removed at the same time '
+    'does not put the contact back in the settings (review of #107)',
+    () async {
+      final (alice, _) = await met();
+      await alice.open();
+      await alice.setName('Sara');
+      final contact = alice.peer;
+      alice.profileTimers.first.fire();
+      final removing = alice.transport.deleteContact(contact);
+      await removing;
+      await pumpEventQueue();
+      expect(alice.settings.profileSentTo, isEmpty);
+      expect(alice.contacts, isEmpty);
+      await alice.restart();
+      expect(alice.settings.profileSentTo, isEmpty);
+      expect(alice.settings.profileName, 'Sara');
+    },
+  );
+
+  test('a profile encrypted while "Radera alla chattar" runs is not noted '
+      'as sent', () async {
+    final (alice, bob) = await met();
+    await alice.open();
+    await alice.setName('Sara');
+    final deleting = alice.transport.deleteAllChats();
+    alice.profileTimers.first.fire();
+    await deleting;
+    await pumpEventQueue();
+    // Either it was held back, or it is still in the outbox: never noted
+    // as sent and gone.
+    final waits = await alice.crypto.olm.outbox();
+    if (waits.isEmpty) expect(alice.settings.profileSentTo, isEmpty);
+    await alice.passTheHour();
+    await bob.fetchAll();
+    expect(bob.nameOf(alice), 'Sara');
+  });
 }

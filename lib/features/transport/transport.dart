@@ -85,9 +85,19 @@ class TransportSettingsStore extends AsyncNotifier<TransportSettings> {
     );
   }
 
-  /// [settings] are already saved, by a call that saved them with
-  /// something else in one write ([Transport.deleteContact]).
-  void adopt(TransportSettings settings) => state = AsyncData(settings);
+  /// Takes everything about the contact [contactId] out of the settings,
+  /// in its turn among the saves. [write] saves the new settings together
+  /// with something else in one write ([Transport.deleteContact]); a save
+  /// that waited before it is in them, and one after it starts from them
+  /// (review of #107).
+  Future<void> removeContact(
+    String contactId,
+    Future<void> Function(Map<String, String> settings) write,
+  ) => _inTurn(() async {
+    final next = (state.value ?? await future).withoutContact(contactId);
+    await write(next.toMap());
+    state = AsyncData(next);
+  });
 
   /// Removes from the history what is older than [length] allows, or all
   /// of it with [HistoryLength.none]. The messages that go from the disk go
@@ -309,6 +319,7 @@ class Transport {
     final running = _restoring;
     if (running != null) await running.catchError((_) {});
     _outboxCleared++;
+    _clearingOutbox++;
     // A profile that waits goes with the rest of the outbox. The contact
     // is noted as not having it, so that it is planned and sent again.
     await _ref.read(contactsProvider.notifier).ready;
@@ -319,7 +330,13 @@ class Transport {
       final contact = _contactFor(contacts, out.peer);
       if (contact != null) profilesLost.add(contact.id);
     }
-    final unsent = (await olm.clearOutbox()).toSet();
+    final List<String> cleared;
+    try {
+      cleared = await olm.clearOutbox();
+    } finally {
+      _clearingOutbox--;
+    }
+    final unsent = cleared.toSet();
     if (profilesLost.isNotEmpty) {
       await _ref
           .read(transportSettingsProvider.notifier)
@@ -345,6 +362,10 @@ class Transport {
   /// Counts [deleteAllChats]: a send that started before stops.
   int _outboxCleared = 0;
 
+  /// Above zero while [deleteAllChats] reads and empties the outbox: no
+  /// profile is put in it meanwhile.
+  int _clearingOutbox = 0;
+
   /// Removes [contact] (F17, G15): the contact, its sessions, its chat and
   /// history, what waits to be sent to it, and what the settings keep
   /// about it, the last in the same write. The contact leaves the list
@@ -360,24 +381,24 @@ class Transport {
     final running = _restoring;
     if (running != null) await running.catchError((_) {});
     final contacts = _ref.read(contactsProvider.notifier);
-    // The whole map is written: a setting saved between this read and the
-    // write below would be lost. Only the settings pages save, and the one
-    // that removes a contact is busy meanwhile (review of #107).
-    final settings = (await _ref.read(transportSettingsProvider.future))
-        .withoutContact(contact.id);
     contacts.remove(contact.id);
     try {
-      await _crypto.olm.removeContact(
-        saved.identityKey,
-        settings: settings.toMap(),
-      );
+      // The settings go in the same write, in their turn among the saves.
+      await _ref
+          .read(transportSettingsProvider.notifier)
+          .removeContact(
+            contact.id,
+            (settings) => _crypto.olm.removeContact(
+              saved.identityKey,
+              settings: settings,
+            ),
+          );
     } catch (_) {
       try {
         await contacts.reload();
       } catch (_) {}
       rethrow;
     }
-    _ref.read(transportSettingsProvider.notifier).adopt(settings);
     _ref.read(messageStoreProvider.notifier).removeChat(contact.id);
     _ref.read(contactProfilesProvider.notifier).forget(contact.id);
   }
@@ -554,21 +575,33 @@ class Transport {
     }
     final contact = _ref.read(contactsProvider.notifier).byId(contactId);
     if (contact == null || contact.olm == null) return;
-    if (_profilesMustWait()) {
+    if (_profilesMustWait() || _clearingOutbox > 0) {
       // The timer is spent: the plan gives this contact a new one.
       _quietly(_planProfiles());
       return;
     }
+    final cleared = _outboxCleared;
     try {
       await _messaging.sendProfile(contact: contact, profile: profile);
     } catch (_) {
       _quietly(_planProfiles());
       rethrow;
     }
+    if (cleared != _outboxCleared) {
+      // The outbox was emptied meanwhile, perhaps with this profile in
+      // it: not noted as sent. At worst the contact gets it twice.
+      _quietly(_planProfiles());
+      return;
+    }
     _profileDue.remove(contactId);
     // Saving the note makes the plan again, through the settings listener.
+    // Not for a contact removed meanwhile: its id must not come back.
+    final contacts = _ref.read(contactsProvider.notifier);
     await store.change(
-      (s) => s.profileSerial == serial && !s.profileSentTo.contains(contactId)
+      (s) =>
+          s.profileSerial == serial &&
+              !s.profileSentTo.contains(contactId) &&
+              !contacts.isRemoved(contactId)
           ? s.withProfileSentTo(contactId)
           : s,
     );
