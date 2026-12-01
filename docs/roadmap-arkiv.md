@@ -218,8 +218,8 @@ Det som pågår och är kvar står i `ROADMAP.md`, och loggen i
     **byggt 2026-12-01**;
   - bilden under "Om dig" och i kontaktvyn, **byggt 2026-12-01**.
 - [x] **F25b – Samlad hämtning med väntan** i relayn (0016 (B4)), med
-  nginx och `relay/DRIFT.md`, **byggt 2026-12-01**. Ägaren bekräftade taken (fråga 7) 2026-12-01.
-  nginx-blocket är inte provat.
+  nginx och `relay/DRIFT.md`, **byggt 2026-12-01**. Ägaren bekräftade
+  taken (fråga 7) 2026-12-01. nginx-blocket är inte provat.
 - [x] **F25c – Snabbläget och de nya intervallen** i appen (0016).
   **Del 1 byggd 2026-12-01:** intervall under en minut hämtar med ett
   samlat anrop som väntar hos servern, och de längre hämtar varje kontakts

@@ -80,7 +80,7 @@ Allt under "Före första utdelning" nedan ska då också vara gjort.
     2026-11-29; kvar: var Rusts stderr hamnar på Android är inte
     verifierat);
   - ~~engelska systemtexter (d-7)~~ (gjort 2026-11-30 enligt 0022 (A),
-    se F17 Språk);
+    se F17 Språk i `roadmap-arkiv.md`);
   - beslutade 2026-11-29 och gjorda i egna PR:er efter granskningen, inte
     här: texterna i appen (d-A2, a-3, d-1, d-2, d-3, d-10, småsakerna; #72)
     och en runda när appen öppnas (b-B3; #73).
@@ -108,7 +108,8 @@ när ägaren har godkänt dem. Video tas senare.
 Ägaren beslutade G13–G17 2026-11-30 (0015–0023). Ordningen: F25a först,
 sedan F17 (radera, språk) och paketen nedan i tur. Texterna i appen
 listas i varje PR. Ägaren sa 2026-12-01 att Claude mergar också de
-PR:erna, och läser texterna i efterhand.
+PR:erna och att ägaren läser texterna i efterhand (ännu inte i
+`CLAUDE.md`).
 
 ### Paket
 
@@ -137,6 +138,9 @@ PR:erna, och läser texterna i efterhand.
   introduktion via en vän (0020, fråga 6). Bara ägaren mergar den.
 - **G20 – Kryptoexperten granskar 0021**, när ägaren vill gå vidare med
   flytt till ny telefon (mål (G2)).
+- **G21 – Intervallen i `CLAUDE.md` och 0002.** Appen har "Direkt" och
+  egna värden från 1 minut (F25c). #126 ändrar "Målet" och 0002 så att
+  de stämmer. Bara ägaren mergar den.
 
 ## Före första utdelning
 
@@ -193,6 +197,8 @@ någon annan än ägaren (0003, 0004 §13):
   2026-11-30: raderna om hämtning, historik och lås i butikstexterna, och
   meningarna om den offentliga nyckeln i QR-koden och om "För alltid" i
   butikstexterna och integritetspolicyn. Kvar:
+  de engelska texterna (0022, beslut 7) och texterna under "Om dig"
+  (F24) och "Direkt" (F25c), som ägaren läser i efterhand (2026-12-01),
   historikens texter (F3, 0010),
   butikstexterna i helhet och hemsidan (F11, F13, `docs/butikstexter.md`
   har en ruta för det), ändringsloggen (F12) och integritetspolicyn med
