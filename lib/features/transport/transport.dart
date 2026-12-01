@@ -144,11 +144,30 @@ class Transport {
 
   Transport(this._ref) {
     _ref
-      ..listen(transportSettingsProvider, (_, _) {
-        if (_running) _restart();
+      ..listen(transportSettingsProvider, (before, now) {
+        // Not for the note that a contact has got the profile (0015):
+        // that is saved once per contact within the hour, and a new round
+        // each time would cancel the fetches that had not fired yet.
+        if (_running && !_onlyProfileSent(before?.value, now.value)) {
+          _restart();
+        }
+        _quietly(_planProfiles());
       })
-      // Keeps the contact list loaded while the transport exists.
-      ..listen(contactsProvider, (_, _) {});
+      // Keeps the contact list loaded while the transport exists. A new
+      // contact gets the profile too (0015, the owner's answer 6).
+      ..listen(contactsProvider, (_, _) => _quietly(_planProfiles()));
+  }
+
+  static bool _onlyProfileSent(
+    TransportSettings? before,
+    TransportSettings? now,
+  ) {
+    if (before == null || now == null) return false;
+    final (a, b) = (before.toMap(), now.toMap());
+    if (a['profileSentTo'] == b['profileSentTo']) return false;
+    a.remove('profileSentTo');
+    b.remove('profileSentTo');
+    return a.length == b.length && a.entries.every((e) => b[e.key] == e.value);
   }
 
   final Ref _ref;
@@ -194,6 +213,7 @@ class Transport {
       _opening = true;
     }
     _restart();
+    _quietly(_planProfiles());
   }
 
   /// The app is not in front: stop every timer. A request already sent is
@@ -205,6 +225,7 @@ class Transport {
     if (_openingPending > 0) _opening = true;
     _openingPending = 0;
     _cancelTimers();
+    _cancelProfileTimers();
   }
 
   void dispose() => pause();
@@ -300,6 +321,141 @@ class Transport {
         .forContact(contactId)
         .any((x) => x.id == message.id && x.savedId == m.id);
     if (!sameEntry) await _crypto.olm.markShown(m.id);
+  }
+
+  /// The user's own profile goes to each contact at a random time of its
+  /// own within [profileWindow] from when it was changed, or from the
+  /// meeting for a new contact, and only while the app is open (0015 (C2)
+  /// and the owner's answer 6). So the server never sees one packet to
+  /// every contact within a few seconds. What was due while the app was
+  /// closed is sent when it opens, spread over [profileCatchUp] or more,
+  /// and never two in the same second.
+  static const Duration profileWindow = Duration(hours: 1);
+  static const Duration profileCatchUp = Duration(minutes: 1);
+
+  final List<Timer> _profileTimers = [];
+
+  /// When each waiting contact (by [Contact.id]) gets the profile. Kept
+  /// while the app runs, so a new plan moves nothing; drawn again after a
+  /// restart of the app.
+  final Map<String, DateTime> _profileDue = {};
+  int _profileDueSerial = 0;
+  int _profilePlan = 0;
+
+  /// The timers that wait to send the profile, for tests.
+  List<Timer> get profileTimers => List.unmodifiable(_profileTimers);
+
+  void _cancelProfileTimers() {
+    for (final t in _profileTimers) {
+      t.cancel();
+    }
+    _profileTimers.clear();
+  }
+
+  /// Plans a timer for every contact that has not got the profile yet.
+  /// Run again whenever the settings or the contacts change: the times
+  /// already drawn stay.
+  Future<void> _planProfiles() async {
+    final plan = ++_profilePlan;
+    _cancelProfileTimers();
+    if (!_running) return;
+    final settings = await _ref.read(transportSettingsProvider.future);
+    final profile = settings.profile;
+    if (profile == null || settings.server == null) return;
+    await _ref.read(contactsProvider.notifier).ready;
+    if (!_running || plan != _profilePlan) return;
+    if (_profileDueSerial != profile.serial) {
+      _profileDue.clear();
+      _profileDueSerial = profile.serial;
+    }
+    final waiting = [
+      for (final c in _ref.read(contactsProvider))
+        if (c.olm != null &&
+            !settings.profileSentTo.contains(c.id) &&
+            !settings.isBlocked(c.id))
+          c,
+    ];
+    _profileDue.removeWhere((id, _) => !waiting.any((c) => c.id == id));
+    if (waiting.isEmpty) return;
+    final now = _now();
+    final random = _ref.read(transportRandomProvider);
+    final late = <Contact>[];
+    final seconds = <int>{};
+    final after = <String, int>{};
+    for (final c in waiting) {
+      var due = _profileDue[c.id];
+      if (due == null) {
+        // The hour starts at the change, or at the meeting if that was
+        // later. A clock that was wrong then gives a time outside the
+        // hour ahead: such a time is drawn from now instead.
+        final changed = settings.profileChangedAt ?? now;
+        var from = c.verifiedAt.isAfter(changed) ? c.verifiedAt : changed;
+        if (from.isAfter(now)) from = now;
+        due = from.add(
+          Duration(seconds: random.nextInt(profileWindow.inSeconds)),
+        );
+        _profileDue[c.id] = due;
+      }
+      final wait = due.difference(now).inSeconds;
+      if (wait <= 0) {
+        late.add(c);
+      } else {
+        after[c.id] = _freeSecond(seconds, wait);
+      }
+    }
+    // What is late is spread too: at least two seconds each on average.
+    final catchUp = late.length * 2 > profileCatchUp.inSeconds
+        ? late.length * 2
+        : profileCatchUp.inSeconds;
+    for (final c in late) {
+      after[c.id] = _freeSecond(seconds, 1 + random.nextInt(catchUp));
+    }
+    final timer = _ref.read(transportTimerProvider);
+    final serial = profile.serial;
+    for (final MapEntry(key: id, value: wait) in after.entries) {
+      _profileTimers.add(
+        timer(
+          Duration(seconds: wait),
+          () => _quietly(_sendProfileTo(id, serial)),
+        ),
+      );
+    }
+  }
+
+  /// [wanted], or the first second after it that no other profile has.
+  static int _freeSecond(Set<int> taken, int wanted) {
+    var second = wanted;
+    while (!taken.add(second)) {
+      second++;
+    }
+    return second;
+  }
+
+  /// Encrypts the profile for one contact, saves it in the outbox, notes
+  /// that the contact has it, and sends. After a crash before the note is
+  /// saved the contact gets the same profile once more, which changes
+  /// nothing there: the number is the same.
+  Future<void> _sendProfileTo(String contactId, int serial) async {
+    if (!_running) return;
+    final store = _ref.read(transportSettingsProvider.notifier);
+    final settings = await _ref.read(transportSettingsProvider.future);
+    final profile = settings.profile;
+    if (profile == null ||
+        profile.serial != serial ||
+        settings.profileSentTo.contains(contactId) ||
+        settings.isBlocked(contactId)) {
+      return;
+    }
+    final contact = _ref.read(contactsProvider.notifier).byId(contactId);
+    if (contact == null || contact.olm == null) return;
+    await _messaging.sendProfile(contact: contact, profile: profile);
+    _profileDue.remove(contactId);
+    // Read again: another setting may have been saved meanwhile.
+    final latest = await _ref.read(transportSettingsProvider.future);
+    if (latest.profileSerial == serial) {
+      await store.save(latest.withProfileSentTo(contactId));
+    }
+    sendSoon();
   }
 
   /// If [m] is a contact's profile (0015): keeps it, in a vault entry of
