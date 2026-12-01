@@ -38,6 +38,24 @@ void main() {
     );
   });
 
+  test('the texts about pictures, in the words of 0017', () {
+    expect(sv.sendImage, 'Skicka bild');
+    expect(
+      sv.sendImageText,
+      'Appen gör om bilden innan den skickas. Den blir mindre, och '
+      'platsuppgifter och annan information i bildfilen följer inte med.',
+    );
+    expect(sv.imageReceiving(1), 'Bilden tas emot …');
+    expect(sv.imageReceiving(3), '3 bilder tas emot …');
+    expect(
+      sv.imageIncomplete('Jonas'),
+      'En bild från Jonas kom inte fram helt.',
+    );
+    expect(sv.imageUnreadable('Jonas'), 'En bild från Jonas kunde inte visas.');
+    expect(sv.imageLabel, 'Bild');
+    expect(sv.imageGone, 'Bilden kan inte visas.');
+  });
+
   test('the server texts', () {
     expect(
       sv.serverFull,

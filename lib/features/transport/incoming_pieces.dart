@@ -56,6 +56,7 @@ final class IncomingPieces {
     required this.markShown,
     required this.onFile,
     required this.now,
+    this.onChange,
   });
 
   /// How long the pieces of a file wait for the rest, from when the first
@@ -83,6 +84,10 @@ final class IncomingPieces {
 
   final DateTime Function() now;
 
+  /// Called after each piece of work, when [waitingByContact] may have
+  /// changed. What it throws is not kept.
+  final void Function()? onChange;
+
   final Map<(String, String), _Waiting> _waiting = {};
 
   /// Files that have ended since the app started: a piece of one that
@@ -93,13 +98,30 @@ final class IncomingPieces {
 
   /// One at a time: two pieces of the same file never work on it at once.
   Future<T> _serial<T>(Future<T> Function() action) {
-    final run = _tail.then((_) => action());
+    final run = _tail.then((_) => action()).whenComplete(_changed);
     _tail = run.then((_) {}, onError: (_) {});
     return run;
   }
 
   /// How many files wait for more pieces.
   int get waiting => _waiting.length;
+
+  /// How many files wait for more pieces, per contact that has any.
+  Map<String, int> get waitingByContact {
+    final counts = <String, int>{};
+    for (final (contactId, _) in _waiting.keys) {
+      counts[contactId] = (counts[contactId] ?? 0) + 1;
+    }
+    return counts;
+  }
+
+  void _changed() {
+    try {
+      onChange?.call();
+    } catch (_) {
+      // The one who listens is gone, as when the app closes.
+    }
+  }
 
   /// Takes [m] if it is a piece, from [contactId]. False for anything
   /// else, which is then a message or a profile as before. The same inbox

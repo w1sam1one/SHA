@@ -402,6 +402,32 @@ annat ändras. Märkt `OGRANSKAT (G15)`.
   - kraschar appen medan bitarna tas bort efter en sparad bild ligger
     några bitar kvar i 72 timmar. Med "Spara inte" säger chatten då att
     en bild inte kom fram helt, fast den har visats.
+- **Skärmen för bilder (F26b, del 3).** `chat_picture.dart`,
+  `chat_image_draft.dart`, `chat_screen.dart`:
+  - **välja:** knappen "Skicka bild" öppnar Androids väljare. Den omgjorda
+    bilden visas sedan med förklaringen, och skickas först när användaren
+    trycker "Skicka". Den valda bilden ligger bara i minnet tills den
+    skickas, ångras eller appen stängs, också om appen låses medan
+    väljaren är öppen;
+  - **visa:** bilden läses ur valvet när den kommer i bild
+    (`ChatFiles.bytes`, som kontrollerar en mottagen bild igen), och
+    avkodas av Flutter (Skia/Impeller) i den storlek den ritas, eller hel
+    (högst 2 048 per sida) när användaren trycker på den. Det går inte att
+    spara en bild till telefonens galleri (0017, fråga 8);
+  - bilden läses ur valvet på nytt varje gång den rullas in i bild; inget
+    hålls i minnet utöver det `ChatFiles` håller med "Spara inte";
+  - "Bilden tas emot …" visas så länge bitar väntar, alltså upp till 72
+    timmar om resten aldrig kommer. En kontakt kan få den raden att stå
+    kvar genom att skicka en enda bit;
+  - texten "Bilden gick inte att göra tillräckligt liten för att skickas"
+    (0017) finns inte: telefonen krymper bilden steg för steg ned mot
+    64 bildpunkter, så fallet uppstår inte i praktiken. En bild som inte går att läsa ger "Det gick
+    inte att använda bilden. Välj en annan.";
+  - kvar från del 2: ofullständiga filer tas bort efter att en brevlåda
+    har lästs, inte efter hela rundan; och avsändaren får inget eget
+    besked om en bit har försvunnit ur utkorgen för att dess valvpost
+    saknas eller är skadad. Bilden försvinner då ur valvet, och chatten
+    visar "Bilden kan inte visas." i dess ställe.
 
 ## Byggs inte i prototypen, men står i listan sist i 0004
 

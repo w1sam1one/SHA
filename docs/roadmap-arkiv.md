@@ -239,6 +239,20 @@ Det som pågår och är kvar står i `ROADMAP.md`, och loggen i
     (`lib/features/transport/incoming_pieces.dart`).
   Inget i appen skickar bitar än; det kommer med F26b. Ej verifierat:
   hur snabbt valvet skriver på en riktig telefon med StrongBox.
+- [x] **F26b – Bilder** (0017 (M1)), märkt `OGRANSKAT (0017)`, **byggt
+  2026-12-01** i fyra PR:er:
+  - del 1: telefonen gör om bilden, och appen kontrollerar filen
+    (`ChatImage`, `CleanJpeg`, `ProfileImageChannel.kt`);
+  - del 2a: Olm-lagret sparar hela filen (`encryptAll` med fil,
+    `keepFile`, `markFileShown`);
+  - del 2b: appen skickar och tar emot (`MessagingService.sendImage`,
+    `Transport._fileEnded`, `ChatFiles`);
+  - del 3: skärmen och texterna (`chat_picture.dart`,
+    `chat_image_draft.dart`), integritetspolicyn, `docs/data-safety.md`
+    och ändringsloggen.
+  Ej verifierat: allt på en riktig telefon (väljaren, hur bilderna ser ut,
+  minnet med många bilder, hur snabbt valvet läser 1 MB). Kända gränser
+  står i `docs/granskning/ogranskat.md`, "Skärmen för bilder".
 
 ### F17, gjorda delpunkter
 

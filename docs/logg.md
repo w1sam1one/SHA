@@ -5,6 +5,13 @@ Loggen över paket och körningar, flyttad hit ur
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-12-01 – F26b, del 3 (0017, "Texter i appen"): knappen "Skicka
+  bild", den omgjorda bilden med förklaringen innan den skickas, bilder i
+  chatten (tryck för att se den större), beskeden om en bild som inte kom
+  fram helt eller inte kunde visas, och "Bilden tas emot …" medan bitar
+  väntar. Integritetspolicyn, `docs/data-safety.md` och ändringsloggen
+  nämner bilderna. F26b är klart och flyttat till arkivet. Ej verifierat
+  på en telefon. Mutationer bedömda genom läsning, inte körda.
 - 2026-12-01 – F26b, del 2b (0017, "Avsändaren" 3–4, "Mottagaren" 4–7):
   appen skickar en bild i bitar (`MessagingService.sendImage`,
   `ChatController.sendImage`) och tar emot den: en hel, ren JPEG sparas

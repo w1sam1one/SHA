@@ -120,21 +120,6 @@ PR:erna och att ägaren läser texterna i efterhand (ännu inte i
     länkförhandsvisningar.
 - [ ] **F20 – Inbyggd serveradress i release-bygget**, som går att ändra
   under Inställningar. Efter G2.
-- [ ] **F26b – Bilder** (0017 (M1)): välja, göra om, skicka och visa.
-  Klart: telefonen gör om bilden och appen kontrollerar filen (del 1),
-  Olm-lagret sparar hela filen (del 2a), appen skickar och tar emot (del
-  2b). Kvar: skärmen och texterna (del 3). Att ta med dit:
-  - chatten visar en bild som "kunde inte läsas" tills skärmen finns;
-    bilderna läses via `ChatFiles.bytes`, och skickas med
-    `ChatController.sendImage`;
-  - texterna för en bild som inte kom fram helt eller inte kunde visas
-    (0017, "Texter i appen"; `ChatFileProblem`);
-  - integritetspolicyn och `docs/data-safety.md`;
-  - ofullständiga filer tas bort efter att en brevlåda har lästs, inte
-    efter hela rundan, och det finns inget tak för det som väntar;
-  - avsändaren får inte veta om en bit har försvunnit ur utkorgen för att
-    dess valvpost saknas eller är skadad (bilden försvinner då ur
-    valvet).
 - [ ] **F27 – Röstmeddelanden** (0018), med `RECORD_AUDIO`. Efter F26a.
 - [ ] **F28 – Tor via Orbot** (0019 (T2)). .onion-servern efter G2.
 - [ ] **F29 – Introduktion via en vän** (0020 (F2)), efter G18, G19 och

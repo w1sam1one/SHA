@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -5,13 +8,20 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sha/app/theme.dart';
 import 'package:sha/core/providers.dart';
 import 'package:sha/crypto/crypto.dart';
+import 'package:sha/features/chat/chat_files.dart';
+import 'package:sha/features/chat/chat_image.dart';
+import 'package:sha/features/chat/chat_image_draft.dart';
+import 'package:sha/features/chat/chat_picture.dart';
 import 'package:sha/features/chat/chat_screen.dart';
+import 'package:sha/features/chat/message_store.dart';
+import 'package:sha/features/chat/messaging_service.dart';
 import 'package:sha/features/contacts/contacts_store.dart';
 import 'package:sha/features/transport/transport.dart';
 import 'package:sha/features/transport/transport_settings.dart';
 import 'package:sha/l10n/texts_sv.dart';
 
 import '../support/in_memory_vault.dart';
+import '../support/test_jpeg.dart';
 
 const _noServer =
     'Ingen server är inställd än. Meddelanden sparas och skickas när du har '
@@ -35,6 +45,92 @@ final class _FixedSettings extends TransportSettingsStore {
   }
 }
 
+/// The phone's chooser: gives [next] when [done] completes, or at once.
+final class _Chooser implements ChatImagePlatform {
+  Uint8List? next;
+  Object? fail;
+  Completer<void>? done;
+  int opened = 0;
+
+  @override
+  Future<Uint8List?> pick() async {
+    opened++;
+    await done?.future;
+    final fail = this.fail;
+    if (fail != null) throw fail;
+    return next;
+  }
+
+  @override
+  Future<Uint8List> remake(Uint8List original) => throw UnimplementedError();
+}
+
+/// Takes the pictures the chat sends, with no Olm.
+final class _Messaging extends MessagingService {
+  _Messaging() : super(ShaCryptoService(vault: InMemoryVault()));
+
+  final List<Uint8List> sent = [];
+  bool refuse = false;
+
+  @override
+  Future<(List<OlmOutgoing>, ChatMessage)> sendImage({
+    required Contact contact,
+    required Uint8List image,
+  }) async {
+    if (refuse) throw const ChatImageException();
+    sent.add(image);
+    final id = 'f${sent.length}';
+    return (
+      const <OlmOutgoing>[],
+      ChatMessage(
+        id: ChatMessage.fileMessageId(id, outgoing: true),
+        outgoing: true,
+        sentAt: DateTime(2026, 12, 1, 12),
+        text: null,
+        pending: true,
+        file: ChatFile(id),
+      ),
+    );
+  }
+}
+
+/// The files the chat may show, by the message's ID.
+final class _Files implements ChatFiles {
+  final Map<String, Uint8List> byMessage = {};
+  final List<String> asked = [];
+
+  @override
+  Future<Uint8List?> bytes(Contact contact, ChatMessage message) async {
+    asked.add(message.id);
+    return byMessage[message.id];
+  }
+
+  @override
+  Future<void> hold(
+    Contact contact,
+    String fileId, {
+    required bool outgoing,
+  }) async {}
+
+  @override
+  void forgetContact(String contactId) {}
+
+  @override
+  void forgetAll() {}
+}
+
+final class _QuietTransport extends Transport {
+  _QuietTransport(super.ref);
+
+  int sendSoons = 0;
+
+  @override
+  void sendSoon() => sendSoons++;
+
+  @override
+  Future<void> reloadSaved() async {}
+}
+
 Future<ProviderContainer> _pumpChat(
   WidgetTester tester, {
   ServerStatus status = ServerStatus.ok,
@@ -42,10 +138,19 @@ Future<ProviderContainer> _pumpChat(
   bool incognitoKeyboard = true,
   Set<String> monochromeChats = const {},
   Set<String> blockedChats = const {},
+  ChatImagePlatform? chooser,
+  MessagingService? messaging,
+  ChatFiles? files,
 }) async {
   final container = ProviderContainer(
     overrides: [
       keyVaultProvider.overrideWithValue(InMemoryVault()),
+      if (chooser != null) chatImagePlatformProvider.overrideWithValue(chooser),
+      if (messaging != null) ...[
+        messagingServiceProvider.overrideWithValue(messaging),
+        transportProvider.overrideWith(_QuietTransport.new),
+      ],
+      if (files != null) chatFilesProvider.overrideWithValue(files),
       transportSettingsProvider.overrideWith(
         () => _FixedSettings(
           TransportSettings(
@@ -70,18 +175,39 @@ Future<ProviderContainer> _pumpChat(
           verifiedAt: DateTime(2026, 10, 12),
         ),
       );
+  await _show(tester, container);
+  return container;
+}
+
+/// Shows the chat with Jonas from [container], as when it is opened.
+Future<void> _show(WidgetTester tester, ProviderContainer container) async {
   await tester.pumpWidget(
     UncontrolledProviderScope(
       container: container,
       child: MaterialApp(
         theme: buildShaTheme(),
-        home: ChatScreen(contactId: peer.hash.hex),
+        home: ChatScreen(contactId: _peerId),
       ),
     ),
   );
   await tester.pumpAndSettle();
-  return container;
 }
+
+const _remade =
+    'Appen gör om bilden innan den skickas. Den blir mindre, och '
+    'platsuppgifter och annan information i bildfilen följer inte med.';
+
+ChatMessage _fileMessage(
+  String id, {
+  bool outgoing = false,
+  ChatFileProblem? problem,
+}) => ChatMessage(
+  id: ChatMessage.fileMessageId(id, outgoing: outgoing),
+  outgoing: outgoing,
+  sentAt: DateTime(2026, 12, 1, 12),
+  text: null,
+  file: ChatFile(id, problem: problem),
+);
 
 final _peerId = PublicIdentity(List.generate(32, (i) => i + 1)).hash.hex;
 
@@ -99,6 +225,219 @@ void main() {
     );
     expect(find.byType(TextField), findsNothing);
     expect(find.byTooltip('Skicka'), findsNothing);
+    expect(find.byTooltip('Skicka bild'), findsNothing);
+  });
+
+  testWidgets('"Skicka bild" (0017): the chosen picture is shown with what '
+      'the app has done to it, and is sent only when the user says so', (
+    tester,
+  ) async {
+    final chooser = _Chooser()..next = testJpeg();
+    final messaging = _Messaging();
+    final files = _Files();
+    final container = await _pumpChat(
+      tester,
+      chooser: chooser,
+      messaging: messaging,
+      files: files,
+    );
+    expect(find.text(_remade), findsNothing);
+
+    await tester.tap(find.byTooltip('Skicka bild'));
+    await tester.pumpAndSettle();
+    expect(chooser.opened, 1);
+    expect(find.text(_remade), findsOneWidget);
+    expect(find.byType(TextField), findsNothing);
+    expect(messaging.sent, isEmpty, reason: 'nothing is sent by choosing');
+
+    // The user changes their mind: the picture is dropped.
+    await tester.tap(find.text('Avbryt'));
+    await tester.pumpAndSettle();
+    expect(find.text(_remade), findsNothing);
+    expect(find.byType(TextField), findsOneWidget);
+    expect(container.read(chatImageDraftProvider(_peerId)).image, isNull);
+    expect(messaging.sent, isEmpty);
+
+    final second = testJpeg(frame: jpegFrame(width: 1600, height: 900));
+    chooser.next = second;
+    files.byMessage['file:out:f1'] = second;
+    await tester.tap(find.byTooltip('Skicka bild'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Skicka'));
+    await tester.pumpAndSettle();
+    expect(messaging.sent, [second]);
+    expect(find.text(_remade), findsNothing);
+    expect(find.byType(TextField), findsOneWidget);
+    expect(container.read(chatImageDraftProvider(_peerId)).image, isNull);
+    final transport = container.read(transportProvider) as _QuietTransport;
+    expect(transport.sendSoons, 1);
+    // The picture is a message in the chat, not sent yet.
+    expect(find.byType(ChatPicture), findsOneWidget);
+    expect(find.textContaining('Inte skickat än'), findsOneWidget);
+    expect(find.text('Meddelandet kunde inte läsas.'), findsNothing);
+  });
+
+  testWidgets('a picture the app refuses to send says so, and is dropped', (
+    tester,
+  ) async {
+    final chooser = _Chooser()..next = testJpeg();
+    final messaging = _Messaging()..refuse = true;
+    final container = await _pumpChat(
+      tester,
+      chooser: chooser,
+      messaging: messaging,
+    );
+    await tester.tap(find.byTooltip('Skicka bild'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Skicka'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Det gick inte att använda bilden. Välj en annan.'),
+      findsOneWidget,
+    );
+    expect(container.read(chatImageDraftProvider(_peerId)).image, isNull);
+    expect(container.read(messageStoreProvider), isEmpty);
+  });
+
+  testWidgets('nothing chosen changes nothing; a picture that cannot be '
+      'used, or another failure, is said until the chat is opened again', (
+    tester,
+  ) async {
+    final chooser = _Chooser();
+    final container = await _pumpChat(tester, chooser: chooser);
+    await tester.tap(find.byTooltip('Skicka bild'));
+    await tester.pumpAndSettle();
+    expect(chooser.opened, 1);
+    expect(find.text(_remade), findsNothing);
+    expect(find.byType(TextField), findsOneWidget);
+
+    chooser.fail = const ChatImageException();
+    await tester.tap(find.byTooltip('Skicka bild'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Det gick inte att använda bilden. Välj en annan.'),
+      findsOneWidget,
+    );
+
+    chooser.fail = StateError('/sdcard/hemlig.jpg');
+    await tester.tap(find.byTooltip('Skicka bild'));
+    await tester.pumpAndSettle();
+    expect(find.text(const SvTexts().errorGeneric), findsOneWidget);
+    expect(find.textContaining('hemlig'), findsNothing);
+
+    await tester.pumpWidget(const SizedBox());
+    await _show(tester, container);
+    expect(find.text(const SvTexts().errorGeneric), findsNothing);
+  });
+
+  testWidgets('the chooser is opened once at a time, and a picture chosen '
+      'while the chat was closed is there when it is opened again', (
+    tester,
+  ) async {
+    final chooser = _Chooser()
+      ..next = testJpeg()
+      ..done = Completer();
+    final container = await _pumpChat(tester, chooser: chooser);
+    await tester.tap(find.byTooltip('Skicka bild'));
+    await tester.pump();
+    final button = find.ancestor(
+      of: find.byTooltip('Skicka bild'),
+      matching: find.byType(IconButton),
+    );
+    expect(tester.widget<IconButton>(button).onPressed, isNull);
+    // The app locks while the chooser is open: the page is closed.
+    await tester.pumpWidget(const SizedBox());
+    chooser.done!.complete();
+    await tester.pump();
+    await _show(tester, container);
+    expect(chooser.opened, 1);
+    expect(find.text(_remade), findsOneWidget);
+  });
+
+  testWidgets('a picture in the chat is read through ChatFiles, drawn no '
+      'larger than the bubble, and opens on a page of its own', (tester) async {
+    final files = _Files();
+    final wide = testJpeg(frame: jpegFrame(width: 1600, height: 900));
+    files.byMessage['file:in:a'] = wide;
+    final container = await _pumpChat(tester, files: files);
+    final store = container.read(messageStoreProvider.notifier);
+    store.add(_peerId, _fileMessage('a'));
+    store.add(_peerId, _fileMessage('gone', outgoing: true));
+    await tester.pumpAndSettle();
+    expect(files.asked.toSet(), {'file:in:a', 'file:out:gone'});
+    expect(find.text('Meddelandet kunde inte läsas.'), findsNothing);
+    // The file that is gone says so.
+    expect(find.text('Bilden kan inte visas.'), findsOneWidget);
+
+    final picture = tester.widget<Image>(find.byType(Image));
+    expect(picture.width, 252);
+    expect(picture.height, closeTo(252 * 900 / 1600, 0.01));
+    expect((picture.image as ResizeImage).width, isNotNull);
+    expect(find.bySemanticsLabel('Bild'), findsWidgets);
+
+    await tester.tap(find.byType(Image));
+    await tester.pumpAndSettle();
+    expect(find.byType(InteractiveViewer), findsOneWidget);
+  });
+
+  testWidgets('a small picture is not drawn larger than it is, and a tall '
+      'one keeps within the height', (tester) async {
+    final files = _Files();
+    files.byMessage['file:in:small'] = testJpeg(
+      frame: jpegFrame(width: 64, height: 48),
+    );
+    files.byMessage['file:in:tall'] = testJpeg(
+      frame: jpegFrame(width: 400, height: 1600),
+    );
+    final container = await _pumpChat(tester, files: files);
+    final store = container.read(messageStoreProvider.notifier);
+    store.add(_peerId, _fileMessage('small'));
+    await tester.pumpAndSettle();
+    final small = tester.widget<Image>(find.byType(Image));
+    expect((small.width, small.height), (64, 48));
+
+    store.removeChat(_peerId);
+    store.add(_peerId, _fileMessage('tall'));
+    await tester.pumpAndSettle();
+    final tall = tester.widget<Image>(find.byType(Image));
+    expect(tall.width, closeTo(84, 0.01));
+    expect(tall.height, closeTo(336, 0.01));
+  });
+
+  testWidgets('what the chat says about pictures that did not come '
+      'through, and while one is on its way in (0017)', (tester) async {
+    final container = await _pumpChat(tester);
+    expect(find.textContaining('tas emot'), findsNothing);
+    final store = container.read(messageStoreProvider.notifier);
+    store.add(
+      _peerId,
+      _fileMessage('late', problem: ChatFileProblem.incomplete),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('En bild från Jonas kom inte fram helt.'), findsOneWidget);
+    expect(find.text('En bild från Jonas kunde inte visas.'), findsNothing);
+    store.add(
+      _peerId,
+      _fileMessage('bad', problem: ChatFileProblem.unreadable),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('En bild från Jonas kunde inte visas.'), findsOneWidget);
+    expect(find.byType(ChatPicture), findsNothing);
+    expect(find.text('Meddelandet kunde inte läsas.'), findsNothing);
+
+    final incoming = container.read(incomingFilesProvider.notifier);
+    incoming.set({'ab' * 32: 1});
+    await tester.pumpAndSettle();
+    expect(find.textContaining('tas emot'), findsNothing, reason: 'not Jonas');
+    incoming.set({_peerId: 1});
+    await tester.pumpAndSettle();
+    expect(find.text('Bilden tas emot …'), findsOneWidget);
+    incoming.set({_peerId: 2});
+    await tester.pumpAndSettle();
+    expect(find.text('2 bilder tas emot …'), findsOneWidget);
+    incoming.set(const {});
+    await tester.pumpAndSettle();
+    expect(find.textContaining('tas emot'), findsNothing);
   });
 
   testWidgets('"Svartvitt" shows the chat in the black and white palette, '

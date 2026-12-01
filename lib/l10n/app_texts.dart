@@ -187,6 +187,21 @@ abstract class AppTexts {
   /// Under a message that waits in the outbox. [time] is from [AppTexts.timeOrDay].
   String notSentYet(String time);
 
+  // Bilder i chatten (0017).
+  String get sendImage;
+  String get sendImageText;
+
+  /// What a picture in the chat is called for a screen reader.
+  String get imageLabel;
+
+  /// In place of a picture whose file is gone or cannot be read.
+  String get imageGone;
+
+  /// While [count] pictures from the contact wait for their last pieces.
+  String imageReceiving(int count);
+  String imageIncomplete(String name);
+  String imageUnreadable(String name);
+
   // Kontakter.
   String get contactsTitle;
   String get scan;

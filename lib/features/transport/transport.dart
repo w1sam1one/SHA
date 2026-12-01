@@ -8,6 +8,7 @@ import '../../core/providers.dart';
 import '../../crypto/crypto.dart';
 import '../chat/chat_files.dart';
 import '../chat/chat_image.dart';
+import '../chat/chat_image_draft.dart';
 import '../chat/message_store.dart';
 import '../chat/messaging_service.dart';
 import '../chat/pieces.dart';
@@ -171,6 +172,25 @@ class FailureTick extends Notifier<int> {
 }
 
 final failureTickProvider = NotifierProvider<FailureTick, int>(FailureTick.new);
+
+/// How many files are on their way in from each contact (by `Contact.id`)
+/// that has any: some of their pieces have come, not all (0017). An open
+/// chat says so.
+class IncomingFiles extends Notifier<Map<String, int>> {
+  @override
+  Map<String, int> build() => const {};
+
+  void set(Map<String, int> counts) {
+    final same =
+        counts.length == state.length &&
+        counts.entries.every((e) => state[e.key] == e.value);
+    if (!same) state = counts;
+  }
+}
+
+final incomingFilesProvider = NotifierProvider<IncomingFiles, Map<String, int>>(
+  IncomingFiles.new,
+);
 
 /// One of a contact's mailboxes to fetch. [age] is 0 for today's, 1 for
 /// yesterday's and 2 for the day before's.
@@ -479,6 +499,7 @@ class Transport {
     _ref.read(messageStoreProvider.notifier).removeChat(contact.id);
     _ref.read(contactProfilesProvider.notifier).forget(contact.id);
     _ref.read(chatFilesProvider).forgetContact(contact.id);
+    _ref.invalidate(chatImageDraftProvider(contact.id));
     await _pieces.forget(contact.id);
   }
 
@@ -522,6 +543,8 @@ class Transport {
     markShown: (id) => _crypto.olm.markShown(id),
     onFile: _fileEnded,
     now: _now,
+    onChange: () =>
+        _ref.read(incomingFilesProvider.notifier).set(_pieces.waitingByContact),
   );
 
   /// A file that came in pieces has ended (0017, "Mottagaren" 4 to 7).
