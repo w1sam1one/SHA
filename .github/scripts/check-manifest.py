@@ -23,6 +23,9 @@ component with the MAIN/LAUNCHER intent filter may say "true"
 Usage: check-manifest.py MANIFEST.xml [APPLICATION_ID]
 The merged release manifest from Gradle. APPLICATION_ID defaults to the
 manifest's package attribute.
+
+No component or other element in the application may have a name from
+Google Play services (com.google.android.gms.*): 0015, "Manifestet".
 """
 import sys
 import xml.etree.ElementTree as ET
@@ -85,6 +88,13 @@ def application_problems(root):
                 out.append(f"{tag} {name}: exported not set")
             elif exported == "true" and not is_launcher(component):
                 out.append(f"{tag} {name}: exported, but not the launcher")
+    # 0015, "Manifestet": the picture chooser that Google Play services can
+    # add to older phones is asked for with a component of this name. The
+    # app does not ask for it, whatever a package would add.
+    for element in app.iter():
+        name = element.get(ANDROID + "name", "")
+        if name.startswith("com.google.android.gms."):
+            out.append(f"{element.tag} {name}: Google Play services")
     return out
 
 

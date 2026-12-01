@@ -15,8 +15,10 @@ import 'package:sha/core/providers.dart';
 import 'package:sha/features/lock/app_lock.dart';
 import 'package:sha/features/transport/transport.dart';
 import 'package:sha/features/transport/transport_settings.dart';
+import 'package:sha/l10n/app_texts.dart';
 
 import '../support/in_memory_vault.dart';
+import '../support/phone_language.dart';
 
 final class FakeLock implements AppLockPlatform {
   FakeLock({this.secure = true});
@@ -35,6 +37,9 @@ final class FakeLock implements AppLockPlatform {
   /// Each call to [unlock] waits for the next answer given here.
   final List<Completer<UnlockResult>> asked = [];
 
+  /// The title and the text of each prompt.
+  final List<(String, String)> prompts = [];
+
   @override
   Future<bool> canLock() async {
     final e = failCanLock;
@@ -46,6 +51,7 @@ final class FakeLock implements AppLockPlatform {
   Future<UnlockResult> unlock({required String title, required String text}) {
     final e = failUnlock;
     if (e != null) return Future.error(e);
+    prompts.add((title, text));
     final c = Completer<UnlockResult>();
     asked.add(c);
     return c.future;
@@ -186,6 +192,45 @@ void main() {
     expect(content, findsOneWidget);
     expect(locked, findsNothing);
   });
+
+  // 0022 (B2): the phone shows the prompt itself, in the app's language.
+  for (final (phone, choice, title, text) in const [
+    (
+      [Locale('sv', 'SE')],
+      AppLanguage.system,
+      'Lås upp SHA',
+      'Använd telefonens skärmlås.',
+    ),
+    (
+      [Locale('fi', 'FI')],
+      AppLanguage.system,
+      'Unlock SHA',
+      "Use the phone's screen lock.",
+    ),
+    (
+      [Locale('en', 'US')],
+      AppLanguage.sv,
+      'Lås upp SHA',
+      'Använd telefonens skärmlås.',
+    ),
+    (
+      [Locale('sv', 'SE')],
+      AppLanguage.en,
+      'Unlock SHA',
+      "Use the phone's screen lock.",
+    ),
+  ]) {
+    testWidgets('the prompt on a phone in $phone with ${choice.name} chosen '
+        'says "$title"', (tester) async {
+      phoneLanguages(tester, phone);
+      final before = AppTexts.chosen;
+      addTearDown(() => AppTexts.chosen = before);
+      AppTexts.chosen = choice;
+      final lock = FakeLock();
+      await pumpGate(tester, lock);
+      expect(lock.prompts, [(title, text)]);
+    });
+  }
 
   testWidgets('cancelled: still locked, and "Lås upp" asks again', (
     tester,
@@ -465,6 +510,7 @@ void main() {
   testWidgets('in the app, the home screen with the chats is behind the '
       'lock', (tester) async {
     final lock = FakeLock();
+    swedishPhone(tester);
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
@@ -491,6 +537,7 @@ void main() {
   testWidgets('in the app, a screen opened on top of the home screen is '
       'behind the lock too (review of #47)', (tester) async {
     final lock = FakeLock();
+    swedishPhone(tester);
     await tester.pumpWidget(
       ProviderScope(
         overrides: [

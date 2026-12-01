@@ -52,10 +52,19 @@ type store struct {
 	// that a marker does not show how much traffic the relay has.
 	start      time.Time
 	lastCursor uint64
+
+	// Held requests (0016, F25b), by the mailboxes they ask for. A mailbox
+	// is here only while a request is held for it.
+	waiters map[mailboxID][]*waiter
 }
 
 func newStore(limits storeLimits, start time.Time) *store {
-	return &store{limits: limits, mailboxes: make(map[mailboxID]*mailbox), start: start}
+	return &store{
+		limits:    limits,
+		mailboxes: make(map[mailboxID]*mailbox),
+		start:     start,
+		waiters:   make(map[mailboxID][]*waiter),
+	}
 }
 
 // nextCursorLocked gives the marker for a packet arriving at now.
@@ -117,8 +126,94 @@ func (s *store) put(id mailboxID, data []byte, now time.Time) error {
 	mb.bytes += cost
 	s.total += cost + newMailbox
 	s.packets++
+	// Wake the requests held for this mailbox. Never blocks: one signal is
+	// enough, and a waiter that already has one keeps it.
+	for _, w := range s.waiters[id] {
+		select {
+		case w.wake <- struct{}{}:
+		default:
+		}
+	}
 	return nil
 }
+
+// fetch returns, for each item in order, the mailbox's packets after its
+// marker, until budget bytes (4 + the packet, each, and 26 per mailbox) are
+// used: then it stops between two packets, and the marker returned for that
+// mailbox is the last packet's that fits. Mailboxes with nothing new are
+// left out. If nothing at all is new and held is not nil, held is
+// registered for every mailbox asked for, in the same step, so that a
+// packet put right after wakes it.
+func (s *store) fetch(items []fetchItem, now time.Time, budget int, held *waiter) []fetchResult {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	var out []fetchResult
+	for _, item := range items {
+		mb := s.mailboxes[item.id]
+		if mb == nil {
+			continue
+		}
+		s.expireLocked(item.id, mb, now)
+		if s.mailboxes[item.id] == nil {
+			continue
+		}
+		first := len(mb.packets)
+		for first > 0 && mb.packets[first-1].cursor > item.after {
+			first--
+		}
+		if first == len(mb.packets) {
+			continue
+		}
+		budget -= fetchResultHeaderLen
+		res := fetchResult{id: item.id}
+		for _, p := range mb.packets[first:] {
+			if budget < 4+len(p.data) {
+				budget = -1
+				break
+			}
+			budget -= 4 + len(p.data)
+			res.packets = append(res.packets, p.data)
+			res.cursor = p.cursor
+		}
+		if len(res.packets) > 0 {
+			out = append(out, res)
+		}
+		if budget < 0 {
+			break
+		}
+	}
+	if len(out) == 0 && held != nil {
+		for _, item := range items {
+			s.waiters[item.id] = append(s.waiters[item.id], held)
+		}
+	}
+	return out
+}
+
+// forget takes held out of the mailboxes it was registered for.
+func (s *store) forget(items []fetchItem, held *waiter) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for _, item := range items {
+		ws := s.waiters[item.id]
+		for i, w := range ws {
+			if w == held {
+				ws[i] = ws[len(ws)-1]
+				ws[len(ws)-1] = nil
+				ws = ws[:len(ws)-1]
+				break
+			}
+		}
+		if len(ws) == 0 {
+			delete(s.waiters, item.id)
+		} else {
+			s.waiters[item.id] = ws
+		}
+	}
+}
+
+const fetchResultHeaderLen = mailboxIDLen + 8 + 2
 
 // get returns the mailbox's packets after the marker after, in arrival
 // order, and the marker to ask with next time: the last packet's, or after

@@ -33,6 +33,9 @@ eller Google Play. Längderna nedan är Plays och gäller bara där.
   `lib/features/lock/app_lock.dart`). Raderna om historiken och låset
   ändrades i F17 (2026-11-30), och raden om hur ofta appen hämtar i F19
   (2026-11-30). Ägaren godkände de nya raderna 2026-11-30.
+- [ ] Raden "The app is in Swedish and English." (förut "The app is in
+  Swedish.") ändrades när engelskan slogs på (0022 (B2), 2026-11-30) och
+  behöver ägarens ok.
 - [ ] Att skärmdumpar är avstängda är provat på en riktig telefon
   (`docs/testprotokoll.md`, 1.4).
 - [ ] Ägaren har godkänt texterna. Meningen om den offentliga nyckeln i
@@ -107,7 +110,7 @@ Good to know
 • Screenshots are turned off in the app.
 • There is no backup. If you lose your phone, you need to meet and scan each other's QR codes again.
 • The camera is used only to scan QR codes.
-• The app is in Swedish.
+• The app is in Swedish and English.
 ```
 
 ## Skärmbilder

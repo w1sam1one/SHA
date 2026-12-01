@@ -120,12 +120,18 @@ RestrictAddressFamilies=AF_INET AF_INET6
 RestrictNamespaces=yes
 LockPersonality=yes
 MemoryDenyWriteExecute=yes
+# Ett väntande anrop är en öppen anslutning. Go höjer själv sin gräns till
+# den hårda, men den sätts här så att den inte beror på systemets standard.
+LimitNOFILE=16384
 SystemCallArchitectures=native
 # Paketen ligger i RAM (-max-total-mib 192 ovan). Lämna marginal uppåt:
 # förfrågningar som pågår, spamgränsens tabell och Go:s eget minne kommer
 # utöver (relay/README.md). På en server med 1 GB måste också kärnan, nginx,
 # sshd, journald, apt och certbot få plats, så 900M vore för mycket.
 # MemoryHigh bromsar bara (kärnan återtar minne); MemoryMax dödar tjänsten.
+# Väntande hämtningar (/v2/fetch) tar upp till cirka 67 MiB i relayn med
+# 2 000 väntande som frågar efter 256 brevlådor var (mätt, relay/README.md).
+# Sänk -max-waiting om minnet inte räcker.
 # Siffrorna är inte mätta på en VPS: läs av `systemctl status sha-relay`
 # efter en vecka och justera.
 MemoryHigh=500M
@@ -168,7 +174,11 @@ Kontrollera med `getent hosts relay.example.se` från din dator.
    Ingen swap för nginx heller (avsnitt 1, steg 7): `systemctl edit nginx`,
    skriv `[Service]` och `MemorySwapMax=0`, spara, och
    `systemctl restart nginx`.
-   I `/etc/nginx/nginx.conf`: byt `error_log …;` högst upp i filen
+   Väntande hämtningar (`/v2/fetch`) håller två anslutningar var i nginx.
+   I `/etc/nginx/nginx.conf`: sätt `worker_rlimit_nofile 16384;` högst upp
+   och `worker_connections 8192;` i `events { … }` (`relay/README.md`,
+   nginx-exemplet). Ej provat.
+   I samma fil: byt `error_log …;` högst upp i filen
    (utanför `http { … }`) mot `error_log /dev/null crit;`. Inuti
    `http { … }`: byt `access_log …;` mot `access_log off;`, och ett
    `error_log …;` där, om det finns, mot `error_log /dev/null crit;`.

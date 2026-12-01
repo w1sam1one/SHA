@@ -107,10 +107,9 @@ encrypted with a key the phone protects, and none of it is backed up. How
 well the key is protected depends on the phone; the app shows it under
 Technical information. Messages that have been sent or shown are kept for
 as long as you choose under Settings (30 days unless you choose otherwise)
-and are then removed from the app. If you choose "Spara inte" (do not
-keep), they are not saved. If you choose "För alltid" (forever), they are
-kept until you delete them yourself, for example with "Radera alla
-chattar" (delete all chats).
+and are then removed from the app. If you choose "Do not keep", they are
+not saved. If you choose "Forever", they are kept until you delete them
+yourself, for example with "Delete all chats".
 
 **The camera** is used only to scan QR codes, and only while the scanner is
 open. The app reads the picture and does not save it. No sound is recorded.

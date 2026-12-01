@@ -1,9 +1,14 @@
+import 'dart:convert';
 import 'dart:math';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sha/features/profile/profile.dart';
 import 'package:sha/features/transport/fetch_plan.dart';
 import 'package:sha/features/transport/transport_settings.dart';
 import 'package:sha/l10n/texts_sv.dart';
+
+import '../support/test_jpeg.dart';
 
 const sv = SvTexts();
 
@@ -144,6 +149,7 @@ void main() {
       'incognitoKeyboard': 'true',
       'theme': 'system',
       'textSize': '100',
+      'language': 'system',
     });
     final back = TransportSettings.fromMap(s.toMap());
     expect(back.server, s.server);
@@ -278,6 +284,33 @@ void main() {
     expect(broken.textSize, TextSize.normal);
   });
 
+  // 0022 (B2), "Hur valet sparas".
+  test('the language: as the phone, Swedish or English, as the phone by '
+      'default, saved and read back, and an unknown value is as the phone', () {
+    expect(const TransportSettings().language, AppLanguage.system);
+    expect(TransportSettings.fromMap(const {}).language, AppLanguage.system);
+    for (final language in AppLanguage.values) {
+      final saved = TransportSettings(language: language).toMap();
+      expect(saved['language'], language.name);
+      expect(TransportSettings.fromMap(saved).language, language);
+    }
+    expect(AppLanguage.values.map((l) => l.name), ['system', 'sv', 'en']);
+    for (final broken in ['', 'fi', 'SV', 'English', 'sv_SE']) {
+      expect(
+        TransportSettings.fromMap({'language': broken}).language,
+        AppLanguage.system,
+        reason: broken,
+      );
+    }
+    // Another setting keeps the language.
+    expect(
+      const TransportSettings(language: AppLanguage.en)
+          .copyWith(theme: ThemeChoice.dark)
+          .language,
+      AppLanguage.en,
+    );
+  });
+
   // F24a, 0015: the user's own profile.
   test('the own profile: none from the start, the next number for each '
       'new name, to every contact again, and the same name changes '
@@ -398,5 +431,82 @@ void main() {
       {a},
     );
     expect(const TransportSettings().toMap().containsKey('blocked'), isFalse);
+  });
+
+  // F24b: the user's own picture.
+  test('a new picture gives the next number to every contact again; the '
+      'same picture and a refused one change nothing', () {
+    final at = DateTime.utc(2026, 12, 1, 8, 30, 15);
+    final id = 'b' * 64;
+    final picture = testJpeg(padding: 100);
+    final named = const TransportSettings()
+        .withProfileName('Sara', at)
+        .withProfileSentTo(id);
+    final pictured = named.withProfileImage(picture, at);
+    expect(pictured.profile!.serial, 2);
+    expect(pictured.profile!.image, picture);
+    expect(pictured.profile!.name, 'Sara');
+    expect(pictured.profileSentTo, isEmpty);
+
+    final copy = Uint8List.fromList(picture);
+    expect(pictured.withProfileImage(copy, at), same(pictured));
+    final withExif = testJpeg(extra: jpegSegment(0xE1, [1, 2, 3]));
+    expect(pictured.withProfileImage(withExif, at), same(pictured));
+    expect(named.withProfileImage(null, at), same(named));
+
+    // A new name keeps the picture; taking the picture away is sent too.
+    final renamed = pictured.withProfileName('Sara S', at);
+    expect(renamed.profile!.image, picture);
+    expect(renamed.profile!.serial, 3);
+    final gone = renamed.withProfileSentTo(id).withProfileImage(null, at);
+    expect(gone.profile!.image, isNull);
+    expect(gone.profile!.serial, 4);
+    expect(gone.profileSentTo, isEmpty);
+    // A picture without a name is a profile too.
+    final only = const TransportSettings().withProfileImage(picture, at);
+    expect(only.profile!.serial, 1);
+    expect(only.profile!.name, '');
+    // Another setting keeps it.
+    expect(pictured.copyWith(theme: ThemeChoice.dark).profileImage, picture);
+    // At the highest number nothing changes, as for the name.
+    final last = pictured.copyWith(profileSerial: Profile.maxSerial);
+    expect(last.withProfileImage(null, at), same(last));
+  });
+
+  test('the own picture is saved and read back, and a broken one gives '
+      'none', () {
+    final at = DateTime.utc(2026, 12, 1, 8, 30, 15);
+    final picture = testJpeg(padding: 100);
+    final saved = const TransportSettings()
+        .withProfileName('Sara', at)
+        .withProfileImage(picture, at)
+        .toMap();
+    final back = TransportSettings.fromMap(saved);
+    expect(back.profileImage, picture);
+    expect(back.profile!.serial, 2);
+    expect(back.toMap(), saved);
+
+    for (final broken in [
+      'inte base64 !',
+      base64.encode(testJpeg(extra: jpegSegment(0xE1, [1, 2, 3]))),
+      base64.encode(utf8.encode('inte en bild')),
+    ]) {
+      final read = TransportSettings.fromMap({
+        ...saved,
+        'profileImage': broken,
+      });
+      expect(read.profileImage, isNull);
+      expect(read.profile!.name, 'Sara');
+    }
+    // Without a profile nothing is saved or read.
+    expect(
+      const TransportSettings().toMap().containsKey('profileImage'),
+      isFalse,
+    );
+    expect(
+      TransportSettings.fromMap({'profileImage': saved['profileImage']!})
+          .profileImage,
+      isNull,
+    );
   });
 }

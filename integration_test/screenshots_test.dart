@@ -61,6 +61,10 @@ void main() {
     tester,
   ) async {
     registerExtraLicenses();
+    // The pictures and the texts looked for are Swedish, whatever language
+    // the emulator has (0022 (B2)).
+    tester.platformDispatcher.localesTestValue = const [Locale('sv', 'SE')];
+    addTearDown(tester.platformDispatcher.clearLocalesTestValue);
     await tester.pumpWidget(const ProviderScope(child: ShaApp()));
     await tester.pumpAndSettle();
     await binding.convertFlutterSurfaceToImage();

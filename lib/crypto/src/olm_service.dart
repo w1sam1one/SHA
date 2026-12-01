@@ -244,6 +244,16 @@ abstract interface class OlmService {
   /// Saved contacts, by name.
   Future<List<OlmContact>> contacts();
 
+  /// Removes the contact [peer] and everything saved for it: its sessions,
+  /// what the meeting gave, its failure counters, what waits to be sent to
+  /// it, what is read from it but not shown, its history, and what it has
+  /// said about itself ([keepContactProfile]). With
+  /// [settings], the app's settings are replaced in the same write, so that
+  /// nothing about the contact stays in them. Does nothing but that for a
+  /// contact that is not saved. No new cryptography: saved data is taken
+  /// away, nothing else changes. OGRANSKAT (G15).
+  Future<void> removeContact(List<int> peer, {Map<String, String>? settings});
+
   /// Checks that what is saved can still be used: the state decodes, the
   /// pickle key is there, and the account and every session open with it.
   /// Does nothing when
@@ -273,6 +283,12 @@ abstract interface class OlmService {
   /// time on the session it was encrypted on (0009 (iv), condition 3). With
   /// [keep] the message is kept in the history first (0010 (B)).
   Future<void> markSent(String id, {bool keep = false});
+
+  /// Removes everything that waits to be sent, to every contact, and
+  /// returns the IDs removed. The packets were already encrypted, so each
+  /// session has moved past them: the contact sees a gap in the chain, as
+  /// for a packet the relay lost. OGRANSKAT (G15).
+  Future<List<String>> clearOutbox();
 
   /// Handles one packet from [peer] in the order of 0004 §6 and saves the
   /// result before returning. Show the message only after this returns.

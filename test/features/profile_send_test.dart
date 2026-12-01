@@ -5,10 +5,12 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sha/features/contacts/contacts_store.dart';
 import 'package:sha/features/profile/contact_profiles.dart';
+import 'package:sha/features/profile/profile.dart';
 import 'package:sha/features/transport/relay_client.dart';
 import 'package:sha/features/transport/transport.dart';
 import 'package:sha/features/transport/transport_settings.dart';
 
+import '../support/test_jpeg.dart';
 import '../support/two_apps.dart';
 
 extension on App {
@@ -353,5 +355,131 @@ void main() {
     await alice.restart();
     expect(alice.settings.theme, ThemeChoice.dark);
     expect(alice.settings.profileSentTo, {alice.peer.id});
+  });
+
+  test('"Radera alla chattar" takes a profile that waits in the outbox: the '
+      'contact is noted as not having it, and gets it later', () async {
+    final (alice, bob) = await met();
+    await alice.open();
+    await alice.setName('Sara');
+    alice.relay.failDrop = const RelayUnavailable();
+    alice.profileTimers.first.fire();
+    await pumpEventQueue();
+    expect(await alice.crypto.olm.outbox(), hasLength(1));
+    expect(alice.settings.profileSentTo, hasLength(1));
+
+    await alice.transport.deleteAllChats();
+    await pumpEventQueue();
+    expect(await alice.crypto.olm.outbox(), isEmpty);
+    expect(alice.settings.profileSentTo, isEmpty);
+    expect(alice.profileTimers, hasLength(1), reason: 'planned again');
+
+    await alice.fetchAll(); // the server answers again
+    expect(alice.status, ServerStatus.ok);
+    await alice.passTheHour();
+    await bob.fetchAll();
+    expect(bob.nameOf(alice), 'Sara');
+    expect(alice.settings.profileSentTo, hasLength(1));
+  });
+
+  test('"Radera en kontakt" removes what the contact said about itself, '
+      'and the note that the contact has the profile', () async {
+    final (alice, bob) = await met();
+    await alice.open();
+    await alice.setName('Sara');
+    await alice.passTheHour();
+    await bob.fetchAll();
+    expect(bob.nameOf(alice), 'Sara');
+    expect(alice.settings.profileSentTo, {alice.peer.id});
+
+    // The receiver removes the sender: the kept name goes.
+    await bob.transport.deleteContact(bob.peer);
+    expect(bob.container.read(contactProfilesProvider), isEmpty);
+    expect(await bob.crypto.olm.contactProfiles(), isEmpty);
+    await bob.restart();
+    await bob.container.read(contactProfilesProvider.notifier).ready;
+    expect(bob.container.read(contactProfilesProvider), isEmpty);
+
+    // The sender removes the receiver: the note goes, also on disk.
+    await alice.transport.deleteContact(alice.peer);
+    expect(alice.settings.profileSentTo, isEmpty);
+    expect(alice.profileTimers, isEmpty);
+    await alice.restart();
+    expect(alice.settings.profileSentTo, isEmpty);
+    expect(alice.settings.profileName, 'Sara');
+  });
+
+  test(
+    'a profile on its way to a contact that is removed at the same time '
+    'does not put the contact back in the settings (review of #107)',
+    () async {
+      final (alice, _) = await met();
+      await alice.open();
+      await alice.setName('Sara');
+      final contact = alice.peer;
+      alice.profileTimers.first.fire();
+      final removing = alice.transport.deleteContact(contact);
+      await removing;
+      await pumpEventQueue();
+      expect(alice.settings.profileSentTo, isEmpty);
+      expect(alice.contacts, isEmpty);
+      await alice.restart();
+      expect(alice.settings.profileSentTo, isEmpty);
+      expect(alice.settings.profileName, 'Sara');
+    },
+  );
+
+  test('a profile encrypted while "Radera alla chattar" runs is not noted '
+      'as sent', () async {
+    final (alice, bob) = await met();
+    await alice.open();
+    await alice.setName('Sara');
+    final deleting = alice.transport.deleteAllChats();
+    alice.profileTimers.first.fire();
+    await deleting;
+    await pumpEventQueue();
+    // Either it was held back, or it is still in the outbox: never noted
+    // as sent and gone.
+    final waits = await alice.crypto.olm.outbox();
+    if (waits.isEmpty) expect(alice.settings.profileSentTo, isEmpty);
+    await alice.passTheHour();
+    await bob.fetchAll();
+    expect(bob.nameOf(alice), 'Sara');
+  });
+
+  // F24b: the picture goes with the profile, in one packet per contact.
+  test('a picture reaches the contact with the name, is kept over a '
+      'restart, and goes away when it is taken away', () async {
+    final (alice, bob) = await met();
+    final picture = testJpeg(padding: 3000);
+    await alice.open();
+    await alice.setName('Sara');
+    await alice.save((s) => s.withProfileImage(picture, alice.now));
+    await pumpEventQueue();
+    expect(alice.settings.profileSerial, 2);
+    expect(alice.profileTimers, hasLength(1));
+    await alice.passTheHour();
+    expect(alice.relay.dropped, hasLength(1), reason: 'one packet');
+    // The packet is one of the size 16 384, as a long message.
+    expect(alice.relay.dropped.single.length, inInclusiveRange(16384, 16800));
+
+    Profile? got() => bob.container.read(contactProfilesProvider)[bob.peer.id];
+    await bob.fetchAll();
+    expect(got()!.name, 'Sara');
+    expect(got()!.image, picture);
+    expect(bob.messages, isEmpty);
+    await bob.restart();
+    await bob.container.read(contactProfilesProvider.notifier).ready;
+    expect(got()!.image, picture);
+
+    await alice.restart();
+    await alice.open();
+    expect(alice.settings.profileImage, picture);
+    await alice.save((s) => s.withProfileImage(null, alice.now));
+    await pumpEventQueue();
+    await alice.passTheHour();
+    await bob.fetchAll();
+    expect(got()!.name, 'Sara');
+    expect(got()!.image, isNull);
   });
 }

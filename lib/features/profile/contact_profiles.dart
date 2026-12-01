@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/providers.dart';
 import '../../crypto/crypto.dart';
+import '../contacts/contacts_store.dart';
 import 'profile.dart';
 
 /// What each contact has sent about itself (0015), by `Contact.id`. Read
@@ -33,7 +34,11 @@ class ContactProfiles extends Notifier<Map<String, Profile>> {
       if (profile == null) continue;
       read[await _idOf(crypto, kept.peer)] = profile;
     }
-    if (!ref.mounted || read.isEmpty) return;
+    if (!ref.mounted) return;
+    // Not a contact removed while this was read (F17).
+    final contacts = ref.read(contactsProvider.notifier);
+    read.removeWhere((id, _) => contacts.isRemoved(id));
+    if (read.isEmpty) return;
     // What came while this was read is newer than what was kept before.
     state = {...read, ...state};
   }
@@ -48,7 +53,21 @@ class ContactProfiles extends Notifier<Map<String, Profile>> {
       profile: profile.encode(),
     );
     if (!kept || !ref.mounted) return;
-    state = {...state, await _idOf(crypto, peer): profile};
+    final id = await _idOf(crypto, peer);
+    if (!ref.mounted || ref.read(contactsProvider.notifier).isRemoved(id)) {
+      return;
+    }
+    state = {...state, id: profile};
+  }
+
+  /// Forgets what the contact with [contactId] said about itself, when
+  /// the contact is removed (F17). The Olm layer removes the kept entry.
+  void forget(String contactId) {
+    if (!state.containsKey(contactId)) return;
+    state = {
+      for (final MapEntry(:key, :value) in state.entries)
+        if (key != contactId) key: value,
+    };
   }
 
   static Future<String> _idOf(CryptoService crypto, List<int> peer) async => [

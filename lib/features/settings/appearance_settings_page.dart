@@ -4,8 +4,7 @@ import '../../l10n/app_texts.dart';
 import '../transport/transport_settings.dart';
 import 'settings_page.dart';
 
-/// The theme and the text size (F17). The language comes when every text
-/// is in `lib/l10n` (0022 (B2)).
+/// The theme and the text size (F17), and the language (0022 (B2)).
 class AppearanceSettingsPage extends StatelessWidget {
   const AppearanceSettingsPage({super.key});
 
@@ -32,6 +31,13 @@ class AppearanceSettingsPage extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         Text(t.textSizeSample),
+        SettingsHeading(t.languageHeading),
+        SettingsChoice<AppLanguage>(
+          values: AppLanguage.values,
+          label: t.languageChoice,
+          chosen: current.language,
+          onChosen: busy ? null : (l) => save(current.copyWith(language: l)),
+        ),
       ],
     );
   }

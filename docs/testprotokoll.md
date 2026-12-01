@@ -98,6 +98,8 @@ riktiga testet: en kontakt som läggs till så är inte verifierad i person.
 | 5c.4 | Skriv ett ovanligt påhittat ord i en chatt med Gboard, med **Inkognitotangentbord** på | Gboard visar inkognitoläge och föreslår inte ordet senare. Notera tangentbordet och om det följer flaggan | |
 | 5c.5 | **Historik › För alltid**, stäng SHA helt och öppna igen | Gamla meddelanden finns kvar | |
 | 5c.6 | **Chattar › Radera alla chattar** › **Radera** | Alla chattar är tomma, kontakterna finns kvar, och ni kan skriva vidare | |
+| 5c.6b | Skriv ett meddelande i flygplansläge, välj **Chattar › Radera alla chattar** › **Radera**, och slå av flygplansläget | Meddelandet är borta och kommer inte fram till den andra telefonen | |
+| 5c.6c | **Chattar › Radera en kontakt** › papperskorgen vid kontakten › **Radera** | Kontakten och chatten är borta, också efter att SHA har stängts och öppnats. Den andra telefonen har kvar kontakten, och det den skickar kommer inte fram. Efter en ny skanning åt båda håll kan ni skriva igen, i en tom chatt | |
 | 5c.7 | **Om SHA** | Versionen är samma som `version:` i `pubspec.yaml`, och fingeravtrycket och licenserna syns | |
 | 5c.7b | **Server och hämtning › Var 5:e sekund** med tre kontakter, sedan **Eget värde** 45 | Med tre kontakter säger appen att den hämtar mer sällan (ungefär var 6:e sekund). Med 45 sekunder kommer ett meddelande fram inom ungefär 45 sekunder | |
 | 5c.8 | **Utseende › Ljust**, sedan **Mörkt**, sedan **Som telefonen** och byt telefonens mörka läge | Appen byter tema direkt. All text går att läsa i båda, också i chatten, på Min QR och i skannern | |
@@ -110,9 +112,11 @@ riktiga testet: en kontakt som läggs till så är inte verifierad i person.
 
 | # | Gör | Förväntat | Resultat |
 | --- | --- | --- | --- |
-| 6.1 | Slå på TalkBack. Gå igenom Kontakter, Min QR, Skanna, en chatt och Inställningar | Allt läses upp på svenska, och knapparna har namn | |
+| 6.1 | Slå på TalkBack. Gå igenom Kontakter, Min QR, Skanna, en chatt och Inställningar | Allt läses upp på appens språk, och knapparna har namn | |
 | 6.2 | I en chatt | "Verifierad i person" läses upp i rubriken | |
 | 6.3 | Skicka ett meddelande med TalkBack | Det går | |
+| 6.4 | Telefonen på svenska: **Utseende › Språk › English**, gå igenom flikarna och Inställningar, lämna appen tills den låses och lås upp. Välj sedan **Svenska** | Allt byter språk direkt, också rutan från telefonens skärmlås och licenssidan. "Svenska" och "English" heter likadant på båda språken | |
+| 6.5 | Välj **Som telefonen**. Byt telefonens språk till engelska medan appen är öppen, och sedan till ett tredje språk, till exempel finska | Appen blir engelsk, och är engelsk också på det tredje språket | |
 
 ## 7. Farten i valvet (StrongBox)
 

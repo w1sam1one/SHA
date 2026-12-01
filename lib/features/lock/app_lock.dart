@@ -99,9 +99,6 @@ enum AppLockState {
 /// phone to be unlocked (setUnlockedDeviceRequired, KeystoreVault.kt); that
 /// it also requires a recent unlock by the user is step 2, after G6 (0011).
 class AppLock extends Notifier<AppLockState> {
-  static const String promptTitle = 'Lås upp SHA';
-  static const String promptText = 'Använd telefonens skärmlås.';
-
   /// The phone's time when the app went to the background while open, or
   /// null if it could not be read.
   Future<Duration?>? _awayAt;
@@ -136,10 +133,12 @@ class AppLock extends Notifier<AppLockState> {
     if (state != AppLockState.locked) return;
     state = AppLockState.unlocking;
     UnlockResult result;
+    // The phone shows these itself, so there is no page to ask.
+    final t = AppTexts.current;
     try {
       result = await ref
           .read(appLockPlatformProvider)
-          .unlock(title: promptTitle, text: promptText);
+          .unlock(title: t.lockPromptTitle, text: t.lockPromptText);
     } on Object {
       result = UnlockResult.cancelled;
     }
