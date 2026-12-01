@@ -5,6 +5,13 @@ Loggen över paket och körningar, flyttad hit ur
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-12-01 – F27, del 3 (0018, "Texter i appen"): mikrofonknappen i
+  chatten (håll in), appens förklaring före Androids fråga, "Spelar in …"
+  med tid och stapel, röstmeddelandet visas innan det skickas, spelare i
+  chattbubblan, och beskeden säger "röstmeddelande". Svenska och engelska
+  texter. F27 är flyttat till arkivet. Testerna är körda bara i CI på
+  GitHub, med en låtsad telefon; mikrofonen, Androids fråga, ljudet och
+  TalkBack är **ej verifierat**.
 - 2026-12-01 – F27, del 2 (0018, "Så skulle det fungera" 5–7): röst
   skickas och tas emot som bitar med `"k":"röst"`
   (`MessagingService.sendVoice`, `ChatController.sendVoice`), sparas som

@@ -258,6 +258,49 @@ final class EnTexts extends AppTexts {
       'A picture from $name could not be shown.';
 
   @override
+  String get recordVoice => 'Record voice message';
+  @override
+  String get recordVoiceHint => 'Hold the button to record a voice message.';
+  @override
+  String get voiceExplain =>
+      'SHA needs the microphone to record voice messages. It is used only '
+      'while you hold the button. The sound is sent and kept only '
+      'encrypted.';
+  @override
+  String get voiceDenied =>
+      'The microphone is turned off for SHA. You can give permission in '
+      'the phone\'s settings.';
+  @override
+  String voiceRecording(String time) => 'Recording … $time';
+  @override
+  String get voiceLeft => 'Room left';
+  @override
+  String get voiceFull =>
+      'A voice message cannot be longer than this. Let go of the button.';
+  @override
+  String get voiceDiscarded => 'The recording was stopped and thrown away.';
+  @override
+  String get voiceFailed => 'Could not record.';
+  @override
+  String get voiceLabel => 'Voice message';
+  @override
+  String get voicePlay => 'Play';
+  @override
+  String get voiceStop => 'Stop';
+  @override
+  String get voiceGone => 'The voice message cannot be played.';
+  @override
+  String voiceReceiving(int count) => count == 1
+      ? 'The voice message is being received …'
+      : '$count voice messages are being received …';
+  @override
+  String voiceIncomplete(String name) =>
+      'A voice message from $name did not arrive in full.';
+  @override
+  String voiceUnreadable(String name) =>
+      'A voice message from $name could not be played.';
+
+  @override
   String get contactsTitle => 'Contacts';
   @override
   String get scan => 'Scan';

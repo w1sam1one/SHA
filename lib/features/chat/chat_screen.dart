@@ -14,9 +14,12 @@ import 'chat_controller.dart';
 import 'chat_image.dart';
 import 'chat_image_draft.dart';
 import 'chat_picture.dart';
+import 'chat_voice.dart';
 import 'message_store.dart';
 import 'messaging_service.dart';
 import 'pieces.dart';
+import 'voice_clip.dart';
+import 'voice_draft.dart';
 
 class ChatScreen extends ConsumerStatefulWidget {
   const ChatScreen({super.key, required this.contactId});
@@ -45,12 +48,79 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     // again. A chosen picture is kept.
     final draft = ref.read(chatImageDraftProvider(widget.contactId).notifier);
     Future.microtask(draft.forget);
+    // The same for a recording. One that was made is kept.
+    _voice = ref.read(voiceDraftProvider(widget.contactId).notifier);
+    _playing = ref.read(voicePlayingProvider.notifier);
+    Future.microtask(_voice.forget);
   }
+
+  late final VoiceDraft _voice;
+  late final VoicePlaying _playing;
 
   @override
   void dispose() {
     _input.dispose();
+    // The chat is closed, as when the app locks: nothing is recorded or
+    // played any more. After this frame, when the providers may change.
+    final (voice, playing) = (_voice, _playing);
+    Future.microtask(() {
+      try {
+        voice.drop();
+        playing.stop().ignore();
+      } on StateError {
+        // The app is closing: there is nothing left to stop.
+      }
+    });
     super.dispose();
+  }
+
+  /// The button is held (0018, "Så skulle det fungera" 1): the first time,
+  /// the app explains before Android asks.
+  Future<void> _holdVoice() async {
+    if (await _voice.begin() || !mounted) return;
+    final texts = AppTexts.of(context);
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        content: Text(texts.voiceExplain),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(texts.cancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(texts.continueButton),
+          ),
+        ],
+      ),
+    );
+    if (yes == true) await _voice.ask();
+  }
+
+  /// Sends the voice message that was recorded (0018). It is taken from
+  /// the draft first, so it is never sent twice.
+  Future<void> _sendVoice() async {
+    if (_sending) return;
+    final clip = _voice.take();
+    if (clip == null) return;
+    setState(() => _sending = true);
+    try {
+      await ref.read(chatProvider(widget.contactId).notifier).sendVoice(clip);
+    } catch (e) {
+      if (mounted) {
+        final texts = AppTexts.of(context);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              e is VoiceException ? texts.voiceFailed : texts.describeError(e),
+            ),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
   }
 
   Future<void> _send() async {
@@ -126,6 +196,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     final receiving = ref.watch(
       incomingFilesProvider.select((all) => all[widget.contactId] ?? 0),
     );
+    final receivingVoice = ref.watch(
+      incomingVoiceProvider.select((all) => all[widget.contactId] ?? 0),
+    );
+    final voice = ref.watch(voiceDraftProvider(widget.contactId));
     final mono = settings?.chatTheme(widget.contactId) == ChatTheme.monochrome;
     // Always a Theme, so the page is not rebuilt from scratch when the
     // choice changes.
@@ -141,6 +215,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
           incognito,
           draft,
           receiving,
+          receivingVoice,
+          voice,
         ),
       ),
     );
@@ -170,9 +246,19 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     bool incognito,
     ChatImageDraftState draft,
     int receiving,
+    int receivingVoice,
+    VoiceDraftState voice,
   ) {
     final texts = AppTexts.of(context);
     final chosen = draft.image;
+    final recorded = voice.clip;
+    final recording = voice.status == VoiceDraftStatus.recording;
+    final voiceText = switch (voice.status) {
+      VoiceDraftStatus.denied => texts.voiceDenied,
+      VoiceDraftStatus.discarded => texts.voiceDiscarded,
+      VoiceDraftStatus.failed => texts.voiceFailed,
+      VoiceDraftStatus.idle || VoiceDraftStatus.recording => null,
+    };
     if (contact == null) {
       return Scaffold(body: Center(child: Text(texts.contactMissing)));
     }
@@ -249,16 +335,25 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
               reverse: true,
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
               children: [
-                // Pieces of a picture have come, not all (0017).
-                if (receiving > 0)
-                  _ChatNotice(text: texts.imageReceiving(receiving)),
+                // Pieces of a picture or a voice message have come, not
+                // all (0017, 0018).
+                if (receivingVoice > 0)
+                  _ChatNotice(text: texts.voiceReceiving(receivingVoice)),
+                if (receiving > receivingVoice)
+                  _ChatNotice(
+                    text: texts.imageReceiving(receiving - receivingVoice),
+                  ),
                 for (final m in view.messages.reversed)
                   switch (m.file?.problem) {
                     ChatFileProblem.incomplete => _ChatNotice(
-                      text: texts.imageIncomplete(contact.name),
+                      text: m.file?.kind == PieceKind.voice
+                          ? texts.voiceIncomplete(contact.name)
+                          : texts.imageIncomplete(contact.name),
                     ),
                     ChatFileProblem.unreadable => _ChatNotice(
-                      text: texts.imageUnreadable(contact.name),
+                      text: m.file?.kind == PieceKind.voice
+                          ? texts.voiceUnreadable(contact.name)
+                          : texts.imageUnreadable(contact.name),
                     ),
                     // Keyed: a picture is read once, for its own message.
                     null => _Bubble(
@@ -290,7 +385,24 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                         .read(chatImageDraftProvider(widget.contactId).notifier)
                         .take,
             )
+          else if (recorded != null)
+            VoiceDraftPanel(
+              clip: recorded,
+              onSend: _sending ? null : _sendVoice,
+              onCancel: _sending ? null : _voice.take,
+            )
           else ...[
+            if (voiceText != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                child: Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    voiceText,
+                    style: TextStyle(color: context.sha.danger),
+                  ),
+                ),
+              ),
             if (draft.status == ChatImageDraftStatus.unusable ||
                 draft.status == ChatImageDraftStatus.failed)
               Padding(
@@ -330,33 +442,49 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                             )
                           : const Icon(Icons.image_outlined),
                     ),
-                    Expanded(
-                      child: TextField(
-                        controller: _input,
-                        minLines: 1,
-                        maxLines: 5,
-                        maxLength: MessagingService.maxTextLength,
-                        buildCounter: _hideCounter,
-                        // Ask the keyboard not to learn from what is typed,
-                        // unless the user has turned it off (F17).
-                        enableIMEPersonalizedLearning: !incognito,
-                        textCapitalization: TextCapitalization.sentences,
-                        onSubmitted: (_) => _send(),
-                        decoration: InputDecoration(
-                          hintText: texts.messageHint,
-                          filled: true,
-                          fillColor: context.sha.surfaceHigh,
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 20,
-                            vertical: 14,
-                          ),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(26),
-                            borderSide: BorderSide.none,
+                    // Kept in its place while it is held, so that the
+                    // finger is still followed.
+                    VoiceButton(
+                      key: const ValueKey('voice-button'),
+                      recording: recording,
+                      onHold: _sending ? null : _holdVoice,
+                      onRelease: _voice.release,
+                      onTap: recording
+                          ? null
+                          : () => ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text(texts.recordVoiceHint)),
+                            ),
+                    ),
+                    if (recording)
+                      Expanded(child: VoiceRecordingBar(recording: voice))
+                    else
+                      Expanded(
+                        child: TextField(
+                          controller: _input,
+                          minLines: 1,
+                          maxLines: 5,
+                          maxLength: MessagingService.maxTextLength,
+                          buildCounter: _hideCounter,
+                          // Ask the keyboard not to learn from what is typed,
+                          // unless the user has turned it off (F17).
+                          enableIMEPersonalizedLearning: !incognito,
+                          textCapitalization: TextCapitalization.sentences,
+                          onSubmitted: (_) => _send(),
+                          decoration: InputDecoration(
+                            hintText: texts.messageHint,
+                            filled: true,
+                            fillColor: context.sha.surfaceHigh,
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 20,
+                              vertical: 14,
+                            ),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(26),
+                              borderSide: BorderSide.none,
+                            ),
                           ),
                         ),
                       ),
-                    ),
                     const SizedBox(width: 8),
                     IconButton.filled(
                       tooltip: texts.send,
@@ -594,8 +722,27 @@ class _Bubble extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
-            // A voice message has no player in the chat yet (F27 part 3).
-            if (file != null && file.kind == PieceKind.image)
+            if (file != null && file.kind == PieceKind.voice)
+              ChatVoice(
+                contact: contact,
+                message: message,
+                style: TextStyle(
+                  fontSize: 15,
+                  height: 21 / 15,
+                  color: out
+                      ? context.sha.bubbleOutgoingText
+                      : context.sha.text,
+                ),
+                goneStyle: TextStyle(
+                  fontSize: 15,
+                  height: 21 / 15,
+                  fontStyle: FontStyle.italic,
+                  color: out
+                      ? context.sha.bubbleOutgoingText
+                      : context.sha.text,
+                ),
+              )
+            else if (file != null)
               ChatPicture(
                 contact: contact,
                 message: message,

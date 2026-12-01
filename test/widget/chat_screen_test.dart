@@ -16,12 +16,15 @@ import 'package:sha/features/chat/chat_screen.dart';
 import 'package:sha/features/chat/message_store.dart';
 import 'package:sha/features/chat/messaging_service.dart';
 import 'package:sha/features/chat/pieces.dart';
+import 'package:sha/features/chat/voice_clip.dart';
 import 'package:sha/features/contacts/contacts_store.dart';
 import 'package:sha/features/transport/transport.dart';
 import 'package:sha/features/transport/transport_settings.dart';
 import 'package:sha/l10n/texts_sv.dart';
 
+import '../support/fake_voice.dart';
 import '../support/in_memory_vault.dart';
+import '../support/test_clip.dart';
 import '../support/test_jpeg.dart';
 
 const _noServer =
@@ -71,7 +74,29 @@ final class _Messaging extends MessagingService {
   _Messaging() : super(ShaCryptoService(vault: InMemoryVault()));
 
   final List<Uint8List> sent = [];
+  final List<Uint8List> voices = [];
   bool refuse = false;
+
+  @override
+  Future<(List<OlmOutgoing>, ChatMessage)> sendVoice({
+    required Contact contact,
+    required Uint8List clip,
+  }) async {
+    if (refuse) throw const VoiceException();
+    voices.add(clip);
+    final id = 'v${voices.length}';
+    return (
+      const <OlmOutgoing>[],
+      ChatMessage(
+        id: ChatMessage.fileMessageId(id, outgoing: true),
+        outgoing: true,
+        sentAt: DateTime(2026, 12, 1, 12),
+        text: null,
+        pending: true,
+        file: ChatFile(id, kind: PieceKind.voice),
+      ),
+    );
+  }
 
   @override
   Future<(List<OlmOutgoing>, ChatMessage)> sendImage({
@@ -142,9 +167,14 @@ Future<ProviderContainer> _pumpChat(
   ChatImagePlatform? chooser,
   MessagingService? messaging,
   ChatFiles? files,
+  FakeVoice? voice,
 }) async {
   final container = ProviderContainer(
     overrides: [
+      if (voice != null) ...[
+        voiceRecorderPlatformProvider.overrideWithValue(voice),
+        voicePlayerPlatformProvider.overrideWithValue(voice),
+      ],
       keyVaultProvider.overrideWithValue(InMemoryVault()),
       if (chooser != null) chatImagePlatformProvider.overrideWithValue(chooser),
       if (messaging != null) ...[
@@ -396,17 +426,236 @@ void main() {
     expect(find.byType(InteractiveViewer), findsOneWidget);
   });
 
-  testWidgets('a voice message has no player yet (F27 part 3): it is not '
-      'given to the picture decoder', (tester) async {
+  testWidgets('a voice message in the chat is read through ChatFiles, says '
+      'how long it is, and is played and stopped from its button (0018)', (
+    tester,
+  ) async {
     final files = _Files();
-    final container = await _pumpChat(tester, files: files);
+    final phone = FakeVoice();
+    final clip = testClip(200);
+    files.byMessage['file:in:v'] = clip;
+    final container = await _pumpChat(tester, files: files, voice: phone);
+    final store = container.read(messageStoreProvider.notifier);
+    store.add(_peerId, _fileMessage('v', kind: PieceKind.voice));
+    await tester.pumpAndSettle();
+    expect(files.asked, ['file:in:v']);
+    expect(find.text('0:12'), findsOneWidget);
+    expect(find.byType(ChatPicture), findsNothing);
+    expect(find.text('Meddelandet kunde inte läsas.'), findsNothing);
+    // Nothing is played before the button is pressed.
+    expect(phone.calls, isEmpty);
+
+    await tester.tap(find.byTooltip('Spela upp'));
+    await tester.pumpAndSettle();
+    expect(phone.played.single, clip);
+    expect(find.byTooltip('Stoppa'), findsOneWidget);
+    phone.sayPlayer(VoicePlayerSignal.played);
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Spela upp'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Spela upp'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Stoppa'));
+    await tester.pumpAndSettle();
+    expect(phone.calls, ['play', 'play', 'stopPlaying']);
+    expect(find.byTooltip('Spela upp'), findsOneWidget);
+
+    // One the phone cannot play says so.
+    await tester.tap(find.byTooltip('Spela upp'));
+    await tester.pumpAndSettle();
+    phone.sayPlayer(VoicePlayerSignal.failed);
+    await tester.pumpAndSettle();
+    expect(find.text('Röstmeddelandet kan inte spelas upp.'), findsOneWidget);
+    expect(find.byTooltip('Spela upp'), findsNothing);
+  });
+
+  testWidgets('a voice message whose file is gone, or is no voice message, '
+      'says so and has no button', (tester) async {
+    final files = _Files();
+    files.byMessage['file:in:bad'] = testJpeg();
+    final container = await _pumpChat(tester, files: files, voice: FakeVoice());
+    final store = container.read(messageStoreProvider.notifier);
+    store.add(_peerId, _fileMessage('gone', kind: PieceKind.voice));
+    store.add(_peerId, _fileMessage('bad', kind: PieceKind.voice));
+    await tester.pumpAndSettle();
+    expect(find.text('Röstmeddelandet kan inte spelas upp.'), findsNWidgets(2));
+    expect(find.byTooltip('Spela upp'), findsNothing);
+    expect(find.byType(ChatPicture), findsNothing);
+  });
+
+  testWidgets('what is being played stops when the chat is closed', (
+    tester,
+  ) async {
+    final files = _Files();
+    final phone = FakeVoice();
+    files.byMessage['file:in:v'] = testClip(20);
+    final container = await _pumpChat(tester, files: files, voice: phone);
     container
         .read(messageStoreProvider.notifier)
         .add(_peerId, _fileMessage('v', kind: PieceKind.voice));
     await tester.pumpAndSettle();
-    expect(find.text('Meddelandet kunde inte läsas.'), findsOneWidget);
-    expect(find.byType(ChatPicture), findsNothing);
-    expect(files.asked, isEmpty);
+    await tester.tap(find.byTooltip('Spela upp'));
+    await tester.pumpAndSettle();
+    expect(phone.calls, ['play']);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump();
+    expect(phone.calls, ['play', 'stopPlaying']);
+  });
+
+  testWidgets('the microphone button: a short press says how it is used; '
+      'held without the permission, the app explains before Android asks, '
+      'and a no is said (0018, "Texter i appen")', (tester) async {
+    final phone = FakeVoice()..permitted = false;
+    await _pumpChat(tester, voice: phone);
+    final button = find.byKey(const ValueKey('voice-button'));
+    await tester.tap(button);
+    await tester.pump();
+    expect(
+      find.text('Håll in knappen för att spela in ett röstmeddelande.'),
+      findsOneWidget,
+    );
+    expect(phone.calls, isEmpty);
+
+    await tester.longPress(button);
+    await tester.pumpAndSettle();
+    expect(
+      find.text(
+        'SHA behöver mikrofonen för att spela in röstmeddelanden. Den '
+        'används bara medan du håller in knappen. Ljudet skickas och sparas '
+        'bara krypterat.',
+      ),
+      findsOneWidget,
+    );
+    expect(phone.calls, ['hasPermission']);
+    // "Avbryt": Android is not asked.
+    await tester.tap(find.text('Avbryt'));
+    await tester.pumpAndSettle();
+    expect(phone.calls, ['hasPermission']);
+
+    await tester.longPress(button);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Fortsätt'));
+    await tester.pumpAndSettle();
+    expect(phone.calls.last, 'requestPermission');
+    expect(phone.calls, isNot(contains('start')));
+    expect(
+      find.text(
+        'Mikrofonen är avstängd för SHA. Du kan ge behörighet i telefonens '
+        'inställningar.',
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('held: "Spelar in …" with the time and a bar for what is '
+      'left; let go: the voice message is shown and sent or dropped', (
+    tester,
+  ) async {
+    final phone = FakeVoice();
+    final messaging = _Messaging();
+    await _pumpChat(tester, voice: phone, messaging: messaging);
+    final button = find.byKey(const ValueKey('voice-button'));
+
+    Future<TestGesture> hold() async {
+      final gesture = await tester.startGesture(tester.getCenter(button));
+      await tester.pump(const Duration(milliseconds: 600));
+      await tester.pump();
+      await tester.pump();
+      return gesture;
+    }
+
+    var gesture = await hold();
+    expect(phone.calls, ['hasPermission', 'start']);
+    expect(find.text('Spelar in … 0:00'), findsOneWidget);
+    expect(find.byType(TextField), findsNothing);
+    phone.say(VoiceRecorderSignal.progress, VoiceClip.maxBytes ~/ 2);
+    await tester.pump(const Duration(seconds: 2));
+    expect(find.text('Spelar in … 0:02'), findsOneWidget);
+    final bar = tester.widget<LinearProgressIndicator>(
+      find.byType(LinearProgressIndicator),
+    );
+    expect(bar.value, 0.5);
+    phone.say(VoiceRecorderSignal.full);
+    await tester.pump();
+    expect(
+      find.text('Längre än så kan ett röstmeddelande inte bli. Släpp knappen.'),
+      findsOneWidget,
+    );
+
+    phone.recorded = testClip(200);
+    await gesture.up();
+    await tester.pumpAndSettle();
+    expect(find.text('Röstmeddelande 0:12'), findsOneWidget);
+    expect(button, findsNothing);
+    expect(messaging.voices, isEmpty, reason: 'not sent before "Skicka"');
+    await tester.tap(find.text('Skicka'));
+    await tester.pumpAndSettle();
+    expect(messaging.voices.single, phone.recorded);
+    expect(find.text('Röstmeddelande 0:12'), findsNothing);
+    expect(find.byType(TextField), findsOneWidget);
+
+    // "Avbryt" drops it.
+    gesture = await hold();
+    await gesture.up();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Avbryt'));
+    await tester.pumpAndSettle();
+    expect(messaging.voices, hasLength(1));
+    expect(find.byType(TextField), findsOneWidget);
+
+    // The app left the front while the button was held.
+    gesture = await hold();
+    expect(find.text('Spelar in … 0:00'), findsOneWidget);
+    phone.say(VoiceRecorderSignal.discarded);
+    await tester.pump();
+    expect(find.text('Inspelningen avbröts och slängdes.'), findsOneWidget);
+    expect(find.byType(TextField), findsOneWidget);
+    await gesture.up();
+    await tester.pumpAndSettle();
+    expect(phone.calls.where((c) => c == 'stop'), hasLength(2));
+    expect(find.text('Röstmeddelande 0:12'), findsNothing);
+  });
+
+  testWidgets('what the chat says about voice messages that did not come '
+      'through, and while one is on its way in (0018)', (tester) async {
+    final container = await _pumpChat(tester);
+    final store = container.read(messageStoreProvider.notifier);
+    store.add(
+      _peerId,
+      _fileMessage(
+        'late',
+        problem: ChatFileProblem.incomplete,
+        kind: PieceKind.voice,
+      ),
+    );
+    store.add(
+      _peerId,
+      _fileMessage(
+        'bad',
+        problem: ChatFileProblem.unreadable,
+        kind: PieceKind.voice,
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Ett röstmeddelande från Jonas kom inte fram helt.'),
+      findsOneWidget,
+    );
+    expect(
+      find.text('Ett röstmeddelande från Jonas kunde inte spelas upp.'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('En bild'), findsNothing);
+
+    container.read(incomingFilesProvider.notifier).set({_peerId: 3});
+    container.read(incomingVoiceProvider.notifier).set({_peerId: 1});
+    await tester.pumpAndSettle();
+    expect(find.text('Röstmeddelandet tas emot …'), findsOneWidget);
+    expect(find.text('2 bilder tas emot …'), findsOneWidget);
+    container.read(incomingVoiceProvider.notifier).set({_peerId: 3});
+    await tester.pumpAndSettle();
+    expect(find.text('3 röstmeddelanden tas emot …'), findsOneWidget);
+    expect(find.textContaining('bilder'), findsNothing);
   });
 
   testWidgets('a small picture is not drawn larger than it is, and a tall '

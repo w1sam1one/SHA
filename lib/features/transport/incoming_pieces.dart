@@ -107,9 +107,15 @@ final class IncomingPieces {
   int get waiting => _waiting.length;
 
   /// How many files wait for more pieces, per contact that has any.
-  Map<String, int> get waitingByContact {
+  Map<String, int> get waitingByContact => _count(null);
+
+  /// As [waitingByContact], of the voice messages only (0018).
+  Map<String, int> get voiceWaitingByContact => _count(PieceKind.voice);
+
+  Map<String, int> _count(PieceKind? only) {
     final counts = <String, int>{};
-    for (final (contactId, _) in _waiting.keys) {
+    for (final MapEntry(key: (contactId, _), value: file) in _waiting.entries) {
+      if (only != null && file.kind != only) continue;
       counts[contactId] = (counts[contactId] ?? 0) + 1;
     }
     return counts;

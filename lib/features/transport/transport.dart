@@ -13,6 +13,7 @@ import '../chat/message_store.dart';
 import '../chat/messaging_service.dart';
 import '../chat/pieces.dart';
 import '../chat/voice_clip.dart';
+import '../chat/voice_draft.dart';
 import '../contacts/contacts_store.dart';
 import '../profile/contact_profiles.dart';
 import 'fetch_plan.dart';
@@ -190,6 +191,11 @@ class IncomingFiles extends Notifier<Map<String, int>> {
 }
 
 final incomingFilesProvider = NotifierProvider<IncomingFiles, Map<String, int>>(
+  IncomingFiles.new,
+);
+
+/// How many of [incomingFilesProvider] are voice messages (0018).
+final incomingVoiceProvider = NotifierProvider<IncomingFiles, Map<String, int>>(
   IncomingFiles.new,
 );
 
@@ -446,6 +452,7 @@ class Transport {
         ),
     };
     _ref.read(chatFilesProvider).forgetAll();
+    _ref.read(voicePlayingProvider.notifier).stop().ignore();
     _ref
         .read(messageStoreProvider.notifier)
         .removeWhereIn(
@@ -501,6 +508,9 @@ class Transport {
     _ref.read(contactProfilesProvider.notifier).forget(contact.id);
     _ref.read(chatFilesProvider).forgetContact(contact.id);
     _ref.invalidate(chatImageDraftProvider(contact.id));
+    // Nothing of theirs is recorded for, or played, any more (0018).
+    _ref.invalidate(voiceDraftProvider(contact.id));
+    _ref.read(voicePlayingProvider.notifier).stop().ignore();
     await _pieces.forget(contact.id);
   }
 
@@ -544,8 +554,12 @@ class Transport {
     markShown: (id) => _crypto.olm.markShown(id),
     onFile: _fileEnded,
     now: _now,
-    onChange: () =>
-        _ref.read(incomingFilesProvider.notifier).set(_pieces.waitingByContact),
+    onChange: () {
+      _ref.read(incomingFilesProvider.notifier).set(_pieces.waitingByContact);
+      _ref
+          .read(incomingVoiceProvider.notifier)
+          .set(_pieces.voiceWaitingByContact);
+    },
   );
 
   /// A file that came in pieces has ended (0017, "Mottagaren" 4 to 7).

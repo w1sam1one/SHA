@@ -256,6 +256,50 @@ final class SvTexts extends AppTexts {
   String imageUnreadable(String name) => 'En bild från $name kunde inte visas.';
 
   @override
+  String get recordVoice => 'Spela in röstmeddelande';
+  @override
+  String get recordVoiceHint =>
+      'Håll in knappen för att spela in ett röstmeddelande.';
+  @override
+  String get voiceExplain =>
+      'SHA behöver mikrofonen för att spela in röstmeddelanden. Den används '
+      'bara medan du håller in knappen. Ljudet skickas och sparas bara '
+      'krypterat.';
+  @override
+  String get voiceDenied =>
+      'Mikrofonen är avstängd för SHA. Du kan ge behörighet i telefonens '
+      'inställningar.';
+  @override
+  String voiceRecording(String time) => 'Spelar in … $time';
+  @override
+  String get voiceLeft => 'Utrymme kvar';
+  @override
+  String get voiceFull =>
+      'Längre än så kan ett röstmeddelande inte bli. Släpp knappen.';
+  @override
+  String get voiceDiscarded => 'Inspelningen avbröts och slängdes.';
+  @override
+  String get voiceFailed => 'Det gick inte att spela in.';
+  @override
+  String get voiceLabel => 'Röstmeddelande';
+  @override
+  String get voicePlay => 'Spela upp';
+  @override
+  String get voiceStop => 'Stoppa';
+  @override
+  String get voiceGone => 'Röstmeddelandet kan inte spelas upp.';
+  @override
+  String voiceReceiving(int count) => count == 1
+      ? 'Röstmeddelandet tas emot …'
+      : '$count röstmeddelanden tas emot …';
+  @override
+  String voiceIncomplete(String name) =>
+      'Ett röstmeddelande från $name kom inte fram helt.';
+  @override
+  String voiceUnreadable(String name) =>
+      'Ett röstmeddelande från $name kunde inte spelas upp.';
+
+  @override
   String get contactsTitle => 'Kontakter';
   @override
   String get scan => 'Skanna';

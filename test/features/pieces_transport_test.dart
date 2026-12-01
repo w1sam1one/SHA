@@ -97,6 +97,7 @@ void main() {
     expect(await bob.crypto.olm.inbox(), hasLength(2));
     // The chat can say that a file is on its way in (F26b part 3).
     expect(bob.container.read(incomingFilesProvider), {bob.peer.id: 1});
+    expect(bob.container.read(incomingVoiceProvider), isEmpty);
 
     await bob.restart();
     final files = bob.noteFiles();

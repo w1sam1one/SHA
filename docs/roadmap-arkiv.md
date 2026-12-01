@@ -253,6 +253,19 @@ Det som pågår och är kvar står i `ROADMAP.md`, och loggen i
   Ej verifierat: allt på en riktig telefon (väljaren, hur bilderna ser ut,
   minnet med många bilder, hur snabbt valvet läser 1 MB). Kända gränser
   står i `docs/granskning/ogranskat.md`, "Skärmen för bilder".
+- [x] **F27 – Röstmeddelanden** (0018), med `RECORD_AUDIO`, märkt
+  `OGRANSKAT (0017)`, **byggt 2026-12-01** i tre PR:er:
+  - del 1: behörigheten i manifestet och CI, inspelningen i minnet
+    (`VoiceChannel.kt`) och appens kontroll av ljudfilen (`VoiceClip`,
+    `CleanAdts`);
+  - del 2: uppspelning från minnet, och skicka och ta emot som bitar med
+    `"k":"röst"` (`MessagingService.sendVoice`, `Transport._fileEnded`);
+  - del 3: skärmen och texterna (`voice_draft.dart`, `chat_voice.dart`):
+    knappen att hålla in, förklaringen före Androids fråga, tiden och
+    stapeln, spelaren i chatten och beskeden om röstmeddelanden.
+  Ej verifierat: allt på en riktig telefon (mikrofonen, Androids fråga,
+  att ljudet hörs, knappen med TalkBack). Kända gränser står i
+  `docs/granskning/ogranskat.md`, "Röstmeddelanden".
 
 ### F17, gjorda delpunkter
 

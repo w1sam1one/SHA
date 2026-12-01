@@ -56,6 +56,34 @@ void main() {
     expect(sv.imageGone, 'Bilden kan inte visas.');
   });
 
+  test('the texts about voice messages, in the words of 0018', () {
+    expect(
+      sv.voiceExplain,
+      'SHA behöver mikrofonen för att spela in röstmeddelanden. Den används '
+      'bara medan du håller in knappen. Ljudet skickas och sparas bara '
+      'krypterat.',
+    );
+    expect(
+      sv.voiceDenied,
+      'Mikrofonen är avstängd för SHA. Du kan ge behörighet i telefonens '
+      'inställningar.',
+    );
+    expect(sv.voiceRecording('0:12'), 'Spelar in … 0:12');
+    expect(sv.voiceDiscarded, 'Inspelningen avbröts och slängdes.');
+    expect(sv.voiceReceiving(1), 'Röstmeddelandet tas emot …');
+    expect(sv.voiceReceiving(3), '3 röstmeddelanden tas emot …');
+    expect(
+      sv.voiceIncomplete('Jonas'),
+      'Ett röstmeddelande från Jonas kom inte fram helt.',
+    );
+    expect(
+      sv.voiceUnreadable('Jonas'),
+      'Ett röstmeddelande från Jonas kunde inte spelas upp.',
+    );
+    expect(sv.voiceLabel, 'Röstmeddelande');
+    expect(sv.voiceGone, 'Röstmeddelandet kan inte spelas upp.');
+  });
+
   test('the server texts', () {
     expect(
       sv.serverFull,
