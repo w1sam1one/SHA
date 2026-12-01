@@ -202,6 +202,36 @@ abstract class AppTexts {
   String imageIncomplete(String name);
   String imageUnreadable(String name);
 
+  // Röstmeddelanden (0018, "Texter i appen").
+
+  /// What the button that records is called, and what a short press says.
+  String get recordVoice;
+  String get recordVoiceHint;
+
+  /// Before Android's question about the microphone.
+  String get voiceExplain;
+  String get voiceDenied;
+
+  /// While the button is held. [time] is "0:12".
+  String voiceRecording(String time);
+
+  /// The bar under [voiceRecording], for a screen reader.
+  String get voiceLeft;
+  String get voiceFull;
+  String get voiceDiscarded;
+  String get voiceFailed;
+
+  /// What a voice message in the chat is called.
+  String get voiceLabel;
+  String get voicePlay;
+  String get voiceStop;
+
+  /// In place of a voice message whose file is gone or cannot be played.
+  String get voiceGone;
+  String voiceReceiving(int count);
+  String voiceIncomplete(String name);
+  String voiceUnreadable(String name);
+
   // Kontakter.
   String get contactsTitle;
   String get scan;

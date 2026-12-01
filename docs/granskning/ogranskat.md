@@ -477,20 +477,51 @@ annat ändras. Märkt `OGRANSKAT (G15)`.
     `MediaDataSource`), en i taget, och stoppas när appen inte längre är
     i förgrunden. Kontakten bestämmer innehållet i ramarna, så telefonens
     AAC-avkodare får data som appen inte har kunnat granska;
-  - **finns inte än (del 3):** knappen, spelaren i chatten och texterna.
-    Tills dess visar chatten ett röstmeddelande som "kunde inte läsas",
-    och beskeden om en fil som inte kom fram säger "bild". Ingen kan
-    skicka röst från appen förrän del 3 finns. Ett röstmeddelande som
-    ändå kommer räknas som visat, så med "Spara inte" lämnar det valvet
-    utan att ha gått att höra. Signalen `played` säger inte vilket klipp
-    som tog slut, och inget stoppar uppspelningen när en kontakt tas
-    bort, chattarna raderas eller appen låses i förgrunden: det hör till
-    del 3, där `play` först anropas;
   - att uppspelningen stoppas i bakgrunden är **läst och kontrollerat i
     källkoden** (`microphone_test.dart`), inte kört;
   - **ej verifierat:** att ljudet hörs och hur det låter (emulatorn i CI
     har inget ljud), och uppspelning av ADTS från minnet på riktiga
     telefoner från Android 9.
+
+- **Röstmeddelanden: skärmen (F27, del 3; 0018).** `voice_draft.dart`,
+  `chat_voice.dart`, `chat_screen.dart`:
+  - mikrofonen slås på när knappen hålls in och av när den släpps.
+    Inspelningen skickas inte då: chatten visar hur lång den är, och
+    användaren väljer "Skicka" eller "Avbryt". Det står inte i 0018, som
+    bara säger att knappen hålls in; det är gjort som för bilderna, så
+    att inget skickas av misstag;
+  - en inspelning som inte är skickad ligger kvar **i minnet** tills den
+    skickas, avbryts, kontakten tas bort eller appen stängs, också medan
+    appen är låst. Den skrivs aldrig till lagringen;
+  - tiden under inspelningen räknas med telefonens klocka, en gång i
+    sekunden; stapeln visar hur mycket av 960 000 byte som är kvar;
+  - telefonens signal att ett röstmeddelande har tagit slut säger inte
+    vilket. Appen räknar en signal som kommer medan ett nytt startas
+    till det gamla (`VoicePlaying`). Det bygger på ordningen i
+    `VoiceChannel.kt`, där det gamla stoppas före svaret;
+  - uppspelningen stoppas när chatten stängs, när kontakten tas bort
+    och vid "Radera alla chattar". När appen låses ligger chatten kvar
+    under låset; då är det `MainActivity.onPause` som stoppar ljudet,
+    när appen lämnar förgrunden. Den stoppas
+    **inte** när ett annat samtal eller en annan app vill ha ljudet:
+    appen ber inte Android om ljudfokus;
+  - inspelningen tas ur utkastet innan den skickas, så att den aldrig
+    skickas två gånger. Går sändningen inte, är inspelningen borta, och
+    ett fel från appens egen kontroll visas som "Det gick inte att spela
+    in." (samma mönster som för bilder);
+  - om appen går i bakgrunden i samma ögonblick som knappen släpps kan
+    beskedet "Inspelningen avbröts och slängdes." utebli. Inget sparas;
+  - ett mottaget röstmeddelande räknas som visat när det syns i chatten,
+    inte när det har spelats. Med "Spara inte" lämnar det valvet då och
+    går att spela tills appen stängs;
+  - **knappen med TalkBack är inte byggd för det:** att hålla in en knapp
+    med en skärmläsare ger en start och ett stopp direkt efter varandra.
+    Den som använder TalkBack kan lyssna men i praktiken inte spela in.
+    Det behöver ett eget sätt (tryck för start, tryck för stopp) och
+    ägarens ord på texten;
+  - **ej verifierat:** allt på en riktig telefon: mikrofonen, Androids
+    fråga, att fingret följs medan fältet byts mot "Spelar in …", och
+    hur det låter. Widgettesterna kör med en låtsad telefon.
 
 ## Byggs inte i prototypen, men står i listan sist i 0004
 

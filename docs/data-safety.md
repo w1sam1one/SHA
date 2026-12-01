@@ -73,9 +73,10 @@ avinstallation allt.
   skrivs okrypterat till lagringen, och en inspelning slängs när appen
   inte längre är i förgrunden
   (`android/app/src/main/kotlin/se/sha/sha/voice/VoiceChannel.kt`,
-  `MainActivity.onPause`). **Läget 2026-12-01 (F27, del 2):** inspelningen,
-  uppspelningen och sändningen finns i koden, men det finns ännu ingen
-  knapp i appen, så inget spelas in eller skickas.
+  `MainActivity.onPause`). Mikrofonen slås på när användaren håller in
+  knappen i en chatt och av när den släpps; inspelningen skickas först
+  när användaren trycker på "Skicka"
+  (`lib/features/chat/voice_draft.dart`).
 - `USE_BIOMETRIC`: bara för app-låset (0011 (B)). Telefonens eget lås,
   till exempel fingeravtryck, PIN-kod eller mönster; appen får bara veta ja
   eller nej, och

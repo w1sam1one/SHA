@@ -12,6 +12,7 @@ import 'package:sha/features/chat/chat_files.dart';
 import 'package:sha/features/chat/message_store.dart';
 import 'package:sha/features/chat/pieces.dart';
 import 'package:sha/features/chat/voice_clip.dart';
+import 'package:sha/features/transport/transport.dart';
 
 import '../support/test_jpeg.dart';
 import '../support/two_apps.dart';
@@ -53,6 +54,7 @@ extension on App {
     Uint8List bytes,
     PieceKind kind, {
     String whole = 'rå',
+    int? first,
   }) async {
     var n = 0;
     final texts = [
@@ -66,7 +68,11 @@ extension on App {
       ))
         piece.encode(),
     ];
-    await crypto.olm.encryptAll(peer.olm!.identityKey, texts);
+    await crypto.olm.encryptAll(
+      peer.olm!.identityKey,
+      // Only the [first] pieces, if given: the rest never come.
+      first == null ? texts : texts.sublist(0, first),
+    );
     await transport.sendPending();
   }
 }
@@ -132,6 +138,26 @@ void main() {
     }
     expect(await alice.crypto.olm.outbox(), isEmpty);
     expect(await alice.crypto.olm.files(), isEmpty);
+  });
+
+  test('while pieces of a voice message wait, the chat can say that a '
+      'voice message is on its way in (F27 part 3)', () async {
+    final (alice, bob) = await met();
+    await alice.sendRaw(clipOf(313), PieceKind.voice, whole: 'v', first: 2);
+    await bob.fetchAll();
+    expect(bob.messages, isEmpty);
+    expect(bob.container.read(incomingFilesProvider), {bob.peer.id: 1});
+    expect(bob.container.read(incomingVoiceProvider), {bob.peer.id: 1});
+    // Pieces of a picture too: one of the two files is a voice message.
+    await alice.sendRaw(
+      Uint8List(100000),
+      PieceKind.image,
+      whole: 'p',
+      first: 1,
+    );
+    await bob.fetchAll();
+    expect(bob.container.read(incomingFilesProvider), {bob.peer.id: 2});
+    expect(bob.container.read(incomingVoiceProvider), {bob.peer.id: 1});
   });
 
   test('what a contact sends is checked by what it says it is: a picture '
