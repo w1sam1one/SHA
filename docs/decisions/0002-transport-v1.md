@@ -34,6 +34,9 @@ nu enligt 0004 och [`docs/ROADMAP.md`](../ROADMAP.md).*
   av intervall: 1, 5, 15 eller 60 minuter. **Ändrat av ägaren 2026-11-30**
   (`CLAUDE.md` "Målet", #89): 5, 10 eller 30 sekunder, 1, 5, 15 eller 60
   minuter, eller ett eget värde på minst 5 sekunder. Byggt i F19.
+  **Ändrat igen av ägaren 2026-11-30** (0016, fråga 2 och G17): "Direkt
+  (medan appen är öppen)" ersätter 5, 10 och 30 sekunder, och ett eget
+  värde är minst 1 minut. Byggt i F25c.
 - VPN är en rekommendation till användaren, inte en funktion i appen.
 - Tor eller liknande är uppskjutet. Ändrat 2026-11-30 (0019, ägarens
   beslut): Tor via Orbot byggs som ett val i appen (F28); en .onion-server
