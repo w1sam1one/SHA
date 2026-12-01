@@ -15,6 +15,11 @@ Det behövs inget telefonnummer och inget konto.
 Vad appen gör, och vad servern ser, står i appens "Teknisk information" och
 i [integritetspolicyn](integritetspolicy.md).
 
+Vill du inte att servern ska se din IP-adress kan du använda VPN, eller
+låta appens trafik gå genom Tor med appen Orbot: med valet "Använd Tor
+(kräver Orbot)" under Inställningar, eller med Orbots VPN-läge. Med Orbots
+VPN-läge kan du inte samtidigt använda en annan VPN-app.
+
 *Anteckning, publiceras inte: texten från `docs/butikstexter.md` ("Så
 fungerar det", "Vad servern ser" och "Bra att veta") läggs in här när ägaren
 har godkänt den (G10, när hemsidan publiceras). Den filen är ett internt utkast och ska inte länkas

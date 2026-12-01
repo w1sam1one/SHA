@@ -94,6 +94,12 @@ const technicalSv = TechnicalInfo(
             'kan ändå se och spara trafiken.',
         'Vi rekommenderar VPN om du inte vill att servern ska se din '
             'IP-adress.',
+        'Med valet "Använd Tor (kräver Orbot)" ansluter appen bara till '
+            'Orbots port på telefonen, och aldrig direkt till servern. '
+            'Appen kan inte kontrollera att det är Orbot som svarar '
+            'på telefonen. Du kan också använda Orbots VPN-läge i stället '
+            'för det här valet; då kan du inte samtidigt använda en annan '
+            'VPN-app.',
         'Appen hämtar bara när den är öppen. Med valet "Direkt" väntar '
             'en fråga hos servern så länge appen är öppen. Med de andra '
             'valen hämtar appen en gång inom några sekunder när du öppnar '

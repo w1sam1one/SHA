@@ -45,6 +45,14 @@ i serverns minne så länge det kommer anrop från den, även från andra på
 samma nät, och tas bort senast 90 sekunder efter det senaste. Den som
 driver servern och leverantören av den kan ändå se och spara trafiken.
 
+**Tor är frivilligt** (Inställningar › Server och hämtning, "Använd Tor
+(kräver Orbot)"). Orbot är en annan app, som du installerar själv. När
+valet är på går appens trafik till servern genom Orbot och Tor-nätet.
+Servern ser då en adress i Tor-nätet i stället för din IP-adress. Allt
+annat under "Vad servern ser" gäller som förut. Appen kan inte kontrollera
+att det är Orbot som svarar på telefonen. Är Orbot inte igång skickar och
+hämtar appen ingenting.
+
 **Ditt eget namn och din egen bild** är frivilliga (Inställningar › Om
 dig). De skickas krypterade till dina kontakter, som ett meddelande, och
 servern kan inte läsa dem. Servern ser att ett paket går till varje kontakt,
@@ -121,6 +129,14 @@ the spam limit it is kept in the server's memory while requests come from
 it, also from others on the same network, and removed at most 90 seconds
 after the last one. Whoever runs the server, and its provider, can still
 see and save the traffic.
+
+**Tor is optional** (Settings › Server and fetching, "Use Tor (requires
+Orbot)"). Orbot is another app, which you install yourself. When the
+choice is on, the app's traffic to the server goes through Orbot and the
+Tor network. The server then sees an address in the Tor network instead of
+your IP address. Everything else under "What the server sees" applies as
+before. The app cannot check that it is Orbot that answers on the phone.
+If Orbot is not running, the app sends and fetches nothing.
 
 **Your own name and picture** are optional (Settings › About you). They are
 sent encrypted to your contacts, as a message, and the server cannot read

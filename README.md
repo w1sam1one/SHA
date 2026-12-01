@@ -153,7 +153,8 @@ Texten fylls ut till fem fasta storlekar innan Olm krypterar den. Detaljer i
 
 - Se [`docs/ROADMAP.md`](docs/ROADMAP.md). Olm, kontakter som sparas och
   servern finns sedan P3–P6.
-- Tor/mixnät och täcktrafik mot servern.
+- En .onion-server, mixnät och täcktrafik mot servern. Tor via Orbot
+  finns som ett val i appen (F28).
 - App-låset steg 2: valvets nyckel kräver att telefonen har låsts upp
   (0011, efter G6). Steg 1, låsskärmen, finns sedan F4.
 

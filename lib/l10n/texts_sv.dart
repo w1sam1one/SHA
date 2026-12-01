@@ -212,6 +212,10 @@ final class SvTexts extends AppTexts {
   @override
   String get serverBusy =>
       'Servern är upptagen. Appen försöker igen om en stund.';
+  @override
+  String get torNoOrbot =>
+      'Appen når inte Orbot. Starta Orbot, eller stäng av Tor under '
+      'Inställningar.';
 
   static const String _meetAgain =
       'Händer det igen, träffas och skanna varandras QR-koder på nytt.';
@@ -469,6 +473,27 @@ final class SvTexts extends AppTexts {
       'den som driver servern kan ändå se och spara trafiken. Vi '
       'rekommenderar VPN om du inte vill att servern ska se din '
       'IP-adress.';
+  @override
+  String get torHeading => 'Tor';
+  @override
+  String get torUse => 'Använd Tor (kräver Orbot)';
+  @override
+  String get torText =>
+      'När det här är på går appens trafik till servern genom Orbot och '
+      'Tor-nätet. Servern ser då en adress i Tor-nätet i stället för din '
+      'IP-adress. Den ser fortfarande när du skickar och hämtar, och hur '
+      'stora paketen är. Är Orbot inte igång skickar och hämtar appen '
+      'ingenting.';
+  @override
+  String torPort(int port) => 'Orbots port: $port';
+  @override
+  String get torPortChange => 'Ändra port';
+  @override
+  String get torPortTitle => 'Orbots port';
+  @override
+  String get torPortHint => 'Ett tal från 1 till 65535';
+  @override
+  String get torPortError => 'Skriv ett tal från 1 till 65535.';
   @override
   String get serverAddressLabel => 'Serverns adress';
   @override

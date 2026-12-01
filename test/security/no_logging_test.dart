@@ -80,6 +80,7 @@ void main() {
           ),
         t.serverBusy,
         t.serverFull,
+        t.torNoOrbot,
         for (final kind in CryptoErrorKind.values)
           t.describeError(CryptoException('key ${'A' * 43}', kind)),
         t.describeError(const RelayUnavailable()),

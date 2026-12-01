@@ -564,6 +564,7 @@ String? _statusText(
   }
   return switch (status) {
     ServerStatus.busy => texts.serverBusy,
+    ServerStatus.noTor => texts.torNoOrbot,
     ServerStatus.full when waiting => texts.serverFull,
     _ => null,
   };

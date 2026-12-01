@@ -111,6 +111,23 @@ riktiga testet: en kontakt som läggs till så är inte verifierad i person.
 | 5c.14 | **Egen bild**: på A, Om dig › Välj bild. Välj ett foto taget med kameran (med plats påslagen), gärna ett stående | Androids egen väljare öppnas utan att appen frågar om behörighet. Bilden visas rund under "Din bild", rättvänd. Är app-låset satt till "Direkt" låses appen när du kommer tillbaka; bilden finns ändå där efter upplåsning | |
 | 5c.15 | Vänta som i 5c.12 och öppna kontaktvyn för A på B | A:s bild visas under "Kallar sig" (eller under "Egen bild" om A inte har något namn), med texten att det inte är kontrollerat. Listorna och chattens huvud visar fortfarande initialerna | |
 | 5c.16 | På A: Ta bort bilden, läs frågan och bekräfta. Vänta som i 5c.12 | Frågan säger att kontakterna får veta det och att bilden kan ha sparats. Bilden försvinner hos B | |
+
+## 5d. Tor via Orbot (F28, 0019)
+
+Kräver appen Orbot på telefon A. Inget av detta är provat i CI: testerna
+där kör mot en låtsad proxy.
+
+| # | Gör | Förväntat | Resultat |
+| --- | --- | --- | --- |
+| 5d.1 | Starta Orbot utan VPN-läge och vänta tills det är anslutet. **Inställningar › Server och hämtning › Använd Tor (kräver Orbot)** | Valet är av från början. När det är på står "Orbots port: 8118" under det. Notera vilken port Orbot visar för HTTP | |
+| 5d.2 | Skriv till B och låt B svara | Båda kommer fram. Det kan ta längre tid än utan Tor. Notera ungefär hur lång | |
+| 5d.3 | Om du har `tcpdump` på servern (`relay/DRIFT.md`; servern har ingen logg med adresser): titta på adressen som A:s anrop kommer från | Det är inte A:s egen IP-adress | |
+| 5d.4 | Stoppa Orbot helt. Skriv ett meddelande på A | Meddelandet väntar ("inte skickat än"), och chatten visar "Appen når inte Orbot. Starta Orbot, eller stäng av Tor under Inställningar." Ingenting kommer fram till B | |
+| 5d.5 | Starta Orbot igen och vänta | Meddelandet skickas, och texten om Orbot försvinner | |
+| 5d.6 | **Ändra port** › skriv `0`, sedan `9999` | `0` nekas med "Skriv ett tal från 1 till 65535." Med `9999` (där ingen lyssnar) visas texten om Orbot i chatten. Sätt tillbaka porten | |
+| 5d.7 | Stäng av valet i appen. Slå på Orbots VPN-läge med SHA valt som app | Meddelanden kommer fram åt båda håll | |
+| 5d.8 | Med valet på: byt under **Hämta nya meddelanden** mellan **Direkt (medan appen är öppen)** och **Varje minut** | Meddelanden kommer fram med båda | |
+
 ## 6. Tillgänglighet (TalkBack)
 
 | # | Gör | Förväntat | Resultat |

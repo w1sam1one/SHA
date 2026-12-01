@@ -31,6 +31,10 @@ en kryptoexpert har granskat kryptot (G6) och koden har licensen AGPL-3.0
   och välj sedan om det ska skickas. Appen frågar om mikrofonen första
   gången. Ett röstmeddelande kan bli knappt fyra minuter. Går appen i
   bakgrunden medan du spelar in slängs inspelningen.
+- Du kan låta appens trafik till servern gå genom Tor med appen Orbot
+  (Inställningar › Server och hämtning). Det är av från början. Servern
+  ser då en adress i Tor-nätet i stället för din IP-adress. Är Orbot inte
+  igång skickar och hämtar appen ingenting.
 - Historiken sparas i 30 dagar om du inte väljer något annat: Spara inte,
   7 dagar, 30 dagar, 1 år eller För alltid, tills du raderar den själv.
 - Du kan radera alla chattar under Inställningar › Chattar. Kontakterna

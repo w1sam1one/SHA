@@ -5,6 +5,13 @@ Loggen över paket och körningar, flyttad hit ur
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-12-01 – F28, del 2 (0019, "Texter i appen"): valet "Använd Tor
+  (kräver Orbot)" och porten under Inställningar › Server och hämtning,
+  beskedet i chatten när appen inte når Orbot (`ServerStatus.noTor`),
+  ett stycke i "Teknisk information", integritetspolicyn,
+  `data-safety.md`, hemsidans text, ändringsloggen och testprotokollet
+  (5d). F28 är flyttat till arkivet. Testerna är körda bara i CI.
+  Riktig Orbot är inte provad.
 - 2026-12-01 – F28, del 1 (0019 (T2), (I1), (I2)): `HttpRelayClient` kan
   gå genom Orbot (`TorProxy`): en tunnel till servern med dess namn,
   aldrig direkt, bara `https`, 60 sekunders tidsgräns och ett namn för

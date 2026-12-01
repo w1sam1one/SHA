@@ -800,6 +800,22 @@ void main() {
     container.read(serverStatusProvider.notifier).set(ServerStatus.unavailable);
     await tester.pump();
     expect(find.text(const SvTexts().serverFull), findsNothing);
+    expect(find.text(const SvTexts().torNoOrbot), findsNothing);
+
+    // Tor is chosen and Orbot does not answer (0019): the chat says what
+    // to do, since nothing is sent or fetched until then.
+    container.read(serverStatusProvider.notifier).set(ServerStatus.noTor);
+    await tester.pump();
+    expect(
+      find.text(
+        'Appen når inte Orbot. Starta Orbot, eller stäng av Tor under '
+        'Inställningar.',
+      ),
+      findsOneWidget,
+    );
+    container.read(serverStatusProvider.notifier).set(ServerStatus.ok);
+    await tester.pump();
+    expect(find.text(const SvTexts().torNoOrbot), findsNothing);
   });
 
   testWidgets('the header states verified in person with the date', (

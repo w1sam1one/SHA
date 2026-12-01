@@ -108,6 +108,59 @@ void main() {
     expect(alice.messages.single.pending, isTrue);
   });
 
+  test('Tor chosen and no answer from Orbot: the status says so, the '
+      'message waits, and the next answer clears it (F28, 0019)', () async {
+    final (alice, bob) = await met();
+    alice.relay.failDrop = const RelayNoProxy();
+    await alice.send('utan Orbot');
+    expect(alice.status, ServerStatus.noTor);
+    expect(await alice.crypto.olm.outbox(), hasLength(1));
+    expect(alice.messages.single.pending, isTrue);
+    expect(alice.relay.dropped, isEmpty);
+
+    // The same when fetching.
+    final contact = bob.contacts.single;
+    final box = (await bob.messaging.inboxMailboxes(contact)).first;
+    bob.relay.failFetch = const RelayNoProxy();
+    await bob.transport.fetch(contact, box);
+    expect(bob.status, ServerStatus.noTor);
+
+    await alice.transport.sendPending();
+    expect(alice.status, ServerStatus.ok);
+    expect(alice.messages.single.pending, isFalse);
+    await bob.fetchAll();
+    expect(bob.status, ServerStatus.ok);
+    expect(bob.texts, ['utan Orbot']);
+  });
+
+  test('what was said about Orbot is taken back when Tor is turned off or '
+      'the port is changed, and not by another change (F28)', () async {
+    final (alice, _) = await met();
+    // The transport listens to the settings from when it is made.
+    expect(alice.transport, isNotNull);
+    final store = alice.container.read(transportSettingsProvider.notifier);
+    final first = await alice.container.read(transportSettingsProvider.future);
+    await store.save(first.copyWith(tor: true));
+    for (final next in [
+      first.copyWith(tor: false),
+      first.copyWith(tor: true, torPort: 9050),
+    ]) {
+      alice.container
+          .read(serverStatusProvider.notifier)
+          .set(ServerStatus.noTor);
+      // Another setting: Orbot is still not there.
+      await store.save(
+        first.copyWith(tor: true, interval: FetchInterval.sixty),
+      );
+      await pumpEventQueue();
+      expect(alice.status, ServerStatus.noTor);
+      await store.save(next);
+      await pumpEventQueue();
+      expect(alice.status, ServerStatus.ok, reason: '$next');
+      await store.save(first.copyWith(tor: true));
+    }
+  });
+
   test('a changed packet is counted and shown once in the open chat', () async {
     final (alice, bob) = await met();
     await alice.send('original');

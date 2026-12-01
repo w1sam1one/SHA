@@ -94,6 +94,12 @@ const technicalEn = TechnicalInfo(
             'still see and save the traffic.',
         'We recommend a VPN if you do not want the server to see your IP '
             'address.',
+        'With the choice "Use Tor (requires Orbot)" the app connects '
+            'only to Orbot\'s port on the phone, and never directly to '
+            'the server. The app cannot check that it is Orbot '
+            'that answers on the phone. You can also use Orbot\'s VPN mode '
+            'instead of this choice; then you cannot use another VPN app '
+            'at the same time.',
         'The app only fetches while it is open. With the choice '
             '"Instantly" a request waits at the server for as long as the '
             'app is open. With the other choices the app fetches once '
