@@ -5,6 +5,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sha/features/contacts/contacts_store.dart';
 import 'package:sha/features/profile/contact_profiles.dart';
+import 'package:sha/features/transport/relay_client.dart';
 import 'package:sha/features/transport/transport.dart';
 import 'package:sha/features/transport/transport_settings.dart';
 
@@ -302,5 +303,55 @@ void main() {
     await alice.passTheHour();
     await bob.fetchAll();
     expect(bob.container.read(contactsProvider).single.name, 'Alice');
+  });
+
+  test('while the server does not answer one profile waits in the outbox, '
+      'not all of them, and the rest go one at a time afterwards', () async {
+    final (alice, others) = await metMany(4);
+    await alice.open();
+    await alice.setName('Sara');
+    alice.relay.failDrop = const RelayUnavailable();
+    alice.profileTimers.first.fire();
+    await pumpEventQueue();
+    expect(alice.status, ServerStatus.unavailable);
+    expect(alice.settings.profileSentTo, hasLength(1));
+
+    // The hour passes with the app open and no server.
+    for (var i = 0; i < 12; i++) {
+      alice.profileTimers.first.fire();
+      await pumpEventQueue();
+    }
+    expect(alice.settings.profileSentTo, hasLength(1));
+    expect(await alice.crypto.olm.outbox(), hasLength(1));
+    expect(alice.profileTimers, hasLength(3), reason: 'planned again');
+    expect(alice.relay.dropped, isEmpty);
+
+    // The server answers again: the one that waited goes, alone.
+    await alice.transport.sendPending();
+    expect(alice.status, ServerStatus.ok);
+    expect(alice.relay.dropped, hasLength(1));
+    final times = [for (final t in alice.profileTimers) t.after];
+    expect(times.toSet(), hasLength(3));
+    await alice.passTheHour();
+    expect(alice.relay.dropped, hasLength(4));
+    for (final other in others) {
+      await other.fetchAll();
+      expect(other.nameOf(alice), 'Sara');
+    }
+  });
+
+  test('a note from the transport does not write over a setting saved at '
+      'the same time', () async {
+    final (alice, _) = await met();
+    await alice.setName('Sara');
+    final store = alice.container.read(transportSettingsProvider.notifier);
+    final saved = store.save(alice.settings.copyWith(theme: ThemeChoice.dark));
+    final noted = store.update((s) => s.withProfileSentTo(alice.peer.id));
+    await Future.wait([saved, noted]);
+    expect(alice.settings.theme, ThemeChoice.dark);
+    expect(alice.settings.profileSentTo, {alice.peer.id});
+    await alice.restart();
+    expect(alice.settings.theme, ThemeChoice.dark);
+    expect(alice.settings.profileSentTo, {alice.peer.id});
   });
 }

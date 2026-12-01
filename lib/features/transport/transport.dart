@@ -48,7 +48,30 @@ class TransportSettingsStore extends AsyncNotifier<TransportSettings> {
     await ref.read(cryptoServiceProvider).olm.appSettings(),
   );
 
-  Future<void> save(TransportSettings settings) async {
+  Future<void> _last = Future.value();
+
+  /// Saves run one at a time, in the order they were asked for.
+  Future<void> save(TransportSettings settings) =>
+      _inTurn(() => _write(settings));
+
+  /// Changes the settings as they are when it is this change's turn, so
+  /// that a save made meanwhile is not written over (review of #118: the
+  /// transport notes on its own which contacts have the profile). Nothing
+  /// is saved if [change] gives back what it got.
+  Future<void> update(TransportSettings Function(TransportSettings) change) =>
+      _inTurn(() async {
+        final now = state.value ?? await future;
+        final next = change(now);
+        if (!identical(next, now)) await _write(next);
+      });
+
+  Future<void> _inTurn(Future<void> Function() work) {
+    final done = _last.then((_) => work());
+    _last = done.then((_) {}, onError: (_) {});
+    return done;
+  }
+
+  Future<void> _write(TransportSettings settings) async {
     final olm = ref.read(cryptoServiceProvider).olm;
     await olm.ensureAccount();
     await olm.saveAppSettings(settings.toMap());
@@ -329,7 +352,9 @@ class Transport {
   /// and the owner's answer 6). So the server never sees one packet to
   /// every contact within a few seconds. What was due while the app was
   /// closed is sent when it opens, spread over [profileCatchUp] or more,
-  /// and never two in the same second.
+  /// and never two in the same second. While the server does not answer
+  /// no profile is encrypted: otherwise they would all wait in the outbox
+  /// and go in the same moment when it answers again.
   static const Duration profileWindow = Duration(hours: 1);
   static const Duration profileCatchUp = Duration(minutes: 1);
 
@@ -359,7 +384,7 @@ class Transport {
     final plan = ++_profilePlan;
     _cancelProfileTimers();
     if (!_running) return;
-    final settings = await _ref.read(transportSettingsProvider.future);
+    final settings = await _settingsNow();
     final profile = settings.profile;
     if (profile == null || settings.server == null) return;
     await _ref.read(contactsProvider.notifier).ready;
@@ -408,7 +433,10 @@ class Transport {
         ? late.length * 2
         : profileCatchUp.inSeconds;
     for (final c in late) {
-      after[c.id] = _freeSecond(seconds, 1 + random.nextInt(catchUp));
+      final wait = _freeSecond(seconds, 1 + random.nextInt(catchUp));
+      after[c.id] = wait;
+      // Kept like the others, so that the next plan moves nothing.
+      _profileDue[c.id] = now.add(Duration(seconds: wait));
     }
     final timer = _ref.read(transportTimerProvider);
     final serial = profile.serial;
@@ -420,6 +448,15 @@ class Transport {
         ),
       );
     }
+  }
+
+  /// The settings as they are now. Not the provider's future alone: a
+  /// listener runs while the new value is being set, and the future can
+  /// still give the one before (seen in CI for #118).
+  Future<TransportSettings> _settingsNow() async {
+    await null;
+    return _ref.read(transportSettingsProvider).value ??
+        await _ref.read(transportSettingsProvider.future);
   }
 
   /// [wanted], or the first second after it that no other profile has.
@@ -438,7 +475,8 @@ class Transport {
   Future<void> _sendProfileTo(String contactId, int serial) async {
     if (!_running) return;
     final store = _ref.read(transportSettingsProvider.notifier);
-    final settings = await _ref.read(transportSettingsProvider.future);
+    final settings = await _settingsNow();
+    if (!_running) return;
     final profile = settings.profile;
     if (profile == null ||
         profile.serial != serial ||
@@ -448,14 +486,34 @@ class Transport {
     }
     final contact = _ref.read(contactsProvider.notifier).byId(contactId);
     if (contact == null || contact.olm == null) return;
-    await _messaging.sendProfile(contact: contact, profile: profile);
-    _profileDue.remove(contactId);
-    // Read again: another setting may have been saved meanwhile.
-    final latest = await _ref.read(transportSettingsProvider.future);
-    if (latest.profileSerial == serial) {
-      await store.save(latest.withProfileSentTo(contactId));
+    if (_profilesMustWait()) {
+      // The timer is spent: the plan gives this contact a new one.
+      _quietly(_planProfiles());
+      return;
     }
-    sendSoon();
+    try {
+      await _messaging.sendProfile(contact: contact, profile: profile);
+    } catch (_) {
+      _quietly(_planProfiles());
+      rethrow;
+    }
+    _profileDue.remove(contactId);
+    // Saving the note makes the plan again, through the settings listener.
+    await store.update(
+      (s) => s.profileSerial == serial && !s.profileSentTo.contains(contactId)
+          ? s.withProfileSentTo(contactId)
+          : s,
+    );
+    if (_running) sendSoon();
+  }
+
+  /// True while a profile put in the outbox now would not go on its own:
+  /// the server did not answer last time or asked the app to wait, or a
+  /// send is on its way and may end that way.
+  bool _profilesMustWait() {
+    if (_isBusy() || _sending != null) return true;
+    final status = _ref.read(serverStatusProvider);
+    return status == ServerStatus.unavailable || status == ServerStatus.busy;
   }
 
   /// If [m] is a contact's profile (0015): keeps it, in a vault entry of
