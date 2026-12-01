@@ -1,5 +1,6 @@
 // F17, Utseende: the theme (as the phone, light or dark) and the text size,
 // and every screen reads its colours from the current theme.
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -17,6 +18,7 @@ import 'package:sha/l10n/texts_sv.dart';
 
 import '../support/in_memory_vault.dart';
 import '../support/no_screen_lock.dart';
+import '../support/phone_language.dart';
 
 final class _Settings extends TransportSettingsStore {
   _Settings(this.initial);
@@ -35,6 +37,7 @@ final class _Settings extends TransportSettingsStore {
 }
 
 Future<void> pumpApp(WidgetTester tester, TransportSettings settings) async {
+  swedishPhone(tester);
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
@@ -117,8 +120,8 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    expect(find.text('Som telefonen'), findsOneWidget);
     for (final label in [
-      'Som telefonen',
       'Ljust',
       'Mörkt',
       'Mindre',
@@ -136,6 +139,68 @@ void main() {
     await tester.pumpAndSettle();
     expect(store.saved.last.textSize, TextSize.larger);
     expect(store.saved.last.theme, ThemeChoice.light);
+    expect(store.saved.last.language, AppLanguage.system);
+    // The language is last on the page, below what fits on the screen.
+    await tester.scrollUntilVisible(find.text('English'), 100);
+    await tester.pumpAndSettle();
+    expect(find.text('Språk'), findsOneWidget);
+    expect(find.text('Svenska'), findsOneWidget);
+    expect(find.text('Som telefonen'), findsWidgets);
+    await tester.tap(find.text('English'));
+    await tester.pumpAndSettle();
+    expect(store.saved.last.language, AppLanguage.en);
+    expect(store.saved.last.textSize, TextSize.larger);
+  });
+
+  // 0022 (B2): the choice changes the whole app at once, and each
+  // language is written in its own language, so the way back is found.
+  testWidgets('choosing "English" and then "Svenska" changes the texts at '
+      'once', (tester) async {
+    final store = _Settings(const TransportSettings());
+    swedishPhone(tester);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          keyVaultProvider.overrideWithValue(InMemoryVault()),
+          appLockPlatformProvider.overrideWithValue(const NoScreenLock()),
+          transportSettingsProvider.overrideWith(() => store),
+        ],
+        child: const ShaApp(),
+      ),
+    );
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 200)),
+    );
+    await tester.pumpAndSettle();
+    final navigator = tester.state<NavigatorState>(
+      find.byType(Navigator).first,
+    );
+    unawaited(
+      navigator.push(
+        MaterialPageRoute<void>(builder: (_) => const AppearanceSettingsPage()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Utseende'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('English'),
+      100,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('English'));
+    await tester.pumpAndSettle();
+    expect(find.text('Appearance'), findsOneWidget);
+    expect(find.text('Utseende'), findsNothing);
+    expect(find.text('Language'), findsOneWidget);
+    expect(find.text('Same as the phone'), findsWidgets);
+    await tester.tap(find.text('Svenska'));
+    await tester.pumpAndSettle();
+    expect(find.text('Utseende'), findsOneWidget);
+    expect(store.saved.map((s) => s.language), [
+      AppLanguage.en,
+      AppLanguage.sv,
+    ]);
   });
 
   testWidgets('in the light theme the QR code is dark on light (review of '

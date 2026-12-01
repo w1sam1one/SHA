@@ -118,9 +118,9 @@ godkänner ägaren i varje PR, som listar dem.
   - Språk enligt 0022: (A), Flutters egna texter på svenska (d-7 i
     F16), **byggt 2026-11-30**; sedan (B2), valet Språk med svenska och
     engelska i egna Dart-tabeller (`lib/l10n`), engelska när telefonen
-    har ett annat språk, och "Som telefonen" som standard. (B2) **pågår**,
-    ett område per PR; engelskan slås på i den sista, när ägaren har
-    godkänt de engelska texterna;
+    har ett annat språk, och "Som telefonen" som standard. (B2) är
+    **byggt 2026-11-30**; den sista PR:en, som slår på engelskan, mergas
+    när ägaren har godkänt de engelska texterna (0022, beslut 7);
   - Notiser: väntar (0023 (D)). När relayn är i drift (G2) skriver Claude
     ett eget underlag om notiser utan Google, till exempel UnifiedPush;
   - med flit inte: läskvitton, "skriver…", "senast online" och

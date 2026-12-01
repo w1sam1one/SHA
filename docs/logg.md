@@ -56,6 +56,13 @@ Nyast först. En rad per paket eller körning som ändrar något.
   styrtecken och tecken som vänder textens riktning. Inget skickar en profil
   än, och inget visas: det kommer i del 2 och 3. Lagringen är märkt
   `OGRANSKAT (0004 §7)`, och frågorna 15–17 står i `fragor.md`.
+- 2026-11-30 – F17 Språk (B2), sista delen (0022): valet Språk under
+  Utseende ("Som telefonen", "Svenska", "English"), sparat som de andra
+  inställningarna, och engelskan påslagen. En telefon på ett tredje språk
+  får engelska. Rutan från telefonens skärmlås, licensnamnen och felrutan
+  följer appens språk. Butikstexten säger "Swedish and English" och den
+  engelska integritetspolicyn använder valens engelska namn. Mergas när
+  ägaren har godkänt de engelska texterna.
 - 2026-11-30 – F17 Språk (B2), del 7 (0022): sidan Chattar under
   Inställningar är flyttad till `lib/l10n`. Kvar utanför tabellerna är
   bara rutan från telefonens skärmlås, licensnamnen, felrutan ("Något gick

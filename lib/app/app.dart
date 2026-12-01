@@ -18,23 +18,37 @@ class ShaApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // The theme and the text size (F17). Until the settings are read: as
-    // the phone, and the phone's own text size.
+    // The theme, the text size (F17) and the language (0022 (B2)). Until
+    // the settings are read: as the phone, and the phone's own text size.
     final settings = ref.watch(transportSettingsProvider).value;
     final textSize = settings?.textSize ?? TextSize.normal;
+    final language = settings?.language ?? AppLanguage.system;
+    // For the few texts shown without a page (`AppTexts.current`).
+    AppTexts.chosen = language;
     return MaterialApp(
       title: 'SHA',
       debugShowCheckedModeBanner: false,
-      // Flutter's own texts in Swedish, whatever the phone's language is
-      // (0022 (A)): the license page, and what TalkBack reads for the
-      // back button, copy and paste. The app's own texts come from
-      // `lib/l10n` (0022 (B2)). Swedish only, until every text is there
-      // and the owner has approved the English ones.
+      // The app's own texts come from `lib/l10n` (0022 (B2)) and Flutter's
+      // own from `flutter_localizations` (0022 (A)): the license page, and
+      // what TalkBack reads for the back button, copy and paste. Both in
+      // the same language. English is first, so a phone in a third
+      // language gets English (the owner's decision 2026-11-30).
       localizationsDelegates: const [
         AppTexts.delegate,
         ...GlobalMaterialLocalizations.delegates,
       ],
-      supportedLocales: const [Locale('sv')],
+      supportedLocales: const [Locale('en'), Locale('sv')],
+      // The same rule as for what is shown without a page, also for a
+      // list like Finnish, Swedish (Sweden), English, where Flutter's own
+      // rule would take English (review of #116).
+      localeListResolutionCallback: (phone, _) =>
+          AppTexts.phoneLocale(phone ?? const []),
+      // Null follows the phone.
+      locale: switch (language) {
+        AppLanguage.system => null,
+        AppLanguage.sv => const Locale('sv'),
+        AppLanguage.en => const Locale('en'),
+      },
       theme: buildShaTheme(ShaColors.light),
       darkTheme: buildShaTheme(ShaColors.dark),
       themeMode: switch (settings?.theme ?? ThemeChoice.system) {
