@@ -4,6 +4,9 @@
 // memory. The file is what the app's own check accepts, about 4 100 bytes
 // a second, and never over the limit, which is in bytes.
 //
+// A voice message is also played from memory (F27 part 2). The emulator
+// in CI has no sound, so that it is heard is not checked.
+//
 // The microphone itself (`start`, `stop`) and Android's question need a
 // person and a phone, and are not run here.
 //
@@ -73,6 +76,40 @@ void main() {
     await expectLater(recorder.start(), throwsA(isA<VoiceException>()));
     expect(await recorder.stop(), isNull);
     await recorder.cancel();
+  });
+
+  testWidgets('a voice message is played from memory to its end, and '
+      'only a file the app\'s own check accepts is given to the phone', (
+    tester,
+  ) async {
+    final clip = await recorder.encode(sound(1));
+    final signals = <VoicePlayerSignal>[];
+    final sub = recorder.playback.listen(signals.add);
+    await recorder.play(clip);
+    for (var i = 0; i < 150 && signals.isEmpty; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    }
+    expect(signals, [VoicePlayerSignal.played]);
+
+    // Stopped from the app: told once, and nothing more comes.
+    signals.clear();
+    await recorder.play(await recorder.encode(sound(5)));
+    await recorder.stopPlaying();
+    await Future<void>.delayed(const Duration(milliseconds: 500));
+    expect(signals, [VoicePlayerSignal.played]);
+    await recorder.stopPlaying();
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    expect(signals, hasLength(1));
+
+    // Not a voice message: never reaches the phone.
+    signals.clear();
+    await expectLater(
+      recorder.play(Uint8List.fromList([...clip, 0])),
+      throwsA(isA<VoiceException>()),
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    expect(signals, isEmpty);
+    await sub.cancel();
   });
 
   testWidgets('nothing is written to the app\'s own folder', (tester) async {

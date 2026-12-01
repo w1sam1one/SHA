@@ -460,6 +460,30 @@ annat ändras. Märkt `OGRANSKAT (G15)`.
   - **ej verifierat:** mikrofonen, Androids fråga, ljudkvaliteten och
     kodarens verkliga bithastighet på en riktig telefon. Emulatorn i CI kör
     bara kodaren på givna sampel.
+- **Röstmeddelanden: uppspelning, skicka och ta emot (F27, del 2;
+  0018).** `MessagingService.sendVoice`, `Transport._fileEnded`,
+  `ChatFiles.bytes`, `VoiceChannel.kt` (`play`):
+  - röst går samma väg som bilder (0017): samma bitar, med `"k":"röst"`,
+    samma lagring av hela filen och samma historik. Ingen ny kryptografi;
+  - **längden skickas inte** i första biten, fast 0018 säger det.
+    Mottagaren räknar den ur filens ramar (`VoiceClip.check`), så det
+    finns inget tal från kontakten att lita på eller kontrollera;
+  - appens kontroll (`VoiceClip.check`) körs innan något skickas, innan en
+    mottagen fil sparas, innan den lämnas ut (`ChatFiles.bytes`) och innan
+    telefonen får den att spela (`MethodChannelVoiceRecorder.play`). En
+    fil som säger sig vara röst men är en bild, eller tvärtom, sparas
+    inte;
+  - uppspelningen sker från minnet (`MediaPlayer` med en
+    `MediaDataSource`), en i taget, och stoppas när appen inte längre är
+    i förgrunden. Kontakten bestämmer innehållet i ramarna, så telefonens
+    AAC-avkodare får data som appen inte har kunnat granska;
+  - **finns inte än (del 3):** knappen, spelaren i chatten och texterna.
+    Tills dess visar chatten ett röstmeddelande som "kunde inte läsas",
+    och beskeden om en fil som inte kom fram säger "bild". Ingen kan
+    skicka röst från appen förrän del 3 finns;
+  - **ej verifierat:** att ljudet hörs och hur det låter (emulatorn i CI
+    har inget ljud), och uppspelning av ADTS från minnet på riktiga
+    telefoner från Android 9.
 
 ## Byggs inte i prototypen, men står i listan sist i 0004
 

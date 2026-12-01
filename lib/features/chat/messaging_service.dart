@@ -11,6 +11,7 @@ import 'chat_image.dart';
 import 'message_payload.dart';
 import 'message_store.dart';
 import 'pieces.dart';
+import 'voice_clip.dart';
 
 /// Thrown for a message that cannot be sent (e.g. too long).
 class MessageTooLongException implements Exception {
@@ -59,28 +60,46 @@ class MessagingService {
     required Uint8List image,
   }) async {
     if (ChatImage.checkMade(image) == null) throw const ChatImageException();
+    return _sendFile(contact, image, PieceKind.image);
+  }
+
+  /// Sends the voice message [clip] to [contact] (0018, "Så skulle det
+  /// fungera" 5), as [sendImage] does a picture: the same pieces, with
+  /// the kind "röst". How long it is is not sent: the one who gets it
+  /// counts it from the file ([VoiceClip.check]).
+  ///
+  /// Throws [VoiceException], before anything is written, for a file that
+  /// [VoiceClip.check] refuses.
+  ///
+  /// OGRANSKAT (0017).
+  Future<(List<OlmOutgoing>, ChatMessage)> sendVoice({
+    required Contact contact,
+    required Uint8List clip,
+  }) async {
+    if (VoiceClip.check(clip) == null) throw const VoiceException();
+    return _sendFile(contact, clip, PieceKind.voice);
+  }
+
+  Future<(List<OlmOutgoing>, ChatMessage)> _sendFile(
+    Contact contact,
+    Uint8List image,
+    PieceKind kind,
+  ) async {
     final olm = contact.olm;
     if (olm == null) throw const CryptoException('Contact has no session');
     final id = newId();
     final sentAt = _clock();
     final pieces = Pieces.split(
       bytes: image,
-      kind: PieceKind.image,
+      kind: kind,
       wholeId: id,
       sentAt: sentAt,
       hash: await _crypto.sha256(image),
       newId: newId,
     );
-    final out = await _crypto.olm.encryptAll(
-      olm.identityKey,
-      [for (final piece in pieces) piece.encode()],
-      file: OlmNewFile(
-        id: id,
-        kind: PieceKind.image.wire,
-        sentAt: sentAt,
-        bytes: image,
-      ),
-    );
+    final out = await _crypto.olm.encryptAll(olm.identityKey, [
+      for (final piece in pieces) piece.encode(),
+    ], file: OlmNewFile(id: id, kind: kind.wire, sentAt: sentAt, bytes: image));
     return (
       out,
       ChatMessage(
@@ -89,7 +108,7 @@ class MessagingService {
         sentAt: sentAt.toLocal(),
         text: null,
         pending: true,
-        file: ChatFile(id),
+        file: ChatFile(id, kind: kind),
       ),
     );
   }
@@ -107,7 +126,8 @@ class MessagingService {
   /// The message that is a kept file (0017); null for a file of a kind
   /// this version of the app does not know.
   ChatMessage? fileMessage(OlmFile f) {
-    if (PieceKind.of(f.kind) == null) return null;
+    final kind = PieceKind.of(f.kind);
+    if (kind == null) return null;
     final kept = f.keptAt;
     return ChatMessage(
       id: ChatMessage.fileMessageId(f.id, outgoing: f.outgoing),
@@ -117,7 +137,7 @@ class MessagingService {
       pending: f.outgoing && kept == null,
       shown: f.outgoing || kept != null,
       keptAt: kept,
-      file: ChatFile(f.id),
+      file: ChatFile(f.id, kind: kind),
     );
   }
 

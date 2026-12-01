@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'pieces.dart';
+
 /// What is wrong with a file from a contact (0017, "Mottagaren" 6 and 7).
 enum ChatFileProblem {
   /// Pieces were still missing after 72 hours.
@@ -9,10 +11,14 @@ enum ChatFileProblem {
   unreadable,
 }
 
-/// The file a message in the chat is (0017): a picture. Its bytes are
-/// read through `ChatFiles`, never kept here.
+/// The file a message in the chat is (0017, 0018): a picture or a voice
+/// message. Its bytes are read through `ChatFiles`, never kept here.
 class ChatFile {
-  const ChatFile(this.id, {this.problem});
+  const ChatFile(this.id, {this.problem, this.kind = PieceKind.image});
+
+  /// What the file is. With a [problem]: what its pieces said it was, or
+  /// a picture if they did not say.
+  final PieceKind kind;
 
   /// The file's ID (`b`), chosen by the one who sent it.
   final String id;

@@ -7,6 +7,8 @@ import '../../crypto/crypto.dart';
 import '../contacts/contacts_store.dart';
 import 'chat_image.dart';
 import 'message_store.dart';
+import 'pieces.dart';
+import 'voice_clip.dart';
 
 /// The bytes of the files in the chats (0017): read from the vault when
 /// they are shown.
@@ -24,8 +26,9 @@ class ChatFiles {
   final Map<String, Map<String, Uint8List>> _held = {};
 
   /// The bytes of the file that [message] is, or null if they are gone or
-  /// cannot be read. A received picture is checked again
-  /// ([ChatImage.checkReceived]) before it is given out to be decoded.
+  /// cannot be read. A received file is checked again
+  /// ([ChatImage.checkReceived], [VoiceClip.check]) before it is given
+  /// out to be decoded.
   Future<Uint8List?> bytes(Contact contact, ChatMessage message) async {
     final file = message.file;
     final peer = contact.olm?.identityKey;
@@ -35,7 +38,11 @@ class ChatFiles {
         held ??
         await _crypto.olm.fileBytes(peer, file.id, outgoing: message.outgoing);
     if (bytes == null) return null;
-    return message.outgoing ? bytes : ChatImage.checkReceived(bytes);
+    if (message.outgoing) return bytes;
+    return switch (file.kind) {
+      PieceKind.image => ChatImage.checkReceived(bytes),
+      PieceKind.voice => VoiceClip.check(bytes) == null ? null : bytes,
+    };
   }
 
   /// Reads the file [fileId] into memory, if it is not there, so that the

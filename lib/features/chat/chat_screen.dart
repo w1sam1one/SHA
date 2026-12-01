@@ -16,6 +16,7 @@ import 'chat_image_draft.dart';
 import 'chat_picture.dart';
 import 'message_store.dart';
 import 'messaging_service.dart';
+import 'pieces.dart';
 
 class ChatScreen extends ConsumerStatefulWidget {
   const ChatScreen({super.key, required this.contactId});
@@ -572,7 +573,7 @@ class _Bubble extends StatelessWidget {
   Widget build(BuildContext context) {
     final out = message.outgoing;
     final file = message.file;
-    final failed = message.text == null && file == null;
+    final failed = message.text == null;
     final texts = AppTexts.of(context);
     final sent = texts.timeOrDay(message.sentAt, DateTime.now());
     return Align(
@@ -593,7 +594,8 @@ class _Bubble extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
-            if (file != null)
+            // A voice message has no player in the chat yet (F27 part 3).
+            if (file != null && file.kind == PieceKind.image)
               ChatPicture(
                 contact: contact,
                 message: message,

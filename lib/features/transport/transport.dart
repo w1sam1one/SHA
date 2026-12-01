@@ -12,6 +12,7 @@ import '../chat/chat_image_draft.dart';
 import '../chat/message_store.dart';
 import '../chat/messaging_service.dart';
 import '../chat/pieces.dart';
+import '../chat/voice_clip.dart';
 import '../contacts/contacts_store.dart';
 import '../profile/contact_profiles.dart';
 import 'fetch_plan.dart';
@@ -550,7 +551,8 @@ class Transport {
   /// A file that came in pieces has ended (0017, "Mottagaren" 4 to 7).
   ///
   /// - A whole picture that the app's own check accepts
-  ///   ([ChatImage.checkReceived]) is kept ([OlmService.keepFile]) before
+  ///   ([ChatImage.checkReceived]), or a whole voice message that it
+  ///   accepts ([VoiceClip.check]), is kept ([OlmService.keepFile]) before
   ///   this returns, and is a message in the chat that waits to be shown.
   ///   After a crash the same file comes again: it is kept once, and the
   ///   chat has it once.
@@ -572,12 +574,14 @@ class Transport {
       throw StateError('No contact for a file');
     }
     final (kind, sentAt, bytes) = (file.kind, file.sentAt, file.bytes);
-    final image =
-        file.outcome == FileOutcome.whole &&
-            kind == PieceKind.image &&
-            bytes != null
-        ? ChatImage.checkReceived(bytes)
-        : null;
+    // The app's own check of the whole file, by what it says it is.
+    final image = file.outcome != FileOutcome.whole || bytes == null
+        ? null
+        : switch (kind) {
+            PieceKind.image => ChatImage.checkReceived(bytes),
+            PieceKind.voice => VoiceClip.check(bytes) == null ? null : bytes,
+            null => null,
+          };
     final id = ChatMessage.fileMessageId(file.wholeId, outgoing: false);
     final store = _ref.read(messageStoreProvider.notifier);
     if (image == null || peer == null || kind == null || sentAt == null) {
@@ -590,6 +594,7 @@ class Transport {
           text: null,
           file: ChatFile(
             file.wholeId,
+            kind: kind ?? PieceKind.image,
             problem: file.outcome == FileOutcome.expired
                 ? ChatFileProblem.incomplete
                 : ChatFileProblem.unreadable,
@@ -613,7 +618,7 @@ class Transport {
         sentAt: sentAt.toLocal(),
         text: null,
         shown: false,
-        file: ChatFile(file.wholeId),
+        file: ChatFile(file.wholeId, kind: kind),
       ),
     );
   }

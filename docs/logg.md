@@ -5,6 +5,14 @@ Loggen över paket och körningar, flyttad hit ur
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-12-01 – F27, del 2 (0018, "Så skulle det fungera" 5–7): röst
+  skickas och tas emot som bitar med `"k":"röst"`
+  (`MessagingService.sendVoice`, `ChatController.sendVoice`), sparas som
+  bilderna och kontrolleras med `VoiceClip.check` innan den skickas,
+  sparas, lämnas ut eller spelas. `VoiceChannel.kt` spelar upp från minnet
+  (`MediaPlayer` med `MediaDataSource`). Längden skickas inte; den räknas
+  ur filen. Ingen knapp och ingen spelare i chatten än (del 3). Att
+  ljudet hörs är **ej verifierat**.
 - 2026-12-01 – F27, del 1 (0018 (R1), (K1), (L1), (B1), ägarens beslut 6):
   manifestet begär `RECORD_AUDIO` (och kräver ingen mikrofon), och CI:s
   kontroll godtar den men avvisar fortfarande det biblioteken lägger till.
