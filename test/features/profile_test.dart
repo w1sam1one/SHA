@@ -307,9 +307,9 @@ void main() {
   });
 
   // 0015 (D1): the largest picture and the longest name fit in one packet
-  // of the size 16 384, and a picture is never in a smaller one than 4 096
-  // would be: it shows in the size that there is a picture (question 16
-  // in docs/granskning/fragor.md).
+  // of the size 16 384, and the receiver reads it back. A small picture
+  // is in a smaller size (1 024 or 4 096): the size shows that there is a
+  // picture and roughly how big (question 16 in docs/granskning/fragor.md).
   test('a profile with the largest picture is padded to 16 384', () {
     final most = testJpeg(padding: ProfileImage.maxBytes - testJpeg().length);
     expect(most, hasLength(ProfileImage.maxBytes));
@@ -323,6 +323,9 @@ void main() {
       ),
     ).encode();
     expect(utf8.encode(largest).length, lessThan(16384));
+    // On the limit: the receiver keeps a picture of exactly the largest
+    // size (mutation: a limit one step lower in `Profile._image`).
+    expect(ProfilePayload.decode(largest)!.profile.image, most);
     expect(utf8.encode(OlmPadding.pad(largest)).length, 16383);
     final wide = ProfilePayload(
       id: 'f' * 32,

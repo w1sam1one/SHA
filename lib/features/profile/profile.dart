@@ -87,7 +87,8 @@ final class Profile {
   /// picture the app itself would send: the name and the number still
   /// count then, and the person is shown without a picture.
   static Uint8List? _image(Object? b) {
-    // Longer than the largest picture as base64: not read at all.
+    // Longer than the largest picture as base64: not decoded at all, to
+    // save the work. The check below is what decides.
     if (b is! String || b.length > (ProfileImage.maxBytes + 2) ~/ 3 * 4) {
       return null;
     }

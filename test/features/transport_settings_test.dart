@@ -3,6 +3,7 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sha/features/profile/profile.dart';
 import 'package:sha/features/transport/fetch_plan.dart';
 import 'package:sha/features/transport/transport_settings.dart';
 import 'package:sha/l10n/texts_sv.dart';
@@ -439,6 +440,9 @@ void main() {
     expect(only.profile!.name, '');
     // Another setting keeps it.
     expect(pictured.copyWith(theme: ThemeChoice.dark).profileImage, picture);
+    // At the highest number nothing changes, as for the name.
+    final last = pictured.copyWith(profileSerial: Profile.maxSerial);
+    expect(last.withProfileImage(null, at), same(last));
   });
 
   test('the own picture is saved and read back, and a broken one gives '
