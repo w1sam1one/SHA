@@ -4,6 +4,7 @@
 // pieces wait to be sent or until it is shown, and is then kept or
 // removed as the history is. OGRANSKAT (0017). Needs the native library
 // (tool/build_native_host.sh).
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -90,11 +91,53 @@ void main() {
       },
     );
 
-    test('20 pieces and the file fit: 21 names are spare', () async {
+    test(
+      '20 pieces and the file fit, also with a state from before that '
+      'has 20 spare names and no files: one more is reserved first',
+      () async {
+        final (alice, bob) = await fresh();
+        final old = alice.savedState..remove('files');
+        old['spare'] = (old['spare']! as List<Object?>).sublist(0, 20);
+        alice.vault.values[stateName] = Uint8List.fromList(
+          utf8.encode(jsonEncode(old)),
+        );
+        alice.restart();
+        final writes = alice.vault.writes;
+        await alice.olm.encryptAll(bob.key, texts(20), file: newFile('f', 1));
+        // The state with the name, 20 packets, the file, the state.
+        expect(alice.vault.writes, writes + 1 + 20 + 1 + 1);
+        expect(entries(alice), hasLength(21));
+        expect(await alice.olm.outbox(), hasLength(20));
+        expect(
+          await alice.olm.fileBytes(bob.key, 'f', outgoing: true),
+          picture(1),
+        );
+      },
+    );
+
+    test('a file with no pieces is refused', () async {
       final (alice, bob) = await fresh();
-      await alice.olm.encryptAll(bob.key, texts(20), file: newFile('f', 1));
-      expect(entries(alice), hasLength(21));
-      expect(await alice.olm.outbox(), hasLength(20));
+      final writes = alice.vault.writes;
+      await expectLater(
+        alice.olm.encryptAll(bob.key, const [], file: newFile('f', 1)),
+        throwsA(isA<CryptoException>()),
+      );
+      expect(alice.vault.writes, writes);
+    });
+
+    test('a write of the file that is reported as failed but was done, '
+        'without a restart: what was written goes at the next use', () async {
+      final (alice, bob) = await fresh();
+      alice.vault.throwAfterWriteOf = spare(alice)[2];
+      await expectLater(
+        alice.olm.encryptAll(bob.key, texts(2), file: newFile('f', 1)),
+        throwsA(isA<CryptoException>()),
+      );
+      expect(entries(alice), hasLength(3));
+      expect(await alice.olm.files(), isEmpty);
+      expect(await keep(alice, bob, 'g', 2), isTrue);
+      expect(entries(alice), fileEntries(alice));
+      expect(entries(alice), hasLength(1));
     });
 
     test(
@@ -188,7 +231,11 @@ void main() {
           large(9),
         ], file: newFile('f', 1));
         expect(entries(alice), hasLength(2), reason: 'write $at');
-        expect(await deliver(bob, alice, again.single), large(9));
+        expect(
+          await deliver(bob, alice, again.single),
+          large(9),
+          reason: 'write $at',
+        );
       }
     });
 
@@ -203,7 +250,14 @@ void main() {
         for (final file in [
           newFile('f', 2),
           newFile('', 2),
+          newFile('x' * 65, 2),
           OlmNewFile(id: 'g', kind: '', sentAt: sentAt, bytes: picture(1)),
+          OlmNewFile(
+            id: 'g',
+            kind: 'x' * 17,
+            sentAt: sentAt,
+            bytes: picture(1),
+          ),
           OlmNewFile(
             id: 'g',
             kind: 'bild',
@@ -267,6 +321,8 @@ void main() {
         'with it, and nothing else', () async {
       final (alice, bob) = await fresh();
       await alice.olm.encryptAll(bob.key, texts(3), file: newFile('trasig', 1));
+      // A received file with the same ID is another file.
+      expect(await keep(alice, bob, 'trasig', 9), isTrue);
       final other = await alice.olm.encryptAll(
         bob.key,
         texts(2),
@@ -284,9 +340,12 @@ void main() {
         ...other.map((o) => o.id),
         plain.id,
       ]);
-      expect((await alice.olm.files()).single.id, 'hel');
+      expect(
+        [for (final f in await alice.olm.files()) (f.id, f.outgoing)],
+        [('trasig', false), ('hel', true)],
+      );
       expect(entries(alice), [...listed(alice), ...fileEntries(alice)]..sort());
-      expect(entries(alice), hasLength(3));
+      expect(entries(alice), hasLength(4));
     });
   });
 
@@ -323,6 +382,7 @@ void main() {
         ('', 'bild', picture(1)),
         ('x' * 65, 'bild', picture(1)),
         ('f', '', picture(1)),
+        ('f', 'x' * 17, picture(1)),
         ('f', 'bild', Uint8List(0)),
         ('f', 'bild', Uint8List(OlmService.maxFileBytes + 1)),
       ]) {

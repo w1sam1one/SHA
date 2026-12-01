@@ -341,8 +341,9 @@ annat ändras. Märkt `OGRANSKAT (G15)`.
   `file` i `encryptAll`), ingen ny kryptografi:
   - en skickad eller mottagen bild ligger hel och i klartext i en egen
     valvpost med valvets nyckel, som historiken (0004 §7). Posten börjar
-    med ett märke, riktningen och filens id, så att en post aldrig tas för
-    en annan fils. Tillståndet listar filens id, kontakt, riktning, sort,
+    med ett märke, riktningen och filens id, så att en post inte tas för
+    en annan fils (kontakten står inte i posten; två kontakters filer med
+    samma id och riktning skiljs bara av postens namn). Tillståndet listar filens id, kontakt, riktning, sort,
     tid och postens namn;
   - **skickad:** posten skrivs under ett reservnamn tillsammans med
     bitarnas poster, och listas av samma skrivning av tillståndet som
@@ -363,7 +364,10 @@ annat ändras. Märkt `OGRANSKAT (G15)`.
   - en fil vars egen post saknas eller är skadad står kvar i listan utan
     innehåll tills historiken tar bort den;
   - antalet poster och deras storlek visar för den som kan se appens
-    filer ungefär hur många bilder som sparas och hur stora de är.
+    filer ungefär hur många bilder som sparas och hur stora de är;
+  - tillståndet växer med cirka 200 byte per sparad fil, och listan med
+    reservnamn krymper aldrig. Med lång historik och många bilder finns
+    inget tak för det än.
 
   Frågan står i `fragor.md`, 28.
 

@@ -61,9 +61,8 @@ final class ShaOlmService implements OlmService {
   /// and a new one is started, so a write stays small.
   static const int historyEntrySize = 100;
 
-  /// How many messages [encryptAll] takes at once, and how many vault
-  /// names the state keeps reserved for them: the most pieces a file is
-  /// sent as (0017 (M1)).
+  /// How many vault names the state keeps reserved for large messages
+  /// and files (0017).
   static const int spareEntries = maxAtOnce + 1;
 
   /// The most messages [encryptAll] takes: the pieces of the largest file
@@ -381,7 +380,11 @@ final class ShaOlmService implements OlmService {
     List<String> texts, {
     OlmNewFile? file,
   }) => _serial(() async {
-    if (texts.isEmpty) return const [];
+    if (texts.isEmpty) {
+      // A file with no pieces would be kept and never sent.
+      if (file != null) throw const CryptoException('A file needs pieces');
+      return const [];
+    }
     if (texts.length > maxAtOnce) {
       throw const CryptoException('Too many messages at once');
     }
