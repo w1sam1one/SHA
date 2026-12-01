@@ -2,7 +2,6 @@
 // played by the test: what it is asked, and that nothing ever goes
 // another way. That Orbot and Tor do their part is for a real phone.
 
-import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
