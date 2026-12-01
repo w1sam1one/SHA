@@ -314,8 +314,8 @@ void main() {
     expect(
       technicalSv.before.last.lines,
       contains(
-        'Med valet "Använd Tor (kräver Orbot)" går trafiken till servern '
-        'genom Orbot på telefonen och Tor-nätet, och aldrig en annan väg. '
+        'Med valet "Använd Tor (kräver Orbot)" ansluter appen bara till '
+        'Orbots port på telefonen, och aldrig direkt till servern. '
         'Appen kan inte kontrollera att det är Orbot som svarar på '
         'telefonen. Du kan också använda Orbots VPN-läge i stället för det '
         'här valet; då kan du inte samtidigt använda en annan VPN-app.',

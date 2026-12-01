@@ -551,7 +551,9 @@ annat ändras. Märkt `OGRANSKAT (G15)`.
     läget `ServerStatus.noTor`, och chatten säger att appen inte når
     Orbot. Svarar något på porten men ger ingen tunnel är det ett
     vanligt "inget svar" (`unavailable`), och chatten visar inget
-    besked, som utan Tor. Meddelandena väntar i båda fallen;
+    besked, som utan Tor. Meddelandena väntar i båda fallen. Beskedet
+    tas bort när Tor stängs av eller porten ändras, och annars först
+    när servern har svarat;
   - appen frågar inte Android om Orbot är installerat (inget
     `<queries>` i manifestet, 0019). Valet går därför att slå på utan
     Orbot; då står beskedet i chatten;

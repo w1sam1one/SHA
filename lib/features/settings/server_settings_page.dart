@@ -336,7 +336,11 @@ class _TorPortDialogState extends State<_TorPortDialog> {
         keyboardType: TextInputType.number,
         // A number: nothing for the keyboard to learn.
         enableIMEPersonalizedLearning: false,
-        decoration: InputDecoration(errorText: _error, errorMaxLines: 3),
+        decoration: InputDecoration(
+          labelText: t.torPortHint,
+          errorText: _error,
+          errorMaxLines: 3,
+        ),
         onSubmitted: (_) => _done(),
       ),
       actions: [

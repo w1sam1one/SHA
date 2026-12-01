@@ -358,14 +358,16 @@ void main() {
       const ServerSettingsPage(),
       initial: const TransportSettings(tor: true),
     );
+    // The line with the port, so that it and the button under it show.
     await tester.scrollUntilVisible(
-      find.text('Ändra port'),
+      find.text('Orbots port: 8118'),
       100,
       scrollable: find.byType(Scrollable).first,
     );
     await tester.tap(find.text('Ändra port'));
     await tester.pumpAndSettle();
     expect(find.text('Orbots port'), findsOneWidget);
+    expect(find.text('Ett tal från 1 till 65535'), findsOneWidget);
     final field = find.descendant(
       of: find.byType(AlertDialog),
       matching: find.byType(TextField),
@@ -389,13 +391,7 @@ void main() {
     expect(settings.saved, hasLength(1));
     expect(settings.saved.last.torPort, 9050);
     expect(settings.saved.last.tor, isTrue);
-    expect(
-      tester
-          .widgetList<Text>(find.textContaining('Orbots port:'))
-          .map((t) => t.data)
-          .toList(),
-      ['Orbots port: 9050'],
-    );
+    expect(find.text('Orbots port: 9050'), findsOneWidget);
 
     // "Avbryt" saves nothing.
     await tester.tap(find.text('Ändra port'));

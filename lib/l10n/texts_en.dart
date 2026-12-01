@@ -493,6 +493,8 @@ final class EnTexts extends AppTexts {
   @override
   String get torPortTitle => 'Orbot\'s port';
   @override
+  String get torPortHint => 'A number from 1 to 65535';
+  @override
   String get torPortError => 'Enter a number from 1 to 65535.';
   @override
   String get serverAddressLabel => 'Server address';

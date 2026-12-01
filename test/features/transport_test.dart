@@ -133,6 +133,32 @@ void main() {
     expect(bob.texts, ['utan Orbot']);
   });
 
+  test('what was said about Orbot is taken back when Tor is turned off or '
+      'the port is changed, and not by another change (F28)', () async {
+    final (alice, _) = await met();
+    final store = alice.container.read(transportSettingsProvider.notifier);
+    final first = await alice.container.read(transportSettingsProvider.future);
+    await store.save(first.copyWith(tor: true));
+    for (final next in [
+      first.copyWith(tor: false),
+      first.copyWith(tor: true, torPort: 9050),
+    ]) {
+      alice.container
+          .read(serverStatusProvider.notifier)
+          .set(ServerStatus.noTor);
+      // Another setting: Orbot is still not there.
+      await store.save(
+        first.copyWith(tor: true, interval: FetchInterval.sixty),
+      );
+      await pumpEventQueue();
+      expect(alice.status, ServerStatus.noTor);
+      await store.save(next);
+      await pumpEventQueue();
+      expect(alice.status, ServerStatus.ok, reason: '$next');
+      await store.save(first.copyWith(tor: true));
+    }
+  });
+
   test('a changed packet is counted and shown once in the open chat', () async {
     final (alice, bob) = await met();
     await alice.send('original');

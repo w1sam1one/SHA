@@ -491,6 +491,8 @@ final class SvTexts extends AppTexts {
   @override
   String get torPortTitle => 'Orbots port';
   @override
+  String get torPortHint => 'Ett tal från 1 till 65535';
+  @override
   String get torPortError => 'Skriv ett tal från 1 till 65535.';
   @override
   String get serverAddressLabel => 'Serverns adress';

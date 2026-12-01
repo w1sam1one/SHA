@@ -108,6 +108,7 @@ void main() {
     expect(sv.torPort(8118), 'Orbots port: 8118');
     expect(sv.torPortChange, 'Ändra port');
     expect(sv.torPortTitle, 'Orbots port');
+    expect(sv.torPortHint, 'Ett tal från 1 till 65535');
     expect(sv.torPortError, 'Skriv ett tal från 1 till 65535.');
     // The choice is named the same way where it is explained.
     expect(sv.technical.before.last.lines.join(' '), contains(sv.torUse));

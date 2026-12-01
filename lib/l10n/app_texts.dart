@@ -322,6 +322,7 @@ abstract class AppTexts {
   String torPort(int port);
   String get torPortChange;
   String get torPortTitle;
+  String get torPortHint;
   String get torPortError;
   String get fetchHeading;
   String get fetchText;
