@@ -5,6 +5,9 @@ Loggen över paket och körningar, flyttad hit ur
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-12-01 – Färdplanen städad: F24a, F24b, F25b, F25c och de gjorda
+  delarna av F17 är flyttade till arkivet. Ägaren sa 2026-12-01 att Claude
+  mergar också PR:erna med texter, och bekräftade taken i F25b.
 - 2026-12-01 – F25c, del 2 (0016, fråga 2): valet "Direkt (medan appen är
   öppen)" ersätter 5, 10 och 30 sekunder, och ett eget värde är minst en
   minut. Sparade val på 5–59 sekunder läses som "Direkt", som de redan

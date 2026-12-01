@@ -107,54 +107,18 @@ när ägaren har godkänt dem. Video tas senare.
 
 Ägaren beslutade G13–G17 2026-11-30 (0015–0023). Ordningen: F25a först,
 sedan F17 (radera, språk) och paketen nedan i tur. Texterna i appen
-godkänner ägaren i varje PR, som listar dem.
+listas i varje PR. Ägaren sa 2026-12-01 att Claude mergar också de
+PR:erna, och läser texterna i efterhand.
 
 ### Paket
 
-- [ ] **F17 – Inställningar**, i flera PR:er:
-  - Chattar: radera en kontakt, och "Radera alla chattar" tar också
-    bort det som väntar i utkorgen. **Byggt 2026-11-30** med två nya
-    anrop i Olm-lagret, märkta `OGRANSKAT (G15)`;
-  - Språk enligt 0022: (A), Flutters egna texter på svenska (d-7 i
-    F16), **byggt 2026-11-30**; sedan (B2), valet Språk med svenska och
-    engelska i egna Dart-tabeller (`lib/l10n`), engelska när telefonen
-    har ett annat språk, och "Som telefonen" som standard. (B2) är
-    **byggt 2026-11-30**; den sista PR:en, som slår på engelskan, mergas
-    när ägaren har godkänt de engelska texterna (0022, beslut 7);
+- [ ] **F17 – Inställningar.** Kvar:
   - Notiser: väntar (0023 (D)). När relayn är i drift (G2) skriver Claude
     ett eget underlag om notiser utan Google, till exempel UnifiedPush;
   - med flit inte: läskvitton, "skriver…", "senast online" och
     länkförhandsvisningar.
 - [ ] **F20 – Inbyggd serveradress i release-bygget**, som går att ändra
   under Inställningar. Efter G2.
-- [ ] **F24a – Eget namn och kontaktvyn**, utan bild (0015), i tre PR:er:
-  - profilmeddelandet, att ta emot det och lagringen hos mottagaren,
-    **byggt 2026-12-01**. Att radera en kontakt (F17, G15) tar också
-    bort kontaktens profilpost (i samma PR som raderingen);
-  - det egna namnet och när det skickas (0015 (C2)), **byggt
-    2026-12-01**: varje kontakt får det vid en egen slumpad tid inom en
-    timme från ändringen, eller från mötet för en ny kontakt, bara medan
-    appen är öppen. Det som skulle ha gått medan appen var stängd skickas
-    utspritt över den första minuten när den öppnas;
-  - "Om dig" under Inställningar och kontaktvyn, **byggt 2026-12-01**.
-- [ ] **F24b – Egen bild** (0015 (A1), (D1)), i tre PR:er:
-  - bildväljaren och omgörningen i Kotlin, utan nytt beroende, med appens
-    egen kontroll av den nya filen och test på emulatorn, **byggt
-    2026-12-01**;
-  - bilden i profilmeddelandet och lagringen hos avsändaren och mottagaren,
-    **byggt 2026-12-01**;
-  - bilden under "Om dig" och i kontaktvyn, **byggt 2026-12-01**.
-- [ ] **F25b – Samlad hämtning med väntan** i relayn (0016 (B4)), med
-  nginx och `relay/DRIFT.md`, **byggt 2026-12-01**. Taken (fråga 7)
-  bekräftar ägaren i PR:en. nginx-blocket är inte provat.
-- [ ] **F25c – Snabbläget och de nya intervallen** i appen (0016).
-  **Del 1 byggd 2026-12-01:** intervall under en minut hämtar med ett
-  samlat anrop som väntar hos servern, och de längre hämtar varje kontakts
-  brevlådor äldst först (fråga 10). Mergas ihop med del 2. **Del 2 byggd
-  2026-12-01:** "Direkt (medan appen är öppen)" ersätter 5 s, 10 s och 30
-  s, egna värden från 1 minut, texterna och integritetspolicyn; ägaren
-  godkänner texterna i PR:en. Intervallen i `CLAUDE.md`, "Målet", och 0002
-  ändras i en PR som bara ägaren mergar.
 - [ ] **F26a – Bitar och lagring** (0017), gemensamt för bilder och röst,
   märkt `OGRANSKAT (0017)`. Efter F25a.
 - [ ] **F26b – Bilder** (0017 (M1)): välja, göra om, skicka och visa.

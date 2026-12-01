@@ -192,6 +192,41 @@ Det som pågår och är kvar står i `ROADMAP.md`, och loggen i
 - [x] **F25a – Markören** i relayn och appen (0016), först av DEL 2:
   `?after=` lämnar bara ut nyare paket, och appen sparar markörerna.
   (Gjort 2026-11-30.)
+- [x] **F17 – Inställningar, gjorda delar** (resten står i `ROADMAP.md`):
+  - Chattar: radera en kontakt, och "Radera alla chattar" tar också
+    bort det som väntar i utkorgen. **Byggt 2026-11-30** med två nya
+    anrop i Olm-lagret, märkta `OGRANSKAT (G15)`, mergat 2026-12-01;
+  - Språk enligt 0022: (A), Flutters egna texter på svenska, och (B2),
+    valet Språk med svenska och engelska i egna Dart-tabeller
+    (`lib/l10n`), engelska när telefonen har ett annat språk, och "Som
+    telefonen" som standard. Engelskan påslagen 2026-12-01.
+- [x] **F24a – Eget namn och kontaktvyn**, utan bild (0015), i tre PR:er:
+  - profilmeddelandet, att ta emot det och lagringen hos mottagaren,
+    **byggt 2026-12-01**. Att radera en kontakt (F17, G15) tar också
+    bort kontaktens profilpost (i samma PR som raderingen);
+  - det egna namnet och när det skickas (0015 (C2)), **byggt
+    2026-12-01**: varje kontakt får det vid en egen slumpad tid inom en
+    timme från ändringen, eller från mötet för en ny kontakt, bara medan
+    appen är öppen. Det som skulle ha gått medan appen var stängd skickas
+    utspritt över den första minuten när den öppnas;
+  - "Om dig" under Inställningar och kontaktvyn, **byggt 2026-12-01**.
+- [x] **F24b – Egen bild** (0015 (A1), (D1)), i tre PR:er:
+  - bildväljaren och omgörningen i Kotlin, utan nytt beroende, med appens
+    egen kontroll av den nya filen och test på emulatorn, **byggt
+    2026-12-01**;
+  - bilden i profilmeddelandet och lagringen hos avsändaren och mottagaren,
+    **byggt 2026-12-01**;
+  - bilden under "Om dig" och i kontaktvyn, **byggt 2026-12-01**.
+- [x] **F25b – Samlad hämtning med väntan** i relayn (0016 (B4)), med
+  nginx och `relay/DRIFT.md`, **byggt 2026-12-01**. Ägaren bekräftade taken (fråga 7) 2026-12-01.
+  nginx-blocket är inte provat.
+- [x] **F25c – Snabbläget och de nya intervallen** i appen (0016).
+  **Del 1 byggd 2026-12-01:** intervall under en minut hämtar med ett
+  samlat anrop som väntar hos servern, och de längre hämtar varje kontakts
+  brevlådor äldst först (fråga 10). **Del 2 byggd 2026-12-01:** "Direkt
+  (medan appen är öppen)" ersätter 5 s, 10 s och 30 s, egna värden från 1
+  minut, texterna och integritetspolicyn. Intervallen i `CLAUDE.md`,
+  "Målet", och 0002 ändras i #126, som bara ägaren mergar.
 
 ### F17, gjorda delpunkter
 
