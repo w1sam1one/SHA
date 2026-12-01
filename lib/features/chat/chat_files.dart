@@ -50,8 +50,9 @@ class ChatFiles {
       file.id,
       outgoing: message.outgoing,
     );
-    if (bytes != null)
+    if (bytes != null) {
       _held.putIfAbsent(contact.id, () => {})[message.id] = bytes;
+    }
   }
 
   /// A removed contact's files leave the memory too (F17).

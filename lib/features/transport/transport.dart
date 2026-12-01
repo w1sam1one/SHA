@@ -410,8 +410,9 @@ class Transport {
     // those that waited to be sent went with the outbox, and the rest go
     // with the history (0017).
     for (final f in await olm.files()) {
-      if (!f.outgoing && f.keptAt == null)
+      if (!f.outgoing && f.keptAt == null) {
         await olm.markFileShown(f.peer, f.id);
+      }
     }
     await olm.clearHistory();
     // A file sent or received while this ran is still kept, and stays.
