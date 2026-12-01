@@ -210,7 +210,7 @@ void main() {
     ];
     expect(shape(technicalEn.before), shape(technicalSv.before));
     expect(shape(technicalEn.after), shape(technicalSv.after));
-    expect(shape(technicalSv.before), [3, 2, 4, 6]);
+    expect(shape(technicalSv.before), [3, 3, 4, 6]);
     expect(shape(technicalSv.after), [2, 1]);
     for (final info in [technicalSv, technicalEn]) {
       for (final text in [
