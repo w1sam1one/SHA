@@ -15,10 +15,12 @@ import 'package:sha/features/contacts/contacts_screen.dart';
 import 'package:sha/features/contacts/contacts_store.dart';
 import 'package:sha/features/profile/contact_profiles.dart';
 import 'package:sha/features/profile/profile.dart';
+import 'package:sha/features/profile/profile_picture.dart';
 import 'package:sha/features/transport/transport.dart';
 import 'package:sha/features/transport/transport_settings.dart';
 
 import '../support/in_memory_vault.dart';
+import '../support/test_jpeg.dart';
 
 final class _Settings extends TransportSettingsStore {
   @override
@@ -153,14 +155,17 @@ void main() {
     await _pump(
       tester,
       ChatScreen(contactId: _id),
-      profiles: {_id: const Profile(serial: 1, name: 'Kungen')},
+      profiles: {_id: Profile(serial: 1, name: 'Kungen', image: testJpeg())},
     );
     expect(find.text('Jonas'), findsOneWidget);
     expect(find.textContaining('Kungen'), findsNothing);
+    // Nor the person's own picture (0015 (B1)).
+    expect(find.byType(ProfilePicture), findsNothing);
     await tester.tap(find.text('Jonas'));
     await tester.pumpAndSettle();
     expect(find.byType(ContactScreen), findsOneWidget);
     expect(find.text('Kungen'), findsOneWidget);
+    expect(find.byType(ProfilePicture), findsOneWidget);
   });
 
   testWidgets('the lists show the name you gave, never the person\'s own', (
@@ -170,11 +175,12 @@ void main() {
       await _pump(
         tester,
         list,
-        profiles: {_id: const Profile(serial: 1, name: 'Kungen')},
+        profiles: {_id: Profile(serial: 1, name: 'Kungen', image: testJpeg())},
         message: true,
       );
       expect(find.textContaining('Jonas'), findsWidgets);
       expect(find.textContaining('Kungen'), findsNothing);
+      expect(find.byType(ProfilePicture), findsNothing);
       await tester.pumpWidget(const SizedBox());
     }
   });
@@ -183,5 +189,49 @@ void main() {
     await _pump(tester, const ContactScreen(contactId: 'saknas'));
     expect(find.text('Kontakten finns inte.'), findsOneWidget);
     expect(find.text('Namnet du gav'), findsNothing);
+  });
+
+  // F24b, 0015 (B1): the person's own picture only here, under the name
+  // the user gave, and marked as not checked.
+  testWidgets('the person\'s own picture is shown under its own name, '
+      'marked as not checked', (tester) async {
+    await _pump(
+      tester,
+      ContactScreen(contactId: _id),
+      profiles: {_id: Profile(serial: 3, name: 'Kungen', image: testJpeg())},
+    );
+    expect(find.byType(ProfilePicture), findsOneWidget);
+    expect(
+      tester.widget<ProfilePicture>(find.byType(ProfilePicture)).label,
+      'Bild som Jonas har valt',
+    );
+    final picture = tester.getTopLeft(find.byType(ProfilePicture)).dy;
+    expect(picture, greaterThan(_top(tester, 'Jonas')));
+    expect(picture, greaterThan(_top(tester, 'Kungen')));
+    expect(
+      picture,
+      lessThan(
+        _top(tester, 'Det här har Jonas valt själv. Det är inte kontrollerat.'),
+      ),
+    );
+  });
+
+  testWidgets('a picture without a name has its own heading, and one taken '
+      'away is gone', (tester) async {
+    final profiles = await _pump(
+      tester,
+      ContactScreen(contactId: _id),
+      profiles: {_id: Profile(serial: 1, name: '', image: testJpeg())},
+    );
+    expect(find.text('Egen bild'), findsOneWidget);
+    expect(find.text('Kallar sig'), findsNothing);
+    expect(find.byType(ProfilePicture), findsOneWidget);
+    expect(find.textContaining('valt själv'), findsOneWidget);
+
+    profiles.put(_id, const Profile(serial: 2, name: ''));
+    await tester.pumpAndSettle();
+    expect(find.byType(ProfilePicture), findsNothing);
+    expect(find.text('Egen bild'), findsNothing);
+    expect(find.textContaining('valt själv'), findsNothing);
   });
 }

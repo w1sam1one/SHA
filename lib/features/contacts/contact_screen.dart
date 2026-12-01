@@ -6,11 +6,13 @@ import '../../l10n/app_texts.dart';
 import '../../ui/avatar.dart';
 import '../../ui/trust_display.dart';
 import '../profile/contact_profiles.dart';
+import '../profile/profile_picture.dart';
 import 'contacts_store.dart';
 
 /// The contact view (0015 item 7), opened from the chat's header. First
 /// and biggest the name the user gave at the meeting; under it, marked as
-/// the person's own choice and not checked, what the person calls itself;
+/// the person's own choice and not checked, what the person calls itself
+/// and its picture;
 /// then the line about the meeting and its day, as everywhere else. The name
 /// the user gave is the only one used outside this page (item 8).
 class ContactScreen extends ConsumerStatefulWidget {
@@ -47,9 +49,11 @@ class _ContactScreenState extends ConsumerState<ContactScreen> {
         (all) => all.where((c) => c.id == widget.contactId).firstOrNull,
       ),
     );
-    final own = ref.watch(
-      contactProfilesProvider.select((all) => all[widget.contactId]?.name),
+    final profile = ref.watch(
+      contactProfilesProvider.select((all) => all[widget.contactId]),
     );
+    final own = profile?.name ?? '';
+    final picture = profile?.image;
     return Scaffold(
       appBar: AppBar(title: Text(t.contactViewTitle)),
       body: contact == null
@@ -73,19 +77,35 @@ class _ContactScreenState extends ConsumerState<ContactScreen> {
                     fontWeight: FontWeight.w700,
                   ),
                 ),
-                if (own != null && own.isNotEmpty) ...[
+                if (own.isNotEmpty || picture != null) ...[
                   const SizedBox(height: 24),
-                  _Label(t.ownNameHeading),
+                  _Label(
+                    own.isNotEmpty ? t.ownNameHeading : t.ownImageOnlyHeading,
+                  ),
                   // Clipped: marks stacked on a letter must not be drawn
                   // over the name the user gave (review of #119).
-                  ClipRect(
-                    child: Text(
-                      own,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 18),
+                  if (own.isNotEmpty)
+                    ClipRect(
+                      child: Text(
+                        own,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 18),
+                      ),
                     ),
-                  ),
+                  // Only here, under the name the user gave and marked as
+                  // the person's own choice (0015 (B1)).
+                  if (picture != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: ProfilePicture(
+                          bytes: picture,
+                          label: t.contactImageLabel(contact.name),
+                        ),
+                      ),
+                    ),
                   const SizedBox(height: 4),
                   Text(
                     t.ownNameNotChecked(contact.name),
