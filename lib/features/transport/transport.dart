@@ -58,10 +58,10 @@ class TransportSettingsStore extends AsyncNotifier<TransportSettings> {
   /// that a save made meanwhile is not written over (review of #118: the
   /// transport notes on its own which contacts have the profile). Nothing
   /// is saved if [change] gives back what it got.
-  Future<void> update(TransportSettings Function(TransportSettings) change) =>
+  Future<void> change(TransportSettings Function(TransportSettings) to) =>
       _inTurn(() async {
         final now = state.value ?? await future;
-        final next = change(now);
+        final next = to(now);
         if (!identical(next, now)) await _write(next);
       });
 
@@ -499,7 +499,7 @@ class Transport {
     }
     _profileDue.remove(contactId);
     // Saving the note makes the plan again, through the settings listener.
-    await store.update(
+    await store.change(
       (s) => s.profileSerial == serial && !s.profileSentTo.contains(contactId)
           ? s.withProfileSentTo(contactId)
           : s,

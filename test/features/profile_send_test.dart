@@ -346,7 +346,7 @@ void main() {
     await alice.setName('Sara');
     final store = alice.container.read(transportSettingsProvider.notifier);
     final saved = store.save(alice.settings.copyWith(theme: ThemeChoice.dark));
-    final noted = store.update((s) => s.withProfileSentTo(alice.peer.id));
+    final noted = store.change((s) => s.withProfileSentTo(alice.peer.id));
     await Future.wait([saved, noted]);
     expect(alice.settings.theme, ThemeChoice.dark);
     expect(alice.settings.profileSentTo, {alice.peer.id});
