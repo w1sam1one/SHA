@@ -41,6 +41,14 @@ enum ServerStatus {
 final relayClientFactoryProvider = Provider<RelayClient Function(Uri)>(
   (ref) => HttpRelayClient.new,
 );
+
+/// The network when the user has chosen Tor (0019 (T2)): through Orbot on
+/// this phone, never directly.
+final torRelayClientFactoryProvider =
+    Provider<RelayClient Function(Uri, TorProxy)>(
+      (ref) =>
+          (server, tor) => HttpRelayClient(server, tor: tor),
+    );
 final transportTimerProvider =
     Provider<Timer Function(Duration, void Function())>((ref) => Timer.new);
 final transportRandomProvider = Provider<Random>((ref) => Random.secure());
@@ -1365,13 +1373,39 @@ class Transport {
   void sendSoon() => _quietly(sendPending());
 
   RelayClient? _client() {
-    final server = _ref.read(transportSettingsProvider).value?.server;
-    if (server == null) {
+    final settings = _ref.read(transportSettingsProvider).value;
+    final server = settings?.server;
+    if (settings == null || server == null) {
       _status(ServerStatus.notConfigured);
       return null;
     }
-    return _ref.read(relayClientFactoryProvider)(server);
+    if (!settings.tor) return _ref.read(relayClientFactoryProvider)(server);
+    // Through Orbot (0019). In the fast mode every request of this start
+    // of the app has the same name for Tor (I1): the one call already
+    // names all the mailboxes together. With the longer intervals each
+    // request has a name of its own (I2), so that the mailboxes are not
+    // tied together by the address the server sees.
+    final fast = _fastMode;
+    return _ref.read(torRelayClientFactoryProvider)(
+      server,
+      TorProxy(
+        port: settings.torPort,
+        isolation: fast ? () => _torStart : _torName,
+      ),
+    );
   }
+
+  /// A name for Tor to keep requests apart by: 32 hex digits from the
+  /// system's random source. Not a key, and never saved.
+  String _torName() {
+    final random = _ref.read(transportRandomProvider);
+    return [
+      for (var i = 0; i < 16; i++)
+        random.nextInt(256).toRadixString(16).padLeft(2, '0'),
+    ].join();
+  }
+
+  late final String _torStart = _torName();
 
   bool _isBusy() {
     final until = _busyUntil;

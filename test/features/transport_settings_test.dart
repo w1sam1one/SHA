@@ -239,6 +239,29 @@ void main() {
     expect(HistoryLength.week.keeps, isTrue);
   });
 
+  test('Tor (0019): off from the start with port 8118, kept through the '
+      'saved map, and a broken value never turns it off', () {
+    const none = TransportSettings();
+    expect((none.tor, none.torPort), (false, 8118));
+    expect(none.toMap().keys.where((k) => k.startsWith('tor')), isEmpty);
+    final on = TransportSettings.fromMap(
+      const TransportSettings(tor: true, torPort: 9050).toMap(),
+    );
+    expect((on.tor, on.torPort), (true, 9050));
+    expect(on.copyWith(tor: false).tor, isFalse);
+    expect(on.copyWith(history: HistoryLength.week).tor, isTrue);
+    expect(TransportSettings.fromMap({'tor': 'false'}).tor, isFalse);
+    // Anything else that was saved keeps Tor on: the app must not go
+    // directly because a value is broken.
+    for (final broken in ['', 'ja', 'TRUE', '0']) {
+      expect(TransportSettings.fromMap({'tor': broken}).tor, isTrue);
+    }
+    for (final bad in ['0', '65536', '-1', 'x', '']) {
+      final read = TransportSettings.fromMap({'tor': 'true', 'torPort': bad});
+      expect((read.tor, read.torPort), (true, 8118), reason: bad);
+    }
+  });
+
   test('anything broken in the saved map falls back to the default', () {
     final s = TransportSettings.fromMap({
       'server': 'http://server.example.se',

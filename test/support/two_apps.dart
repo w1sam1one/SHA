@@ -227,6 +227,11 @@ final class App {
   Uri server = Uri.parse('https://server.test');
   final InMemoryVault vault;
   final List<FakeTimer> timers = [];
+
+  /// How many times the transport asked for the network without Tor, and
+  /// what it asked for with Tor (0019).
+  int direct = 0;
+  final List<TorProxy> tor = [];
   DateTime now = DateTime.utc(2026, 11, 16, 12);
   late ProviderContainer container;
   late PublicIdentity identity;
@@ -251,7 +256,16 @@ final class App {
               clock: () => now,
             ),
           ),
-        relayClientFactoryProvider.overrideWithValue(_client),
+        relayClientFactoryProvider.overrideWithValue((uri) {
+          direct++;
+          return _client(uri);
+        }),
+        // With Tor chosen (0019): the same relay, and what the transport
+        // asked for is kept in [tor].
+        torRelayClientFactoryProvider.overrideWithValue((uri, proxy) {
+          tor.add(proxy);
+          return _client(uri);
+        }),
         receivedFileHandlerProvider.overrideWith((ref) => onFile),
         transportTimerProvider.overrideWithValue((d, f) {
           final t = FakeTimer(d, f);
