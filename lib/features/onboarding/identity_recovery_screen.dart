@@ -9,6 +9,7 @@ import '../chat/message_store.dart';
 import '../chat/messaging_service.dart';
 import '../transport/transport.dart';
 import '../contacts/contacts_store.dart';
+import '../profile/contact_profiles.dart';
 import 'identity_controller.dart';
 
 /// Shown when the identity cannot be opened because the key protecting it is
@@ -57,6 +58,7 @@ class _IdentityRecoveryScreenState
       ..invalidate(messagingServiceProvider)
       ..invalidate(messageStoreProvider)
       ..invalidate(contactsProvider)
+      ..invalidate(contactProfilesProvider)
       ..invalidate(keyProtectionProvider)
       ..invalidate(identityProvider);
   }

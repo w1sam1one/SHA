@@ -155,6 +155,15 @@ abstract class AppTexts {
   // An open chat. The texts about failures and the server are those in
   // 0004 §10, approved by the owner 2026-11-16: "servern", never "relayn".
   String get contactMissing;
+
+  // The contact view (0015 item 7), opened from the chat's header.
+  String get contactViewTitle;
+  String get contactViewOpen;
+  String get nameYouGave;
+  String get ownNameHeading;
+
+  /// [name] is the name the user gave the contact.
+  String ownNameNotChecked(String name);
   String get chatThemeTooltip;
   String chatTheme(ChatTheme theme);
   String get messageHint;
@@ -223,6 +232,14 @@ abstract class AppTexts {
   String get settingsPrivacyHint;
   String get settingsChatsHint;
   String get settingsAboutHint;
+
+  // Om dig (0015): the user's own name.
+  String get aboutYouTitle;
+  String get settingsNoOwnName;
+  String get aboutYouText;
+  String get aboutYouWhen;
+  String get ownNameLabel;
+  String get ownNameSaved;
 
   // Server och hämtning.
   String get serverTitle;

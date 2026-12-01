@@ -106,6 +106,8 @@ riktiga testet: en kontakt som läggs till så är inte verifierad i person.
 | 5c.9 | **Utseende › Störst**, öppna en chatt och Inställningar | Texten är större och inget klipps av eller hamnar utanför skärmen | |
 | 5c.10 | Öppna en chatt › paletten överst › **Svartvitt** | Chatten blir svartvit och mörkare, de andra chattarna och resten av appen behåller sitt tema. "Verifierad i person" är fortfarande grön | |
 | 5c.11 | **Chattar › Blockera**, blockera B på A. B skriver till A. Avblockera efter en minut | Medan B är blockerad visar chatten på A att B är blockerad och har inget skrivfält, och inget kommer fram. Efter avblockeringen kommer B:s meddelande fram vid nästa hämtning | |
+| 5c.12 | **Om dig**: skriv ett namn på A och spara. Ha A:s app öppen. Öppna chatten med A på B och tryck på namnet överst | Inom ungefär en timme (oftast tidigare om appen stängs och öppnas) står A:s namn under "Kallar sig" hos B, med texten att det inte är kontrollerat. Överst står namnet B gav A. Listorna och chattens huvud visar fortfarande namnet B gav | |
+| 5c.13 | Ta bort namnet på A och spara. Vänta som i 5c.12 | "Kallar sig" försvinner hos B | |
 ## 6. Tillgänglighet (TalkBack)
 
 | # | Gör | Förväntat | Resultat |

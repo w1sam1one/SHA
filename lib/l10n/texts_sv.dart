@@ -168,6 +168,18 @@ final class SvTexts extends AppTexts {
 
   @override
   String get contactMissing => 'Kontakten finns inte.';
+
+  @override
+  String get contactViewTitle => 'Kontakt';
+  @override
+  String get contactViewOpen => 'Visa kontakten';
+  @override
+  String get nameYouGave => 'Namnet du gav';
+  @override
+  String get ownNameHeading => 'Kallar sig';
+  @override
+  String ownNameNotChecked(String name) =>
+      'Det här har $name valt själv. Det är inte kontrollerat.';
   @override
   String get chatThemeTooltip => 'Chattens tema';
   @override
@@ -330,6 +342,24 @@ final class SvTexts extends AppTexts {
   String get settingsChatsHint => 'Radera chattar och kontakter, blockera';
   @override
   String get settingsAboutHint => 'Version, fingeravtryck och licenser';
+
+  @override
+  String get aboutYouTitle => 'Om dig';
+  @override
+  String get settingsNoOwnName => 'Inget namn';
+  @override
+  String get aboutYouText =>
+      'Ditt namn skickas krypterat till dina kontakter. Servern kan inte '
+      'läsa det. Det är frivilligt.';
+  @override
+  String get aboutYouWhen =>
+      'Ett nytt namn skickas till dina kontakter inom ungefär en timme '
+      'medan appen är öppen, annars nästa gång du öppnar den. De får det '
+      'när de öppnar sin app. Tar du bort namnet skickas det också.';
+  @override
+  String get ownNameLabel => 'Ditt namn';
+  @override
+  String get ownNameSaved => 'Namnet är sparat.';
 
   @override
   String get serverTitle => 'Server och hämtning';

@@ -43,8 +43,13 @@ i serverns minne så länge det kommer anrop från den, även från andra på
 samma nät, och tas bort senast 90 sekunder efter det senaste. Den som
 driver servern och leverantören av den kan ändå se och spara trafiken.
 
+**Ditt eget namn** är frivilligt (Inställningar › Om dig). Det skickas
+krypterat till dina kontakter, som ett meddelande, och servern kan inte läsa
+det. Servern ser att ett paket går till varje kontakt.
+
 **På din telefon** sparas din identitet, dina kontakter (namnet du skriver,
-när ni träffades och kontaktens nycklar), inställningarna, meddelanden som
+när ni träffades, kontaktens nycklar och det namn kontakten själv har
+valt), ditt eget namn om du har valt ett, inställningarna, meddelanden som
 inte har skickats eller visats än, och uppgifter som appen behöver för
 krypteringen. Allt är krypterat med en nyckel som telefonen skyddar, och
 inget säkerhetskopieras. Hur väl nyckeln skyddas beror på telefonen; appen
@@ -90,9 +95,14 @@ it, also from others on the same network, and removed at most 90 seconds
 after the last one. Whoever runs the server, and its provider, can still
 see and save the traffic.
 
+**Your own name** is optional (Settings › About you). It is sent encrypted
+to your contacts, as a message, and the server cannot read it. The server
+sees that a packet goes to each contact.
+
 **On your phone** the app keeps your identity, your contacts (the name you
-type, when you met and the contact's keys), the settings, messages not yet
-sent or shown, and what the app needs for the encryption. All of it is
+type, when you met, the contact's keys and the name the contact has chosen
+for itself), your own name if you have chosen one, the settings, messages
+not yet sent or shown, and what the app needs for the encryption. All of it is
 encrypted with a key the phone protects, and none of it is backed up. How
 well the key is protected depends on the phone; the app shows it under
 Technical information. Messages that have been sent or shown are kept for

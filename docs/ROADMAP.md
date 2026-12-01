@@ -136,8 +136,7 @@ godkänner ägaren i varje PR, som listar dem.
     timme från ändringen, eller från mötet för en ny kontakt, bara medan
     appen är öppen. Det som skulle ha gått medan appen var stängd skickas
     utspritt över den första minuten när den öppnas;
-  - "Om dig" under Inställningar och kontaktvyn, med texterna för ägarens
-    godkännande.
+  - "Om dig" under Inställningar och kontaktvyn, **byggt 2026-12-01**.
 - [ ] **F24b – Egen bild** (0015 (A1), (D1)), i tre PR:er:
   - bildväljaren och omgörningen i Kotlin, utan nytt beroende, med appens
     egen kontroll av den nya filen och test på emulatorn, **byggt

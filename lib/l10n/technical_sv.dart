@@ -30,6 +30,13 @@ const technicalSv = TechnicalInfo(
         'Kontrollkoden är 20 siffror som räknas fram med SHA-256 av '
             'era två Olm-identitetsnycklar. Den omfattar inte '
             'X25519-nyckeln för brevlådorna.',
+        'Under Inställningar › Om dig kan du välja ett eget namn. Det '
+            'skickas som ett krypterat meddelande till varje kontakt, vid '
+            'en egen slumpad tid inom ungefär en timme medan appen är '
+            'öppen, och till en ny kontakt efter mötet. Servern ser då '
+            'ett paket till varje kontakt, men inte vad det innehåller. '
+            'En kontakts eget namn visas bara i kontaktvyn och är inte '
+            'kontrollerat.',
       ],
     ),
     TechnicalSection(

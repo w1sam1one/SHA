@@ -5,6 +5,13 @@ Loggen över paket och körningar, flyttad hit ur
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-12-01 – F24a, del 3 (0015 punkt 1, 7 och 8): "Om dig" under
+  Inställningar med det egna namnet (högst 40 tecken), och kontaktvyn som
+  öppnas från chattens huvud: namnet du gav först, under det vad personen
+  kallar sig, märkt som personens eget val, och sedan "Verifierad i
+  person". Listorna och chattens huvud visar bara namnet du gav.
+  Integritetspolicyn, `data-safety.md` och "Teknisk information" säger vad
+  som skickas och sparas. Texterna väntar på ägarens godkännande.
 - 2026-12-01 – F17, radera en kontakt, tillägg efter F24a: raderingen tar
   också bort det kontakten har sagt om sig själv (valvposten och det som
   visas) och anteckningen om att kontakten har fått din profil. "Radera
