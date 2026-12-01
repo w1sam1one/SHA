@@ -1,4 +1,8 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import '../profile/profile.dart';
+import '../profile/profile_image.dart';
 import 'fetch_plan.dart';
 import 'relay_client.dart';
 
@@ -141,6 +145,7 @@ final class TransportSettings {
     this.monochromeChats = const {},
     this.blockedChats = const {},
     this.profileName = '',
+    this.profileImage,
     this.profileSerial = 0,
     this.profileSentTo = const {},
     this.profileChangedAt,
@@ -187,6 +192,10 @@ final class TransportSettings {
   /// ([Profile.cleanName]). Empty when none is chosen.
   final String profileName;
 
+  /// The user's own picture (F24b), as [ProfileImage.check] accepts it;
+  /// null when none is chosen. Never changed in place.
+  final Uint8List? profileImage;
+
   /// Counts up each time the user changes the profile; 0 until the first
   /// time, and then nothing is sent.
   final int profileSerial;
@@ -202,7 +211,7 @@ final class TransportSettings {
   /// The user's own profile; null until one has been chosen.
   Profile? get profile => profileSerial == 0
       ? null
-      : Profile(serial: profileSerial, name: profileName);
+      : Profile(serial: profileSerial, name: profileName, image: profileImage);
 
   /// A new name of the user's own: the next number, to every contact
   /// again. An empty name is sent too, so the contacts learn that it is
@@ -217,6 +226,32 @@ final class TransportSettings {
       profileSentTo: const {},
       profileChangedAt: _toSecond(now),
     );
+  }
+
+  /// A new picture of the user's own, or none ([image] null): the next
+  /// number, to every contact again, so that they learn that it is gone
+  /// too. A picture that [ProfileImage.check] refuses changes nothing, and
+  /// neither does the same picture as before.
+  TransportSettings withProfileImage(Uint8List? image, DateTime now) {
+    final checked = image == null ? null : ProfileImage.check(image);
+    if (image != null && checked == null) return this;
+    if (_sameBytes(checked, profileImage)) return this;
+    if (profileSerial >= Profile.maxSerial) return this;
+    return copyWith(
+      profileImage: () => checked,
+      profileSerial: profileSerial + 1,
+      profileSentTo: const {},
+      profileChangedAt: _toSecond(now),
+    );
+  }
+
+  static bool _sameBytes(Uint8List? a, Uint8List? b) {
+    if (a == null || b == null) return a == null && b == null;
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
   }
 
   static DateTime _toSecond(DateTime t) => DateTime.fromMillisecondsSinceEpoch(
@@ -261,6 +296,9 @@ final class TransportSettings {
     Set<String>? monochromeChats,
     Set<String>? blockedChats,
     String? profileName,
+
+    /// A function, so that the picture can be set to none.
+    Uint8List? Function()? profileImage,
     int? profileSerial,
     Set<String>? profileSentTo,
     DateTime? profileChangedAt,
@@ -276,6 +314,7 @@ final class TransportSettings {
     monochromeChats: monochromeChats ?? this.monochromeChats,
     blockedChats: blockedChats ?? this.blockedChats,
     profileName: profileName ?? this.profileName,
+    profileImage: profileImage == null ? this.profileImage : profileImage(),
     profileSerial: profileSerial ?? this.profileSerial,
     profileSentTo: profileSentTo ?? this.profileSentTo,
     profileChangedAt: profileChangedAt ?? this.profileChangedAt,
@@ -296,6 +335,7 @@ final class TransportSettings {
       'blocked': (blockedChats.toList()..sort()).join(','),
     if (profileSerial > 0) ...{
       'profileName': profileName,
+      if (profileImage != null) 'profileImage': base64.encode(profileImage!),
       'profileSerial': '$profileSerial',
       if (profileChangedAt != null)
         'profileChangedAt':
@@ -370,6 +410,7 @@ final class TransportSettings {
       profileName: serial == 0
           ? ''
           : Profile.cleanName(map['profileName'] ?? ''),
+      profileImage: serial == 0 ? null : _savedImage(map['profileImage']),
       profileSerial: serial,
       profileChangedAt:
           serial == 0 ||
@@ -386,6 +427,17 @@ final class TransportSettings {
             if (_contactId.hasMatch(id)) id,
       },
     );
+  }
+
+  /// A saved picture that is broken, or not one the app would send, is
+  /// read as none.
+  static Uint8List? _savedImage(String? saved) {
+    if (saved == null) return null;
+    try {
+      return ProfileImage.check(base64.decode(saved));
+    } on FormatException {
+      return null;
+    }
   }
 
   /// A value of its own from [FetchInterval.shortest] to
