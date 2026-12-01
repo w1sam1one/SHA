@@ -35,6 +35,8 @@ func run(ctx context.Context, args []string, logger *log.Logger, ready func(port
 	addr := fs.String("addr", "127.0.0.1:8080", "listen address (keep it local and put a TLS proxy in front)")
 	trusted := fs.String("trusted-proxies", "", "comma-separated proxy addresses or CIDRs whose X-Forwarded-For is used; empty = never")
 	fs.IntVar(&cfg.rateLimit, "rate-limit", cfg.rateLimit, "requests per client per minute")
+	fs.IntVar(&cfg.maxWaiting, "max-waiting", cfg.maxWaiting, "held fetch requests in all; 0 = never hold")
+	fs.IntVar(&cfg.maxWaitingPer, "max-waiting-per-client", cfg.maxWaitingPer, "held fetch requests per client")
 	fs.IntVar(&cfg.limits.maxPacketsPerMailbox, "max-packets-per-mailbox", cfg.limits.maxPacketsPerMailbox, "packets per mailbox")
 	mailboxMiB := fs.Int64("max-mailbox-mib", cfg.limits.maxMailboxBytes>>20, "MiB per mailbox")
 	totalMiB := fs.Int64("max-total-mib", cfg.limits.maxTotalBytes>>20, "MiB for all packets")
@@ -49,6 +51,9 @@ func run(ctx context.Context, args []string, logger *log.Logger, ready func(port
 	cfg.trustedProxies = proxies
 	cfg.limits.maxMailboxBytes = *mailboxMiB << 20
 	cfg.limits.maxTotalBytes = *totalMiB << 20
+	if cfg.maxWaiting < 0 || cfg.maxWaitingPer < 1 {
+		return errors.New("config: max-waiting must not be negative and max-waiting-per-client must be positive")
+	}
 	if cfg.rateLimit < 1 || cfg.limits.maxPacketsPerMailbox < 1 ||
 		cfg.limits.maxMailboxBytes < maxPacketSize || cfg.limits.maxTotalBytes < cfg.limits.maxMailboxBytes {
 		return errors.New("config: limits must be positive, max-mailbox-mib must fit one packet and max-total-mib one mailbox")
@@ -74,9 +79,11 @@ func run(ctx context.Context, args []string, logger *log.Logger, ready func(port
 	// The port only: no address, so the log never holds an IP.
 	_, port, _ := net.SplitHostPort(ln.Addr().String())
 	logger.Printf("started: port=%s ttl=%s max_packet=%d max_packets_per_mailbox=%d "+
-		"max_mailbox_bytes=%d max_total_bytes=%d rate_limit=%d/min trusted_proxies=%d",
+		"max_mailbox_bytes=%d max_total_bytes=%d rate_limit=%d/min max_waiting=%d "+
+		"max_waiting_per_client=%d trusted_proxies=%d",
 		port, cfg.limits.ttl, maxPacketSize, cfg.limits.maxPacketsPerMailbox,
-		cfg.limits.maxMailboxBytes, cfg.limits.maxTotalBytes, cfg.rateLimit, len(proxies))
+		cfg.limits.maxMailboxBytes, cfg.limits.maxTotalBytes, cfg.rateLimit,
+		cfg.maxWaiting, cfg.maxWaitingPer, len(proxies))
 	if ready != nil {
 		ready(port)
 	}
@@ -92,7 +99,7 @@ func run(ctx context.Context, args []string, logger *log.Logger, ready func(port
 }
 
 func newHTTPServer(r *relay) *http.Server {
-	return &http.Server{
+	srv := &http.Server{
 		Handler:           r.handler(),
 		ReadHeaderTimeout: readHeaderTimeout,
 		ReadTimeout:       readTimeout,
@@ -101,4 +108,7 @@ func newHTTPServer(r *relay) *http.Server {
 		MaxHeaderBytes:    maxHeaderBytes,
 		ErrorLog:          log.New(suppressedErrors{r}, "", 0),
 	}
+	// A held request may wait longer than the shutdown does: wake them.
+	srv.RegisterOnShutdown(r.waiting.close)
+	return srv
 }

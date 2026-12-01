@@ -42,6 +42,8 @@ Flaggor (`go run . -h`):
 | `-addr` | `127.0.0.1:8080` | Adress att lyssna på. Låt den vara lokal och lägg en TLS-proxy framför. |
 | `-trusted-proxies` | tomt | Proxyadresser (IP eller CIDR, kommaseparerade) vars `X-Forwarded-For` används. Tomt = aldrig. |
 | `-rate-limit` | `120` | Anrop per klient och minut. |
+| `-max-waiting` | `2000` | Hämtningar som får vänta samtidigt (`/v2/fetch`). `0` = ingen väntar. |
+| `-max-waiting-per-client` | `50` | Hämtningar som får vänta samtidigt per klient. |
 | `-max-packets-per-mailbox` | `1000` | Paket per brevlåda. |
 | `-max-mailbox-mib` | `8` | MiB per brevlåda. |
 | `-max-total-mib` | `512` | MiB för alla paket tillsammans. |
@@ -53,6 +55,7 @@ Flaggor (`go run . -h`):
 | `POST /v1/mailbox/{id}` med paketet som råa byte i kroppen | `204` sparat · `400` fel ID eller tom kropp · `413` för stort · `429` spamgräns · `507` fullt |
 | `GET /v1/mailbox/{id}` | `200` med alla paket, äldst först · `400` fel ID · `429` spamgräns |
 | `GET /v1/mailbox/{id}?after={markör}&instance={instans}` | `200` med paketen efter markören · `400` fel ID, markör eller instans · `429` spamgräns |
+| `POST /v2/fetch` med flera brevlådor i kroppen (se nedan) | `200` med de nya paketen, direkt eller efter en väntan · `400` fel i kroppen · `413` för stor kropp · `429` spamgräns |
 | `GET /healthz` | `200` och `ok` |
 
 Allt annat ger `404`, eller `405` för fel metod på en känd sökväg, även
@@ -85,6 +88,67 @@ Allt annat ger `404`, eller `405` för fel metod på en känd sökväg, även
   alla klienter och kopplar inte ihop dem.
 - **Alla svar** har `Cache-Control: no-store`.
 
+### Samlad hämtning med väntan: `POST /v2/fetch` (0016 (B4), F25b)
+
+Flera brevlådor i ett anrop, och relayn kan hålla svaret tills ett paket
+kommer. Det är fortfarande bara att hämta: relayn kontaktar aldrig appen,
+den svarar bara senare. Inga konton, ingen push.
+
+Kroppen i anropet (`application/octet-stream`, heltal big-endian):
+
+| Fält | Byte | |
+| --- | --- | --- |
+| version | 1 | `1` |
+| väntan | 1 | sekunder att vänta om inget är nytt, 0–25 |
+| antal | 2 | brevlådor, 1–256 |
+| instans | 8 | instansen markörerna kommer från (0 första gången) |
+| per brevlåda | 16 + 8 | brevlåde-ID och markör (0 = allt) |
+
+Svaret:
+
+| Fält | Byte | |
+| --- | --- | --- |
+| instans | 8 | den här startens |
+| väntade | 1 | `1` normalt, `0` om appen bad om väntan men relayn svarade direkt ändå |
+| per brevlåda med nya paket | 16 + 8 + 2 | brevlåde-ID, ny markör, antal paket |
+| per paket | 4 + n | längd och paketet, som i `GET` |
+
+- **Brevlåde-ID:na står i kroppen,** inte i adressen. En proxy som loggar
+  adresser får dem alltså inte, men relayn ser dem tillsammans (se "Vad
+  servern ser").
+- **Finns det något nytt** i någon av brevlådorna svarar relayn direkt.
+  Annars väntar den tills ett paket lämnas i någon av dem, eller tills
+  väntetiden har gått, och svarar då utan brevlådor.
+- **Okänd och tom brevlåda ger samma svar:** ingenting. De ser likadana ut
+  också medan anropet väntar.
+- **Instansen står också i anropet.** 0016 hade den bara i svaret, men då
+  skulle markörer från före en omstart dölja nya paket tills appen fått
+  ett svar. Är instansen en annan än den här starten räknas alla markörer
+  som 0, som i `GET`.
+- **Samma brevlåda två gånger** i ett anrop ger `400`.
+- **Högst 8 MiB per svar.** Finns det mer slutar svaret mellan två paket,
+  och markören för den brevlådan är det sista paketets som kom med. Appen
+  frågar igen med de nya markörerna och får resten direkt.
+- **Tak för väntande anrop:** 2 000 totalt och 50 per klient (samma
+  indelning som spamgränsen). Över taket, och under avstängning, svarar
+  relayn direkt med det som finns och `väntade = 0`, inte med `429`: annars
+  skulle alla bakom en delad adress stängas ute. Appen ska pausa (30
+  sekunder, 0016) efter ett tomt svar med `väntade = 0`, så att det inte
+  blir en tät slinga.
+- **Spamgränsen** räknar anropet en gång, när det kommer, hur länge det än
+  väntar.
+- **Avstängning** väcker alla väntande anrop, eftersom väntan (25 s) är
+  längre än avstängningens 10 s.
+- **Går appen** (anslutningen stängs) släpps platsen direkt.
+- **Minne, mätt** (`TestMemoryOfHeldRequests`, Go 1.26, amd64): 2 000
+  väntande anrop med 256 brevlådor var tar cirka 67 MiB i relayn, alltså
+  cirka 34 KiB per anrop i värsta fall. Med 30 brevlådor per anrop (10
+  kontakter) är det betydligt mindre (ej mätt). Anslutningarna och deras
+  buffertar i Go:s HTTP-server och i nginx kommer utöver och är inte mätta.
+- **Vad den som frågar får veta:** samma som med `GET` och markör, för de
+  brevlådor den kan ID:t till, och dessutom i samma ögonblick som ett paket
+  kommer.
+
 ## Gränser och varför
 
 | Gräns | Värde | Varför |
@@ -97,12 +161,17 @@ Allt annat ger `404`, eller `405` för fel metod på en känd sökväg, även
 | Byte per brevlåda | 8 MiB | Begränsar storleken på ett `GET`-svar. |
 | Totalt minne | 512 MiB | Paketens byte plus en uppskattad kostnad per paket och brevlåda. Varje sparat paket är en kopia av exakt sin egen längd, så det som räknas ligger nära det som faktiskt ligger i minnet (Go rundar varje allokering uppåt till en storleksklass). Taket gäller lagrade paket. Förfrågningar som pågår, spamgränsens tabell och Go-runtimens eget minne kommer utöver; räkna med mer RAM än taket. |
 | När ett tak nås | `507`, det nya paketet avvisas | De sparade paketen behålls. Att i stället kasta de äldsta skulle tyst tappa meddelanden; ett avvisat paket kan avsändaren försöka skicka igen. Nackdel: den som kan ett brevlåde-ID kan fylla brevlådan (0002, fråga c). |
-| Spamgräns | 120 anrop per minut och klient | Räknas per IPv4-adress och per IPv6-/64 (ett nät får oftast hela /64). `429` med `Retry-After`. Gäller `POST` och `GET` på brevlådor (inte `/healthz`) och kontrolleras innan något annat läses. |
+| Spamgräns | 120 anrop per minut och klient | Räknas per IPv4-adress och per IPv6-/64 (ett nät får oftast hela /64). `429` med `Retry-After`. Gäller `POST` och `GET` på brevlådor och `/v2/fetch` (inte `/healthz`) och kontrolleras innan något annat läses. |
+| Samlad hämtning | 256 brevlådor, väntan högst 25 s, svar högst 8 MiB | 0016, ägarens beslut 2026-11-30 (fråga 7). 256 brevlådor räcker till 85 kontakter med tre brevlådor var. |
+| Väntande anrop | 2 000 totalt, 50 per klient | Begränsar minnet och antalet öppna anslutningar. Över taket svarar relayn direkt, utan `429`. |
 | HTTP | huvuden 5 s, läsning 30 s, skrivning 2 min, inaktiv 60 s, huvuden högst 8 KiB | Mot långsamma eller hängande anslutningar. Skrivtiden räcker för ett fullt `GET`-svar på 8 MiB om klienten tar emot minst cirka 0,6 Mbit/s. |
 
 ### Spamgränsen och IP-adresser
 
-- IP-adressen finns bara i RAM, som nyckel i spamgränsen.
+- IP-adressen finns bara i RAM, som nyckel i spamgränsen och i räknaren
+  för väntande anrop. I räknaren finns den bara medan klienten har ett
+  anrop som väntar (högst 25 sekunder per anrop) och tas bort med det
+  sista.
 - Varje klients räkneverk gäller en minut. Det raderas vid nästa städning
   efter att minuten har gått, alltså **högst 90 sekunder** efter klientens
   första anrop i fönstret. Ett anrop efter minuten startar ett nytt fönster
@@ -143,8 +212,8 @@ sin egen gräns, eller fyller någon annans. Därför:
 
 | | |
 | --- | --- |
-| **Ser** | Avsändarens och hämtarens IP-adress (eller proxyns), brevlåde-ID, paketets storlek, tidpunkt. Det Olm lämnar i klartext: i ett första meddelande (typ 0, tills sessionen har läst ett svar) avsändarens Olm-identitetsnyckel, basnyckeln och mottagarens engångsnyckel; i vanliga meddelanden (typ 1) avsändarens ratchet-nyckel och kedjeindex (`docs/granskning/hotmodell.md`). |
-| **Sparar i RAM** | Paketets byte och när det går ut, per brevlåde-ID, i högst 48 timmar. Klientens adress i spamgränsen medan den anropar, och högst 90 sekunder efter dess sista anrop. Räknare utan identifierare. |
+| **Ser** | Avsändarens och hämtarens IP-adress (eller proxyns), brevlåde-ID, paketets storlek, tidpunkt. Med `/v2/fetch`: alla brevlådor en app hämtar, tillsammans i ett anrop, alltså hur många kontakter appen har och vilka brevlådor som hör till samma telefon (0016, "Vad servern lär sig när brevlådorna hämtas tillsammans"). Det Olm lämnar i klartext: i ett första meddelande (typ 0, tills sessionen har läst ett svar) avsändarens Olm-identitetsnyckel, basnyckeln och mottagarens engångsnyckel; i vanliga meddelanden (typ 1) avsändarens ratchet-nyckel och kedjeindex (`docs/granskning/hotmodell.md`). |
+| **Sparar i RAM** | Paketets byte och när det går ut, per brevlåde-ID, i högst 48 timmar. Klientens adress i spamgränsen medan den anropar, och högst 90 sekunder efter dess sista anrop, och i räknaren för väntande anrop medan ett anrop väntar. Vilka brevlådor ett väntande anrop gäller, medan det väntar. Räknare utan identifierare. |
 | **Sparar aldrig** | IP-adresser på disk eller i loggar. Brevlåde-ID:n eller paket i loggar. Paket på disk. |
 | **Ser inte** | Innehållet: paketen är krypterade, och relayn har inga nycklar. Vem som pratar med vem, utom genom IP och tid, och genom nycklarna ovan: identitetsnyckeln i typ 0 är densamma till alla kontakter och står i QR-koden, och samma ratchet-nyckel i typ 1 binder ihop en konversations brevlådor mellan dygn tills svaret har lästs. |
 
@@ -158,7 +227,8 @@ Relayn skriver bara till stderr:
 - en rad vid start (port, inte adress, och gränserna);
 - fel med fasta texter, utan identifierare;
 - räknare var 15:e minut och vid avstängning (t.ex. `stored=`,
-  `rejected_rate=`, antal brevlådor och byte).
+  `rejected_rate=`, `held=`, `wait_refused=`, antal brevlådor och byte).
+  `waiting=` är hur många anrop som väntar just då.
 
 Inga IP-adresser, brevlåde-ID:n eller paket skrivs ut:
 - **net/http:s egen fellogg** kan innehålla klientens adress, t.ex. `http:
@@ -209,6 +279,15 @@ server {
         # Skriv över, lägg inte till: klientens egen rubrik ska inte följa med.
         proxy_set_header X-Forwarded-For $remote_addr;
     }
+    # Samlad hämtning med väntan (0016, F25b). Relayn håller svaret i
+    # högst 25 sekunder, så nginx måste vänta längre än så på relayn (60 s
+    # är också nginx standard). Kroppen är högst 6 156 byte.
+    location = /v2/fetch {
+        proxy_pass http://127.0.0.1:8080;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_read_timeout 60s;
+        client_max_body_size 6156;
+    }
     location = /healthz {
         proxy_pass http://127.0.0.1:8080;
     }
@@ -217,6 +296,22 @@ server {
     }
 }
 ```
+
+Varje väntande anrop håller två anslutningar öppna i nginx: en till
+telefonen och en till relayn. För 2 000 väntande anrop behövs alltså drygt
+4 000 anslutningar. Höj därför i `/etc/nginx/nginx.conf` (utanför
+`server { … }`), annars tar nginx slut före relayn:
+
+```nginx
+worker_rlimit_nofile 16384;
+events {
+    worker_connections 8192;
+}
+```
+
+Blocket för `/v2/fetch` och de höjda gränserna är **inte provade** med
+nginx (inget nginx fanns där koden skrevs). De ska provas före G2
+(`DRIFT.md`, avsnitt 3 och 8).
 
 Även med avstängda loggar ser serverleverantören och proxyn trafiken (0002,
 fråga b). Kontrollera också att inget annat på servern loggar
