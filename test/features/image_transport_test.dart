@@ -44,6 +44,8 @@ extension on App {
     final sub = container.listen(chatProvider(peer.id), (_, _) {});
     await pumpEventQueue();
     sub.close();
+    // The chat is gone before anything more arrives.
+    await container.pump();
   }
 
   /// Texts encrypted as pieces without the app's own check, as another
