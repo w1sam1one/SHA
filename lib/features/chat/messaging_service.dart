@@ -82,7 +82,7 @@ class MessagingService {
 
   Future<(List<OlmOutgoing>, ChatMessage)> _sendFile(
     Contact contact,
-    Uint8List image,
+    Uint8List bytes,
     PieceKind kind,
   ) async {
     final olm = contact.olm;
@@ -90,16 +90,16 @@ class MessagingService {
     final id = newId();
     final sentAt = _clock();
     final pieces = Pieces.split(
-      bytes: image,
+      bytes: bytes,
       kind: kind,
       wholeId: id,
       sentAt: sentAt,
-      hash: await _crypto.sha256(image),
+      hash: await _crypto.sha256(bytes),
       newId: newId,
     );
     final out = await _crypto.olm.encryptAll(olm.identityKey, [
       for (final piece in pieces) piece.encode(),
-    ], file: OlmNewFile(id: id, kind: kind.wire, sentAt: sentAt, bytes: image));
+    ], file: OlmNewFile(id: id, kind: kind.wire, sentAt: sentAt, bytes: bytes));
     return (
       out,
       ChatMessage(

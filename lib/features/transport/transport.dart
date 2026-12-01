@@ -575,7 +575,7 @@ class Transport {
     }
     final (kind, sentAt, bytes) = (file.kind, file.sentAt, file.bytes);
     // The app's own check of the whole file, by what it says it is.
-    final image = file.outcome != FileOutcome.whole || bytes == null
+    final checked = file.outcome != FileOutcome.whole || bytes == null
         ? null
         : switch (kind) {
             PieceKind.image => ChatImage.checkReceived(bytes),
@@ -584,7 +584,7 @@ class Transport {
           };
     final id = ChatMessage.fileMessageId(file.wholeId, outgoing: false);
     final store = _ref.read(messageStoreProvider.notifier);
-    if (image == null || peer == null || kind == null || sentAt == null) {
+    if (checked == null || peer == null || kind == null || sentAt == null) {
       store.add(
         file.contactId,
         ChatMessage(
@@ -608,7 +608,7 @@ class Transport {
       id: file.wholeId,
       kind: kind.wire,
       sentAt: sentAt,
-      bytes: image,
+      bytes: checked,
     );
     store.add(
       file.contactId,

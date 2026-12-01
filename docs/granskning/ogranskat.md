@@ -480,7 +480,14 @@ annat ändras. Märkt `OGRANSKAT (G15)`.
   - **finns inte än (del 3):** knappen, spelaren i chatten och texterna.
     Tills dess visar chatten ett röstmeddelande som "kunde inte läsas",
     och beskeden om en fil som inte kom fram säger "bild". Ingen kan
-    skicka röst från appen förrän del 3 finns;
+    skicka röst från appen förrän del 3 finns. Ett röstmeddelande som
+    ändå kommer räknas som visat, så med "Spara inte" lämnar det valvet
+    utan att ha gått att höra. Signalen `played` säger inte vilket klipp
+    som tog slut, och inget stoppar uppspelningen när en kontakt tas
+    bort, chattarna raderas eller appen låses i förgrunden: det hör till
+    del 3, där `play` först anropas;
+  - att uppspelningen stoppas i bakgrunden är **läst och kontrollerat i
+    källkoden** (`microphone_test.dart`), inte kört;
   - **ej verifierat:** att ljudet hörs och hur det låter (emulatorn i CI
     har inget ljud), och uppspelning av ADTS från minnet på riktiga
     telefoner från Android 9.

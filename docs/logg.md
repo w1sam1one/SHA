@@ -12,7 +12,8 @@ Nyast först. En rad per paket eller körning som ändrar något.
   sparas, lämnas ut eller spelas. `VoiceChannel.kt` spelar upp från minnet
   (`MediaPlayer` med `MediaDataSource`). Längden skickas inte; den räknas
   ur filen. Ingen knapp och ingen spelare i chatten än (del 3). Att
-  ljudet hörs är **ej verifierat**.
+  ljudet hörs är **ej verifierat**. Testerna är körda bara i CI på
+  GitHub (uppspelningen på emulatorn, utan ljud).
 - 2026-12-01 – F27, del 1 (0018 (R1), (K1), (L1), (B1), ägarens beslut 6):
   manifestet begär `RECORD_AUDIO` (och kräver ingen mikrofon), och CI:s
   kontroll godtar den men avvisar fortfarande det biblioteken lägger till.
