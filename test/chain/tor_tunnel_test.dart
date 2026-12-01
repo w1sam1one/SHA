@@ -50,7 +50,8 @@ void main() {
             upstream = socket;
             socket.listen(
               client.add,
-              onDone: client.destroy,
+              // Closed, not destroyed: the last of the answer is sent.
+              onDone: () => client.close().ignore(),
               onError: (Object _) => client.destroy(),
             );
             client.add(

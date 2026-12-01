@@ -86,12 +86,26 @@ void main() {
     expect(bob.relay.manyAsks, hasLength(1));
     await alice.send('hej');
     await bob.transport.sendPending();
-    final first = {
-      for (final proxy in bob.tor) ...[proxy.isolation(), proxy.isolation()],
+    // What was sent before the first fast round had begun has names of
+    // its own. From the one call of the fast mode on, the name is the
+    // same.
+    final early = bob.tor.first;
+    expect(early.isolation(), isNot(early.isolation()));
+    final later = bob.tor.skip(1);
+    expect(later.length, greaterThanOrEqualTo(2));
+    final names = {
+      for (final proxy in later) ...[proxy.isolation(), proxy.isolation()],
     };
-    expect(bob.tor, isNotEmpty);
-    expect(first, hasLength(1));
-    expect(_name.hasMatch(first.single), isTrue);
+    expect(names, hasLength(1));
+    expect(_name.hasMatch(names.single), isTrue);
+
+    // A longer interval is chosen: what is sent has a name of its own
+    // again, at once.
+    await _choose(bob);
+    await bob.transport.sendPending();
+    final after = bob.tor.last;
+    expect(after.isolation(), isNot(after.isolation()));
+    expect(after.isolation(), isNot(names.single));
     expect(bob.direct, before, reason: 'never without Tor');
   });
 }

@@ -978,7 +978,7 @@ class Transport {
   /// Fetches one mailbox of [contact] and reads every packet in it. Not
   /// for a blocked or a removed contact (F17).
   Future<void> fetch(Contact contact, Uint8List mailbox) async {
-    final client = _client();
+    final client = _client(own: true);
     final olm = contact.olm;
     if (client == null || olm == null || _isBusy()) return;
     final removed = _ref.read(contactsProvider.notifier).isRemoved;
@@ -1273,7 +1273,7 @@ class Transport {
     _opening = false;
     _openingPending = 0;
     _lastRoundAt = _now();
-    final client = _client();
+    final client = _client(shared: true);
     if (client == null || mailboxes.isEmpty) return fastPause;
     if (_isBusy()) return _busyFor();
     final cursors = await _cursors();
@@ -1372,7 +1372,9 @@ class Transport {
   /// [sendPending] in the background, for the chat.
   void sendSoon() => _quietly(sendPending());
 
-  RelayClient? _client() {
+  /// [shared]: the one call of the fast mode. [own]: one mailbox fetched by
+  /// itself. Neither: a packet that is sent.
+  RelayClient? _client({bool shared = false, bool own = false}) {
     final settings = _ref.read(transportSettingsProvider).value;
     final server = settings?.server;
     if (settings == null || server == null) {
@@ -1384,8 +1386,10 @@ class Transport {
     // of the app has the same name for Tor (I1): the one call already
     // names all the mailboxes together. With the longer intervals each
     // request has a name of its own (I2), so that the mailboxes are not
-    // tied together by the address the server sees.
-    final fast = _fastMode;
+    // tied together by the address the server sees. What is sent follows
+    // the settings as they are now, and has a name of its own until the
+    // first fast round has begun.
+    final fast = shared || (!own && _fastMode && isFast(settings.fetchEvery));
     return _ref.read(torRelayClientFactoryProvider)(
       server,
       TorProxy(

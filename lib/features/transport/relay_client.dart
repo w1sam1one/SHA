@@ -422,9 +422,22 @@ final class HttpRelayClient implements RelayClient {
       ..autoUncompress = false;
     final tor = this.tor;
     var noProxy = false;
+    // Given up: the connection is closed, and the call ends as any other
+    // that got no answer. Closing the client does not stop a request that
+    // is still connecting, so that one is stopped when it is open.
+    var gone = false;
     if (tor != null) {
-      final token = tor.isolation();
-      if (!_token.hasMatch(token)) throw const RelayUnavailable();
+      final String token;
+      try {
+        token = tor.isolation();
+      } catch (_) {
+        client.close(force: true);
+        throw const RelayUnavailable();
+      }
+      if (!_token.hasMatch(token)) {
+        client.close(force: true);
+        throw const RelayUnavailable();
+      }
       // No `DIRECT` here, ever: without Orbot nothing is sent (0019 (T2)).
       client.findProxy = (_) =>
           'PROXY $token:$token@${TorProxy.host}:${tor.port}';
@@ -452,10 +465,6 @@ final class HttpRelayClient implements RelayClient {
         }
       };
     }
-    // Given up: the connection is closed, and the call ends as any other
-    // that got no answer. Closing the client does not stop a request that
-    // is still connecting, so that one is stopped when it is open.
-    var gone = false;
     HttpClientRequest? open;
     abort?.then((_) {
       gone = true;
@@ -503,7 +512,9 @@ final class HttpRelayClient implements RelayClient {
       rethrow;
     } catch (_) {
       // Socket, TLS, timeout or format errors: the text is dropped here.
-      throw noProxy ? const RelayNoProxy() : const RelayUnavailable();
+      // A call that was given up is not "no Orbot", though giving up may
+      // have stopped the connection to it.
+      throw noProxy && !gone ? const RelayNoProxy() : const RelayUnavailable();
     } finally {
       client.close(force: true);
     }
