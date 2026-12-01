@@ -35,7 +35,7 @@ const writers = [
 List<String> scannerProblems(String source) => [
   if (!RegExp(r'enableAudio:\s*false').hasMatch(source))
     'the scanner does not say enableAudio: false',
-  if (RegExp(r'enableAudio:\s*(?!false)').hasMatch(source))
+  if (RegExp(r'enableAudio:\s*(?![\s]|false\b)').hasMatch(source))
     'enableAudio is something else than false',
 ];
 
@@ -86,12 +86,12 @@ void main() {
     expect(scannerProblems(scanner), isEmpty);
     // Mutations: the checks find a scanner that records.
     expect(
-      scannerProblems(scanner.replaceFirst('enableAudio: false', '')),
+      scannerProblems(scanner.replaceFirst('enableAudio: false,', '')),
       isNotEmpty,
     );
     expect(
       scannerProblems(
-        scanner.replaceFirst('enableAudio: false', 'enableAudio: true'),
+        scanner.replaceFirst('enableAudio: false,', 'enableAudio: true,'),
       ),
       isNotEmpty,
     );
@@ -102,7 +102,7 @@ void main() {
       if (!file.path.endsWith('.dart')) continue;
       final source = file.readAsStringSync();
       expect(
-        RegExp(r'enableAudio:\s*(?!false)').hasMatch(source),
+        RegExp(r'enableAudio:\s*(?![\s]|false\b)').hasMatch(source),
         isFalse,
         reason: file.path,
       );
@@ -174,6 +174,8 @@ void main() {
       '(0018 (B1))', () {
     final activity = File(mainActivity).readAsStringSync();
     expect(onPause(activity), ['voice?.discard()', 'super.onPause()']);
+    // And none is started while the app is not in front.
+    expect(activity, contains('voice?.inFront = true'));
     // Mutation: without the call the check fails.
     expect(
       onPause(activity.replaceFirst('voice?.discard()\n', '\n')),
@@ -182,5 +184,12 @@ void main() {
     final voice = File(voiceChannel).readAsStringSync();
     expect(voice, contains('current.discarded = true'));
     expect(voice, contains('if (!discarded) {'));
+    expect(
+      RegExp(
+        r'fun discard\(\) \{\n\s+inFront = false\n\s+drop\(tell = true\)\n',
+      ).hasMatch(voice),
+      isTrue,
+    );
+    expect(voice, contains('if (!hasPermission() || !inFront) {'));
   });
 }

@@ -51,6 +51,11 @@ class MainActivity : FlutterActivity() {
         voiceChannel.setMethodCallHandler(recorder)
     }
 
+    override fun onResume() {
+        super.onResume()
+        voice?.inFront = true
+    }
+
     // A recording is thrown away when the app is no longer in front
     // (0018 (B1)).
     override fun onPause() {

@@ -12,7 +12,7 @@ import 'qr_decoder.dart';
 ///
 /// The camera runs only while the app is in the foreground: it stops when the
 /// app is hidden and starts again when it comes back. No audio is ever
-/// recorded here (`enableAudio: false`), also now that the app may use
+/// recorded here (`enableAudio` is false), also now that the app may use
 /// the microphone for voice messages (0018;
 /// `test/security/microphone_test.dart`).
 class QrCamera extends StatefulWidget {

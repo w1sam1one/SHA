@@ -112,7 +112,7 @@ void main() {
     expect(VoiceClip.check(changed(2, (_) => 0x50)), isNull);
     expect(VoiceClip.check(changed(2, (_) => 0x6C)), isNull);
     expect(VoiceClip.check(changed(2, (_) => 0x62)), isNull);
-    // Two channels, eight channels, and the channel number given in the
+    // Two channels, five channels, and the channel number given in the
     // sound itself (0).
     expect(VoiceClip.check(changed(3, (b) => (b & 0x3F) | 0x80)), isNull);
     expect(VoiceClip.check(changed(2, (_) => 0x61)), isNull);

@@ -82,9 +82,11 @@ void main() {
     );
     final home = Directory('/data/data/$name');
     expect(home.existsSync(), isTrue, reason: home.path);
+    // Three seconds are about 12 000 bytes encoded and 96 000 as
+    // samples: a new or changed file that large would be the sound.
     Set<String> files() => {
       for (final f in home.listSync(recursive: true).whereType<File>())
-        '${f.path} ${f.lengthSync()}',
+        if (f.lengthSync() >= 8000) '${f.path} ${f.lengthSync()}',
     };
     final before = files();
     await recorder.encode(sound(3));

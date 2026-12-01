@@ -46,6 +46,9 @@ class VoiceChannel(
     private var asking: MethodChannel.Result? = null
     private var recording: Recording? = null
 
+    /** Whether the app is in front: set by the activity when it resumes. */
+    var inFront = false
+
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
             "hasPermission" -> result.success(hasPermission())
@@ -53,7 +56,7 @@ class VoiceChannel(
             "start" -> start(result)
             "stop" -> stop(result)
             "cancel" -> {
-                discard(tell = false)
+                drop(tell = false)
                 result.success(null)
             }
             "encode" -> encode(call, result)
@@ -88,7 +91,7 @@ class VoiceChannel(
     }
 
     private fun start(result: MethodChannel.Result) {
-        if (!hasPermission()) {
+        if (!hasPermission() || !inFront) {
             result.error(NO_PERMISSION, null, null)
             return
         }
@@ -118,10 +121,15 @@ class VoiceChannel(
     }
 
     /**
-     * Throws away what is being recorded: the app is no longer in front
-     * (0018 (B1)), or the user changed their mind.
+     * The app is no longer in front (0018 (B1)): what is being recorded
+     * is thrown away, and nothing is recorded until it is in front again.
      */
-    fun discard(tell: Boolean = true) {
+    fun discard() {
+        inFront = false
+        drop(tell = true)
+    }
+
+    private fun drop(tell: Boolean) {
         val current = recording ?: return
         recording = null
         current.discarded = true
@@ -189,9 +197,13 @@ class VoiceChannel(
                 record.startRecording()
                 val buffer = ByteArray(CHUNK)
                 var told = 0L
+                var idle = 0
                 while (!stop && !encoder.full) {
                     val read = record.read(buffer, 0, buffer.size)
                     if (read < 0) throw IllegalStateException()
+                    // A microphone that gives nothing for long has failed.
+                    idle = if (read == 0) idle + 1 else 0
+                    if (idle > MAX_EMPTY_READS) throw IllegalStateException()
                     encoder.feed(buffer, read)
                     val now = System.nanoTime()
                     if (now - told >= PROGRESS_NANOS) {
@@ -234,6 +246,7 @@ class VoiceChannel(
         const val RATE = 16_000
         private const val CHUNK = 2048
         private const val PROGRESS_NANOS = 250_000_000L
+        private const val MAX_EMPTY_READS = 1000
 
         private const val BUSY = "busy"
         private const val NO_PERMISSION = "no-permission"
@@ -263,8 +276,13 @@ internal class AdtsEncoder(private val maxBytes: Int) {
         format.setInteger(MediaFormat.KEY_AAC_PROFILE, MediaCodecInfo.CodecProfileLevel.AACObjectLC)
         format.setInteger(MediaFormat.KEY_BIT_RATE, BIT_RATE)
         format.setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, 16_384)
-        codec.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
-        codec.start()
+        try {
+            codec.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
+            codec.start()
+        } catch (e: Exception) {
+            codec.release()
+            throw e
+        }
     }
 
     fun feed(pcm: ByteArray, length: Int) {
