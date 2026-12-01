@@ -138,7 +138,14 @@ godkänner ägaren i varje PR, som listar dem.
     utspritt över den första minuten när den öppnas;
   - "Om dig" under Inställningar och kontaktvyn, med texterna för ägarens
     godkännande.
-- [ ] **F24b – Egen bild** (0015 (A1), (D1)), efter F25a.
+- [ ] **F24b – Egen bild** (0015 (A1), (D1)), i tre PR:er:
+  - bildväljaren och omgörningen i Kotlin, utan nytt beroende, med appens
+    egen kontroll av den nya filen och test på emulatorn, **byggt
+    2026-12-01**;
+  - bilden i profilmeddelandet och lagringen hos avsändaren och mottagaren,
+    **byggt 2026-12-01**;
+  - bilden under "Om dig" och i kontaktvyn, med texterna för ägarens
+    godkännande.
 - [ ] **F25b – Samlad hämtning med väntan** i relayn (0016 (B4)), med
   nginx och `relay/DRIFT.md`. Taken (fråga 7) bekräftar ägaren i PR:en.
 - [ ] **F25c – Snabbläget och de nya intervallen** i appen (0016): "Direkt

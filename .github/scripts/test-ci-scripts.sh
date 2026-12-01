@@ -178,6 +178,8 @@ APP_ATTRS='android:allowBackup="false" android:usesCleartextTraffic="true"' chec
 APP_BODY='<receiver android:name=".Boot" android:exported="true"/>' check_manifest bad
 APP_BODY='<service android:name=".Sync"/>' check_manifest bad
 APP_BODY='<receiver android:name=".Boot" android:exported="false"/>' check_manifest ok
+# 0015: not the picture chooser from Google Play services.
+APP_BODY='<service android:name="com.google.android.gms.metadata.ModuleDependencies" android:enabled="false" android:exported="false"><meta-data android:name="photopicker_activity:0:required" android:value=""/></service>' check_manifest bad
 APP_BODY='<provider android:name="androidx.startup.InitializationProvider" android:exported="false"/>' check_manifest ok
 printf '%s\n' '<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="io.github.w1sam1one.sha">' \
   '<uses-permission android:name="android.permission.INTERNET"/>' '</manifest>' > "$tmp/manifest.xml"

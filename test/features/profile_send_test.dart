@@ -5,10 +5,12 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sha/features/contacts/contacts_store.dart';
 import 'package:sha/features/profile/contact_profiles.dart';
+import 'package:sha/features/profile/profile.dart';
 import 'package:sha/features/transport/relay_client.dart';
 import 'package:sha/features/transport/transport.dart';
 import 'package:sha/features/transport/transport_settings.dart';
 
+import '../support/test_jpeg.dart';
 import '../support/two_apps.dart';
 
 extension on App {
@@ -443,5 +445,41 @@ void main() {
     await alice.passTheHour();
     await bob.fetchAll();
     expect(bob.nameOf(alice), 'Sara');
+  });
+
+  // F24b: the picture goes with the profile, in one packet per contact.
+  test('a picture reaches the contact with the name, is kept over a '
+      'restart, and goes away when it is taken away', () async {
+    final (alice, bob) = await met();
+    final picture = testJpeg(padding: 3000);
+    await alice.open();
+    await alice.setName('Sara');
+    await alice.save((s) => s.withProfileImage(picture, alice.now));
+    await pumpEventQueue();
+    expect(alice.settings.profileSerial, 2);
+    expect(alice.profileTimers, hasLength(1));
+    await alice.passTheHour();
+    expect(alice.relay.dropped, hasLength(1), reason: 'one packet');
+    // The packet is one of the size 16 384, as a long message.
+    expect(alice.relay.dropped.single.length, inInclusiveRange(16384, 16800));
+
+    Profile? got() => bob.container.read(contactProfilesProvider)[bob.peer.id];
+    await bob.fetchAll();
+    expect(got()!.name, 'Sara');
+    expect(got()!.image, picture);
+    expect(bob.messages, isEmpty);
+    await bob.restart();
+    await bob.container.read(contactProfilesProvider.notifier).ready;
+    expect(got()!.image, picture);
+
+    await alice.restart();
+    await alice.open();
+    expect(alice.settings.profileImage, picture);
+    await alice.save((s) => s.withProfileImage(null, alice.now));
+    await pumpEventQueue();
+    await alice.passTheHour();
+    await bob.fetchAll();
+    expect(got()!.name, 'Sara');
+    expect(got()!.image, isNull);
   });
 }

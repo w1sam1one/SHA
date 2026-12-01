@@ -233,6 +233,13 @@ annat ändras. Märkt `OGRANSKAT (G15)`.
   - profilen är ett vanligt Olm-meddelande på en befintlig session, med
     samma utfyllnad (0015, "Vad kryptoexperten behöver granska"): ingen ny
     kryptografi. Frågorna står i `fragor.md`, 15–17.
+  - med en bild (F24b) är posten upp till cirka 15 kB. Mottagaren läser
+    bilden bara om den är en JPEG på 256 × 256 och högst 11 000 byte utan
+    annat än bilddata (`ProfileImage.check`), innan något avkodar den;
+  - den egna bilden ligger bland inställningarna i tillståndets post
+    (0015 punkt 6 gäller mottagaren). Posten skrivs om vid varje
+    meddelande, så äldre kopior av bilden kan finnas kvar på flashminnet
+    som resten av tillståndet, också efter att bilden har tagits bort.
 
 ## Byggs inte i prototypen, men står i listan sist i 0004
 
