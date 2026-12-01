@@ -20,8 +20,9 @@ class AboutYouPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final t = AppTexts.of(context);
     final incognito = ref.watch(incognitoKeyboardProvider);
-    // One change at a time: a name saved while a picture is being saved
-    // would write over it, and the other way round.
+    // One change at a time on this page: a name saved while a picture is
+    // being saved would write over it. (Other settings pages save a copy
+    // of what they were built with too; see the PR of F24b part 3.)
     final picturing = ref.watch(ownImageProvider) == OwnImageState.working;
     return SettingsPage(
       title: t.aboutYouTitle,
@@ -38,7 +39,11 @@ class AboutYouPage extends ConsumerWidget {
           now: ref.read(transportClockProvider),
         ),
         SettingsHeading(t.ownImageHeading),
-        _OwnPicture(current: current, busy: busy),
+        _OwnPicture(
+          key: const ValueKey('own-picture'),
+          current: current,
+          busy: busy,
+        ),
         const SizedBox(height: 12),
         SettingsText(t.aboutYouWhen),
       ],
@@ -121,15 +126,28 @@ class _OwnNameState extends State<_OwnName> {
 
 /// The user's own picture, with the buttons that choose and remove it.
 /// Saved at once when chosen ([OwnImage]).
-class _OwnPicture extends ConsumerWidget {
-  const _OwnPicture({required this.current, required this.busy});
+class _OwnPicture extends ConsumerStatefulWidget {
+  const _OwnPicture({super.key, required this.current, required this.busy});
 
   final TransportSettings current;
 
   /// The name is being saved.
   final bool busy;
 
-  Future<void> _remove(BuildContext context, WidgetRef ref) async {
+  @override
+  ConsumerState<_OwnPicture> createState() => _OwnPictureState();
+}
+
+class _OwnPictureState extends ConsumerState<_OwnPicture> {
+  @override
+  void initState() {
+    super.initState();
+    // A failure from an earlier visit is not shown again.
+    final own = ref.read(ownImageProvider.notifier);
+    Future.microtask(own.forget);
+  }
+
+  Future<void> _remove() async {
     final t = AppTexts.of(context);
     final yes = await showDialog<bool>(
       context: context,
@@ -148,15 +166,16 @@ class _OwnPicture extends ConsumerWidget {
         ],
       ),
     );
-    if (yes == true) await ref.read(ownImageProvider.notifier).remove();
+    if (yes != true || !mounted) return;
+    await ref.read(ownImageProvider.notifier).remove();
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final t = AppTexts.of(context);
     final state = ref.watch(ownImageProvider);
-    final working = busy || state == OwnImageState.working;
-    final image = current.profileImage;
+    final working = widget.busy || state == OwnImageState.working;
+    final image = widget.current.profileImage;
     final own = ref.read(ownImageProvider.notifier);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -164,6 +183,8 @@ class _OwnPicture extends ConsumerWidget {
         const SizedBox(height: 4),
         if (image == null)
           Semantics(
+            // A node of its own, not read together with the text under.
+            container: true,
             label: t.ownImageNone,
             child: CircleAvatar(
               radius: 48,
@@ -187,18 +208,29 @@ class _OwnPicture extends ConsumerWidget {
             ),
             if (image != null)
               TextButton(
-                onPressed: working ? null : () => _remove(context, ref),
+                onPressed: working ? null : _remove,
                 child: Text(t.ownImageRemove),
+              ),
+            // The chooser may wait for a picture kept in the cloud.
+            if (state == OwnImageState.working)
+              const Padding(
+                padding: EdgeInsets.all(12),
+                child: SizedBox.square(
+                  dimension: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
               ),
           ],
         ),
-        if (state == OwnImageState.failed)
+        if (state == OwnImageState.unusable || state == OwnImageState.notSaved)
           Padding(
             padding: const EdgeInsets.only(top: 4, bottom: 4),
             child: Semantics(
               liveRegion: true,
               child: Text(
-                t.ownImageFailed,
+                state == OwnImageState.unusable
+                    ? t.ownImageFailed
+                    : t.errorGeneric,
                 style: TextStyle(color: context.sha.danger),
               ),
             ),

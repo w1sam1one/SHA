@@ -155,14 +155,17 @@ void main() {
     await _pump(
       tester,
       ChatScreen(contactId: _id),
-      profiles: {_id: const Profile(serial: 1, name: 'Kungen')},
+      profiles: {_id: Profile(serial: 1, name: 'Kungen', image: testJpeg())},
     );
     expect(find.text('Jonas'), findsOneWidget);
     expect(find.textContaining('Kungen'), findsNothing);
+    // Nor the person's own picture (0015 (B1)).
+    expect(find.byType(ProfilePicture), findsNothing);
     await tester.tap(find.text('Jonas'));
     await tester.pumpAndSettle();
     expect(find.byType(ContactScreen), findsOneWidget);
     expect(find.text('Kungen'), findsOneWidget);
+    expect(find.byType(ProfilePicture), findsOneWidget);
   });
 
   testWidgets('the lists show the name you gave, never the person\'s own', (
@@ -172,11 +175,12 @@ void main() {
       await _pump(
         tester,
         list,
-        profiles: {_id: const Profile(serial: 1, name: 'Kungen')},
+        profiles: {_id: Profile(serial: 1, name: 'Kungen', image: testJpeg())},
         message: true,
       );
       expect(find.textContaining('Jonas'), findsWidgets);
       expect(find.textContaining('Kungen'), findsNothing);
+      expect(find.byType(ProfilePicture), findsNothing);
       await tester.pumpWidget(const SizedBox());
     }
   });

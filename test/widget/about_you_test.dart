@@ -105,8 +105,8 @@ Future<_Settings> _pump(
 }
 
 void main() {
-  testWidgets('the page says what happens to the name, in the words of '
-      '0015 without the picture', (tester) async {
+  testWidgets('the page says what happens to the name and the picture, in '
+      'the words of 0015', (tester) async {
     await _pump(tester, const AboutYouPage());
     expect(find.text('Om dig'), findsOneWidget);
     expect(
@@ -276,7 +276,12 @@ void main() {
     expect(find.text('Din bild'), findsOneWidget);
     expect(find.text(underPicture), findsOneWidget);
     expect(find.byType(ProfilePicture), findsNothing);
-    expect(find.bySemanticsLabel('Ingen bild'), findsOneWidget);
+    expect(
+      find.byWidgetPredicate(
+        (w) => w is Semantics && w.properties.label == 'Ingen bild',
+      ),
+      findsOneWidget,
+    );
     expect(find.text('Ta bort bilden'), findsNothing);
 
     _chooser.next = testJpeg(padding: 50);
@@ -344,22 +349,47 @@ void main() {
     expect(find.text(failed), findsOneWidget);
     expect(settings.saved, isEmpty);
 
-    // The vault cannot be written: the same words, and nothing of the error.
+    // The vault cannot be written: other words (the picture was fine),
+    // and nothing of the error.
     _chooser
       ..fail = false
       ..next = testJpeg(padding: 50);
     settings.failNext = true;
     await tester.tap(find.text('Byt bild'));
     await tester.pumpAndSettle();
-    expect(find.text(failed), findsOneWidget);
+    expect(find.text(failed), findsNothing);
+    expect(find.text(sv.errorGeneric), findsOneWidget);
     expect(find.textContaining('trasigt'), findsNothing);
     expect(settings.saved, isEmpty);
 
     // The next try that works takes the words away.
     await tester.tap(find.text('Byt bild'));
     await tester.pumpAndSettle();
-    expect(find.text(failed), findsNothing);
+    expect(find.text(sv.errorGeneric), findsNothing);
     expect(settings.saved.single.profileImage, _chooser.next);
+
+    // A failure is not shown again when the page is opened anew.
+    _chooser.fail = true;
+    await tester.tap(find.text('Byt bild'));
+    await tester.pumpAndSettle();
+    expect(find.text(failed), findsOneWidget);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(AboutYouPage)),
+    );
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(home: SizedBox()),
+      ),
+    );
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(home: AboutYouPage()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text(failed), findsNothing);
   });
 
   testWidgets('while the chooser is open nothing else can be changed, and '
@@ -370,6 +400,8 @@ void main() {
       ..next = testJpeg();
     await tester.tap(find.text('Välj bild'));
     await tester.pump();
+    // Shown as working, since the chooser may take its time.
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
     await tester.tap(find.text('Välj bild'), warnIfMissed: false);
     await tester.enterText(find.byType(TextField), 'Sara');
     await tester.tap(find.text(sv.save), warnIfMissed: false);

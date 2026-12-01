@@ -11,8 +11,11 @@ enum OwnImageState {
   /// The phone's chooser is open, or the picture is being saved.
   working,
 
-  /// The last picture could not be used, or not saved.
-  failed,
+  /// The chosen picture could not be used.
+  unusable,
+
+  /// The change could not be saved.
+  notSaved,
 }
 
 /// Chooses and removes the user's own picture (0015 item 1, F24b).
@@ -41,10 +44,17 @@ class OwnImage extends Notifier<OwnImageState> {
     try {
       await work();
       if (ref.mounted) state = OwnImageState.idle;
+    } on ProfileImageException {
+      if (ref.mounted) state = OwnImageState.unusable;
     } on Object {
       // Nothing of the error is shown or kept: it may describe the file.
-      if (ref.mounted) state = OwnImageState.failed;
+      if (ref.mounted) state = OwnImageState.notSaved;
     }
+  }
+
+  /// Forgets an old failure, when the page is opened again.
+  void forget() {
+    if (state != OwnImageState.working) state = OwnImageState.idle;
   }
 
   Future<void> _save(Uint8List? image) {
