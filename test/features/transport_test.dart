@@ -1439,6 +1439,27 @@ void main() {
       },
     );
 
+    test('a round that fails while a packet is read waits like after a '
+        'failed call, never zero (review of #125)', () async {
+      final relay = FakeRelay();
+      final alice = await App(relay).start();
+      final bobVault = FailingVault();
+      final bob = await App(relay, bobVault).start();
+      await exchange(alice, bob);
+      await alice.send('går inte att spara');
+      await fast(bob);
+      relay.duringFetch = () async => bobVault.failWrites = true;
+      bob.transport.resume();
+      await pumpEventQueue();
+      expect(relay.manyAsks, hasLength(1));
+      expect(active(bob).single.after, Transport.fastPause);
+      bobVault.failWrites = false;
+      active(bob).single.fire();
+      await pumpEventQueue();
+      expect(bob.texts, ['går inte att spara']);
+      bob.transport.pause();
+    });
+
     test('a blocked contact is not asked for', () async {
       final (alice, bob) = await met();
       await fast(bob);

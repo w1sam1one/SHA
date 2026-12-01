@@ -84,10 +84,13 @@ const technicalEn = TechnicalInfo(
             'still see and save the traffic.',
         'We recommend a VPN if you do not want the server to see your IP '
             'address.',
-        'The app only fetches while it is open: once within a few seconds '
-            'when you open it, and then each mailbox at a random time of '
-            'its own in every round. A round is the interval you have '
-            'chosen, or longer if you have many contacts.',
+        'The app only fetches while it is open. With the choice '
+            '"Instantly" a request waits at the server for as long as the '
+            'app is open. With the other choices the app fetches once '
+            'within a few seconds when you open it, and then each mailbox '
+            'at a random time of its own in every round. A round is the '
+            'interval you have chosen, or longer if you have many '
+            'contacts.',
       ],
     ),
   ],

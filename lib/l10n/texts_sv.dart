@@ -380,7 +380,8 @@ final class SvTexts extends AppTexts {
       'brevlådor till dig.';
   @override
   String get fetchSeparateText =>
-      'Med de andra valen hämtas varje brevlåda för sig, vid en slumpad tid.';
+      'Med alla val utom "Direkt" hämtas varje brevlåda för sig, vid en '
+      'slumpad tid.';
   @override
   String describeInterval(Duration every) {
     final seconds = every.inSeconds;

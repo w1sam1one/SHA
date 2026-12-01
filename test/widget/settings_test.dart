@@ -167,8 +167,8 @@ void main() {
     );
     expect(
       find.text(
-        'Med de andra valen hämtas varje brevlåda för sig, vid en slumpad '
-        'tid.',
+        'Med alla val utom "Direkt" hämtas varje brevlåda för sig, vid en '
+        'slumpad tid.',
       ),
       findsOneWidget,
     );
@@ -214,7 +214,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(settings.saved.last.fetchEvery, const Duration(minutes: 2));
 
-    // "Direkt" is one call however many the contacts are: no warning.
+    // "Direkt" is one call for up to 85 contacts: no warning.
     final direct = find.text('Direkt (medan appen är öppen)');
     await tester.ensureVisible(direct);
     await tester.pumpAndSettle();

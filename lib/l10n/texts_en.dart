@@ -379,8 +379,8 @@ final class EnTexts extends AppTexts {
       'that goes for your contacts\' mailboxes to you too.';
   @override
   String get fetchSeparateText =>
-      'With the other choices each mailbox is fetched by itself, at a random '
-      'time.';
+      'With every choice except "Instantly" each mailbox is fetched by '
+      'itself, at a random time.';
   @override
   String describeInterval(Duration every) {
     final seconds = every.inSeconds;
