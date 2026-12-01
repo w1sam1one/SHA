@@ -5,6 +5,10 @@ Loggen över paket och körningar, flyttad hit ur
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-12-01 – `CLAUDE.md`, "Ägarens beslut" 4–6: Claude mergar också
+  PR:er som skriver in ägarens egna beslut i Målet, Ägarens beslut eller
+  Aldrig, och PR:er med nya texter i appen. Inte det som står sist under
+  Aldrig. F29 mergar ägaren, efter G18.
 - 2026-12-01 – Underlag 0024, notiser utan Google (G22, "Proposed –
   owner decides"): UnifiedPush med ntfy på samma VPS som relayn, vad
   servern och push-tjänsten då ser, och frågorna 32–39 till
