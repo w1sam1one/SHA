@@ -114,8 +114,10 @@ PR:erna och att ägaren läser texterna i efterhand (ännu inte i
 ### Paket
 
 - [ ] **F17 – Inställningar.** Kvar:
-  - Notiser: väntar (0023 (D)). När relayn är i drift (G2) skriver Claude
-    ett eget underlag om notiser utan Google, till exempel UnifiedPush;
+  - Notiser: väntar (0023 (D)). Underlaget om notiser utan Google är
+    skrivet ([0024](decisions/0024-notiser-utan-google.md), UnifiedPush
+    med ntfy på samma VPS) och väntar på ägaren (G22). Inget byggs före
+    beslutet, och förslaget är att bygga först efter G2;
   - med flit inte: läskvitton, "skriver…", "senast online" och
     länkförhandsvisningar.
 - [ ] **F20 – Inbyggd serveradress i release-bygget**, som går att ändra
@@ -133,6 +135,10 @@ PR:erna och att ägaren läser texterna i efterhand (ännu inte i
 - **G20 – Kryptoexperten granskar 0021**, när ägaren vill gå vidare med
   flytt till ny telefon (mål (G2)).
 - **G21 – Intervallen i `CLAUDE.md` och 0002. Klar 2026-12-01** (#126).
+- **G22 – Notiser utan Google.** Ägaren beslutar 0024 (tolv frågor).
+  Förslaget släpper krav 4 i 0004 §3 mot servern för den som slår på
+  notiser, och ändrar "ingen push" i "Målet". Kryptoexperten får frågorna
+  32–39 i `docs/granskning/fragor.md` (G6).
 
 ## Före första utdelning
 
