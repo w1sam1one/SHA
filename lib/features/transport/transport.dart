@@ -9,6 +9,7 @@ import '../../crypto/crypto.dart';
 import '../chat/message_store.dart';
 import '../chat/messaging_service.dart';
 import '../contacts/contacts_store.dart';
+import '../profile/contact_profiles.dart';
 import 'fetch_plan.dart';
 import 'relay_client.dart';
 import 'transport_settings.dart';
@@ -267,6 +268,8 @@ class Transport {
     final unsent = (await olm.clearOutbox()).toSet();
     final removed = <String>{};
     for (final m in await olm.inbox()) {
+      // A contact's profile that waits is kept, not removed (0015).
+      if (await _keepProfile(m)) continue;
       await olm.markShown(m.id);
       removed.add(m.id);
     }
@@ -317,6 +320,7 @@ class Transport {
     }
     _ref.read(transportSettingsProvider.notifier).adopt(settings);
     _ref.read(messageStoreProvider.notifier).removeChat(contact.id);
+    _ref.read(contactProfilesProvider.notifier).forget(contact.id);
   }
 
   /// Reads the inbox and the outbox again, also after [restoreSaved] has
@@ -341,6 +345,7 @@ class Transport {
   Future<void> _addIncoming(String contactId, OlmIncoming m) async {
     // Removed while the packet was read: its message went with it (F17).
     if (_ref.read(contactsProvider.notifier).isRemoved(contactId)) return;
+    if (await _keepProfile(m)) return;
     final store = _ref.read(messageStoreProvider.notifier);
     final message = _messaging.incomingMessage(m);
     if (store.add(contactId, message)) return;
@@ -348,6 +353,19 @@ class Transport {
         .forContact(contactId)
         .any((x) => x.id == message.id && x.savedId == m.id);
     if (!sameEntry) await _crypto.olm.markShown(m.id);
+  }
+
+  /// If [m] is a contact's profile (0015): keeps it, in a vault entry of
+  /// its own and only if its number is the highest so far, and then takes
+  /// it off the inbox. It is never a message in the chat and never kept in
+  /// the history. After a crash in between, the entry is still in the
+  /// inbox and is kept again at the next start. False for anything else.
+  Future<bool> _keepProfile(OlmIncoming m) async {
+    final profile = _messaging.profileIn(m.text);
+    if (profile == null) return false;
+    await _ref.read(contactProfilesProvider.notifier).keep(m.peer, profile);
+    await _crypto.olm.markShown(m.id);
+    return true;
   }
 
   /// Sends everything in the outbox, in order. A full mailbox (507) skips
@@ -420,7 +438,11 @@ class Transport {
       }
 
       try {
-        await _crypto.olm.markSent(out.id, keep: keep.keeps);
+        // A profile (0015) is never kept in the history.
+        await _crypto.olm.markSent(
+          out.id,
+          keep: keep.keeps && _messaging.profileIn(out.text) == null,
+        );
       } catch (_) {
         // The call may have saved although it threw (olm_service.dart). If
         // the message has left the outbox it was sent, and the chat says

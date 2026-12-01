@@ -184,8 +184,14 @@ utdelningen.
 
 ```
 paket  = 3 (1) || brevlåde-id (16) || Olm-typ (1) || Olm-meddelande
-klartext i Olm = utfyllnad( {"v":3,"id","t","m"} )
+klartext i Olm = utfyllnad( {"v":3,"id","t","m"} )         ett meddelande
+               = utfyllnad( {"v":3,"id","t","p":{"n","r"}} ) en profil (0015)
 ```
+
+- **En profil** (F24a) är ett vanligt Olm-meddelande med `p` i stället för
+  texten `m`: namnet `n` som personen själv har valt och löpnumret `r`.
+  Mottagaren behåller den med högst nummer i en egen valvpost
+  (`keepContactProfile`) och visar den aldrig som ett meddelande.
 
 - **Utfyllnad innanför Olm** (`OlmPadding`, 0004 §4 (A)): texten fylls ut
   med mellanslag till exakt B − 1 byte UTF-8, där B är 256, 1 024, 4 096,

@@ -161,7 +161,8 @@ annat ändras. Märkt `OGRANSKAT (G15)`.
   - `removeContact` tar bort kontakten ur tillståndet med sessionerna, det
     mötet gav (namn, adresseringsnyckel, tid), felräknarna, de använda
     engångsnycklarna, det som väntar i utkorgen till kontakten, det lästa
-    men inte visade och historiken. Historikens valvposter raderas först
+    men inte visade, historiken och det kontakten har sagt om sig själv
+    (0015). Historikens och profilens valvposter raderas först
     och tillståndet sparas sedan, i en skrivning, som i `_pruneHistory`.
     Appens inställningar (blockerad, svartvitt) rensas i samma skrivning.
   - `clearOutbox` tar bort allt som väntar på att skickas, till alla
@@ -206,6 +207,26 @@ annat ändras. Märkt `OGRANSKAT (G15)`.
     historikposterna och skrivningen av tillståndet finns kontakten kvar
     med en tom historik, och raderingen kan göras om
     (`test/crypto/olm_remove_test.dart`).
+
+## §7 – Kontaktens egen profil (F24a, 0015 punkt 6)
+
+- **Valt:** det en kontakt har skickat om sig själv (ett eget namn, senare
+  en bild) ligger i en egen valvpost per kontakt, med slumpat namn och
+  valvets egen nyckel, som historiken. Posterna har samma sorts namn som
+  historikens, så namnet visar inte vad posten innehåller. Märkt
+  `OGRANSKAT (0004 §7)`.
+- **Var:** `lib/crypto/src/sha_olm_service.dart` (`keepContactProfile`:
+  namnet reserveras i tillståndet först, posten skrivs sedan hel, och bara
+  ett högre löpnummer skrivs över; `_readProfile`: en skadad post hoppas
+  över).
+- **Granska:**
+  - en överskriven post kan finnas kvar på flashminnet och läsas med
+    valvets nyckel tills `resetIdentity()` eller avinstallation;
+  - antalet poster och deras tider visar ungefär hur många kontakter som
+    har skickat en profil och när;
+  - profilen är ett vanligt Olm-meddelande på en befintlig session, med
+    samma utfyllnad (0015, "Vad kryptoexperten behöver granska"): ingen ny
+    kryptografi. Frågorna står i `fragor.md`, 15–17.
 
 ## Byggs inte i prototypen, men står i listan sist i 0004
 

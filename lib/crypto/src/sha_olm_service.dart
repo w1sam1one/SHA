@@ -591,6 +591,9 @@ final class ShaOlmService implements OlmService {
           await _vault.delete(ref.name);
         }
         next.history.remove(peerKey);
+        // What the contact said about itself (0015) goes the same way.
+        final profile = next.profiles.remove(peerKey);
+        if (profile != null) await _vault.delete(profile);
         next.contacts.remove(peerKey);
         next.outbox.removeWhere((o) => o.peer == peerKey);
         next.inbox.removeWhere((m) => m.peer == peerKey);
@@ -788,12 +791,90 @@ final class ShaOlmService implements OlmService {
     ),
   );
 
+  /// OGRANSKAT (0004 §7): as the history, the entry shares the vault's key,
+  /// and an entry written over may stay on the flash memory.
+  @override
+  Future<bool> keepContactProfile(
+    List<int> peer, {
+    required int serial,
+    required String profile,
+  }) => _serial(() async {
+    final key = _peerKey(peer);
+    final state = await _load();
+    if (state == null || !state.contacts.containsKey(key)) return false;
+    var name = state.profiles[key];
+    if (name == null) {
+      // The state first, with the name reserved, so that no entry is left
+      // that the state does not list (as the history, 0010 (B)).
+      name = _newEntryName(state);
+      await _save(state.copy()..profiles[key] = name);
+    } else {
+      // The number is in the entry, written whole: after a crash between
+      // the two writes the same profile is simply kept again.
+      final kept = await _readProfile(name);
+      if (kept != null && kept.serial >= serial) return false;
+    }
+    final bytes = Uint8List.fromList(
+      utf8.encode(jsonEncode({'v': 1, 'r': serial, 'p': profile})),
+    );
+    try {
+      await _vault.write(name, bytes);
+    } finally {
+      wipe(bytes);
+    }
+    return true;
+  });
+
+  @override
+  Future<List<OlmContactProfile>> contactProfiles() => _serial(() async {
+    final state = await _load();
+    if (state == null) return const [];
+    final out = <OlmContactProfile>[];
+    for (final MapEntry(key: peer, value: name) in state.profiles.entries) {
+      final kept = await _readProfile(name);
+      if (kept == null) continue;
+      out.add(
+        OlmContactProfile(
+          peer: base64.decode(peer),
+          serial: kept.serial,
+          profile: kept.profile,
+        ),
+      );
+    }
+    return out;
+  });
+
+  /// The profile in a vault entry: null if it is not there (a name reserved
+  /// before a crash) or cannot be read. Any other failure, such as a locked
+  /// phone, is passed on.
+  Future<({int serial, String profile})?> _readProfile(String name) async {
+    final Uint8List? bytes;
+    try {
+      bytes = await _vault.read(name);
+    } on CryptoException catch (e) {
+      if (e.kind == CryptoErrorKind.corrupt) return null;
+      rethrow;
+    }
+    if (bytes == null) return null;
+    try {
+      final j = jsonDecode(utf8.decode(bytes)) as Map<String, Object?>;
+      if (j['v'] != 1) return null;
+      return (serial: j['r']! as int, profile: j['p']! as String);
+    } catch (_) {
+      return null;
+    } finally {
+      wipe(bytes);
+    }
+  }
+
   /// A random vault name: it says nothing about the contact or the time
-  /// (0010 (B)). Vault names are file names, at most 64 characters.
+  /// (0010 (B)), nor whether the entry holds history or a contact's profile
+  /// (0015). Vault names are file names, at most 64 characters.
   String _newEntryName(_State state) {
     final taken = {
       for (final refs in state.history.values)
         for (final r in refs) r.name,
+      ...state.profiles.values,
     };
     while (true) {
       final name = 'h.${_hex(List.generate(8, (_) => _ids.nextInt(256)))}';
@@ -1090,7 +1171,9 @@ final class _State {
     Map<String, String>? settings,
     Map<String, List<_HistoryRef>>? history,
     Map<String, _Cursor>? cursors,
+    Map<String, String>? profiles,
   }) : history = history ?? {},
+       profiles = profiles ?? {},
        cursors = cursors ?? {},
        contacts = contacts ?? {},
        seen = seen ?? {},
@@ -1139,6 +1222,10 @@ final class _State {
             in ((j['cursors'] as Map<String, Object?>?) ?? const {}).entries)
           e.key: _Cursor.fromJson(e.value! as Map<String, Object?>),
       },
+      // Missing in states saved before F24a.
+      profiles: Map<String, String>.from(
+        (j['profiles'] as Map<String, Object?>?) ?? const {},
+      ),
     );
   }
 
@@ -1165,6 +1252,10 @@ final class _State {
 
   /// The relay's marker per mailbox (hex), 0016 F25a.
   final Map<String, _Cursor> cursors;
+
+  /// Per contact (identity key, base64), the vault name of the entry with
+  /// what the contact has sent about itself (0015, item 6).
+  final Map<String, String> profiles;
 
   int nextNumber() => ++counter;
 
@@ -1195,6 +1286,7 @@ final class _State {
         e.key: [for (final r in e.value) r.toJson()],
     },
     'cursors': {for (final e in cursors.entries) e.key: e.value.toJson()},
+    'profiles': profiles,
   };
 
   Uint8List encode() => Uint8List.fromList(utf8.encode(jsonEncode(toJson())));

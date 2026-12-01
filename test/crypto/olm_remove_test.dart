@@ -97,6 +97,30 @@ void main() {
     );
   });
 
+  test('removeContact removes what the contact said about itself (0015), '
+      'with its vault entry; another contact\'s stays', () async {
+    final (alice, bob, carol, _) = await _threePeople();
+    await alice.olm.keepContactProfile(bob.key, serial: 1, profile: 'Bobby');
+    await alice.olm.keepContactProfile(carol.key, serial: 1, profile: 'Caz');
+    expect(_historyEntries(alice), hasLength(4));
+
+    await alice.olm.removeContact(bob.key);
+    Future<void> check() async {
+      final kept = await alice.olm.contactProfiles();
+      expect(kept.map((k) => k.profile), ['Caz']);
+      expect(kept.single.peer, carol.key);
+      expect(_historyEntries(alice), hasLength(2));
+      expect((alice.savedState['profiles']! as Map).keys, [
+        base64.encode(carol.key),
+      ]);
+    }
+
+    await check();
+    alice.restart();
+    await check();
+    await alice.olm.checkSaved();
+  });
+
   test('removeContact with settings saves them in the same write, and a '
       'failed write changes nothing', () async {
     final (alice, bob, _, _) = await _threePeople();
