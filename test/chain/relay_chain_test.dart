@@ -5,10 +5,13 @@
 // Needs the relay binary (tool/build_relay.sh, or SHA_RELAY_BIN) and the
 // native library (tool/build_native_host.sh).
 import 'dart:io';
+import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sha/crypto/crypto.dart';
+import 'package:sha/features/chat/pieces.dart';
+import 'package:sha/features/transport/incoming_pieces.dart';
 import 'package:sha/features/transport/relay_client.dart';
 import 'package:sha/features/transport/transport.dart';
 import 'package:sha/features/transport/transport_settings.dart';
@@ -142,6 +145,49 @@ void main() {
     expect(alice.texts, ['Hej Bob', 'Hej Alice', 'Hur är det?']);
     final key = alice.peer.olm!.identityKey;
     final counts = await alice.crypto.olm.failureCounts(key);
+    expect(
+      [counts.unreadable, counts.tooLate, counts.gapTooBig, counts.malformed],
+      [0, 0, 0, 0],
+    );
+  });
+
+  test('a file of 20 pieces (0017 (M1)) through the relay: whole at the '
+      'other end, and with the marker nothing comes twice', () async {
+    final relay = await RelayProcess.start();
+    final (alice, bob) = await onRelay(relay);
+    final files = <ReceivedFile>[];
+    bob.onFile = (file) async => files.add(file);
+    final random = Random(3);
+    final bytes = Uint8List.fromList(
+      List.generate(Pieces.maxBytes, (_) => random.nextInt(256)),
+    );
+    var n = 0;
+    final pieces = Pieces.split(
+      bytes: bytes,
+      kind: PieceKind.image,
+      wholeId: 'whole',
+      sentAt: alice.now,
+      hash: await alice.crypto.sha256(bytes),
+      newId: () => 'piece-${n++}',
+    );
+    expect(pieces, hasLength(20));
+    final key = alice.peer.olm!.identityKey;
+    await alice.crypto.olm.encryptAll(key, [
+      for (final piece in pieces) piece.encode(),
+    ]);
+    await alice.transport.sendPending();
+    expect(alice.status, ServerStatus.ok);
+    expect(await alice.crypto.olm.outbox(), isEmpty);
+
+    await bob.fetchAll();
+    await bob.fetchAll(); // with the marker: nothing new
+    expect(files.single.outcome, FileOutcome.whole);
+    expect(files.single.bytes, bytes);
+    expect(bob.messages, isEmpty);
+    expect(await bob.crypto.olm.inbox(), isEmpty);
+    final counts = await bob.crypto.olm.failureCounts(
+      bob.peer.olm!.identityKey,
+    );
     expect(
       [counts.unreadable, counts.tooLate, counts.gapTooBig, counts.malformed],
       [0, 0, 0, 0],

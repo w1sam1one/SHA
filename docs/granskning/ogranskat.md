@@ -271,7 +271,25 @@ annat ändras. Märkt `OGRANSKAT (G15)`.
     sparas tillståndet först, med namnet tillbaka i reserven, och posten
     tas bort efteråt.
   - Meddelandets id står inuti posten och jämförs när den läses.
-- Inget i appen skickar eller tar emot bitar än. Det är del 3.
+- **Byggt i del 3, mottagningen:**
+  `lib/features/transport/incoming_pieces.dart` (`IncomingPieces`) och
+  `PiecePayload.brokenWhole`.
+  - En bit blir aldrig ett meddelande i chatten. Den väntar i inkorgen, i
+    sin valvpost, tills filen är hel, förstörd eller för gammal. Efter en
+    omstart hittas bitarna igen i inkorgen.
+  - **Hel fil:** den lämnas över till den som visar filer, och först när
+    den har sparat filen tas bitarna bort ur inkorgen. Efter en krasch
+    däremellan, eller om överlämningen misslyckas, ligger bitarna kvar
+    och filen sätts ihop och lämnas över en gång till.
+  - **Bitar som inte passar ihop, eller en bit som bryter mot reglerna:**
+    alla bitar av filen tas bort, också de som kommer senare medan appen
+    är igång.
+  - **72 timmar** räknas från när den första biten lästes, på telefonens
+    egen klocka, och kontrolleras efter att en brevlåda har lästs.
+  - En trasig bit utan användbart fil-id blir som förut ett meddelande
+    som inte kunde läsas.
+- Inget i appen skickar bitar än, och inget visar en mottagen fil. Det
+  kommer med F26b.
 - **Granska:**
   - varje bit fylls med mellanslag till den största hinken innan Olm
     krypterar den (S1), så servern ser antalet bitar men inte den sistas
@@ -287,8 +305,21 @@ annat ändras. Märkt `OGRANSKAT (G15)`.
     (`test/crypto/olm_pieces_test.dart`);
   - en bit som bryter mot reglerna redan för sig själv (till exempel ett
     nummer utanför antalet, eller fler än 20 bitar) läses inte alls. Den
-    förstör inte filen, som i stället förblir ofullständig. 0017,
-    "Mottagaren" 7, säger att allt ska slängas då. Det avgörs i del 3;
+    förstör filen om den säger sig vara en bit (`k`, `i`, `n` och ett
+    fil-id `b`): då slängs allt med det fil-id:t från den kontakten (0017,
+    "Mottagaren" 7). En kontakt kan bara förstöra sina egna filer så;
+  - vilka filer som har tagit slut minns appen bara medan den är igång.
+    Efter en omstart börjar en sen bit av en förstörd fil en ny fil, som
+    aldrig blir hel och tas bort efter 72 timmar;
+  - klockan för 72 timmar är telefonens egen. Ställs den fram tas
+    ofullständiga filer bort för tidigt;
+  - det finns inget tak för hur mycket som väntar. En kontakt kan skicka
+    första bitar av många filer: relayn tar cirka 127 bitar per brevlåda
+    och dygn, alltså cirka 380 bitar på 72 timmar, ungefär 25 MB i valvet
+    och det dubbla i minnet medan appen är igång;
+  - en bit räknas inte som att kontakten har skrivit (0009 (iv), villkor
+    4), så en kontakt som bara skickar filer gör att gamla sessioner
+    sparas längre, aldrig kortare;
   - ordningen "posterna först, tillståndet sedan" (0017, fråga 7): efter
     en krasch finns paket i valvet som är krypterade med nycklar som
     sessionen sedan använder igen för andra paket. De har aldrig lämnat
@@ -299,8 +330,9 @@ annat ändras. Märkt `OGRANSKAT (G15)`.
     kvar på flashminnet;
   - antalet poster och deras storlek visar för den som kan se appens
     filer ungefär hur många bitar som väntar;
-  - en post som saknas eller är skadad hoppas över: paketet skickas då
-    inte, och texten visas inte. Appen säger inget om det än.
+  - en post som saknas eller är skadad: meddelandet tas bort ur utkorgen
+    eller inkorgen, paketet skickas inte och texten visas inte. Appen
+    säger inget om det än.
 
   Frågorna står i `fragor.md`, 18–24.
 

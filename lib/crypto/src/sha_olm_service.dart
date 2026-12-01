@@ -433,16 +433,20 @@ final class ShaOlmService implements OlmService {
     final state = await _load();
     if (state == null) return const [];
     final out = <OlmOutgoing>[];
+    final lost = <String>[];
     for (final o in state.outbox) {
       final name = o.entry;
       if (name == null) {
         out.add(o.toPublic());
         continue;
       }
-      // An entry that is gone or damaged is left out: there is no packet
-      // to send.
+      // An entry that is gone or damaged: there is no packet to send, and
+      // the message leaves the outbox.
       final packet = (await _readLarge(name, o.id))?.packet;
-      if (packet == null) continue;
+      if (packet == null) {
+        lost.add(name);
+        continue;
+      }
       out.add(
         OlmOutgoing(
           id: o.id,
@@ -452,6 +456,7 @@ final class ShaOlmService implements OlmService {
         ),
       );
     }
+    await _dropLost(state, lost);
     return out;
   });
 
@@ -838,14 +843,40 @@ final class ShaOlmService implements OlmService {
     final state = await _load();
     if (state == null) return const [];
     final out = <OlmIncoming>[];
+    final lost = <String>[];
     for (final m in state.inbox) {
       final text = await _textOf(m);
-      // An entry that is gone or damaged is left out: there is nothing
-      // to show.
-      if (text != null) out.add(m.toPublic(text));
+      // An entry that is gone or damaged: there is nothing to show, and
+      // the message leaves the inbox.
+      if (text != null) {
+        out.add(m.toPublic(text));
+      } else {
+        lost.add(m.entry!);
+      }
     }
+    await _dropLost(state, lost);
     return out;
   });
+
+  /// Takes the large messages whose entries ([names]) cannot be read, now
+  /// or later, off the outbox and the inbox, so that they do not stay in
+  /// the state for good. A locked phone never ends here: that is an error
+  /// before this. OGRANSKAT (0017).
+  Future<void> _dropLost(_State state, List<String> names) async {
+    if (names.isEmpty) return;
+    final next = state.copy()
+      ..outbox.removeWhere((o) => names.contains(o.entry))
+      ..inbox.removeWhere((m) => names.contains(m.entry))
+      ..spare.addAll(names);
+    try {
+      await _save(next);
+    } on CryptoException {
+      // Reading must not fail because of this: the next reading tries
+      // again.
+      return;
+    }
+    await _dropLarge(names);
+  }
 
   Future<String?> _textOf(_Incoming m) async {
     final name = m.entry;

@@ -284,6 +284,55 @@ void main() {
     });
   });
 
+  group('brokenWhole', () {
+    late PiecePayload first;
+    late PiecePayload last;
+
+    setUp(() async {
+      [first, _, last] = await split(file(100000));
+    });
+
+    test('names the file of a text that says it is a piece but breaks the '
+        'rules', () {
+      for (final json in [
+        changed(last, (m) => m['n'] = 21),
+        changed(last, (m) => m['i'] = 3),
+        changed(last, (m) => m['d'] = '*'),
+        changed(last, (m) => m['k'] = 'film'),
+        changed(first, (m) => m.remove('h')),
+        changed(first, (m) => m['s'] = 96000),
+      ]) {
+        expect(PiecePayload.decode(json), isNull);
+        expect(PiecePayload.brokenWhole(json), 'w');
+      }
+    });
+
+    test('is null for what is not a piece at all', () {
+      final message = MessagePayload(id: 'x', sentAt: sentAt, text: 'hej');
+      for (final json in [
+        'hej',
+        '[]',
+        message.encode(),
+        changed(last, (m) => m['v'] = 2),
+        changed(last, (m) => m.remove('k')),
+        changed(last, (m) => m.remove('i')),
+        changed(last, (m) => m.remove('n')),
+        changed(last, (m) => m.remove('b')),
+        changed(last, (m) => m['b'] = ''),
+        changed(last, (m) => m['b'] = 'b' * 65),
+        changed(last, (m) => m['b'] = 7),
+        changed(last, (m) => m['m'] = 'hej'),
+        changed(last, (m) => m['p'] = {'n': 'Sara', 'r': 1}),
+      ]) {
+        expect(
+          PiecePayload.brokenWhole(json),
+          isNull,
+          reason: json.length < 80 ? json : null,
+        );
+      }
+    });
+  });
+
   group('PieceSet', () {
     test('puts 20 pieces together in order, in reverse and shuffled', () async {
       final bytes = file(Pieces.maxBytes - 7);

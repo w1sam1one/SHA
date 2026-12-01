@@ -105,3 +105,12 @@ Frågorna står i sin helhet i 0017, "Vad kryptoexperten behöver granska".
     redan gäller vanliga meddelanden: om bara den sista synkningen av
     tillståndets fil misslyckas kan appen ha läst ett nyare tillstånd än
     det som finns kvar efter ett strömavbrott.
+25. **En bit som bryter mot reglerna** men har ett fil-id gör att hela
+    filen slängs (`ogranskat.md`, "0017"). En kontakt kan bara förstöra
+    sina egna filer så. Räcker det, och ska appen minnas förstörda filer
+    också efter en omstart?
+26. **Inget tak för det som väntar.** En kontakt kan lägga cirka 380
+    bitar (25 MB) i valvet på 72 timmar. Behövs ett tak per kontakt?
+27. **72 timmar på telefonens egen klocka,** från den första biten. Är
+    det godtagbart att en framställd klocka tar bort ofullständiga filer
+    för tidigt?

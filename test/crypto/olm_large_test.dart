@@ -408,6 +408,11 @@ void main() {
         bob.restart();
         bob.vault.unreadable.add(names[0]);
         expect((await bob.olm.inbox()).single.text, large(1));
+        // It does not stay in the state: the name is spare again and the
+        // entry is removed.
+        expect(listed(bob), [names[1]]);
+        expect(entries(bob), [names[1]]);
+        expect(spare(bob), contains(names[0]));
         bob.vault.unreadable.clear();
         bob.restart();
         bob.vault.locked.add(names[1]);
@@ -432,6 +437,18 @@ void main() {
       expect(await alice.olm.outbox(), hasLength(1));
       expect(await bob.olm.inbox(), isEmpty);
     });
+  });
+
+  test('a packet whose entry is gone leaves the outbox', () async {
+    final (alice, bob) = await fresh();
+    await alice.olm.encryptAll(bob.key, texts(2));
+    final gone = listed(alice).first;
+    alice.vault.values.remove(gone);
+    alice.restart();
+    expect(await alice.olm.outbox(), hasLength(1));
+    expect(listed(alice), hasLength(1));
+    expect(listed(alice), isNot(contains(gone)));
+    expect(spare(alice), contains(gone));
   });
 
   test('two entries of the same sort that have changed places are both '

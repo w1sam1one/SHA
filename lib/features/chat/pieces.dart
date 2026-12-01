@@ -162,9 +162,31 @@ final class PiecePayload {
     return json + ' ' * fill;
   }
 
+  /// The file ID of a text that says it is a piece (it has `k`, `i`, `n`
+  /// and a usable `b`, and is no message or profile) for which [decode]
+  /// gave null: a piece that breaks the rules. Null for any other text.
+  /// The file it names is thrown away (0017, "Mottagaren" 7); a contact
+  /// can only spoil files of its own that way.
+  static String? brokenWhole(String json) {
+    final Object? value;
+    try {
+      value = jsonDecode(json);
+    } on FormatException {
+      return null;
+    }
+    if (value is! Map<String, Object?> || value['v'] != version) return null;
+    if (value.containsKey('m') || value.containsKey('p')) return null;
+    for (final field in const ['k', 'i', 'n']) {
+      if (!value.containsKey(field)) return null;
+    }
+    final b = value['b'];
+    if (b is! String || b.isEmpty || b.length > maxWholeIdLength) return null;
+    return b;
+  }
+
   /// Null for anything that breaks the rules of a piece: a contact's app
-  /// is never trusted to follow the format. Such a piece is ignored, and
-  /// its file stays incomplete. Spaces after the JSON (the padding),
+  /// is never trusted to follow the format ([brokenWhole] tells whose
+  /// file such a piece spoils). Spaces after the JSON (the padding),
   /// unknown fields and the other base64 alphabet are allowed.
   static PiecePayload? decode(String json) {
     final Object? value;
