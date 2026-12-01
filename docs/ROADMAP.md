@@ -130,7 +130,9 @@ godkänner ägaren i varje PR, som listar dem.
   under Inställningar. Efter G2.
 - [ ] **F24a – Eget namn och kontaktvyn**, utan bild (0015), i tre PR:er:
   - profilmeddelandet, att ta emot det och lagringen hos mottagaren,
-    **byggt 2026-12-01**;
+    **byggt 2026-12-01**. Att radera en kontakt (F17, G15) ska också ta
+    bort kontaktens profilpost: det läggs till i den av de två PR:erna som
+    mergas sist;
   - det egna namnet och när det skickas (0015 (C2));
   - "Om dig" under Inställningar och kontaktvyn, med texterna för ägarens
     godkännande.

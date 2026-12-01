@@ -62,7 +62,8 @@ Numren följer listan "Kräver granskning av kryptoexpert" sist i 0004.
     (0015 (C2)), eller visar det servern för mycket om när två personer
     möttes?
 16. **Storleken.** Ett paket med bara namn ligger i hinken 256, också med
-    det längsta namnet (testat). Ett paket med bild (F24b) hamnar i hinken
+    det längsta namnet och ett löpnummer på nio siffror, som är det högsta
+    som tas emot (testat, utan marginal: 255 byte). Ett paket med bild (F24b) hamnar i hinken
     16 384. Ska profilpaketen alltid ligga i samma hink, så att de inte går
     att skilja åt?
 17. **Mottagaren avkodar en bild som kontakten har valt** (F24b), med

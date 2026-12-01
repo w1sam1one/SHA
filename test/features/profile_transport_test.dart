@@ -102,7 +102,7 @@ void main() {
 
   test('what the contact sends is cleaned before it is kept', () async {
     final (alice, bob) = await met();
-    await alice.sendProfile(1, 'Sara‮${'x' * 60}');
+    await alice.sendProfile(1, 'Sara\u202e${'x' * 60}');
     await bob.fetchAll();
     expect(bob.peerName, 'Sara${'x' * 36}');
   });

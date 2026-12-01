@@ -166,6 +166,25 @@ final class OlmFailureCounts {
   final int malformed;
 }
 
+/// What a contact has sent about itself (0015), as kept by
+/// [OlmService.keepContactProfile].
+final class OlmContactProfile {
+  OlmContactProfile({
+    required this.peer,
+    required this.serial,
+    required this.profile,
+  });
+
+  /// The contact's Olm identity key.
+  final Uint8List peer;
+
+  /// The contact's own running number: the highest one is the one kept.
+  final int serial;
+
+  /// As the app gave it. Opaque here.
+  final String profile;
+}
+
 /// Olm (vodozemac) behind the crypto module: the account, the sessions per
 /// contact and the order of saving in 0004 §6. The whole state is one vault
 /// entry (0005 (A)); messages are kept there only until shown or sent (0005
@@ -191,25 +210,6 @@ final class OlmFailureCounts {
 ///   leave the new state on disk (`KeyVault.write`). After an exception from
 ///   [encrypt] or [receive], read [outbox] and [inbox] again rather than
 ///   assume nothing was saved.
-/// What a contact has sent about itself (0015), as kept by
-/// [OlmService.keepContactProfile].
-final class OlmContactProfile {
-  OlmContactProfile({
-    required this.peer,
-    required this.serial,
-    required this.profile,
-  });
-
-  /// The contact's Olm identity key.
-  final Uint8List peer;
-
-  /// The contact's own running number: the highest one is the one kept.
-  final int serial;
-
-  /// As the app gave it. Opaque here.
-  final String profile;
-}
-
 abstract interface class OlmService {
   /// This device's Olm identity key, or null if there is no account yet.
   Future<Uint8List?> identityKey();

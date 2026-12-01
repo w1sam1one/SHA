@@ -9,16 +9,23 @@ final class Profile {
   /// The longest name, in characters (code points).
   static const int maxNameLength = 40;
 
-  /// The sender's running number: the receiver keeps the highest.
+  /// The highest running number: nine digits, so that a profile with the
+  /// longest name still fits in the smallest packet size.
+  static const int maxSerial = 999999999;
+
+  /// The sender's running number: the receiver keeps the highest. From 0
+  /// to [maxSerial].
   final int serial;
 
   /// Cleaned ([cleanName]). Empty when the person has chosen none.
   final String name;
 
-  /// [raw] without control characters, line breaks and the characters that
-  /// turn the direction of the text (such as U+202E), without spaces at
-  /// the ends, and at most [maxNameLength] characters (0015, item 9). It
-  /// does not stop letters that look alike in different alphabets.
+  /// [raw] without control characters, line breaks, the characters that
+  /// turn the direction of the text (such as U+202E), characters that do
+  /// not show, and halves of characters; without spaces at the ends, and
+  /// at most [maxNameLength] characters (0015, item 9). The joiners that
+  /// some alphabets and emoji need (U+200C, U+200D) stay. It does not stop
+  /// letters that look alike in different alphabets.
   static String cleanName(String raw) {
     final kept = <int>[];
     for (final rune in raw.runes) {
@@ -38,8 +45,14 @@ final class Profile {
       rune == 0x200e || // left-to-right mark
       rune == 0x200f || // right-to-left mark
       (rune >= 0x2028 && rune <= 0x202e) || // separators, embeddings, overrides
-      (rune >= 0x2066 && rune <= 0x2069) || // isolates
-      rune == 0xfeff; // byte order mark
+      (rune >= 0x2060 && rune <= 0x206f) || // invisible, isolates, deprecated
+      rune == 0xfeff || // byte order mark
+      rune == 0x00ad || // soft hyphen
+      rune == 0x200b || // zero width space
+      rune == 0x3164 || // Hangul filler
+      (rune >= 0xfff9 && rune <= 0xfffb) || // interlinear annotation
+      (rune >= 0xe0000 && rune <= 0xe007f) || // tags
+      (rune >= 0xd800 && rune <= 0xdfff); // half a character
 
   /// The `p` field of a [ProfilePayload].
   Map<String, Object?> toJson() => {'n': name, 'r': serial};
@@ -49,7 +62,7 @@ final class Profile {
   static Profile? fromJson(Object? value) {
     if (value is! Map<String, Object?>) return null;
     final (n, r) = (value['n'], value['r']);
-    if (r is! int || r < 0) return null;
+    if (r is! int || r < 0 || r > maxSerial) return null;
     if (n != null && n is! String) return null;
     return Profile(serial: r, name: cleanName((n as String?) ?? ''));
   }
@@ -114,7 +127,9 @@ final class ProfilePayload {
     final (v, id, t) = (value['v'], value['id'], value['t']);
     if (v != version || id is! String || t is! int) return null;
     if (value.containsKey('m')) return null;
-    if (t.abs() > _maxMicroseconds) return null;
+    // Not `t.abs()`: the smallest integer has no positive twin, so it
+    // would pass and DateTime would throw (review of #117).
+    if (t < -_maxMicroseconds || t > _maxMicroseconds) return null;
     final profile = Profile.fromJson(value['p']);
     if (profile == null) return null;
     return ProfilePayload(

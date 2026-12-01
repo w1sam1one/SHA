@@ -78,10 +78,94 @@ void main() {
       expect(ProfilePayload.decode(jsonEncode(bad)), isNull, reason: '$bad');
     }
     expect(ProfilePayload.decode('{'), isNull);
+    // A number over nine digits would make the packet larger.
+    expect(
+      ProfilePayload.decode(
+        jsonEncode(good()..['p'] = {'n': 'Sara', 'r': Profile.maxSerial + 1}),
+      ),
+      isNull,
+    );
+    expect(
+      ProfilePayload.decode(
+        jsonEncode(good()..['p'] = {'n': 'Sara', 'r': Profile.maxSerial}),
+      ),
+      isNotNull,
+    );
     // No name is a profile: the person has chosen none, or removed it.
     final none = ProfilePayload.decode(jsonEncode(good()..['p'] = {'r': 4}))!;
     expect(none.profile.name, '');
     expect(none.profile.serial, 4);
+  });
+
+  // Review of #117: the smallest integer is its own absolute value, so it
+  // passed the check and DateTime threw. A message read by Olm with such a
+  // time then stopped every start of the app.
+  test('a time DateTime cannot hold is not a payload, for a profile or a '
+      'message', () {
+    for (final t in [
+      '-9223372036854775808',
+      '9223372036854775807',
+      '8640000000000000001',
+      '-8640000000000000001',
+    ]) {
+      expect(
+        ProfilePayload.decode('{"v":3,"id":"a","t":$t,"p":{"n":"S","r":1}}'),
+        isNull,
+        reason: t,
+      );
+      expect(
+        MessagePayload.decode('{"v":3,"id":"a","t":$t,"m":"hej"}'),
+        isNull,
+        reason: t,
+      );
+    }
+    for (final t in ['8640000000000000000', '-8640000000000000000', '0']) {
+      expect(
+        ProfilePayload.decode('{"v":3,"id":"a","t":$t,"p":{"n":"S","r":1}}'),
+        isNotNull,
+        reason: t,
+      );
+      expect(
+        MessagePayload.decode('{"v":3,"id":"a","t":$t,"m":"hej"}'),
+        isNotNull,
+        reason: t,
+      );
+    }
+  });
+
+  // Review of #117: a name must not look empty, and half a character
+  // would be kept differently before and after a restart.
+  test('characters that do not show, and halves of characters, are '
+      'removed; the joiners that emoji and some alphabets need stay', () {
+    for (final code in [
+      0x00ad,
+      0x200b,
+      0x2060,
+      0x2064,
+      0x206a,
+      0x206f,
+      0x3164,
+      0xfff9,
+      0xfffb,
+      0xe0001,
+      0xe007f,
+    ]) {
+      expect(
+        Profile.cleanName('a${String.fromCharCode(code)}b'),
+        'ab',
+        reason: 'U+${code.toRadixString(16)}',
+      );
+    }
+    // Half a character alone, from JSON or from a text field.
+    expect(Profile.cleanName('a${String.fromCharCode(0xd83d)}b'), 'ab');
+    expect(Profile.cleanName('a${String.fromCharCode(0xde42)}b'), 'ab');
+    expect(Profile.fromJson(jsonDecode(r'{"n":"a\ud83db","r":1}'))!.name, 'ab');
+    expect(Profile.cleanName(String.fromCharCode(0x200b) * 5), '');
+    // A family emoji is joined with U+200D, and Persian uses U+200C.
+    final family = String.fromCharCodes([0x1f468, 0x200d, 0x1f469]);
+    expect(Profile.cleanName(family), family);
+    final persian = String.fromCharCodes([0x645, 0x6cc, 0x200c, 0x62e]);
+    expect(Profile.cleanName(persian), persian);
   });
 
   // 0015, item 9.
@@ -90,24 +174,24 @@ void main() {
     expect(Profile.cleanName('  Sara  '), 'Sara');
     expect(Profile.cleanName('Sa\nra\t\r'), 'Sara');
     expect(Profile.cleanName('Sara\u0000\u001b\u007f\u0085'), 'Sara');
-    // U+202E turns the text around: "Sara‮aras" would read "Sarasara".
-    expect(Profile.cleanName('Sara‮aras'), 'Saraaras');
+    // U+202E turns the text around: "Sara\u202earas" would read "Sarasara".
+    expect(Profile.cleanName('Sara\u202earas'), 'Saraaras');
     for (final c in [
-      '؜',
-      '‎',
-      '‏',
-      ' ',
-      ' ',
-      '‪',
-      '‫',
-      '‬',
-      '‭',
-      '‮',
-      '⁦',
-      '⁧',
-      '⁨',
-      '⁩',
-      '﻿',
+      '\u061c',
+      '\u200e',
+      '\u200f',
+      '\u2028',
+      '\u2029',
+      '\u202a',
+      '\u202b',
+      '\u202c',
+      '\u202d',
+      '\u202e',
+      '\u2066',
+      '\u2067',
+      '\u2068',
+      '\u2069',
+      '\ufeff',
     ]) {
       expect(
         Profile.cleanName('a${c}b'),
@@ -142,7 +226,7 @@ void main() {
         'v': 3,
         'id': 'abc',
         't': 1,
-        'p': {'n': ' Sara‮${'x' * 60}', 'r': 2},
+        'p': {'n': ' Sara\u202e${'x' * 60}', 'r': 2},
       }),
     )!;
     expect(dirty.profile.name, 'Sara${'x' * 36}');
