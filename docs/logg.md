@@ -15,8 +15,11 @@ Nyast först. En rad per paket eller körning som ändrar något.
   sig, som förut. De längre intervallen hämtar som förut men ger varje
   kontakts brevlådor tiderna äldst först (fråga 10). Texterna och
   integritetspolicyn säger ännu inget om snabbläget; det är del 2, och
-  delarna mergas ihop. Klienten är körd mot en riktig relay här; resten är
-  testat i CI.
+  delarna mergas ihop. En relay utan `/v2/fetch` ger "servern svarar inte"
+  i snabbläget. Granskningen fann tre allvarliga fel, som är rättade:
+  efter en omstart av relayn kunde en gammal markör få varje anrop att
+  lämna ut allt igen, ett anrop som avbröts medan det anslöt blev kvar hos
+  servern, och en paus medan markörerna lästes stoppade inte anropet.
 - 2026-12-01 – F25b (0016 (B4)): `POST /v2/fetch` i relayn. Flera
   brevlådor i ett anrop, med markörer, och svaret hålls i högst 25
   sekunder tills ett paket kommer. Tak: 256 brevlådor per anrop, 2 000
