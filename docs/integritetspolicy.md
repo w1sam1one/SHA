@@ -101,8 +101,8 @@ sees that a packet goes to each contact.
 
 **On your phone** the app keeps your identity, your contacts (the name you
 type, when you met, the contact's keys and the name the contact has chosen
-for itself), your own name if you have chosen one, the settings, messages not yet
-sent or shown, and what the app needs for the encryption. All of it is
+for itself), your own name if you have chosen one, the settings, messages
+not yet sent or shown, and what the app needs for the encryption. All of it is
 encrypted with a key the phone protects, and none of it is backed up. How
 well the key is protected depends on the phone; the app shows it under
 Technical information. Messages that have been sent or shown are kept for

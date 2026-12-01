@@ -76,7 +76,16 @@ class _ContactScreenState extends ConsumerState<ContactScreen> {
                 if (own != null && own.isNotEmpty) ...[
                   const SizedBox(height: 24),
                   _Label(t.ownNameHeading),
-                  Text(own, style: const TextStyle(fontSize: 18)),
+                  // Clipped: marks stacked on a letter must not be drawn
+                  // over the name the user gave (review of #119).
+                  ClipRect(
+                    child: Text(
+                      own,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 18),
+                    ),
+                  ),
                   const SizedBox(height: 4),
                   Text(
                     t.ownNameNotChecked(contact.name),

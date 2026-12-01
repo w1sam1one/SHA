@@ -351,8 +351,9 @@ final class EnTexts extends AppTexts {
       'read it. It is optional.';
   @override
   String get aboutYouWhen =>
-      'A new name reaches your contacts within about an hour while the app '
-      'is open, otherwise the next time you open it.';
+      'A new name is sent to your contacts within about an hour while the '
+      'app is open, otherwise the next time you open it. They get it when '
+      'they open their app. If you remove the name, that is sent too.';
   @override
   String get ownNameLabel => 'Your name';
   @override

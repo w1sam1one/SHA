@@ -21,7 +21,10 @@ class AboutYouPage extends ConsumerWidget {
       title: t.aboutYouTitle,
       body: (context, current, save, busy) => [
         SettingsText(t.aboutYouText),
+        // Keyed: an error text above moves the children, and the field
+        // must keep what is typed (review of #119).
         _OwnName(
+          key: const ValueKey('own-name'),
           current: current,
           save: save,
           busy: busy,
@@ -37,6 +40,7 @@ class AboutYouPage extends ConsumerWidget {
 
 class _OwnName extends StatefulWidget {
   const _OwnName({
+    super.key,
     required this.current,
     required this.save,
     required this.busy,
@@ -107,7 +111,7 @@ class _OwnNameState extends State<_OwnName> {
   }
 }
 
-/// Stops the text at [max] characters (code points), as [Profile.cleanName]
+/// Cuts the text at [max] characters (code points), as [Profile.cleanName]
 /// counts them.
 class _MaxRunes extends TextInputFormatter {
   const _MaxRunes(this.max);
@@ -118,5 +122,14 @@ class _MaxRunes extends TextInputFormatter {
   TextEditingValue formatEditUpdate(
     TextEditingValue oldValue,
     TextEditingValue newValue,
-  ) => newValue.text.runes.length <= max ? newValue : oldValue;
+  ) {
+    final runes = newValue.text.runes;
+    if (runes.length <= max) return newValue;
+    // Cut, so that a longer pasted name gives its first characters.
+    final cut = String.fromCharCodes(runes.take(max));
+    return TextEditingValue(
+      text: cut,
+      selection: TextSelection.collapsed(offset: cut.length),
+    );
+  }
 }

@@ -20,11 +20,18 @@ final class _Settings extends TransportSettingsStore {
   final TransportSettings initial;
   final List<TransportSettings> saved = [];
 
+  /// The next save fails, as when the vault cannot be written.
+  bool failNext = false;
+
   @override
   Future<TransportSettings> build() async => initial;
 
   @override
   Future<void> save(TransportSettings settings) async {
+    if (failNext) {
+      failNext = false;
+      throw StateError('trasigt');
+    }
     saved.add(settings);
     state = AsyncData(settings);
   }
@@ -71,8 +78,9 @@ void main() {
     );
     expect(
       find.text(
-        'Ett nytt namn når dina kontakter inom ungefär en timme medan appen '
-        'är öppen, annars nästa gång du öppnar den.',
+        'Ett nytt namn skickas till dina kontakter inom ungefär en timme '
+        'medan appen är öppen, annars nästa gång du öppnar den. De får det '
+        'när de öppnar sin app. Tar du bort namnet skickas det också.',
       ),
       findsOneWidget,
     );
@@ -115,6 +123,29 @@ void main() {
     await tester.pumpAndSettle();
     expect(settings.saved.single.profileName, 'Sara S');
     expect(settings.saved.single.profileSerial, 2);
+  });
+
+  testWidgets('a save that fails keeps what was typed, and the next save '
+      'stores it (review of #119)', (tester) async {
+    final settings = await _pump(
+      tester,
+      const AboutYouPage(),
+      initial: const TransportSettings().withProfileName('Sara', _now),
+    );
+    settings.failNext = true;
+    await tester.enterText(find.byType(TextField), 'Sara S');
+    await tester.tap(find.text(sv.save));
+    await tester.pumpAndSettle();
+    expect(settings.saved, isEmpty);
+    expect(find.text(sv.errorGeneric), findsOneWidget);
+    expect(find.text('Namnet är sparat.'), findsNothing);
+    expect(find.text('Sara S'), findsOneWidget);
+
+    await tester.tap(find.text(sv.save));
+    await tester.pumpAndSettle();
+    expect(settings.saved.single.profileName, 'Sara S');
+    expect(find.text('Sara S'), findsOneWidget);
+    expect(find.text('Namnet är sparat.'), findsOneWidget);
   });
 
   testWidgets('removing the name is saved too', (tester) async {

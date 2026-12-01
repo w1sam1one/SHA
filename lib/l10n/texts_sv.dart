@@ -352,8 +352,9 @@ final class SvTexts extends AppTexts {
       'läsa det. Det är frivilligt.';
   @override
   String get aboutYouWhen =>
-      'Ett nytt namn når dina kontakter inom ungefär en timme medan appen '
-      'är öppen, annars nästa gång du öppnar den.';
+      'Ett nytt namn skickas till dina kontakter inom ungefär en timme '
+      'medan appen är öppen, annars nästa gång du öppnar den. De får det '
+      'när de öppnar sin app. Tar du bort namnet skickas det också.';
   @override
   String get ownNameLabel => 'Ditt namn';
   @override

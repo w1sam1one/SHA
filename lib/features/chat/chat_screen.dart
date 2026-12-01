@@ -150,34 +150,37 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
           hint: texts.contactViewOpen,
           child: InkWell(
             onTap: () => ContactScreen.open(context, widget.contactId),
-            child: Row(
-              children: [
-                ContactAvatar(
-                  name: contact.name,
-                  hash: contact.identity.hash,
-                  size: 40,
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        contact.name,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      VerifiedInPerson(
-                        verifiedAt: contact.verifiedAt,
-                        fontSize: 12.5,
-                      ),
-                    ],
+            child: SizedBox(
+              height: kToolbarHeight,
+              child: Row(
+                children: [
+                  ContactAvatar(
+                    name: contact.name,
+                    hash: contact.identity.hash,
+                    size: 40,
                   ),
-                ),
-              ],
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          contact.name,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        VerifiedInPerson(
+                          verifiedAt: contact.verifiedAt,
+                          fontSize: 12.5,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
