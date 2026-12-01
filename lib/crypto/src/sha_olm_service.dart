@@ -67,8 +67,9 @@ final class ShaOlmService implements OlmService {
   static const int spareEntries = 20;
 
   /// A received text of this many characters or more is kept in a vault
-  /// entry of its own, not in the state (0017): only texts in the largest
-  /// packet size are this long.
+  /// entry of its own, not in the state (0017). A text this long is always
+  /// in the largest packet size; a shorter one in other alphabets can be
+  /// there too, and stays in the state.
   static const int largeText = 16384;
 
   /// Conditions 4 and 5 of rule (iv) in 0009, in milliseconds.
@@ -420,7 +421,8 @@ final class ShaOlmService implements OlmService {
             OlmOutgoing(
               id: out.id,
               peer: base64.decode(peerKey),
-              packet: packets[i],
+              // A copy: the one in memory is the outbox's own.
+              packet: Uint8List.fromList(packets[i]),
               text: '',
             ),
         ];
@@ -445,7 +447,7 @@ final class ShaOlmService implements OlmService {
         OlmOutgoing(
           id: o.id,
           peer: base64.decode(o.peer),
-          packet: packet,
+          packet: Uint8List.fromList(packet),
           text: '',
         ),
       );
@@ -477,6 +479,10 @@ final class ShaOlmService implements OlmService {
     final bytes = large.encode();
     try {
       await _vault.write(name, bytes);
+    } catch (_) {
+      // It may have been written all the same, and earlier ones were.
+      _spareClean = false;
+      rethrow;
     } finally {
       wipe(bytes);
     }

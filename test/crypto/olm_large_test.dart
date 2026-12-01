@@ -34,11 +34,26 @@ String large(int n) => '{"n":$n,"d":"${'x' * 60000}"}';
 
 List<String> texts(int count) => [for (var i = 0; i < count; i++) large(i)];
 
+/// Alice and Bob with a session each way and nothing waiting: what
+/// [established] sent is marked sent and shown.
+Future<(Person, Person)> fresh() async {
+  final (alice, bob) = await established();
+  for (final p in [alice, bob]) {
+    for (final o in await p.olm.outbox()) {
+      await p.olm.markSent(o.id);
+    }
+    for (final m in await p.olm.inbox()) {
+      await p.olm.markShown(m.id);
+    }
+  }
+  return (alice, bob);
+}
+
 void main() {
   group('encryptAll', () {
     test('20 packets go into 20 entries with random names and one write of '
         'the state, which stays small', () async {
-      final (alice, bob) = await established();
+      final (alice, bob) = await fresh();
       final before = stateSize(alice);
       final writes = alice.vault.writes;
       final sent = await alice.olm.encryptAll(bob.key, texts(20));
@@ -60,7 +75,7 @@ void main() {
 
     test('the outbox gives the same packets in order, also after a '
         'restart, and the contact reads them', () async {
-      final (alice, bob) = await established();
+      final (alice, bob) = await fresh();
       final sent = await alice.olm.encryptAll(bob.key, texts(20));
       alice.restart();
       final outbox = await alice.olm.outbox();
@@ -72,7 +87,7 @@ void main() {
     });
 
     test('an ordinary message after them goes after them', () async {
-      final (alice, bob) = await established();
+      final (alice, bob) = await fresh();
       final sent = await alice.olm.encryptAll(bob.key, texts(2));
       final after = await alice.olm.encrypt(bob.key, 'efter');
       expect((await alice.olm.outbox()).map((o) => o.id), [
@@ -86,7 +101,7 @@ void main() {
 
     test('nothing gives nothing, and more than 20 at once is refused '
         'before anything is written', () async {
-      final (alice, bob) = await established();
+      final (alice, bob) = await fresh();
       final writes = alice.vault.writes;
       expect(await alice.olm.encryptAll(bob.key, const []), isEmpty);
       await expectLater(
@@ -111,7 +126,7 @@ void main() {
     test('a crash at any of the 21 writes leaves the session and the '
         'outbox as they were, and what is sent next can be read', () async {
       for (var at = 0; at <= 20; at++) {
-        final (alice, bob) = await established();
+        final (alice, bob) = await fresh();
         final pickles = alice.savedPickles;
         alice.vault.failWriteAt = at;
         await expectLater(
@@ -133,9 +148,43 @@ void main() {
       }
     });
 
+    test('a write of the state that is reported as failed but was done: '
+        'the packets are in the outbox, and nothing removes them', () async {
+      final (alice, bob) = await fresh();
+      alice.vault.throwAfterWriteOf = stateName;
+      await expectLater(
+        alice.olm.encryptAll(bob.key, texts(20)),
+        throwsA(isA<CryptoException>()),
+      );
+      // No restart: the same service reads the state again.
+      final outbox = await alice.olm.outbox();
+      expect(outbox, hasLength(20));
+      final more = await alice.olm.encryptAll(bob.key, [large(20)]);
+      expect(entries(alice), hasLength(21));
+      expect(entries(alice), listed(alice));
+      for (final (i, out) in [...outbox, ...more].indexed) {
+        expect(await deliver(bob, alice, out), large(i));
+      }
+    });
+
+    test('a failed write of an entry, without a restart: what was written '
+        'before it goes at the next use', () async {
+      final (alice, bob) = await fresh();
+      alice.vault.failWriteAt = 5;
+      await expectLater(
+        alice.olm.encryptAll(bob.key, texts(20)),
+        throwsA(isA<CryptoException>()),
+      );
+      expect(entries(alice), hasLength(5));
+      final sent = await alice.olm.encryptAll(bob.key, [large(7)]);
+      expect(entries(alice), hasLength(1));
+      expect(entries(alice), listed(alice));
+      expect(await deliver(bob, alice, sent.single), large(7));
+    });
+
     test('a state from before has no spare names: they are reserved in a '
         'write of their own first', () async {
-      final (alice, bob) = await established();
+      final (alice, bob) = await fresh();
       final old = alice.savedState..remove('spare');
       alice.vault.values[stateName] = Uint8List.fromList(
         utf8.encode(jsonEncode(old)),
@@ -152,7 +201,7 @@ void main() {
   group('markSent and clearOutbox', () {
     test('a sent packet leaves the outbox, its entry is removed and its '
         'name is spare again', () async {
-      final (alice, bob) = await established();
+      final (alice, bob) = await fresh();
       final sent = await alice.olm.encryptAll(bob.key, texts(3));
       final names = listed(alice);
       await alice.olm.markSent(sent[0].id, keep: true);
@@ -171,7 +220,7 @@ void main() {
 
     test('a crash while it is marked sent leaves it in the outbox with '
         'its packet', () async {
-      final (alice, bob) = await established();
+      final (alice, bob) = await fresh();
       final sent = await alice.olm.encryptAll(bob.key, texts(2));
       alice.vault.failNextWrite = true;
       await expectLater(
@@ -203,8 +252,35 @@ void main() {
       },
     );
 
+    test('marked sent with a write that is reported as failed but was '
+        'done: it is out of the outbox, and its entry goes later', () async {
+      final (alice, bob) = await fresh();
+      final sent = await alice.olm.encryptAll(bob.key, texts(2));
+      alice.vault.throwAfterWriteOf = stateName;
+      await expectLater(
+        alice.olm.markSent(sent[0].id),
+        throwsA(isA<CryptoException>()),
+      );
+      expect((await alice.olm.outbox()).single.id, sent[1].id);
+      expect(entries(alice), hasLength(2), reason: 'still on disk');
+      await alice.olm.encryptAll(bob.key, texts(1));
+      expect(entries(alice), hasLength(2));
+      expect(entries(alice), listed(alice));
+    });
+
+    test('a packet from the outbox is a copy', () async {
+      final (alice, bob) = await fresh();
+      final sent = await alice.olm.encryptAll(bob.key, texts(1));
+      final first = Uint8List.fromList(sent.single.packet);
+      sent.single.packet[5] ^= 0xff;
+      final read = (await alice.olm.outbox()).single.packet;
+      expect(read, first);
+      read[5] ^= 0xff;
+      expect((await alice.olm.outbox()).single.packet, first);
+    });
+
     test('emptying the outbox removes the entries', () async {
-      final (alice, bob) = await established();
+      final (alice, bob) = await fresh();
       final sent = await alice.olm.encryptAll(bob.key, texts(3));
       final small = await alice.olm.encrypt(bob.key, 'hej');
       expect(await alice.olm.clearOutbox(), [
@@ -220,7 +296,7 @@ void main() {
   group('a large text that is read', () {
     test('goes into an entry of its own before the state, which stays '
         'small, and the inbox gives it back after a restart', () async {
-      final (alice, bob) = await established();
+      final (alice, bob) = await fresh();
       final sent = await alice.olm.encryptAll(bob.key, texts(20));
       final before = stateSize(bob);
       final writes = bob.vault.writes;
@@ -256,7 +332,7 @@ void main() {
     });
 
     test('the limit is 16 384 characters', () async {
-      final (alice, bob) = await established();
+      final (alice, bob) = await fresh();
       final under = await alice.olm.encrypt(bob.key, 'a' * 16383);
       await deliver(bob, alice, under);
       expect(entries(bob), isEmpty);
@@ -268,7 +344,7 @@ void main() {
     test('a crash at the entry or at the state: the packet is read again '
         'from the relay, once', () async {
       for (final at in [0, 1]) {
-        final (alice, bob) = await established();
+        final (alice, bob) = await fresh();
         final out = (await alice.olm.encryptAll(bob.key, texts(1))).single;
         final pickles = bob.savedPickles;
         bob.vault.failWriteAt = at;
@@ -291,7 +367,7 @@ void main() {
 
     test('shown: it leaves the inbox, the entry is removed and the name '
         'is spare again', () async {
-      final (alice, bob) = await established();
+      final (alice, bob) = await fresh();
       final sent = await alice.olm.encryptAll(bob.key, texts(2));
       for (final out in sent) {
         await deliver(bob, alice, out);
@@ -309,7 +385,7 @@ void main() {
     });
 
     test('shown and kept: the text is in the history', () async {
-      final (alice, bob) = await established();
+      final (alice, bob) = await fresh();
       final out = (await alice.olm.encryptAll(bob.key, texts(1))).single;
       await deliver(bob, alice, out);
       await bob.olm.markShown((await bob.olm.inbox()).single.id, keep: true);
@@ -320,7 +396,7 @@ void main() {
     test(
       'a damaged entry is left out, and a locked phone is an error',
       () async {
-        final (alice, bob) = await established();
+        final (alice, bob) = await fresh();
         final sent = await alice.olm.encryptAll(bob.key, texts(2));
         for (final out in sent) {
           await deliver(bob, alice, out);
@@ -341,7 +417,7 @@ void main() {
 
     test('an entry is never taken for another message: two that have '
         'changed places are both left out', () async {
-      final (alice, bob) = await established();
+      final (alice, bob) = await fresh();
       final sent = await alice.olm.encryptAll(bob.key, texts(2));
       await deliver(bob, alice, sent[0]);
       // Bob's read text under the name of one of Alice's packets, and the
@@ -358,9 +434,27 @@ void main() {
     });
   });
 
+  test('two entries of the same sort that have changed places are both '
+      'left out', () async {
+    final (alice, bob) = await fresh();
+    final sent = await alice.olm.encryptAll(bob.key, texts(3));
+    for (final out in sent) {
+      await deliver(bob, alice, out);
+    }
+    for (final p in [alice, bob]) {
+      final [a, b, _] = listed(p);
+      final held = p.vault.values[a]!;
+      p.vault.values[a] = p.vault.values[b]!;
+      p.vault.values[b] = held;
+      p.restart();
+    }
+    expect(await alice.olm.outbox(), hasLength(1));
+    expect(await bob.olm.inbox(), hasLength(1));
+  });
+
   test('removing a contact removes its entries, and leaves the other '
       "contact's", () async {
-    final (alice, bob) = await established();
+    final (alice, bob) = await fresh();
     final carol = await Person().start();
     await scan(alice, carol);
     await alice.olm.encryptAll(bob.key, texts(2));

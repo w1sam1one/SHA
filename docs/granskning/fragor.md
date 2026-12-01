@@ -101,4 +101,7 @@ Frågorna står i sin helhet i 0017, "Vad kryptoexperten behöver granska".
     (`ogranskat.md`, "0017"). Efter en krasch däremellan ligger paket kvar
     i valvet som aldrig skickas, och sessionen använder sedan samma
     nycklar för andra paket. Håller argumentet att ingen meddelandenyckel
-    används för två paket som lämnar telefonen, med 0004 §6?
+    används för två paket som lämnar telefonen, med 0004 §6? Och, som
+    redan gäller vanliga meddelanden: om bara den sista synkningen av
+    tillståndets fil misslyckas kan appen ha läst ett nyare tillstånd än
+    det som finns kvar efter ett strömavbrott.

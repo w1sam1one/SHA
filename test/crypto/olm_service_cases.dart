@@ -52,6 +52,10 @@ final class CrashingVault extends InMemoryVault {
     return super.read(name);
   }
 
+  /// The next write of the entry with this name is done, and then reported
+  /// as failed: `KeyVault.write` may throw although the value was saved.
+  String? throwAfterWriteOf;
+
   /// While true no entry can be removed, like a file that will not go.
   bool failDeletes = false;
 
@@ -73,6 +77,10 @@ final class CrashingVault extends InMemoryVault {
     }
     writes++;
     await super.write(name, value);
+    if (throwAfterWriteOf == name) {
+      throwAfterWriteOf = null;
+      throw const CryptoException('unsure', CryptoErrorKind.unavailable);
+    }
   }
 }
 
