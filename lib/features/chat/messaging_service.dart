@@ -7,8 +7,10 @@ import '../../core/providers.dart';
 import '../../crypto/crypto.dart';
 import '../contacts/contacts_store.dart';
 import '../profile/profile.dart';
+import 'chat_image.dart';
 import 'message_payload.dart';
 import 'message_store.dart';
+import 'pieces.dart';
 
 /// Thrown for a message that cannot be sent (e.g. too long).
 class MessageTooLongException implements Exception {
@@ -41,6 +43,72 @@ class MessagingService {
     final payload = MessagePayload(id: newId(), sentAt: _clock(), text: text);
     final out = await _crypto.olm.encrypt(olm.identityKey, payload.encode());
     return (out, outgoingMessage(out)!);
+  }
+
+  /// Sends the picture [image] to [contact] (0017, "Avsändaren" 3 and 4):
+  /// split in pieces, each an ordinary Olm message, all encrypted and
+  /// saved in the outbox together with the whole picture before anything
+  /// leaves the phone. Send the packets only after this returns.
+  ///
+  /// Throws [ChatImageException], before anything is written, for a
+  /// picture that [ChatImage.checkMade] refuses.
+  ///
+  /// OGRANSKAT (0017).
+  Future<(List<OlmOutgoing>, ChatMessage)> sendImage({
+    required Contact contact,
+    required Uint8List image,
+  }) async {
+    if (ChatImage.checkMade(image) == null) throw const ChatImageException();
+    final olm = contact.olm;
+    if (olm == null) throw const CryptoException('Contact has no session');
+    final id = newId();
+    final sentAt = _clock();
+    final pieces = Pieces.split(
+      bytes: image,
+      kind: PieceKind.image,
+      wholeId: id,
+      sentAt: sentAt,
+      hash: await _crypto.sha256(image),
+      newId: newId,
+    );
+    final out = await _crypto.olm.encryptAll(
+      olm.identityKey,
+      [for (final piece in pieces) piece.encode()],
+      file: OlmNewFile(
+        id: id,
+        kind: PieceKind.image.wire,
+        sentAt: sentAt,
+        bytes: image,
+      ),
+    );
+    return (
+      out,
+      ChatMessage(
+        id: ChatMessage.fileMessageId(id, outgoing: true),
+        outgoing: true,
+        sentAt: sentAt.toLocal(),
+        text: null,
+        pending: true,
+        file: ChatFile(id),
+      ),
+    );
+  }
+
+  /// The message that is a kept file (0017); null for a file of a kind
+  /// this version of the app does not know.
+  ChatMessage? fileMessage(OlmFile f) {
+    if (PieceKind.of(f.kind) == null) return null;
+    final kept = f.keptAt;
+    return ChatMessage(
+      id: ChatMessage.fileMessageId(f.id, outgoing: f.outgoing),
+      outgoing: f.outgoing,
+      sentAt: f.sentAt.toLocal(),
+      text: null,
+      pending: f.outgoing && kept == null,
+      shown: f.outgoing || kept != null,
+      keptAt: kept,
+      file: ChatFile(f.id),
+    );
   }
 
   /// Encrypts [profile] for [contact] and saves it in the outbox (0015,

@@ -371,6 +371,26 @@ annat ändras. Märkt `OGRANSKAT (G15)`.
 
   Frågan står i `fragor.md`, 28.
 
+- **Appen skickar och tar emot bilder (F26b, del 2b).**
+  `MessagingService.sendImage`, `Transport._fileEnded`, `ChatFiles`:
+  - **skicka:** appens egen kontroll (`ChatImage.checkMade`) först, sedan
+    SHA-256 via `CryptoService`, bitarna (`Pieces.split`) och
+    `encryptAll` med hela filen. Inget lämnar telefonen före det;
+  - **ta emot:** en hel fil kontrolleras (`ChatImage.checkReceived`: ren
+    JPEG, högst 2 048 per sida, högst 960 000 byte) innan den sparas, och
+    igen innan den lämnas ut för att avkodas. Annat sparas inte, och
+    chatten säger en gång att bilden inte kunde visas;
+  - **"Spara inte":** filen lämnar valvet när den har skickats eller
+    visats. Chatten håller den då i minnet tills appen stängs, som den
+    gör med texter;
+  - byter användaren till "Spara inte" medan en chatt visar sparade
+    bilder tas de bort ur valvet, och chatten kan då inte visa dem längre
+    (texterna står kvar tills appen stängs);
+  - beskedet om en bild som inte kom fram helt eller inte kunde visas
+    finns bara i minnet, en gång, och sparas inte;
+  - misslyckas sparandet av en mottagen bild ligger bitarna kvar i
+    inkorgen, och filen sätts ihop igen nästa gång inkorgen läses.
+
 ## Byggs inte i prototypen, men står i listan sist i 0004
 
 - §4 alternativ C (utfyllnad utanför Olm).

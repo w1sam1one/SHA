@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -6,6 +7,8 @@ import '../../core/providers.dart';
 import '../../crypto/crypto.dart';
 import '../contacts/contacts_store.dart';
 import '../transport/transport.dart';
+import 'chat_files.dart';
+import 'chat_image.dart';
 import 'message_store.dart';
 import 'messaging_service.dart';
 
@@ -85,6 +88,31 @@ class ChatController extends Notifier<ChatView> {
     transport.sendSoon();
   }
 
+  /// Sends the picture [image], which the phone has remade
+  /// (`ChatImagePlatform`), as [send] does a text (0017). Throws
+  /// `ChatImageException` for a picture the app's own check refuses.
+  Future<void> sendImage(Uint8List image) async {
+    final messaging = ref.read(messagingServiceProvider);
+    final store = ref.read(messageStoreProvider.notifier);
+    final transport = ref.read(transportProvider);
+    final contact = _contact;
+    try {
+      final (_, message) = await messaging.sendImage(
+        contact: contact,
+        image: image,
+      );
+      store.add(contactId, message);
+    } on ChatImageException {
+      rethrow; // nothing was written
+    } catch (_) {
+      // As in [send]: the pieces and the picture may have been saved.
+      transport.reloadSaved().ignore();
+      transport.sendSoon();
+      rethrow;
+    }
+    transport.sendSoon();
+  }
+
   Future<void> _markShown() async {
     final olm = ref.read(cryptoServiceProvider).olm;
     // Read before any await: the chat may close meanwhile, and the store
@@ -94,10 +122,27 @@ class ChatController extends Notifier<ChatView> {
     final now = ref.read(transportClockProvider);
     final messages = state.messages;
     if (!messages.any((m) => !m.outgoing && !m.shown)) return;
+    final files = ref.read(chatFilesProvider);
+    final contact = ref.read(contactsProvider.notifier).byId(contactId);
     // Kept in the history if the settings say so (0010 (B)).
     final keep = (await ref.read(transportSettingsProvider.future)).history;
     if (!ref.mounted) return;
     for (final m in messages) {
+      final file = m.file;
+      final peer = contact?.olm?.identityKey;
+      if (file != null && !m.outgoing && !m.shown) {
+        // A received file (0017): history from now, or held in memory
+        // before it leaves the vault.
+        if (contact == null || peer == null) continue;
+        if (!keep.keeps) await files.hold(contact, m);
+        await olm.markFileShown(peer, file.id, keep: keep.keeps);
+        store.update(
+          contactId,
+          m.id,
+          (m) => m.copyWith(shown: true, keptAt: now()),
+        );
+        continue;
+      }
       final saved = m.savedId;
       if (m.outgoing || m.shown || saved == null) continue;
       await olm.markShown(saved, keep: keep.keeps);
