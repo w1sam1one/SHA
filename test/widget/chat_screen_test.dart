@@ -361,13 +361,18 @@ void main() {
     files.byMessage['file:in:a'] = wide;
     final container = await _pumpChat(tester, files: files);
     final store = container.read(messageStoreProvider.notifier);
-    store.add(_peerId, _fileMessage('a'));
+    // A file that is gone says so, and nothing is decoded.
     store.add(_peerId, _fileMessage('gone', outgoing: true));
+    await tester.pumpAndSettle();
+    expect(find.text('Bilden kan inte visas.'), findsOneWidget);
+    expect(find.byType(Image), findsNothing);
+
+    // (The test's picture is no picture a decoder can show, so it too
+    // ends as that text, inside its `Image`.)
+    store.add(_peerId, _fileMessage('a'));
     await tester.pumpAndSettle();
     expect(files.asked.toSet(), {'file:in:a', 'file:out:gone'});
     expect(find.text('Meddelandet kunde inte läsas.'), findsNothing);
-    // The file that is gone says so.
-    expect(find.text('Bilden kan inte visas.'), findsOneWidget);
 
     final picture = tester.widget<Image>(find.byType(Image));
     expect(picture.width, 252);
