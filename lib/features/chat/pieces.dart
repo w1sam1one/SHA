@@ -5,7 +5,10 @@ import '../../crypto/crypto.dart';
 
 /// What a file sent in pieces is (0017, `k`).
 enum PieceKind {
-  image('bild');
+  image('bild'),
+
+  /// A voice message (0018).
+  voice('röst');
 
   const PieceKind(this.wire);
 

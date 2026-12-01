@@ -15,6 +15,7 @@ import 'package:sha/features/chat/chat_picture.dart';
 import 'package:sha/features/chat/chat_screen.dart';
 import 'package:sha/features/chat/message_store.dart';
 import 'package:sha/features/chat/messaging_service.dart';
+import 'package:sha/features/chat/pieces.dart';
 import 'package:sha/features/contacts/contacts_store.dart';
 import 'package:sha/features/transport/transport.dart';
 import 'package:sha/features/transport/transport_settings.dart';
@@ -201,12 +202,13 @@ ChatMessage _fileMessage(
   String id, {
   bool outgoing = false,
   ChatFileProblem? problem,
+  PieceKind kind = PieceKind.image,
 }) => ChatMessage(
   id: ChatMessage.fileMessageId(id, outgoing: outgoing),
   outgoing: outgoing,
   sentAt: DateTime(2026, 12, 1, 12),
   text: null,
-  file: ChatFile(id, problem: problem),
+  file: ChatFile(id, problem: problem, kind: kind),
 );
 
 final _peerId = PublicIdentity(List.generate(32, (i) => i + 1)).hash.hex;
@@ -392,6 +394,19 @@ void main() {
     await tester.tap(find.byType(Image));
     await tester.pumpAndSettle();
     expect(find.byType(InteractiveViewer), findsOneWidget);
+  });
+
+  testWidgets('a voice message has no player yet (F27 part 3): it is not '
+      'given to the picture decoder', (tester) async {
+    final files = _Files();
+    final container = await _pumpChat(tester, files: files);
+    container
+        .read(messageStoreProvider.notifier)
+        .add(_peerId, _fileMessage('v', kind: PieceKind.voice));
+    await tester.pumpAndSettle();
+    expect(find.text('Meddelandet kunde inte läsas.'), findsOneWidget);
+    expect(find.byType(ChatPicture), findsNothing);
+    expect(files.asked, isEmpty);
   });
 
   testWidgets('a small picture is not drawn larger than it is, and a tall '

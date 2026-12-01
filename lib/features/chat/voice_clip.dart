@@ -76,8 +76,31 @@ abstract interface class VoiceRecorderPlatform {
   Future<Uint8List> encode(Uint8List pcm, {int? maxBytes});
 }
 
-/// [VoiceRecorderPlatform] on Android (`VoiceChannel.kt`).
-final class MethodChannelVoiceRecorder implements VoiceRecorderPlatform {
+enum VoicePlayerSignal {
+  /// The voice message was played to its end, or stopped.
+  played,
+
+  /// The phone could not play it.
+  failed,
+}
+
+abstract interface class VoicePlayerPlatform {
+  /// Plays [clip] from memory, in place of the one being played, if any.
+  /// Throws [VoiceException] for a file that [VoiceClip.check] refuses,
+  /// before the phone's decoder is given it, or if the phone cannot start.
+  Future<void> play(Uint8List clip);
+
+  /// Stops what is being played.
+  Future<void> stopPlaying();
+
+  /// Told once for every [play] that started.
+  Stream<VoicePlayerSignal> get playback;
+}
+
+/// [VoiceRecorderPlatform] and [VoicePlayerPlatform] on Android
+/// (`VoiceChannel.kt`).
+final class MethodChannelVoiceRecorder
+    implements VoiceRecorderPlatform, VoicePlayerPlatform {
   MethodChannelVoiceRecorder() {
     _channel.setMethodCallHandler(_fromPhone);
   }
@@ -88,7 +111,24 @@ final class MethodChannelVoiceRecorder implements VoiceRecorderPlatform {
   final StreamController<VoiceRecorderEvent> _events =
       StreamController.broadcast();
 
+  final StreamController<VoicePlayerSignal> _playback =
+      StreamController.broadcast();
+
+  @override
+  Stream<VoicePlayerSignal> get playback => _playback.stream;
+
+  @override
+  Future<void> play(Uint8List clip) async {
+    if (VoiceClip.check(clip) == null) throw const VoiceException();
+    await _call<void>('play', clip);
+  }
+
+  @override
+  Future<void> stopPlaying() => _call<void>('stopPlaying');
+
   Future<void> _fromPhone(MethodCall call) async {
+    if (call.method == 'played') _playback.add(VoicePlayerSignal.played);
+    if (call.method == 'playFailed') _playback.add(VoicePlayerSignal.failed);
     final signal = switch (call.method) {
       'progress' => VoiceRecorderSignal.progress,
       'full' => VoiceRecorderSignal.full,
@@ -149,11 +189,21 @@ final class MethodChannelVoiceRecorder implements VoiceRecorderPlatform {
   void dispose() {
     _channel.setMethodCallHandler(null);
     _events.close();
+    _playback.close();
   }
 }
 
-final voiceRecorderPlatformProvider = Provider<VoiceRecorderPlatform>((ref) {
-  final recorder = MethodChannelVoiceRecorder();
-  ref.onDispose(recorder.dispose);
-  return recorder;
+/// One object answers the phone for both recording and playing.
+final _voiceChannelProvider = Provider<MethodChannelVoiceRecorder>((ref) {
+  final voice = MethodChannelVoiceRecorder();
+  ref.onDispose(voice.dispose);
+  return voice;
 });
+
+final voiceRecorderPlatformProvider = Provider<VoiceRecorderPlatform>(
+  (ref) => ref.watch(_voiceChannelProvider),
+);
+
+final voicePlayerPlatformProvider = Provider<VoicePlayerPlatform>(
+  (ref) => ref.watch(_voiceChannelProvider),
+);

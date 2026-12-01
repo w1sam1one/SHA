@@ -192,4 +192,35 @@ void main() {
     );
     expect(voice, contains('if (!hasPermission() || !inFront) {'));
   });
+
+  test('nothing is played when the app is no longer in front (F27)', () {
+    final voice = File(voiceChannel).readAsStringSync();
+    // Leaving the front stops what is playing.
+    bool stops(String source) => RegExp(
+      r'fun discard\(\) \{\n\s+inFront = false\n\s+drop\(tell = true\)\n'
+      r'\s+stopPlaying\(\)\n\s+\}',
+    ).hasMatch(source);
+    expect(stops(voice), isTrue);
+    // Mutation: without the call the check fails.
+    expect(
+      stops(voice.replaceFirst('        stopPlaying()\n    }', '    }')),
+      isFalse,
+    );
+    // And nothing is started while the app is not in front.
+    bool refuses(String source) => RegExp(
+      r'private fun play\([^)]*\) \{\n[^\n]*\n\s+if \([^{]*\|\| !inFront\) \{\n'
+      r'\s+result\.error\(FAILED, null, null\)\n\s+return\n',
+    ).hasMatch(source);
+    expect(refuses(voice), isTrue);
+    // Mutation: a player that starts in the background is found.
+    expect(
+      refuses(
+        voice.replaceFirst(
+          'bytes.size > MAX_BYTES || !inFront',
+          'bytes.size > MAX_BYTES',
+        ),
+      ),
+      isFalse,
+    );
+  });
 }

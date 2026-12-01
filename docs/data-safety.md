@@ -73,8 +73,9 @@ avinstallation allt.
   skrivs okrypterat till lagringen, och en inspelning slängs när appen
   inte längre är i förgrunden
   (`android/app/src/main/kotlin/se/sha/sha/voice/VoiceChannel.kt`,
-  `MainActivity.onPause`). **Läget 2026-12-01 (F27, del 1):** inspelningen
-  finns i koden, men det finns ännu ingen knapp i appen och inget skickas.
+  `MainActivity.onPause`). **Läget 2026-12-01 (F27, del 2):** inspelningen,
+  uppspelningen och sändningen finns i koden, men det finns ännu ingen
+  knapp i appen, så inget spelas in eller skickas.
 - `USE_BIOMETRIC`: bara för app-låset (0011 (B)). Telefonens eget lås,
   till exempel fingeravtryck, PIN-kod eller mönster; appen får bara veta ja
   eller nej, och

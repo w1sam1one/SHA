@@ -123,8 +123,10 @@ PR:erna och att ägaren läser texterna i efterhand (ännu inte i
 - [ ] **F27 – Röstmeddelanden** (0018), med `RECORD_AUDIO`. Klart:
   behörigheten i manifestet och CI, inspelningen i minnet
   (`VoiceChannel.kt`) och appens kontroll av ljudfilen (`VoiceClip`) (del
-  1). Kvar: uppspelning, skicka och ta emot (del 2), skärmen och texterna
-  (del 3). Mikrofonen själv är inte provad: det kräver en telefon.
+  1), uppspelning från minnet samt skicka och ta emot som bitar med
+  `"k":"röst"` (del 2). Kvar: skärmen och texterna (del 3): knappen att
+  hålla in, förklaringen före Androids fråga, spelaren i chatten och
+  beskeden med "röstmeddelande" i stället för "bild". Mikrofonen själv är inte provad: det kräver en telefon.
 - [ ] **F28 – Tor via Orbot** (0019 (T2)). .onion-servern efter G2.
 - [ ] **F29 – Introduktion via en vän** (0020 (F2)), efter G18, G19 och
   fynden från granskningen. Ägaren mergar PR:en först när kryptoexperten

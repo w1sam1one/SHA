@@ -11,6 +11,7 @@ import 'chat_files.dart';
 import 'chat_image.dart';
 import 'message_store.dart';
 import 'messaging_service.dart';
+import 'voice_clip.dart';
 
 /// What an open chat shows: the messages and the collected failures
 /// (0004 §10), which the chat says with `failureNotices` in `lib/l10n`.
@@ -106,6 +107,31 @@ class ChatController extends Notifier<ChatView> {
       rethrow; // nothing was written
     } catch (_) {
       // As in [send]: the pieces and the picture may have been saved.
+      transport.reloadSaved().ignore();
+      transport.sendSoon();
+      rethrow;
+    }
+    transport.sendSoon();
+  }
+
+  /// Sends the voice message [clip], which the phone has recorded
+  /// (`VoiceRecorderPlatform`), as [sendImage] does a picture (0018).
+  /// Throws `VoiceException` for a file the app's own check refuses.
+  Future<void> sendVoice(Uint8List clip) async {
+    final messaging = ref.read(messagingServiceProvider);
+    final store = ref.read(messageStoreProvider.notifier);
+    final transport = ref.read(transportProvider);
+    final contact = _contact;
+    try {
+      final (_, message) = await messaging.sendVoice(
+        contact: contact,
+        clip: clip,
+      );
+      store.add(contactId, message);
+    } on VoiceException {
+      rethrow; // nothing was written
+    } catch (_) {
+      // As in [send]: the pieces and the file may have been saved.
       transport.reloadSaved().ignore();
       transport.sendSoon();
       rethrow;

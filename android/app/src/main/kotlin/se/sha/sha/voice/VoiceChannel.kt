@@ -8,7 +8,9 @@ import android.media.AudioFormat
 import android.media.AudioRecord
 import android.media.MediaCodec
 import android.media.MediaCodecInfo
+import android.media.MediaDataSource
 import android.media.MediaFormat
+import android.media.MediaPlayer
 import android.media.MediaRecorder
 import android.os.Handler
 import android.os.Looper
@@ -31,6 +33,11 @@ import java.util.concurrent.Executors
  *   when it stopped by itself.
  * - `stop`: the recording as ADTS, one channel, 16 kHz; null if none.
  * - `cancel`: throws the recording away.
+ * - `play`: plays a voice message from memory ([MediaPlayer] with a
+ *   [MediaDataSource]); nothing is written to the storage for it either.
+ *   The app is told `played` when it has ended or was stopped from here,
+ *   and `playFailed` if the phone could not play it. `stopPlaying` ends
+ *   it. One is played at a time, and none while the app is not in front.
  * - `encode`: the same encoder for sound given as 16-bit samples, or a
  *   map with the samples ("pcm") and a lower limit ("maxBytes"). The
  *   tests use it; it can never raise the limit.
@@ -45,6 +52,7 @@ class VoiceChannel(
     private val main = Handler(Looper.getMainLooper())
     private var asking: MethodChannel.Result? = null
     private var recording: Recording? = null
+    private var player: MediaPlayer? = null
 
     /** Whether the app is in front: set by the activity when it resumes. */
     var inFront = false
@@ -60,6 +68,11 @@ class VoiceChannel(
                 result.success(null)
             }
             "encode" -> encode(call, result)
+            "play" -> play(call, result)
+            "stopPlaying" -> {
+                stopPlaying()
+                result.success(null)
+            }
             else -> result.notImplemented()
         }
     }
@@ -127,6 +140,53 @@ class VoiceChannel(
     fun discard() {
         inFront = false
         drop(tell = true)
+        stopPlaying()
+    }
+
+    private fun play(call: MethodCall, result: MethodChannel.Result) {
+        val bytes = call.arguments as? ByteArray
+        if (bytes == null || bytes.isEmpty() || bytes.size > MAX_BYTES || !inFront) {
+            result.error(FAILED, null, null)
+            return
+        }
+        stopPlaying()
+        val next = MediaPlayer()
+        try {
+            next.setDataSource(BytesSource(bytes))
+            next.setOnPreparedListener { if (player === next) next.start() }
+            next.setOnCompletionListener { ended(next, "played") }
+            next.setOnErrorListener { _, _, _ ->
+                ended(next, "playFailed")
+                true
+            }
+            player = next
+            next.prepareAsync()
+            result.success(null)
+        } catch (e: Exception) {
+            player = null
+            next.release()
+            result.error(FAILED, null, null)
+        }
+    }
+
+    /** [which] has ended by itself; the app is told [signal]. */
+    private fun ended(which: MediaPlayer, signal: String) {
+        if (player !== which) return
+        player = null
+        which.release()
+        channel.invokeMethod(signal, null)
+    }
+
+    private fun stopPlaying() {
+        val current = player ?: return
+        player = null
+        try {
+            current.stop()
+        } catch (e: Exception) {
+            // Not started yet.
+        }
+        current.release()
+        channel.invokeMethod("played", null)
     }
 
     private fun drop(tell: Boolean) {
@@ -252,6 +312,20 @@ class VoiceChannel(
         private const val NO_PERMISSION = "no-permission"
         private const val FAILED = "failed"
     }
+}
+
+/** A voice message in memory, as [MediaPlayer] reads it. */
+private class BytesSource(private val bytes: ByteArray) : MediaDataSource() {
+    override fun readAt(position: Long, buffer: ByteArray, offset: Int, size: Int): Int {
+        if (position < 0 || position >= bytes.size) return -1
+        val n = minOf(size, bytes.size - position.toInt())
+        System.arraycopy(bytes, position.toInt(), buffer, offset, n)
+        return n
+    }
+
+    override fun getSize(): Long = bytes.size.toLong()
+
+    override fun close() {}
 }
 
 /**
