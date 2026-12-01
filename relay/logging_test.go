@@ -93,6 +93,11 @@ func TestLogsHoldNoAddressesOrMailboxIDs(t *testing.T) {
 	send(http.MethodHead, path, clientV6, nil)                           // method
 	send(http.MethodGet, "/v1/unknown/"+mailbox, clientV6, nil)          // no route
 	send(http.MethodGet, "/healthz", clientV4, nil)
+	// The mailbox id in the body of a fetch of several (F25b), also held
+	// for a second, and a request that is refused.
+	send(http.MethodPost, "/v2/fetch", clientV6, fetchBody(0, 0, boxAsk{mailbox, 0}))
+	send(http.MethodPost, "/v2/fetch", clientV6, fetchBody(1, 0, boxAsk{mailbox[16:] + mailbox[:16], 0}))
+	send(http.MethodPost, "/v2/fetch", clientV6, []byte(mailbox))
 	rateLimited := false
 	for i := 0; i < 10; i++ {
 		if send(http.MethodGet, path, clientV4, nil) == http.StatusTooManyRequests {
@@ -129,6 +134,7 @@ func TestLogsHoldNoAddressesOrMailboxIDs(t *testing.T) {
 
 	out := logs.String()
 	for _, want := range []string{"started: port=", "counters: stored=1", "rejected_rate=",
+		"fetched_many=2", "held=1", "rejected_fetch=1", "max_waiting=2000",
 		"http server error (details suppressed)", "request handler panicked", "stopped:"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("log lacks %q, so the capture is incomplete:\n%s", want, out)

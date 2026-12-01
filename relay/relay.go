@@ -16,7 +16,10 @@ import (
 
 type config struct {
 	limits         storeLimits
-	rateLimit      int // requests per client per rateWindow
+	rateLimit      int           // requests per client per rateWindow
+	maxWaiting     int           // held requests in all (0016, F25b)
+	maxWaitingPer  int           // held requests per client
+	waitUnit       time.Duration // one second; shorter in tests
 	trustedProxies []netip.Prefix
 	now            func() time.Time
 	logger         *log.Logger
@@ -30,9 +33,12 @@ func defaultConfig(logger *log.Logger) config {
 			maxMailboxBytes:      defaultMaxMailboxBytes,
 			maxTotalBytes:        defaultMaxTotalBytes,
 		},
-		rateLimit: defaultRateLimit,
-		now:       time.Now,
-		logger:    logger,
+		rateLimit:     defaultRateLimit,
+		maxWaiting:    defaultMaxWaiting,
+		maxWaitingPer: defaultMaxWaitingPerClient,
+		waitUnit:      time.Second,
+		now:           time.Now,
+		logger:        logger,
 	}
 }
 
@@ -40,6 +46,8 @@ func defaultConfig(logger *log.Logger) config {
 // with no address, mailbox id or packet attached.
 type counters struct {
 	stored, fetched, health                  atomic.Int64
+	fetchedMany, held, waitRefused           atomic.Int64
+	rejectedFetch                            atomic.Int64
 	rejectedCursor                           atomic.Int64
 	rejectedID, rejectedSize, rejectedEmpty  atomic.Int64
 	rejectedRate, rejectedFull, rejectedHead atomic.Int64
@@ -54,6 +62,7 @@ type relay struct {
 	// an earlier start mean nothing, and the packets are gone anyway.
 	instance [8]byte
 	limiter  *rateLimiter
+	waiting  *waitRoom
 	ips      ipResolver
 	log      *log.Logger
 	stats    counters
@@ -67,17 +76,19 @@ func newRelay(cfg config) *relay {
 		instance: instance,
 		store:    newStore(cfg.limits, cfg.now()),
 		limiter:  newRateLimiter(cfg.rateLimit, rateWindow),
+		waiting:  newWaitRoom(cfg.maxWaiting, cfg.maxWaitingPer),
 		ips:      ipResolver{trusted: cfg.trustedProxies},
 		log:      cfg.logger,
 	}
 }
 
-// handler serves exactly three routes. Anything else is 404, or 405 for a
+// handler serves exactly four routes. Anything else is 404, or 405 for a
 // known path with another method.
 func (r *relay) handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /v1/mailbox/{id}", r.handlePost)
 	mux.HandleFunc("GET /v1/mailbox/{id}", r.handleGet)
+	mux.HandleFunc("POST /v2/fetch", r.handleFetch)
 	mux.HandleFunc("GET /healthz", r.handleHealth)
 	return r.recoverPanics(mux)
 }
@@ -258,10 +269,14 @@ func (r *relay) sweep() {
 func (r *relay) logCounters() {
 	s := r.store.stats()
 	c := &r.stats
-	r.log.Printf("counters: stored=%d fetched=%d health=%d rejected_id=%d rejected_size=%d "+
+	waiting, _ := r.waiting.size()
+	r.log.Printf("counters: stored=%d fetched=%d fetched_many=%d held=%d wait_refused=%d waiting=%d "+
+		"rejected_fetch=%d health=%d rejected_id=%d rejected_size=%d "+
 		"rejected_empty=%d rejected_rate=%d rejected_full=%d rejected_head=%d rejected_cursor=%d expired=%d "+
 		"read_errors=%d write_errors=%d server_errors=%d mailboxes=%d packets=%d bytes=%d",
-		c.stored.Load(), c.fetched.Load(), c.health.Load(), c.rejectedID.Load(),
+		c.stored.Load(), c.fetched.Load(), c.fetchedMany.Load(), c.held.Load(),
+		c.waitRefused.Load(), waiting, c.rejectedFetch.Load(),
+		c.health.Load(), c.rejectedID.Load(),
 		c.rejectedSize.Load(), c.rejectedEmpty.Load(), c.rejectedRate.Load(),
 		c.rejectedFull.Load(), c.rejectedHead.Load(), c.rejectedCursor.Load(), c.expired.Load(),
 		c.readErrors.Load(), c.writeErrors.Load(), c.serverErrors.Load(),
