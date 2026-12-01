@@ -389,7 +389,13 @@ void main() {
     expect(settings.saved, hasLength(1));
     expect(settings.saved.last.torPort, 9050);
     expect(settings.saved.last.tor, isTrue);
-    expect(find.text('Orbots port: 9050'), findsOneWidget);
+    expect(
+      tester
+          .widgetList<Text>(find.textContaining('Orbots port:'))
+          .map((t) => t.data)
+          .toList(),
+      ['Orbots port: 9050'],
+    );
 
     // "Avbryt" saves nothing.
     await tester.tap(find.text('Ändra port'));
