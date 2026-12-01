@@ -5,6 +5,14 @@ Loggen över paket och körningar, flyttad hit ur
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-12-01 – F26b, del 2a (0017, "Mottagaren" 5): Olm-lagret sparar en
+  hel fil i en egen valvpost (`keepFile`, `files`, `fileBytes`,
+  `markFileShown`, `file` i `encryptAll`). En skickad fil sparas i samma
+  skrivning som bitarna och blir historik när den sista biten har lämnat
+  utkorgen; en mottagen väntar tills den har visats. Filerna tas bort med
+  historiken, utkorgen och kontakten. OGRANSKAT (0017), fråga 28 i
+  `fragor.md`. Inget i appen använder det än. Mutationer bedömda genom
+  läsning, inte körda.
 - 2026-12-01 – F26b, del 1 (0017, "Avsändaren" 2): telefonen gör om en
   vald bild för en chatt (`pickLarge` och `remakeLarge` i
   `ProfileImageChannel`): hela bilden, vriden rätt, långa sidan högst

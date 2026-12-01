@@ -336,6 +336,41 @@ annat ändras. Märkt `OGRANSKAT (G15)`.
 
   Frågorna står i `fragor.md`, 18–24.
 
+- **Hela filen sparas (F26b, 0017 "Mottagaren" 5).** Nya anrop i
+  Olm-lagret (`keepFile`, `files`, `fileBytes`, `markFileShown`, och
+  `file` i `encryptAll`), ingen ny kryptografi:
+  - en skickad eller mottagen bild ligger hel och i klartext i en egen
+    valvpost med valvets nyckel, som historiken (0004 §7). Posten börjar
+    med ett märke, riktningen och filens id, så att en post inte tas för
+    en annan fils (kontakten står inte i posten; två kontakters filer med
+    samma id och riktning skiljs bara av postens namn). Tillståndet listar filens id, kontakt, riktning, sort,
+    tid och postens namn;
+  - **skickad:** posten skrivs under ett reservnamn tillsammans med
+    bitarnas poster, och listas av samma skrivning av tillståndet som
+    lägger bitarna i utkorgen. Antingen finns allt eller inget. Filen
+    väntar tills den sista biten har lämnat utkorgen; då blir den historik
+    (med tiden då) eller tas bort, i samma skrivning, efter valet i
+    inställningarna;
+  - **mottagen:** posten först, tillståndet sedan, och filen väntar tills
+    chatten har visat den, som ett meddelande i inkorgen;
+  - filer som är historik tas bort med historiken, efter tiden de
+    sparades; väntande filer rörs inte av det. "Töm utkorgen" tar bort
+    filer som väntar på att skickas, och en borttagen kontakt tar alla
+    sina filer med sig;
+  - en borttagen post kan finnas kvar på flashminnet, som historiken;
+  - saknas eller skadas posten för en bit som väntar på att skickas tas
+    filens övriga bitar och filen själv bort: den kan aldrig komma fram
+    hel. Appen säger inget om det än;
+  - en fil vars egen post saknas eller är skadad står kvar i listan utan
+    innehåll tills historiken tar bort den;
+  - antalet poster och deras storlek visar för den som kan se appens
+    filer ungefär hur många bilder som sparas och hur stora de är;
+  - tillståndet växer med cirka 200 byte per sparad fil, och listan med
+    reservnamn krymper aldrig. Med lång historik och många bilder finns
+    inget tak för det än.
+
+  Frågan står i `fragor.md`, 28.
+
 ## Byggs inte i prototypen, men står i listan sist i 0004
 
 - §4 alternativ C (utfyllnad utanför Olm).

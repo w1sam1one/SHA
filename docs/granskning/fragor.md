@@ -114,3 +114,8 @@ Frågorna står i sin helhet i 0017, "Vad kryptoexperten behöver granska".
 27. **72 timmar på telefonens egen klocka,** från den första biten. Är
     det godtagbart att en framställd klocka tar bort ofullständiga filer
     för tidigt?
+28. **Hela bilden i valvet.** En skickad eller mottagen bild sparas hel i
+    en egen valvpost, i klartext under valvets nyckel, lika länge som
+    historiken (`ogranskat.md`, "0017", F26b). Samma fråga som för
+    historiken (0004 §7): räcker valvets nyckel, och är det godtagbart
+    att en borttagen bild kan finnas kvar på flashminnet?
