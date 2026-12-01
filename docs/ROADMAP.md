@@ -108,8 +108,8 @@ när ägaren har godkänt dem. Video tas senare.
 Ägaren beslutade G13–G17 2026-11-30 (0015–0023). Ordningen: F25a först,
 sedan F17 (radera, språk) och paketen nedan i tur. Texterna i appen
 listas i varje PR. Ägaren sa 2026-12-01 att Claude mergar också de
-PR:erna och att ägaren läser texterna i efterhand (ännu inte i
-`CLAUDE.md`).
+PR:erna och att ägaren läser texterna i efterhand
+(`CLAUDE.md`, beslut 5).
 
 ### Paket
 

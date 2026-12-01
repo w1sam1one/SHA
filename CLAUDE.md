@@ -4,9 +4,10 @@ Den här filen styr allt arbete som Claude gör i repot, både i vanliga
 sessioner och i schemalagda körningar i bakgrunden. Ägaren är Wisam Husein
 (@w1sam1one). Färdplanen finns i [`docs/ROADMAP.md`](docs/ROADMAP.md).
 
-Avsnitten **Målet**, **Ägarens beslut** och **Aldrig** får bara ägaren
-ändra. Claude får föreslå ändringar i dem i en PR, men aldrig merga en sådan
-PR själv.
+Över avsnitten **Målet**, **Ägarens beslut** och **Aldrig** bestämmer bara
+ägaren. Claude ändrar dem bara för att skriva in något ägaren själv har
+beslutat, och mergar då PR:en enligt beslut 4 nedan. Claude hittar aldrig
+på en ändring i dem själv.
 
 ## Målet
 
@@ -61,6 +62,16 @@ Gäller från och med att den här filen finns på `main`.
    versionsnummer och ändringsloggen (Google Play är uppskjutet, 0014).
    Själva utdelningen, och det som står sist under **Aldrig**, gör
    fortfarande bara ägaren.
+4. **Claude mergar också PR:er som ändrar Målet, Ägarens beslut och
+   Aldrig** (2026-12-01: "Du har min fullaste tillit därmed kan du alltid
+   merga själv"), enligt "Merge" nedan, när ändringen skriver in ett
+   beslut som ägaren själv har skrivit. PR:en citerar ägarens ord och
+   säger var de står. Det gäller inte det som står sist under **Aldrig**,
+   och inte PR:en som bygger introduktion via en vän (F29): den mergas
+   först när kryptoexperten har godkänt 0020 (G18).
+5. **Claude mergar PR:er med nya texter i appen** (2026-12-01) enligt
+   "Merge" nedan. Texterna listas i PR:en, och ägaren läser dem i
+   efterhand.
 
 ## Aldrig
 
@@ -77,10 +88,12 @@ Claude gör aldrig följande. Behövs det, stannar Claude och säger till.
 - Lägger till ett beroende som inte står i ett godkänt beslutsunderlag.
 - Force-pushar till `main`, skriver om historiken på `main`, stänger av
   eller hoppar över tester, eller sänker kraven i ett test för att få grönt.
-- Mergar en PR som ändrar `LICENSE`, avsnitten ovan i den här filen,
-  `permissions:` i `.github/workflows/` eller signering i Android-bygget,
-  eller som delar ut appen (till exempel ett jobb som laddar upp till Google
-  Play eller bygger en release). De lämnas till ägaren.
+- Mergar en PR som ändrar `LICENSE`, `permissions:` i
+  `.github/workflows/` eller signering i Android-bygget, eller som delar ut
+  appen (till exempel ett jobb som laddar upp till Google Play eller bygger
+  en release). De lämnas till ägaren. Detsamma gäller en PR som ändrar
+  avsnitten ovan i den här filen utan att ägaren själv har beslutat
+  ändringen (beslut 4).
 
 ## Vad Claude bestämmer själv
 

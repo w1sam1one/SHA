@@ -10,6 +10,10 @@ Nyast först. En rad per paket eller körning som ändrar något.
   servern och push-tjänsten då ser, och frågorna 32–39 till
   kryptoexperten i `fragor.md`. Inget är byggt eller provat. unifiedpush.org
   och docs.ntfy.sh är spärrade i molnmiljön och ej lästa.
+- 2026-12-01 – `CLAUDE.md`, "Ägarens beslut" 4 och 5: Claude mergar
+  också PR:er som skriver in ägarens egna beslut i Målet, Ägarens beslut
+  och Aldrig, och PR:er med nya texter i appen. Inte det som står sist
+  under Aldrig, och inte F29 före G18.
 - 2026-12-01 – G19 och G21: `CLAUDE.md` ("Målet") och 0001 D1 har
   undantaget för presenterade kontakter (0020), och intervallen i "Målet"
   och 0002 stämmer med appen (#126). Ägaren sa 2026-12-01 att Claude
