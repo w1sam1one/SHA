@@ -65,8 +65,16 @@ avinstallation allt.
 
 - `CAMERA`: bara för att skanna QR-koder, och bara medan skannern är öppen
   och appen syns (`lib/features/qr/qr_camera.dart`). Bilderna läses i
-  minnet och sparas eller skickas inte. Inget ljud spelas in
-  (`enableAudio: false`).
+  minnet och sparas eller skickas inte. Skannern spelar inte in något
+  ljud (`enableAudio: false`, `test/security/microphone_test.dart`).
+- `RECORD_AUDIO` (0018): bara för röstmeddelanden. Android frågar första
+  gången användaren spelar in, aldrig vid start. Ljudet läses med
+  `AudioRecord` och görs om till AAC LC i minnet (`MediaCodec`); inget
+  skrivs okrypterat till lagringen, och en inspelning slängs när appen
+  inte längre är i förgrunden
+  (`android/app/src/main/kotlin/se/sha/sha/voice/VoiceChannel.kt`,
+  `MainActivity.onPause`). **Läget 2026-12-01 (F27, del 1):** inspelningen
+  finns i koden, men det finns ännu ingen knapp i appen och inget skickas.
 - `USE_BIOMETRIC`: bara för app-låset (0011 (B)). Telefonens eget lås,
   till exempel fingeravtryck, PIN-kod eller mönster; appen får bara veta ja
   eller nej, och
@@ -74,10 +82,11 @@ avinstallation allt.
 - `INTERNET`: i appens egen kod bara för servern
   (`android/app/src/main/AndroidManifest.xml`). Behörigheten gäller hela
   appen, även biblioteken (se CameraX och media3 ovan).
-- Det som biblioteken lägger till (`RECORD_AUDIO`, `WRITE_EXTERNAL_STORAGE`,
+- Det som biblioteken lägger till (`WRITE_EXTERNAL_STORAGE`,
   `READ_EXTERNAL_STORAGE` och `ACCESS_NETWORK_STATE`) tas bort ur
-  manifestet. CI kontrollerar att release-manifestet bara begär `CAMERA`,
-  `INTERNET`, `USE_BIOMETRIC` och androidx.core:s interna
+  manifestet. Kamerapluginen lägger också till `RECORD_AUDIO`, som appen
+  nu begär själv. CI kontrollerar att release-manifestet bara begär `CAMERA`,
+  `INTERNET`, `USE_BIOMETRIC`, `RECORD_AUDIO` och androidx.core:s interna
   `io.github.w1sam1one.sha.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`
   (`.github/scripts/check-manifest.py`, `docs/release.md`, punkt 0).
 

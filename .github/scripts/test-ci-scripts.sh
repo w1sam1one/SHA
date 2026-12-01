@@ -135,7 +135,7 @@ if (cd "$repo" && "$here/changed-files.sh" 0000000000000000000000000000000000000
   failed=1
 fi
 
-# check-manifest.py: only CAMERA, INTERNET and USE_BIOMETRIC, no required
+# check-manifest.py: only CAMERA, INTERNET, USE_BIOMETRIC and RECORD_AUDIO, no required
 # feature, no backup, no cleartext, and only the launcher activity exported.
 # The arguments go inside <manifest>; APP_ATTRS and APP_BODY change the
 # application element (F16 f-small).
@@ -147,6 +147,7 @@ manifest() {
     '<uses-permission android:name="android.permission.CAMERA"/>' \
     '<uses-permission android:name="android.permission.INTERNET"/>' \
     '<uses-permission android:name="android.permission.USE_BIOMETRIC"/>' \
+    '<uses-permission android:name="android.permission.RECORD_AUDIO"/>' \
     '<uses-permission android:name="io.github.w1sam1one.sha.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"/>' \
     '<uses-feature android:name="android.hardware.camera" android:required="false"/>' \
     "$@" "<application $APP_ATTRS>$launcher$APP_BODY</application>" '</manifest>'
@@ -166,7 +167,11 @@ check_manifest() { # expect_ok extra-xml...
   fi
 }
 check_manifest ok
-check_manifest bad '<uses-permission android:name="android.permission.RECORD_AUDIO"/>'
+# RECORD_AUDIO is asked for since 0018 (the owner's decision 6); what the
+# libraries add must still be refused.
+check_manifest bad '<uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"/>'
+check_manifest bad '<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>'
+check_manifest bad '<uses-feature android:name="android.hardware.microphone"/>'
 check_manifest bad '<uses-permission-sdk-23 android:name="android.permission.READ_CONTACTS"/>'
 check_manifest bad '<uses-feature android:name="android.hardware.camera.any"/>'
 check_manifest bad '<uses-feature android:name="android.hardware.camera.any" android:required="true"/>'
@@ -194,11 +199,21 @@ if python3 -I "$here/check-manifest.py" "$tmp/manifest.xml" > /dev/null; then
   echo "FAIL check-manifest: a missing USE_BIOMETRIC (the app lock) must fail"
   failed=1
 fi
+printf '%s\n' '<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="io.github.w1sam1one.sha">' \
+  '<uses-permission android:name="android.permission.CAMERA"/>' \
+  '<uses-permission android:name="android.permission.INTERNET"/>' \
+  '<uses-permission android:name="android.permission.USE_BIOMETRIC"/>' \
+  "<application $APP_ATTRS>$launcher</application>" '</manifest>' > "$tmp/manifest.xml"
+if python3 -I "$here/check-manifest.py" "$tmp/manifest.xml" > /dev/null; then
+  echo "FAIL check-manifest: a missing RECORD_AUDIO (voice messages) must fail"
+  failed=1
+fi
 # Without a package attribute, the application id comes from the argument.
 printf '%s\n' '<manifest xmlns:android="http://schemas.android.com/apk/res/android">' \
   '<uses-permission android:name="android.permission.CAMERA"/>' \
   '<uses-permission android:name="android.permission.INTERNET"/>' \
   '<uses-permission android:name="android.permission.USE_BIOMETRIC"/>' \
+  '<uses-permission android:name="android.permission.RECORD_AUDIO"/>' \
   '<uses-permission android:name="io.github.w1sam1one.sha.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"/>' \
   "<application $APP_ATTRS>$launcher</application>" '</manifest>' > "$tmp/manifest.xml"
 if ! python3 -I "$here/check-manifest.py" "$tmp/manifest.xml" io.github.w1sam1one.sha > /dev/null; then

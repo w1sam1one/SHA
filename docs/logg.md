@@ -5,6 +5,14 @@ Loggen över paket och körningar, flyttad hit ur
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-12-01 – F27, del 1 (0018 (R1), (K1), (L1), (B1), ägarens beslut 6):
+  manifestet begär `RECORD_AUDIO` (och kräver ingen mikrofon), och CI:s
+  kontroll godtar den men avvisar fortfarande det biblioteken lägger till.
+  `VoiceChannel.kt` spelar in i minnet med `AudioRecord` och `MediaCodec`
+  (AAC LC i ADTS, 16 kHz, högst 960 000 byte) och slänger inspelningen när
+  appen går i bakgrunden. `VoiceClip` kontrollerar filen. Ingen knapp i
+  appen än. Kodaren körs på emulatorn; mikrofonen och Androids fråga är
+  **ej verifierade** (kräver en telefon).
 - 2026-12-01 – F26b, del 3 (0017, "Texter i appen"): knappen "Skicka
   bild", den omgjorda bilden med förklaringen innan den skickas, bilder i
   chatten (tryck för att se den större), beskeden om en bild som inte kom

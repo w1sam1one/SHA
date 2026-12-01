@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Checks the merged release manifest (ci.yml, job "app-android").
 
-Decisions 0012 (C1) and 0011 (B), and README: the app asks only for CAMERA,
-INTERNET and USE_BIOMETRIC (the app lock), and no hardware feature is
-required, so a phone without a camera can still install the app and show
-its QR code. Libraries may add permissions and
-features of their own (the camera plugin adds RECORD_AUDIO and
+Decisions 0012 (C1), 0011 (B) and 0018, and README: the app asks only for
+CAMERA, INTERNET, USE_BIOMETRIC (the app lock) and RECORD_AUDIO (voice
+messages, the owner's decision 6 in 0018), and no hardware feature is
+required, so a phone without a camera or a microphone can still install the
+app and show its QR code. Libraries may add permissions and
+features of their own (the camera plugin adds
 WRITE_EXTERNAL_STORAGE, the merger READ_EXTERNAL_STORAGE with it, and
 media3 through CameraX's video use case ACCESS_NETWORK_STATE); the app's
 manifest removes them, and this check fails if one gets through.
@@ -36,6 +37,8 @@ REQUIRED = {
     "android.permission.INTERNET",
     # The app lock (F4, 0011 (B)): the phone's own fingerprint, face or PIN.
     "android.permission.USE_BIOMETRIC",
+    # Voice messages (F27, 0018): asked for at the first recording.
+    "android.permission.RECORD_AUDIO",
 }
 
 
@@ -105,7 +108,8 @@ def main(path, application_id=None):
         print(line)
     if not found:
         print(
-            "manifest ok: only CAMERA, INTERNET and USE_BIOMETRIC, "
+            "manifest ok: only CAMERA, INTERNET, USE_BIOMETRIC and "
+            "RECORD_AUDIO, "
             "no required feature, no backup, no cleartext, "
             "only the launcher exported"
         )
