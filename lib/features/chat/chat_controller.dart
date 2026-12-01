@@ -134,7 +134,9 @@ class ChatController extends Notifier<ChatView> {
         // A received file (0017): history from now, or held in memory
         // before it leaves the vault.
         if (contact == null || peer == null) continue;
-        if (!keep.keeps) await files.hold(contact, m);
+        if (!keep.keeps) {
+          await files.hold(contact, file.id, outgoing: false);
+        }
         await olm.markFileShown(peer, file.id, keep: keep.keeps);
         store.update(
           contactId,

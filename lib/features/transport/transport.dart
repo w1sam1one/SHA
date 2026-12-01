@@ -415,17 +415,21 @@ class Transport {
       }
     }
     await olm.clearHistory();
-    // A file sent or received while this ran is still kept, and stays.
+    // A file that is still kept, sent or received after its turn above,
+    // stays in its chat.
     final left = {
       for (final f in await olm.files())
-        ChatMessage.fileMessageId(f.id, outgoing: f.outgoing),
+        (
+          await _contactId(f.peer),
+          ChatMessage.fileMessageId(f.id, outgoing: f.outgoing),
+        ),
     };
     _ref.read(chatFilesProvider).forgetAll();
     _ref
         .read(messageStoreProvider.notifier)
-        .removeWhere(
-          (m) => m.file != null
-              ? !left.contains(m.id)
+        .removeWhereIn(
+          (contactId, m) => m.file != null
+              ? !left.contains((contactId, m.id))
               : m.outgoing
               ? !m.pending || unsent.contains(m.savedId)
               : m.savedId == null || removed.contains(m.savedId),
@@ -536,7 +540,14 @@ class Transport {
     if (contacts.isRemoved(file.contactId)) return;
     final handler = _ref.read(receivedFileHandlerProvider);
     if (handler != null) return handler(file);
+    // The saved contacts may not be read yet when the inbox is restored.
+    await contacts.ready;
+    if (contacts.isRemoved(file.contactId)) return;
     final peer = contacts.byId(file.contactId)?.olm?.identityKey;
+    // A whole file and no contact to keep it for: the pieces stay.
+    if (peer == null && file.outcome == FileOutcome.whole) {
+      throw StateError('No contact for a file');
+    }
     final (kind, sentAt, bytes) = (file.kind, file.sentAt, file.bytes);
     final image =
         file.outcome == FileOutcome.whole &&
@@ -874,16 +885,9 @@ class Transport {
         // A file that is not kept leaves the vault with its last piece
         // (0017): the chat holds it in memory from before that.
         if (fileId != null && !keep.keeps) {
-          final message = store
-              .forContact(contact.id)
-              .where(
-                (m) =>
-                    m.id == ChatMessage.fileMessageId(fileId, outgoing: true),
-              )
-              .firstOrNull;
-          if (message != null) {
-            await _ref.read(chatFilesProvider).hold(contact, message);
-          }
+          await _ref
+              .read(chatFilesProvider)
+              .hold(contact, fileId, outgoing: true);
         }
         // A profile (0015) is never kept in the history.
         await _crypto.olm.markSent(

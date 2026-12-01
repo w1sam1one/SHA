@@ -45,7 +45,11 @@ class ChatMessage {
   /// text message, and a sent and a received file with the same ID are two
   /// messages: the contact chooses the IDs of its files.
   static String fileMessageId(String fileId, {required bool outgoing}) =>
-      'file:${outgoing ? 'out' : 'in'}:$fileId';
+      '$filePrefix${outgoing ? 'out' : 'in'}:$fileId';
+
+  /// What the ID of every file's message starts with, and no text's
+  /// (`MessagingService`).
+  static const String filePrefix = 'file:';
 
   /// The message ID inside the encryption (0004 §5). The same ID is kept
   /// only once. For a file, [fileMessageId].
@@ -149,12 +153,16 @@ class MessageStore extends Notifier<Map<String, List<ChatMessage>>> {
   }
 
   /// Removes every message for which [remove] is true, in all chats.
-  void removeWhere(bool Function(ChatMessage) remove) {
+  void removeWhere(bool Function(ChatMessage) remove) =>
+      removeWhereIn((_, m) => remove(m));
+
+  /// As [removeWhere], with the contact ID of the chat the message is in.
+  void removeWhereIn(bool Function(String contactId, ChatMessage) remove) {
     state = {
       for (final MapEntry(key: contactId, value: list) in state.entries)
         contactId: [
           for (final m in list)
-            if (!remove(m)) m,
+            if (!remove(contactId, m)) m,
         ],
     };
   }

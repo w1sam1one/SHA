@@ -38,20 +38,20 @@ class ChatFiles {
     return message.outgoing ? bytes : ChatImage.checkReceived(bytes);
   }
 
-  /// Reads the file into memory, if it is not there, so that the chat can
-  /// still show it after it has left the vault.
-  Future<void> hold(Contact contact, ChatMessage message) async {
-    final file = message.file;
+  /// Reads the file [fileId] into memory, if it is not there, so that the
+  /// chat can still show it after it has left the vault.
+  Future<void> hold(
+    Contact contact,
+    String fileId, {
+    required bool outgoing,
+  }) async {
     final peer = contact.olm?.identityKey;
-    if (file == null || file.problem != null || peer == null) return;
-    if (_held[contact.id]?.containsKey(message.id) ?? false) return;
-    final bytes = await _crypto.olm.fileBytes(
-      peer,
-      file.id,
-      outgoing: message.outgoing,
-    );
+    if (peer == null) return;
+    final id = ChatMessage.fileMessageId(fileId, outgoing: outgoing);
+    if (_held[contact.id]?.containsKey(id) ?? false) return;
+    final bytes = await _crypto.olm.fileBytes(peer, fileId, outgoing: outgoing);
     if (bytes != null) {
-      _held.putIfAbsent(contact.id, () => {})[message.id] = bytes;
+      _held.putIfAbsent(contact.id, () => {})[id] = bytes;
     }
   }
 

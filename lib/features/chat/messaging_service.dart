@@ -94,6 +94,16 @@ class MessagingService {
     );
   }
 
+  /// The chat's ID of a text message: the ID inside the encryption, which
+  /// the one who wrote it chose. One that looks like a file's
+  /// ([ChatMessage.fileMessageId]) is not used, so that a contact's text
+  /// can never take the place of a file in the chat (review of #133): the
+  /// entry's own ID, [saved], is used instead.
+  static String _textId(String? written, String saved) =>
+      written == null || written.startsWith(ChatMessage.filePrefix)
+      ? saved
+      : written;
+
   /// The message that is a kept file (0017); null for a file of a kind
   /// this version of the app does not know.
   ChatMessage? fileMessage(OlmFile f) {
@@ -137,7 +147,7 @@ class MessagingService {
     final p = MessagePayload.decode(out.text);
     if (p == null) return null;
     return ChatMessage(
-      id: p.id,
+      id: _textId(p.id, out.id),
       outgoing: true,
       sentAt: p.sentAt.toLocal(),
       text: p.text,
@@ -151,7 +161,7 @@ class MessagingService {
   ChatMessage incomingMessage(OlmIncoming m) {
     final p = MessagePayload.decode(m.text);
     return ChatMessage(
-      id: p?.id ?? m.id,
+      id: _textId(p?.id, m.id),
       outgoing: false,
       sentAt: p?.sentAt.toLocal() ?? _clock(),
       text: p?.text,
@@ -164,7 +174,7 @@ class MessagingService {
   ChatMessage historyMessage(OlmHistoryItem h) {
     final p = MessagePayload.decode(h.text);
     return ChatMessage(
-      id: p?.id ?? h.id,
+      id: _textId(p?.id, h.id),
       outgoing: h.outgoing,
       sentAt: (p?.sentAt ?? h.at).toLocal(),
       text: p?.text,

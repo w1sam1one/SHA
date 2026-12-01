@@ -389,7 +389,19 @@ annat ändras. Märkt `OGRANSKAT (G15)`.
   - beskedet om en bild som inte kom fram helt eller inte kunde visas
     finns bara i minnet, en gång, och sparas inte;
   - misslyckas sparandet av en mottagen bild ligger bitarna kvar i
-    inkorgen, och filen sätts ihop igen nästa gång inkorgen läses.
+    inkorgen, och filen sätts ihop igen nästa gång inkorgen läses;
+  - bildens meddelande i chatten har id `file:in:<b>` eller
+    `file:out:<b>`, inte `b` självt som 0017 säger: kontakten väljer `b`,
+    och en skickad och en mottagen fil kan ha samma. Ett textmeddelande
+    vars id börjar med `file:` får i chatten sin posts eget id, så att en
+    kontakts text aldrig kan ta en bilds plats (granskningen av #133);
+  - det finns inget tak för mottagna bilder som inte har visats (de
+    ligger i valvet, cirka 6 MB per dygn och kontakt som mest genom
+    relayn), och med "Spara inte" inget tak för bilderna i minnet tills
+    appen stängs (cirka 1 MB per bild);
+  - kraschar appen medan bitarna tas bort efter en sparad bild ligger
+    några bitar kvar i 72 timmar. Med "Spara inte" säger chatten då att
+    en bild inte kom fram helt, fast den har visats.
 
 ## Byggs inte i prototypen, men står i listan sist i 0004
 

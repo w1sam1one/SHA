@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sha/features/chat/chat_controller.dart';
 import 'package:sha/features/chat/chat_files.dart';
 import 'package:sha/features/chat/chat_image.dart';
+import 'package:sha/features/chat/message_payload.dart';
 import 'package:sha/features/chat/message_store.dart';
 import 'package:sha/features/chat/pieces.dart';
 import 'package:sha/features/transport/relay_client.dart';
@@ -169,7 +170,6 @@ void main() {
     await alice.sendImage(first);
     await bob.fetchAll();
     await bob.openChat();
-    alice.now = alice.now.add(const Duration(minutes: 1));
     await alice.sendImage(second);
     await bob.fetchAll();
 
@@ -255,7 +255,6 @@ void main() {
     await alice.sendImage(pictureOf(60000, seed: 1));
     await bob.fetchAll();
     await bob.openChat();
-    alice.now = alice.now.add(const Duration(minutes: 1));
     await alice.sendImage(pictureOf(60000, seed: 2));
     await bob.fetchAll();
     await bob.sendImage(pictureOf(60000, seed: 3));
@@ -273,6 +272,188 @@ void main() {
     await bob.restart();
     await bob.transport.restoreSaved();
     expect(bob.messages, isEmpty);
+  });
+
+  test('a text whose ID looks like a file\'s does not take the place of '
+      'the picture: both are in the chat, and the picture is shown and '
+      'kept', () async {
+    final (alice, bob) = await met();
+    final image = pictureOf(60000);
+    // As another app could write it: the ID of the message that the
+    // picture "x" will be.
+    final text = MessagePayload(
+      id: ChatMessage.fileMessageId('x', outgoing: false),
+      sentAt: alice.now,
+      text: 'i vägen',
+    );
+    await alice.crypto.olm.encrypt(alice.peer.olm!.identityKey, text.encode());
+    await alice.transport.sendPending();
+    await bob.fetchAll();
+    await bob.openChat();
+    expect(bob.texts, ['i vägen']);
+    expect(bob.messages.single.id, isNot(startsWith('file:')));
+
+    await alice.sendRaw(image, whole: 'x');
+    await bob.fetchAll();
+    expect(bob.messages, hasLength(2));
+    final picture = bob.messages.firstWhere((m) => m.file != null);
+    expect(picture.id, 'file:in:x');
+    expect(picture.shown, isFalse);
+    await bob.openChat();
+    expect((await bob.crypto.olm.files()).single.keptAt, isNotNull);
+
+    // And after a restart, from the history and the kept files.
+    await bob.restart();
+    await bob.transport.restoreSaved();
+    expect(bob.messages, hasLength(2));
+    expect(bob.messages.where((m) => m.file != null).single.id, 'file:in:x');
+    expect(bob.texts.whereType<String>(), ['i vägen']);
+  });
+
+  test('the chat sends a picture as it sends a text', () async {
+    final (alice, bob) = await met();
+    final image = pictureOf(100000);
+    final sub = alice.container.listen(chatProvider(alice.peer.id), (_, _) {});
+    final controller = alice.container.read(
+      chatProvider(alice.peer.id).notifier,
+    );
+    await controller.sendImage(image);
+    expect(alice.messages.single.pending, isTrue);
+    // Sent in the background, right away: this joins that send.
+    await alice.transport.sendPending();
+    expect(alice.relay.dropped, hasLength(3));
+    expect(alice.messages.single.pending, isFalse);
+    await expectLater(
+      controller.sendImage(Uint8List.fromList([1, 2, 3])),
+      throwsA(isA<ChatImageException>()),
+    );
+    expect(alice.messages, hasLength(1));
+    sub.close();
+    await bob.fetchAll();
+    expect(await bob.files.bytes(bob.peer, bob.messages.single), image);
+  });
+
+  test('pieces still missing after 72 hours: the chat says once that the '
+      'picture did not arrive whole, and nothing is kept', () async {
+    final relay = FakeRelay();
+    final alice = await App(relay).start();
+    final bob = await App(relay, null, null, true).start();
+    await exchange(alice, bob);
+    final image = pictureOf(100000);
+    var n = 0;
+    final pieces = [
+      for (final piece in Pieces.split(
+        bytes: image,
+        kind: PieceKind.image,
+        wholeId: 'halv',
+        sentAt: alice.now,
+        hash: await alice.crypto.sha256(image),
+        newId: () => 'halv-${n++}',
+      ))
+        piece.encode(),
+    ];
+    await alice.crypto.olm.encryptAll(
+      alice.peer.olm!.identityKey,
+      pieces.sublist(0, 2),
+    );
+    await alice.transport.sendPending();
+    await bob.fetchAll();
+    expect(bob.messages, isEmpty);
+    bob.now = bob.now.add(const Duration(hours: 72, minutes: 1));
+    await bob.fetchAll();
+    final notice = bob.messages.single;
+    expect(notice.id, 'file:in:halv');
+    expect(notice.file!.problem, ChatFileProblem.incomplete);
+    expect(await bob.crypto.olm.inbox(), isEmpty);
+    expect(await bob.crypto.olm.files(), isEmpty);
+  });
+
+  test('a kept file that is not a picture the app shows is not given out '
+      'to be decoded', () async {
+    final (_, bob) = await met();
+    final peer = bob.peer.olm!.identityKey;
+    await bob.crypto.olm.keepFile(
+      peer,
+      id: 'x',
+      kind: PieceKind.image.wire,
+      sentAt: bob.now,
+      bytes: testJpeg(extra: jpegSegment(0xE1, [1, 2, 3])),
+    );
+    await bob.transport.reloadSaved();
+    final message = bob.messages.single;
+    expect(message.file!.id, 'x');
+    expect(
+      await bob.crypto.olm.fileBytes(peer, 'x', outgoing: false),
+      isNotNull,
+    );
+    expect(await bob.files.bytes(bob.peer, message), isNull);
+  });
+
+  test(
+    'a kept file of a kind this version does not know is no message',
+    () async {
+      final (_, bob) = await met();
+      await bob.crypto.olm.keepFile(
+        bob.peer.olm!.identityKey,
+        id: 'x',
+        kind: 'okänd',
+        sentAt: bob.now,
+        bytes: pictureOf(1000),
+      );
+      await bob.transport.reloadSaved();
+      expect(bob.messages, isEmpty);
+    },
+  );
+
+  test('with no history kept, "Radera alla chattar" and a removed contact '
+      'take what the chat held in memory too', () async {
+    for (final removeContact in [false, true]) {
+      final (alice, bob) = await met();
+      await bob.keepHistory(HistoryLength.none);
+      await alice.sendImage(pictureOf(60000));
+      await bob.fetchAll();
+      await bob.openChat();
+      final peer = bob.peer;
+      final held = bob.messages.single;
+      expect(await bob.crypto.olm.files(), isEmpty);
+      expect(await bob.files.bytes(peer, held), isNotNull);
+      if (removeContact) {
+        await bob.transport.deleteContact(peer);
+      } else {
+        await bob.transport.deleteAllChats();
+      }
+      expect(await bob.files.bytes(peer, held), isNull);
+    }
+  });
+
+  test('the same file ID from two contacts is two pictures, one in each '
+      'chat, and "Radera alla chattar" removes both', () async {
+    final relay = FakeRelay();
+    final bob = await App(relay).start();
+    final alice = await App(relay).start();
+    final carol = await App(relay).start();
+    await exchange(alice, bob);
+    await exchange(carol, bob);
+    final image = pictureOf(60000);
+    final first = bob.contacts.first;
+    final second = bob.contacts.last;
+    for (final c in [first, second]) {
+      await bob.crypto.olm.keepFile(
+        c.olm!.identityKey,
+        id: 'samma',
+        kind: PieceKind.image.wire,
+        sentAt: bob.now,
+        bytes: image,
+      );
+    }
+    await bob.transport.reloadSaved();
+    final store = bob.container.read(messageStoreProvider.notifier);
+    expect(store.forContact(first.id), hasLength(1));
+    expect(store.forContact(second.id), hasLength(1));
+    await bob.transport.deleteAllChats();
+    expect(store.forContact(first.id), isEmpty);
+    expect(store.forContact(second.id), isEmpty);
+    expect(await bob.crypto.olm.files(), isEmpty);
   });
 
   test('a removed contact takes its pictures with it', () async {
