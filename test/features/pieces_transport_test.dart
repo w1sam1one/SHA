@@ -95,6 +95,8 @@ void main() {
     await bob.fetchAll();
     expect(bob.messages, isEmpty);
     expect(await bob.crypto.olm.inbox(), hasLength(2));
+    // The chat can say that a file is on its way in (F26b part 3).
+    expect(bob.container.read(incomingFilesProvider), {bob.peer.id: 1});
 
     await bob.restart();
     final files = bob.noteFiles();
@@ -102,10 +104,12 @@ void main() {
     expect(files, isEmpty);
     expect(bob.messages, isEmpty);
     expect(await bob.crypto.olm.inbox(), hasLength(2));
+    expect(bob.container.read(incomingFilesProvider), {bob.peer.id: 1});
 
     await alice.sendAll(texts.sublist(2));
     await bob.fetchAll();
     expect(files.single.bytes, bytes);
+    expect(bob.container.read(incomingFilesProvider), isEmpty);
     expect(await bob.crypto.olm.inbox(), isEmpty);
   });
 

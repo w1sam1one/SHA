@@ -237,6 +237,25 @@ final class SvTexts extends AppTexts {
   String notSentYet(String time) => 'Inte skickat än · $time';
 
   @override
+  String get sendImage => 'Skicka bild';
+  @override
+  String get sendImageText =>
+      'Appen gör om bilden innan den skickas. Den blir mindre, och '
+      'platsuppgifter och annan information i bildfilen följer inte med.';
+  @override
+  String get imageLabel => 'Bild';
+  @override
+  String get imageGone => 'Bilden kan inte visas.';
+  @override
+  String imageReceiving(int count) =>
+      count == 1 ? 'Bilden tas emot …' : '$count bilder tas emot …';
+  @override
+  String imageIncomplete(String name) =>
+      'En bild från $name kom inte fram helt.';
+  @override
+  String imageUnreadable(String name) => 'En bild från $name kunde inte visas.';
+
+  @override
   String get contactsTitle => 'Kontakter';
   @override
   String get scan => 'Skanna';

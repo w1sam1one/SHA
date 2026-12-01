@@ -11,6 +11,9 @@ import '../contacts/contacts_store.dart';
 import '../transport/transport.dart';
 import '../transport/transport_settings.dart';
 import 'chat_controller.dart';
+import 'chat_image.dart';
+import 'chat_image_draft.dart';
+import 'chat_picture.dart';
 import 'message_store.dart';
 import 'messaging_service.dart';
 
@@ -33,6 +36,15 @@ class ChatScreen extends ConsumerStatefulWidget {
 class _ChatScreenState extends ConsumerState<ChatScreen> {
   final _input = TextEditingController();
   bool _sending = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // A failure to choose a picture from an earlier visit is not shown
+    // again. A chosen picture is kept.
+    final draft = ref.read(chatImageDraftProvider(widget.contactId).notifier);
+    Future.microtask(draft.forget);
+  }
 
   @override
   void dispose() {
@@ -64,6 +76,35 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     }
   }
 
+  /// Sends the picture the user chose (0017). It is taken from the draft
+  /// first, so it is never sent twice.
+  Future<void> _sendImage() async {
+    if (_sending) return;
+    final image = ref
+        .read(chatImageDraftProvider(widget.contactId).notifier)
+        .take();
+    if (image == null) return;
+    setState(() => _sending = true);
+    try {
+      await ref.read(chatProvider(widget.contactId).notifier).sendImage(image);
+    } catch (e) {
+      if (mounted) {
+        final texts = AppTexts.of(context);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              e is ChatImageException
+                  ? texts.ownImageFailed
+                  : texts.describeError(e),
+            ),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
+  }
+
   /// The chat's theme (F18): "Svartvitt" wraps the page in the black and
   /// white palette; the rest of the app keeps its theme.
   @override
@@ -80,14 +121,26 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     final status = ref.watch(serverStatusProvider);
     final settings = ref.watch(transportSettingsProvider).value;
     final incognito = ref.watch(incognitoKeyboardProvider);
+    final draft = ref.watch(chatImageDraftProvider(widget.contactId));
+    final receiving = ref.watch(
+      incomingFilesProvider.select((all) => all[widget.contactId] ?? 0),
+    );
     final mono = settings?.chatTheme(widget.contactId) == ChatTheme.monochrome;
     // Always a Theme, so the page is not rebuilt from scratch when the
     // choice changes.
     return Theme(
       data: mono ? buildShaTheme(ShaColors.monochrome) : Theme.of(context),
       child: Builder(
-        builder: (context) =>
-            _page(context, contact, view, status, settings, incognito),
+        builder: (context) => _page(
+          context,
+          contact,
+          view,
+          status,
+          settings,
+          incognito,
+          draft,
+          receiving,
+        ),
       ),
     );
   }
@@ -114,8 +167,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     ServerStatus status,
     TransportSettings? settings,
     bool incognito,
+    ChatImageDraftState draft,
+    int receiving,
   ) {
     final texts = AppTexts.of(context);
+    final chosen = draft.image;
     if (contact == null) {
       return Scaffold(body: Center(child: Text(texts.contactMissing)));
     }
@@ -192,7 +248,24 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
               reverse: true,
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
               children: [
-                for (final m in view.messages.reversed) _Bubble(message: m),
+                // Pieces of a picture have come, not all (0017).
+                if (receiving > 0)
+                  _ChatNotice(text: texts.imageReceiving(receiving)),
+                for (final m in view.messages.reversed)
+                  switch (m.file?.problem) {
+                    ChatFileProblem.incomplete => _ChatNotice(
+                      text: texts.imageIncomplete(contact.name),
+                    ),
+                    ChatFileProblem.unreadable => _ChatNotice(
+                      text: texts.imageUnreadable(contact.name),
+                    ),
+                    // Keyed: a picture is read once, for its own message.
+                    null => _Bubble(
+                      key: ValueKey(m.id),
+                      contact: contact,
+                      message: m,
+                    ),
+                  },
                 for (final n
                     in texts
                         .failureNotices(contact.name, view.failures)
@@ -206,13 +279,56 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
           if (statusText != null) _StatusNotice(text: statusText),
           if (settings?.isBlocked(widget.contactId) ?? false)
             _BlockedNotice(name: contact.name)
-          else
+          else if (chosen != null)
+            PictureDraftPanel(
+              image: chosen,
+              onSend: _sending ? null : _sendImage,
+              onCancel: _sending
+                  ? null
+                  : ref
+                        .read(chatImageDraftProvider(widget.contactId).notifier)
+                        .take,
+            )
+          else ...[
+            if (draft.status == ChatImageDraftStatus.unusable ||
+                draft.status == ChatImageDraftStatus.failed)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                child: Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    draft.status == ChatImageDraftStatus.unusable
+                        ? texts.ownImageFailed
+                        : texts.errorGeneric,
+                    style: TextStyle(color: context.sha.danger),
+                  ),
+                ),
+              ),
             SafeArea(
               top: false,
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+                padding: const EdgeInsets.fromLTRB(4, 8, 12, 12),
                 child: Row(
                   children: [
+                    IconButton(
+                      tooltip: texts.sendImage,
+                      onPressed: draft.status == ChatImageDraftStatus.working
+                          ? null
+                          : ref
+                                .read(
+                                  chatImageDraftProvider(widget.contactId)
+                                      .notifier,
+                                )
+                                .choose,
+                      // The chooser may wait for a picture kept in the
+                      // cloud.
+                      icon: draft.status == ChatImageDraftStatus.working
+                          ? const SizedBox.square(
+                              dimension: 20,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.image_outlined),
+                    ),
                     Expanded(
                       child: TextField(
                         controller: _input,
@@ -254,6 +370,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                 ),
               ),
             ),
+          ],
         ],
       ),
     );
@@ -446,14 +563,16 @@ class _E2eNotice extends StatelessWidget {
 }
 
 class _Bubble extends StatelessWidget {
-  const _Bubble({required this.message});
+  const _Bubble({super.key, required this.contact, required this.message});
 
+  final Contact contact;
   final ChatMessage message;
 
   @override
   Widget build(BuildContext context) {
     final out = message.outgoing;
-    final failed = message.text == null;
+    final file = message.file;
+    final failed = message.text == null && file == null;
     final texts = AppTexts.of(context);
     final sent = texts.timeOrDay(message.sentAt, DateTime.now());
     return Align(
@@ -474,15 +593,31 @@ class _Bubble extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
-            Text(
-              failed ? texts.messageUnreadable : message.text!,
-              style: TextStyle(
-                fontSize: 15,
-                height: 21 / 15,
-                fontStyle: failed ? FontStyle.italic : null,
-                color: out ? context.sha.bubbleOutgoingText : context.sha.text,
+            if (file != null)
+              ChatPicture(
+                contact: contact,
+                message: message,
+                goneStyle: TextStyle(
+                  fontSize: 15,
+                  height: 21 / 15,
+                  fontStyle: FontStyle.italic,
+                  color: out
+                      ? context.sha.bubbleOutgoingText
+                      : context.sha.text,
+                ),
+              )
+            else
+              Text(
+                failed ? texts.messageUnreadable : message.text ?? '',
+                style: TextStyle(
+                  fontSize: 15,
+                  height: 21 / 15,
+                  fontStyle: failed ? FontStyle.italic : null,
+                  color: out
+                      ? context.sha.bubbleOutgoingText
+                      : context.sha.text,
+                ),
               ),
-            ),
             const SizedBox(height: 2),
             Text(
               message.pending ? texts.notSentYet(sent) : sent,

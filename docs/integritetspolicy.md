@@ -53,6 +53,16 @@ på telefonen innan den sparas, så att platsuppgifter och annan information i
 bildfilen inte följer med. Tar du bort bilden får dina kontakter veta det,
 men den som redan har fått den kan ha sparat den.
 
+**Bilder du skickar i en chatt** görs om på telefonen innan de skickas, så
+att platsuppgifter och annan information i bildfilen inte följer med. De
+skickas krypterade som meddelanden, i flera paket, och servern kan inte läsa
+dem. Servern ser hur många paket som går, och antalet visar ungefär hur stor
+bilden är. Bilderna sparas på telefonen lika länge som meddelandena. Delar
+av en bild som inte har kommit fram helt tas bort när det har gått 72
+timmar och appen nästa gång hämtar meddelanden. Den som
+har fått en bild kan ha sparat den, till exempel genom att fotografera
+skärmen.
+
 **På din telefon** sparas din identitet, dina kontakter (namnet du skriver,
 när ni träffades, kontaktens nycklar och det namn och den bild kontakten
 själv har valt), ditt eget namn och din egen bild om du har valt dem,
@@ -113,6 +123,16 @@ picture on the phone before it is saved, so that location and other
 information in the picture file do not come along. If you remove the
 picture, your contacts learn that, but anyone who already has it may have
 saved it.
+
+**Pictures you send in a chat** are remade on the phone before they are
+sent, so that location and other information in the picture file do not
+come along. They are sent encrypted as messages, in several packets, and the
+server cannot read them. The server sees how many packets go, and the number
+shows roughly how large the picture is. The pictures are kept on the phone
+for as long as the messages. Parts of a picture that has not arrived in full
+are removed once 72 hours have passed and the app next fetches messages.
+Anyone who has received a picture may have
+saved it, for example by photographing the screen.
 
 **On your phone** the app keeps your identity, your contacts (the name you
 type, when you met, the contact's keys and the name and picture the contact

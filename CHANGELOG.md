@@ -24,6 +24,9 @@ en kryptoexpert har granskat kryptot (G6) och koden har licensen AGPL-3.0
   minut, var 5:e eller 15:e minut, varje timme, eller så ofta du själv
   väljer (minst varje minut). Har du för många kontakter
   för det valda intervallet säger appen det och hämtar mer sällan.
+- Du kan skicka bilder i en chatt. Appen gör om bilden innan den skickas:
+  den blir mindre, och platsuppgifter och annan information i bildfilen
+  följer inte med. Bilder kan inte sparas till telefonens galleri.
 - Historiken sparas i 30 dagar om du inte väljer något annat: Spara inte,
   7 dagar, 30 dagar, 1 år eller För alltid, tills du raderar den själv.
 - Du kan radera alla chattar under Inställningar › Chattar. Kontakterna

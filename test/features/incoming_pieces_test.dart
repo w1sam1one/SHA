@@ -53,7 +53,15 @@ final class Bench {
       events.add('file ${file.outcome.name} ${file.wholeId}');
     },
     now: () => now,
+    onChange: () {
+      changes.add(Map.of(pieces.waitingByContact));
+      if (failChange) throw StateError('gone');
+    },
   );
+
+  /// [IncomingPieces.waitingByContact] after each piece of work.
+  final List<Map<String, int>> changes = [];
+  bool failChange = false;
 
   Future<bool> take(String inboxId, String text, {String from = 'c'}) =>
       pieces.add(
@@ -74,6 +82,32 @@ String changed(PiecePayload piece, void Function(Map<String, Object?>) change) {
 }
 
 void main() {
+  test('how many files are on their way in, per contact, is told after '
+      'each change (F26b part 3)', () async {
+    final bench = Bench();
+    final [a, b, _] = await split(fileOf(100000));
+    final [c, _] = await split(fileOf(60000, 2), whole: 'v');
+    final [d, e] = await split(fileOf(60000, 3), whole: 'u');
+    expect(bench.pieces.waitingByContact, isEmpty);
+    await bench.take('1', a.encode());
+    expect(bench.changes.last, {'c': 1});
+    await bench.take('2', c.encode());
+    await bench.take('3', d.encode(), from: 'd');
+    expect(bench.changes.last, {'c': 2, 'd': 1});
+    await bench.take('4', b.encode());
+    expect(bench.changes.last, {'c': 2, 'd': 1});
+    // Whole: it no longer waits.
+    await bench.take('5', e.encode(), from: 'd');
+    expect(bench.changes.last, {'c': 2});
+    // A listener that is gone stops nothing.
+    bench.failChange = true;
+    bench.now = bench.now.add(IncomingPieces.keep);
+    await bench.pieces.expire();
+    expect(bench.pieces.waitingByContact, isEmpty);
+    expect(bench.changes.last, isEmpty);
+    await bench.pieces.forget('c');
+  });
+
   test('a message is not taken', () async {
     final bench = Bench();
     final message = MessagePayload(id: 'x', sentAt: sentAt, text: 'hej');

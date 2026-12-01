@@ -236,6 +236,28 @@ final class EnTexts extends AppTexts {
   String notSentYet(String time) => 'Not sent yet · $time';
 
   @override
+  String get sendImage => 'Send picture';
+  @override
+  String get sendImageText =>
+      'The app remakes the picture before it is sent. It gets smaller, and '
+      'location and other information in the picture file do not come '
+      'along.';
+  @override
+  String get imageLabel => 'Picture';
+  @override
+  String get imageGone => 'The picture cannot be shown.';
+  @override
+  String imageReceiving(int count) => count == 1
+      ? 'The picture is being received …'
+      : '$count pictures are being received …';
+  @override
+  String imageIncomplete(String name) =>
+      'A picture from $name did not arrive in full.';
+  @override
+  String imageUnreadable(String name) =>
+      'A picture from $name could not be shown.';
+
+  @override
   String get contactsTitle => 'Contacts';
   @override
   String get scan => 'Scan';
