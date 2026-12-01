@@ -171,19 +171,31 @@ class VoiceDraftPanel extends StatelessWidget {
         width: double.infinity,
         color: context.sha.surface,
         padding: const EdgeInsets.fromLTRB(16, 12, 12, 8),
-        child: Row(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.end,
           children: [
-            Icon(Icons.mic_rounded, color: context.sha.textSecondary),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                '${texts.voiceLabel} ${voiceTime(length)}',
-                style: TextStyle(color: context.sha.text),
-              ),
+            Row(
+              children: [
+                Icon(Icons.mic_rounded, color: context.sha.textSecondary),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    '${texts.voiceLabel} ${voiceTime(length)}',
+                    style: TextStyle(color: context.sha.text),
+                  ),
+                ),
+              ],
             ),
-            TextButton(onPressed: onCancel, child: Text(texts.cancel)),
-            const SizedBox(width: 8),
-            FilledButton(onPressed: onSend, child: Text(texts.send)),
+            const SizedBox(height: 4),
+            // A Wrap, as for the picture: the buttons of the theme are as
+            // wide as they are let to be.
+            Wrap(
+              spacing: 8,
+              children: [
+                TextButton(onPressed: onCancel, child: Text(texts.cancel)),
+                FilledButton(onPressed: onSend, child: Text(texts.send)),
+              ],
+            ),
           ],
         ),
       ),

@@ -57,6 +57,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   late final VoiceDraft _voice;
   late final VoicePlaying _playing;
 
+  /// A short press on the microphone button: how it is used is said above
+  /// the input, not over the button, until it is held.
+  bool _voiceHint = false;
+
   @override
   void dispose() {
     _input.dispose();
@@ -77,6 +81,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   /// The button is held (0018, "Så skulle det fungera" 1): the first time,
   /// the app explains before Android asks.
   Future<void> _holdVoice() async {
+    if (_voiceHint) setState(() => _voiceHint = false);
     if (await _voice.begin() || !mounted) return;
     final texts = AppTexts.of(context);
     final yes = await showDialog<bool>(
@@ -402,6 +407,17 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                     style: TextStyle(color: context.sha.danger),
                   ),
                 ),
+              )
+            else if (_voiceHint && !recording)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                child: Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    texts.recordVoiceHint,
+                    style: TextStyle(color: context.sha.textSecondary),
+                  ),
+                ),
               ),
             if (draft.status == ChatImageDraftStatus.unusable ||
                 draft.status == ChatImageDraftStatus.failed)
@@ -451,9 +467,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                       onRelease: _voice.release,
                       onTap: recording
                           ? null
-                          : () => ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(content: Text(texts.recordVoiceHint)),
-                            ),
+                          : () => setState(() => _voiceHint = true),
                     ),
                     if (recording)
                       Expanded(child: VoiceRecordingBar(recording: voice))
