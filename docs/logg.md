@@ -5,8 +5,10 @@ Loggen över paket och körningar, flyttad hit ur
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
-- 2026-12-01 – G19 förberedd: en PR som ändrar `CLAUDE.md` ("Målet") och
-  0001 D1 för presenterade kontakter (0020). Bara ägaren mergar den.
+- 2026-12-01 – G19 och G21: `CLAUDE.md` ("Målet") och 0001 D1 har
+  undantaget för presenterade kontakter (0020), och intervallen i "Målet"
+  och 0002 stämmer med appen (#126). Ägaren sa 2026-12-01 att Claude
+  mergar också de PR:erna; båda är granskade av en separat agent.
 - 2026-12-01 – F28, del 2 (0019, "Texter i appen"): valet "Använd Tor
   (kräver Orbot)" och porten under Inställningar › Server och hämtning,
   beskedet i chatten när appen inte når Orbot (`ServerStatus.noTor`),

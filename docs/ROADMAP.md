@@ -128,15 +128,11 @@ PR:erna och att ägaren läser texterna i efterhand (ännu inte i
 ### Grindar (bara ägaren)
 
 - **G18 – Kryptoexperten granskar 0020.** Inget av F29 byggs före den.
-- **G19 – "Verifierad i person".** Claude förbereder en PR som ändrar
-  `CLAUDE.md` ("En kontakt betyder verifierad i person") och 0001 D1 för
-  introduktion via en vän (0020, fråga 6). Bara ägaren mergar den.
-  PR:en är förberedd och väntar på ägaren.
+- **G19 – "Verifierad i person". Klar 2026-12-01.** `CLAUDE.md` och 0001
+  D1 har undantaget för presenterade kontakter (0020).
 - **G20 – Kryptoexperten granskar 0021**, när ägaren vill gå vidare med
   flytt till ny telefon (mål (G2)).
-- **G21 – Intervallen i `CLAUDE.md` och 0002.** Appen har "Direkt" och
-  egna värden från 1 minut (F25c). #126 ändrar "Målet" och 0002 så att
-  de stämmer. Bara ägaren mergar den.
+- **G21 – Intervallen i `CLAUDE.md` och 0002. Klar 2026-12-01** (#126).
 
 ## Före första utdelning
 
