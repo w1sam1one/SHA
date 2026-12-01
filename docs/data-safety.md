@@ -44,6 +44,8 @@ Backup och enhetsöverföring är avstängda (`allowBackup="false"`,
 | Engångsnycklar som har visats i en QR-kod men inte använts | 30 dagar | `lib/crypto/src/sha_olm_service.dart` (`keepUnusedOneTimeKeys`) |
 | Räknare för paket som inte gick att läsa | Tills appen har visat dem | `lib/crypto/src/sha_olm_service.dart` (`clearFailureCounts`) |
 | Kontakter: namnet användaren skriver, när ni möttes, kontaktens offentliga nycklar | Som ovan | `lib/crypto/src/sha_olm_service.dart` |
+| Kontaktens eget namn (0015), i en egen post per kontakt | Tills kontakten skickar ett nytt, eller som identiteten | `lib/crypto/src/sha_olm_service.dart` (`keepContactProfile`) |
+| Användarens eget namn, dess löpnummer och vilka kontakter som har fått det | Som identiteten; skickas krypterat till kontakterna | `lib/features/transport/transport_settings.dart`, `lib/features/transport/transport.dart` (`_planProfiles`) |
 | Meddelanden som inte har skickats eller visats | Tills de har skickats eller visats | 0005 (i), `lib/crypto/src/sha_olm_service.dart` |
 | Historiken: skickade och visade meddelanden | Den tid användaren väljer under Inställningar: Spara inte, 7 dagar, 30 dagar (standard), 1 år eller För alltid (tills användaren raderar dem, till exempel med "Radera alla chattar"). Sedan tas de bort ur appen; kopior kan finnas kvar i telefonens minne tills appen avinstalleras | 0010 (B), `lib/crypto/src/sha_olm_service.dart` (`_keepInHistory`, `_pruneHistory`), `lib/features/transport/transport.dart` (`deleteAllChats`) |
 | Serverns adress och hur ofta appen hämtar | Som identiteten | `lib/features/transport/transport_settings.dart` |

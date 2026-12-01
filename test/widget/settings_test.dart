@@ -128,6 +128,8 @@ void main() {
       (sv.chatsTitle, ChatsSettingsPage),
       (sv.aboutTitle, AboutPage),
     ]) {
+      await tester.scrollUntilVisible(find.text(title), 100);
+      await tester.pumpAndSettle();
       await tester.tap(find.text(title));
       await tester.pumpAndSettle();
       expect(find.byType(page), findsOneWidget, reason: title);

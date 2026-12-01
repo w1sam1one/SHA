@@ -27,6 +27,13 @@ const technicalEn = TechnicalInfo(
         'A contact is only added by scanning each other\'s QR codes. Do '
             'it when you meet in person. The code holds the Olm identity '
             'key, a new one-time key and an X25519 key for the mailboxes.',
+        'Under Settings › About you, you can choose a name of your own. '
+            'It is sent as an encrypted message to each contact, at a '
+            'random time of its own within about an hour while the app is '
+            'open, and to a new contact after you have met. The server '
+            'then sees one packet to each contact, but not what is in it. '
+            'A contact\'s own name is shown only in the contact view and '
+            'has not been checked.',
         'The verification code is 20 digits worked out with SHA-256 from '
             'your two Olm identity keys. It does not cover the X25519 key '
             'for the mailboxes.',

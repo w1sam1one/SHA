@@ -5,6 +5,13 @@ Loggen över paket och körningar, flyttad hit ur
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-12-01 – F24a, del 3 (0015 punkt 1, 7 och 8): "Om dig" under
+  Inställningar med det egna namnet (högst 40 tecken), och kontaktvyn som
+  öppnas från chattens huvud: namnet du gav först, under det vad personen
+  kallar sig, märkt som personens eget val, och sedan "Verifierad i
+  person". Listorna och chattens huvud visar bara namnet du gav.
+  Integritetspolicyn, `data-safety.md` och "Teknisk information" säger vad
+  som skickas och sparas. Texterna väntar på ägarens godkännande.
 - 2026-12-01 – F24a, del 2 (0015 (C2)): det egna namnet sparas i
   inställningarna med ett löpnummer, och skickas till varje kontakt vid en
   egen slumpad tid inom en timme från ändringen (från mötet för en ny

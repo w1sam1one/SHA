@@ -167,6 +167,18 @@ final class EnTexts extends AppTexts {
 
   @override
   String get contactMissing => 'The contact does not exist.';
+
+  @override
+  String get contactViewTitle => 'Contact';
+  @override
+  String get contactViewOpen => 'Show the contact';
+  @override
+  String get nameYouGave => 'The name you gave';
+  @override
+  String get ownNameHeading => 'Goes by';
+  @override
+  String ownNameNotChecked(String name) =>
+      '$name chose this. It has not been checked.';
   @override
   String get chatThemeTooltip => 'Theme of the chat';
   @override
@@ -328,6 +340,23 @@ final class EnTexts extends AppTexts {
   String get settingsChatsHint => 'Delete all chats and block';
   @override
   String get settingsAboutHint => 'Version, fingerprint and licenses';
+
+  @override
+  String get aboutYouTitle => 'About you';
+  @override
+  String get settingsNoOwnName => 'No name';
+  @override
+  String get aboutYouText =>
+      'Your name is sent encrypted to your contacts. The server cannot '
+      'read it. It is optional.';
+  @override
+  String get aboutYouWhen =>
+      'A new name reaches your contacts within about an hour while the app '
+      'is open, otherwise the next time you open it.';
+  @override
+  String get ownNameLabel => 'Your name';
+  @override
+  String get ownNameSaved => 'The name is saved.';
 
   @override
   String get serverTitle => 'Server and fetching';

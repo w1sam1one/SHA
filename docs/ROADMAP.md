@@ -138,8 +138,8 @@ godkänner ägaren i varje PR, som listar dem.
     timme från ändringen, eller från mötet för en ny kontakt, bara medan
     appen är öppen. Det som skulle ha gått medan appen var stängd skickas
     utspritt över den första minuten när den öppnas;
-  - "Om dig" under Inställningar och kontaktvyn, med texterna för ägarens
-    godkännande.
+  - "Om dig" under Inställningar och kontaktvyn, **byggt 2026-12-01**.
+    Väntar på att ägaren godkänner texterna i PR:en.
 - [ ] **F24b – Egen bild** (0015 (A1), (D1)), efter F25a.
 - [ ] **F25b – Samlad hämtning med väntan** i relayn (0016 (B4)), med
   nginx och `relay/DRIFT.md`. Taken (fråga 7) bekräftar ägaren i PR:en.
