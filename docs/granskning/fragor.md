@@ -54,3 +54,18 @@ Numren följer listan "Kräver granskning av kryptoexpert" sist i 0004.
 14. **Raderingen av gamla sessioner** (F2, 0009 (iv) med 24 h marginal):
     håller argumentet för att inget meddelande går förlorat, och är
     luckorna godtagbara (se `ogranskat.md`)?
+
+## Från 0015, eget namn och egen bild (F24a och F24b)
+
+15. **Profilen skickas automatiskt,** utan att användaren skriver. Är det
+    godtagbart att det första paketet efter ett möte kommer inom en timme
+    (0015 (C2)), eller visar det servern för mycket om när två personer
+    möttes?
+16. **Storleken.** Ett paket med bara namn ligger i hinken 256, också med
+    det längsta namnet och ett löpnummer på nio siffror, som är det högsta
+    som tas emot (testat, utan marginal: 255 byte). Ett paket med bild (F24b) hamnar i hinken
+    16 384. Ska profilpaketen alltid ligga i samma hink, så att de inte går
+    att skilja åt?
+17. **Mottagaren avkodar en bild som kontakten har valt** (F24b), med
+    Flutters avkodare. Det hör till granskningen av Flutter/Dart-lagret,
+    inte till kryptot, men står här så att den inte glöms.
