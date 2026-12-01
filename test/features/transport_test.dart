@@ -1389,6 +1389,60 @@ void main() {
       bob.transport.pause();
     });
 
+    test('after a new start of the relay an old marker in an emptied '
+        'mailbox does not make every call hand out everything again '
+        '(review of #124)', () async {
+      final relay = FakeRelay();
+      final alice = await App(relay, null, null, false, true).start();
+      final bob = await App(relay, null, null, false, true).start();
+      await exchange(alice, bob);
+      alice.now = bob.now = DateTime.utc(2026, 11, 16, 23);
+      await alice.send('igår');
+      await fast(bob);
+      bob.transport.resume();
+      await pumpEventQueue();
+      expect(bob.texts, ['igår']);
+
+      // The relay starts again: it keeps nothing, and has a new instance.
+      relay
+        ..boxes.clear()
+        ..instance = '0000000000000002';
+      alice.now = bob.now = DateTime.utc(2026, 11, 17, 1);
+      await alice.send('idag');
+      active(bob).single.fire();
+      await pumpEventQueue();
+      expect(bob.texts, unorderedEquals(['igår', 'idag']));
+      final handed = relay.handedOut;
+
+      // Yesterday's mailbox, asked for first, still has its old marker.
+      active(bob).single.fire();
+      await pumpEventQueue();
+      expect(relay.manyInstances.last, '0000000000000002');
+      expect(relay.handedOut, handed, reason: 'nothing handed out again');
+      bob.transport.pause();
+    });
+
+    test(
+      'a new contact is asked for at once, not when the held call ends',
+      () async {
+        final relay = FakeRelay();
+        final alice = await App(relay).start();
+        final bob = await App(relay).start();
+        final carol = await App(relay).start();
+        await exchange(alice, bob);
+        await fast(bob);
+        relay.hold = Completer<void>();
+        bob.transport.resume();
+        await pumpEventQueue();
+        expect(relay.manyAsks.single, hasLength(3));
+        await exchange(carol, bob);
+        await pumpEventQueue();
+        expect(relay.aborted, 1);
+        expect(relay.manyAsks.last, hasLength(6));
+        bob.transport.pause();
+      },
+    );
+
     test('a blocked contact is not asked for', () async {
       final (alice, bob) = await met();
       await fast(bob);

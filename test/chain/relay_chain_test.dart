@@ -92,11 +92,12 @@ final class Counting implements RelayClient {
   @override
   Future<RelayFetchMany> fetchMany(
     List<RelayAsk> asks, {
+    String? instance,
     Duration wait = Duration.zero,
     Future<void>? abort,
   }) {
     calls++;
-    return _inner.fetchMany(asks, wait: wait, abort: abort);
+    return _inner.fetchMany(asks, instance: instance, wait: wait, abort: abort);
   }
 }
 
@@ -284,6 +285,11 @@ void main() {
     await Future<void>.delayed(const Duration(milliseconds: 500));
     expect(bob.texts, ['Hej Bob', 'Hej Alice']);
     expect(alice.texts, ['Hej Bob', 'Hej Alice']);
+    expect(
+      bob.timers.where((t) => t.isActive),
+      isEmpty,
+      reason: 'held again: the marker was used',
+    );
 
     // Out of the app: the held call is given up at once.
     bob.transport.pause();

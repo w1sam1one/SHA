@@ -493,6 +493,48 @@ void main() {
       release.complete();
     });
 
+    test('a call given up before it is connected makes no wait at the '
+        'server (review of #124)', () async {
+      final release = Completer<void>();
+      server.handle = (req, _) => release.future;
+      final watch = Stopwatch()..start();
+      await expectLater(
+        client.fetchMany(
+          [(mailbox: mailbox, after: null)],
+          wait: const Duration(seconds: 25),
+          abort: Future<void>.value(),
+        ),
+        throwsA(isA<RelayUnavailable>()),
+      );
+      expect(watch.elapsed, lessThan(const Duration(seconds: 2)));
+      release.complete();
+    });
+
+    test('the instance given is the one sent, and markers from another '
+        'are sent as zero', () async {
+      server.handle = (req, _) async => req.response.add(answer([]));
+      final got = await client.fetchMany([
+        (
+          mailbox: mailbox,
+          after: RelayCursor.tryParse('ffffffffffffffff', '0000000000000007'),
+        ),
+        (
+          mailbox: other,
+          after: RelayCursor.tryParse(instanceHex, '0000000000000005'),
+        ),
+      ], instance: instanceHex);
+      expect(server.requests.single.body, [
+        1, 0, 0, 2, ...instance, //
+        ...mailbox, ...marker(0),
+        ...other, ...marker(5),
+      ]);
+      expect(got.instance, instanceHex);
+      await expectLater(
+        client.fetchMany([(mailbox: mailbox, after: null)], instance: 'xyz'),
+        throwsArgumentError,
+      );
+    });
+
     test('no mailbox, too many, a wrong length or too long a wait is '
         'refused before any request', () async {
       for (final call in <Future<void> Function()>[

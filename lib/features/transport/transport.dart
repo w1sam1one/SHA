@@ -158,6 +158,9 @@ typedef InboxMailbox = ({Contact contact, Uint8List mailbox, int age});
 ///   once, at its own random time in the interval, with its own connection
 ///   ([planRound]). The round when the app opens is [openingWindow] long,
 ///   so a short visit fetches everything once.
+/// - **The fast mode** (0016 (B4)): with an interval under a minute, all
+///   the mailboxes are asked for in one call that the server holds until a
+///   packet comes ([isFast]).
 /// - **Sending:** right after a message is saved, and again each round. A
 ///   packet leaves the outbox only when the server answered `204`, and a
 ///   retry sends the same bytes (0004 §6).
@@ -182,7 +185,21 @@ class Transport {
       })
       // Keeps the contact list loaded while the transport exists. A new
       // contact gets the profile too (0015, the owner's answer 6).
-      ..listen(contactsProvider, (_, _) => _quietly(_planProfiles()));
+      ..listen(contactsProvider, (before, now) {
+        // In the fast mode a new contact's mailboxes are asked for now, not
+        // when the held call ends.
+        if (_running && _fastMode && !_sameIds(before, now)) _restart();
+        _quietly(_planProfiles());
+      });
+  }
+
+  static bool _sameIds(List<Contact>? before, List<Contact> now) {
+    Set<String> ids(List<Contact>? all) => {
+      for (final c in all ?? const <Contact>[])
+        if (c.olm != null) c.id,
+    };
+    final (a, b) = (ids(before), ids(now));
+    return a.length == b.length && a.containsAll(b);
   }
 
   static bool _onlyProfileSent(
@@ -244,7 +261,8 @@ class Transport {
   }
 
   /// The app is not in front: stop every timer. A request already sent is
-  /// let finish.
+  /// let finish, except the call that waits at the server in the fast mode,
+  /// which is given up.
   void pause() {
     _running = false;
     // An opening round cut short is run again at the next resume, whatever
@@ -799,8 +817,9 @@ class Transport {
         }
       }
       if (!current()) return;
-      if (isFast(next, mailboxes.length)) {
-        next = await _fastRound(mailboxes, current);
+      _fastMode = isFast(next, mailboxes.length);
+      if (_fastMode) {
+        next = await _fastRound(server, mailboxes, current);
         return;
       }
       // With the longer intervals each contact's mailboxes are fetched
@@ -868,6 +887,15 @@ class Transport {
   /// Completed by [pause]: the call that waits at the server is given up.
   Completer<void>? _fastAbort;
 
+  /// Whether the last round was in the fast mode.
+  bool _fastMode = false;
+
+  /// The start of the relay that the last answer in the fast mode was
+  /// from, and the server it was. Markers from an earlier start are not
+  /// sent: the relay would take every marker in the call as 0, and hand
+  /// out everything again, call after call.
+  ({Uri server, String instance})? _fastInstance;
+
   /// The times of [requests], given to each contact's mailboxes oldest
   /// first (0016, the owner's answer 10). Which contact has which times is
   /// as random as before.
@@ -894,6 +922,7 @@ class Transport {
   /// contact's oldest first, with the markers. Returns how long to wait
   /// before the next round.
   Future<Duration> _fastRound(
+    Uri server,
     List<InboxMailbox> mailboxes,
     bool Function() current,
   ) async {
@@ -904,12 +933,28 @@ class Transport {
     if (client == null || mailboxes.isEmpty) return fastPause;
     if (_isBusy()) return _busyFor();
     final cursors = await _cursors();
+    // Paused or replaced while the markers were read: no call is made.
+    if (!current()) return fastPause;
     final asks = <RelayAsk>[];
     final owners = <String, Contact>{};
+    // Before the first answer the start of the relay is not known: the
+    // newest mailbox's marker is the best guess.
+    final known = _fastInstance;
+    var instance = known != null && known.server == server
+        ? known.instance
+        : null;
+    var newest = mailboxesPerContact;
     for (final m in _eachOldestFirst(mailboxes)) {
       final key = _hexOf(m.mailbox);
       owners[key] = m.contact;
-      asks.add((mailbox: m.mailbox, after: cursors[key]));
+      final after = cursors[key];
+      asks.add((mailbox: m.mailbox, after: after));
+      if ((known == null || known.server != server) &&
+          after != null &&
+          m.age < newest) {
+        newest = m.age;
+        instance = after.instance;
+      }
     }
     final abort = _fastAbort = Completer<void>();
     final started = _now();
@@ -918,6 +963,7 @@ class Transport {
     final failed = await _call(
       () async => got = await client.fetchMany(
         asks,
+        instance: instance,
         wait: fastWait,
         abort: abort.future,
       ),
@@ -927,6 +973,7 @@ class Transport {
     // Given up by a pause, or a new round has started: nothing is read.
     if (abort.isCompleted || !current()) return fastPause;
     if (failed != null) return _isBusy() ? _busyFor() : fastPause;
+    _fastInstance = (server: server, instance: got.instance);
     final blocked = await _blocked();
     final boxes = {for (final box in got.boxes) _hexOf(box.mailbox): box};
     // Read in the order asked, oldest first, whatever order the server

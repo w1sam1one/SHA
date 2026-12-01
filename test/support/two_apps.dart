@@ -97,6 +97,7 @@ final class FakeRelay implements RelayClient {
   /// What [fetchMany] was asked, call by call, and the waits asked for.
   final List<List<RelayAsk>> manyAsks = [];
   final List<Duration> manyWaits = [];
+  final List<String?> manyInstances = [];
 
   /// What the next answers of [fetchMany] say about having waited.
   bool waited = true;
@@ -111,11 +112,20 @@ final class FakeRelay implements RelayClient {
   @override
   Future<RelayFetchMany> fetchMany(
     List<RelayAsk> asks, {
+    String? instance,
     Duration wait = Duration.zero,
     Future<void>? abort,
   }) async {
     manyAsks.add(asks);
     manyWaits.add(wait);
+    manyInstances.add(instance);
+    // As the relay: one instance for the whole call, the first marker's if
+    // none is given, and with another one every marker counts as 0.
+    final sent =
+        instance ??
+        asks
+            .map((a) => a.after?.instance)
+            .firstWhere((i) => i != null, orElse: () => null);
     final during = duringFetch;
     duringFetch = null;
     await during?.call();
@@ -138,7 +148,10 @@ final class FakeRelay implements RelayClient {
     for (final ask in asks) {
       final all = boxes[hex(ask.mailbox)] ?? const <Uint8List>[];
       final after = ask.after;
-      final from = after == null || after.instance != instance
+      final from =
+          after == null ||
+              sent != this.instance ||
+              after.instance != this.instance
           ? 0
           : int.parse(after.cursor, radix: 16).clamp(0, all.length);
       if (from == all.length) continue;
@@ -146,14 +159,18 @@ final class FakeRelay implements RelayClient {
       out.add((
         mailbox: ask.mailbox,
         cursor: RelayCursor.tryParse(
-          instance,
+          this.instance,
           all.length.toRadixString(16).padLeft(16, '0'),
         )!,
         packets: all.sublist(from),
       ));
     }
     // Newest first, unlike the asks: the app sorts, not the server.
-    return RelayFetchMany(out.reversed.toList(), waited: waited);
+    return RelayFetchMany(
+      out.reversed.toList(),
+      instance: this.instance,
+      waited: waited,
+    );
   }
 }
 

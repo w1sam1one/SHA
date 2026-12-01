@@ -51,8 +51,13 @@ abstract interface class RelayClient {
   ///
   /// When [abort] completes, the call is given up at once (the app is no
   /// longer in front), and throws [RelayUnavailable].
+  ///
+  /// [instance] is the start of the relay the markers are from (16 hex
+  /// digits); markers from another start are not sent. Without it, the
+  /// first marker's is used.
   Future<RelayFetchMany> fetchMany(
     List<RelayAsk> asks, {
+    String? instance,
     Duration wait = Duration.zero,
     Future<void>? abort,
   });
@@ -70,9 +75,16 @@ typedef RelayBox = ({
 
 /// The answer to [RelayClient.fetchMany].
 final class RelayFetchMany {
-  const RelayFetchMany(this.boxes, {required this.waited});
+  const RelayFetchMany(
+    this.boxes, {
+    required this.instance,
+    required this.waited,
+  });
 
   final List<RelayBox> boxes;
+
+  /// This start of the relay (16 hex digits), also in an empty answer.
+  final String instance;
 
   /// False if a wait was asked for and the relay answered at once anyway
   /// (too many are waiting, or it is shutting down). After an empty answer
@@ -227,6 +239,7 @@ final class HttpRelayClient implements RelayClient {
   @override
   Future<RelayFetchMany> fetchMany(
     List<RelayAsk> asks, {
+    String? instance,
     Duration wait = Duration.zero,
     Future<void>? abort,
   }) async {
@@ -236,11 +249,14 @@ final class HttpRelayClient implements RelayClient {
         wait > maxFetchWait) {
       throw ArgumentError.value(asks.length, 'asks');
     }
-    // One instance for the whole call: the first marker's. A marker from
-    // another start of the relay means nothing, and is sent as 0.
-    final instance = asks
+    // One instance for the whole call. A marker from another start of the
+    // relay means nothing, and is sent as 0.
+    instance ??= asks
         .map((a) => a.after?.instance)
         .firstWhere((i) => i != null, orElse: () => null);
+    if (instance != null && RelayCursor.tryParse(instance, _zero) == null) {
+      throw ArgumentError.value(instance.length, 'instance');
+    }
     final body = BytesBuilder(copy: false)
       ..addByte(1)
       ..addByte(wait.inSeconds)
@@ -319,7 +335,7 @@ final class HttpRelayClient implements RelayClient {
       }
       boxes.add((mailbox: mailbox, cursor: cursor, packets: packets));
     }
-    return RelayFetchMany(boxes, waited: body[8] == 1);
+    return RelayFetchMany(boxes, instance: instance, waited: body[8] == 1);
   }
 
   /// The relay's headers for the marker (relay/README.md).
@@ -361,14 +377,26 @@ final class HttpRelayClient implements RelayClient {
       ..idleTimeout = Duration.zero
       ..autoUncompress = false;
     // Given up: the connection is closed, and the call ends as any other
-    // that got no answer.
-    abort?.then((_) => client.close(force: true)).ignore();
+    // that got no answer. Closing the client does not stop a request that
+    // is still connecting, so that one is stopped when it is open.
+    var gone = false;
+    HttpClientRequest? open;
+    abort?.then((_) {
+      gone = true;
+      open?.abort();
+      client.close(force: true);
+    }).ignore();
     try {
       return await () async {
         final request = await client.openUrl(
           method,
           server.replace(path: path, queryParameters: query),
         );
+        if (gone) {
+          request.abort();
+          throw const RelayUnavailable();
+        }
+        open = request;
         request
           ..persistentConnection = false
           ..followRedirects = false
