@@ -12,6 +12,7 @@ import 'package:sha/crypto/crypto.dart';
 import 'package:sha/features/chat/message_store.dart';
 import 'package:sha/features/chat/messaging_service.dart';
 import 'package:sha/features/contacts/contacts_store.dart';
+import 'package:sha/features/transport/incoming_pieces.dart';
 import 'package:sha/features/transport/relay_client.dart';
 import 'package:sha/features/transport/transport.dart';
 import 'package:sha/features/transport/transport_settings.dart';
@@ -216,6 +217,10 @@ final class App {
   final bool olmOnAppClock;
   final bool messagingOnAppClock;
 
+  /// Takes the files that come in pieces (0017), if set before the first
+  /// one ends. Null: the app does as it does on its own.
+  Future<void> Function(ReceivedFile file)? onFile;
+
   /// The fake relay, or one that is never used when [client] is given.
   final FakeRelay relay;
   final RelayClient Function(Uri) _client;
@@ -247,6 +252,7 @@ final class App {
             ),
           ),
         relayClientFactoryProvider.overrideWithValue(_client),
+        receivedFileHandlerProvider.overrideWith((ref) => onFile),
         transportTimerProvider.overrideWithValue((d, f) {
           final t = FakeTimer(d, f);
           timers.add(t);

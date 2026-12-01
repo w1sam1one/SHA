@@ -11,6 +11,7 @@ import '../chat/messaging_service.dart';
 import '../contacts/contacts_store.dart';
 import '../profile/contact_profiles.dart';
 import 'fetch_plan.dart';
+import 'incoming_pieces.dart';
 import 'relay_client.dart';
 import 'transport_settings.dart';
 
@@ -37,6 +38,13 @@ final relayClientFactoryProvider = Provider<RelayClient Function(Uri)>(
 final transportTimerProvider =
     Provider<Timer Function(Duration, void Function())>((ref) => Timer.new);
 final transportRandomProvider = Provider<Random>((ref) => Random.secure());
+
+/// Takes the files that come in pieces (0017): a whole file must be saved
+/// by the time the call returns, since its pieces leave the inbox then.
+/// Null until something in the app shows files (F26b, F27).
+final receivedFileHandlerProvider =
+    Provider<Future<void> Function(ReceivedFile file)?>((ref) => null);
+
 final transportClockProvider = Provider<DateTime Function()>(
   (ref) => DateTime.now,
 );
@@ -327,6 +335,8 @@ class Transport {
     for (final m in await olm.inbox()) {
       await _addIncoming(await _contactId(m.peer), m);
     }
+    // Files whose pieces have waited too long (0017, "Mottagaren" 6).
+    await _pieces.expire();
     for (final o in await olm.outbox()) {
       final message = _messaging.outgoingMessage(o);
       final id = await _contactId(o.peer);
@@ -380,6 +390,8 @@ class Transport {
       await olm.markShown(m.id);
       removed.add(m.id);
     }
+    // The pieces of files that waited went with the rest of the inbox.
+    await _pieces.clear();
     await olm.clearHistory();
     _ref
         .read(messageStoreProvider.notifier)
@@ -432,6 +444,7 @@ class Transport {
     }
     _ref.read(messageStoreProvider.notifier).removeChat(contact.id);
     _ref.read(contactProfilesProvider.notifier).forget(contact.id);
+    await _pieces.forget(contact.id);
   }
 
   /// Reads the inbox and the outbox again, also after [restoreSaved] has
@@ -457,6 +470,8 @@ class Transport {
     // Removed while the packet was read: its message went with it (F17).
     if (_ref.read(contactsProvider.notifier).isRemoved(contactId)) return;
     if (await _keepProfile(m)) return;
+    // A piece of a file (0017) is never a message in the chat.
+    if (await _pieces.add(contactId, m)) return;
     final store = _ref.read(messageStoreProvider.notifier);
     final message = _messaging.incomingMessage(m);
     if (store.add(contactId, message)) return;
@@ -464,6 +479,36 @@ class Transport {
         .forContact(contactId)
         .any((x) => x.id == message.id && x.savedId == m.id);
     if (!sameEntry) await _crypto.olm.markShown(m.id);
+  }
+
+  /// The pieces of files on their way in (0017). OGRANSKAT (0017).
+  late final IncomingPieces _pieces = IncomingPieces(
+    sha256: _crypto.sha256,
+    markShown: (id) => _crypto.olm.markShown(id),
+    onFile: _fileEnded,
+    now: _now,
+  );
+
+  /// A file that came in pieces has ended. Whoever shows files
+  /// ([receivedFileHandlerProvider], F26b and F27) takes it. Until there
+  /// is one, the chat says once that something came that could not be
+  /// read, as for any message that is not from this version of the app,
+  /// and the file is not kept.
+  Future<void> _fileEnded(ReceivedFile file) async {
+    if (_ref.read(contactsProvider.notifier).isRemoved(file.contactId)) return;
+    final handler = _ref.read(receivedFileHandlerProvider);
+    if (handler != null) return handler(file);
+    _ref
+        .read(messageStoreProvider.notifier)
+        .add(
+          file.contactId,
+          ChatMessage(
+            id: file.wholeId,
+            outgoing: false,
+            sentAt: (file.sentAt ?? _now()).toLocal(),
+            text: null,
+          ),
+        );
   }
 
   /// The user's own profile goes to each contact at a random time of its
@@ -813,6 +858,11 @@ class Transport {
         rethrow;
       }
     }
+    // Files whose pieces have waited too long (0017, "Mottagaren" 6). A
+    // failure leaves them for the next round.
+    try {
+      await _pieces.expire();
+    } catch (_) {}
     // Every packet is read and saved: the next fetch starts after them
     // (0016, F25a). Only when something came, so an empty mailbox costs no
     // write. If saving fails, the packets come again and are known by

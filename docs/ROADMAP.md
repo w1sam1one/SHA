@@ -120,19 +120,15 @@ PR:erna och att ägaren läser texterna i efterhand (ännu inte i
     länkförhandsvisningar.
 - [ ] **F20 – Inbyggd serveradress i release-bygget**, som går att ändra
   under Inställningar. Efter G2.
-- [ ] **F26a – Bitar och lagring** (0017), gemensamt för bilder och röst,
-  märkt `OGRANSKAT (0017)`. Efter F25a.
-  - ~~del 1: dela, sätta ihop och kontrollera bitar~~ (byggt 2026-12-01,
-    `lib/features/chat/pieces.dart`; inget i appen använder dem än);
-  - ~~del 2: bitarna i egna valvposter, när de skickas och tas emot, med
-    kraschtester~~ (byggt 2026-12-01, `OlmService.encryptAll` och stora
-    texter i `receive`; inget i appen använder dem än);
-  - del 3: appen tar emot bitar utan att visa dem som meddelanden, sätter
-    ihop filen, och tar bort ofullständiga filer efter 72 timmar. Också:
-    vad som händer med en bit som inte går att läsa (0017, "Mottagaren"
-    7), och med en bit vars valvpost saknas eller är skadad (den står då
-    kvar i tillståndet utan att visas eller skickas).
 - [ ] **F26b – Bilder** (0017 (M1)): välja, göra om, skicka och visa.
+  Bygger på F26a (i arkivet). Kvar därifrån:
+  - den som visar filer tar emot dem via `receivedFileHandlerProvider`
+    och sparar en hel fil innan anropet är klart. Tills dess visas en fil
+    som "kunde inte läsas" en gång, och sparas inte;
+  - texterna för en fil som inte kom fram helt eller inte kunde visas
+    (0017, "Texter i appen");
+  - avsändaren får inte veta om en bit har försvunnit ur utkorgen för att
+    dess valvpost saknas eller är skadad.
 - [ ] **F27 – Röstmeddelanden** (0018), med `RECORD_AUDIO`. Efter F26a.
 - [ ] **F28 – Tor via Orbot** (0019 (T2)). .onion-servern efter G2.
 - [ ] **F29 – Introduktion via en vän** (0020 (F2)), efter G18, G19 och

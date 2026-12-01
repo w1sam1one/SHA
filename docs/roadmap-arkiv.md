@@ -227,6 +227,18 @@ Det som pågår och är kvar står i `ROADMAP.md`, och loggen i
   (medan appen är öppen)" ersätter 5 s, 10 s och 30 s, egna värden från 1
   minut, texterna och integritetspolicyn. Intervallen i `CLAUDE.md`,
   "Målet", och 0002 ändras i #126, som bara ägaren mergar.
+- [x] **F26a – Bitar och lagring** (0017), gemensamt för bilder och röst,
+  märkt `OGRANSKAT (0017)`, **byggt 2026-12-01** i tre delar:
+  - del 1: dela, sätta ihop och kontrollera bitar
+    (`lib/features/chat/pieces.dart`);
+  - del 2: bitarna i egna valvposter, när de skickas och tas emot, med
+    kraschtester (`OlmService.encryptAll` och stora texter i `receive`);
+  - del 3: appen tar emot bitar utan att visa dem som meddelanden, sätter
+    ihop filen, tar bort ofullständiga filer efter 72 timmar, och slänger
+    en fil om en bit bryter mot reglerna
+    (`lib/features/transport/incoming_pieces.dart`).
+  Inget i appen skickar bitar än; det kommer med F26b. Ej verifierat:
+  hur snabbt valvet skriver på en riktig telefon med StrongBox.
 
 ### F17, gjorda delpunkter
 
