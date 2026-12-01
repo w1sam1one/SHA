@@ -14,10 +14,9 @@ import 'texts_sv.dart';
 /// not compile. Flutter's own texts come from `flutter_localizations`
 /// (0022 (A)).
 ///
-/// The texts are moved here area by area. Until all of them are here the
-/// app is in Swedish only (`supportedLocales` in `lib/app/app.dart`), and
-/// the English texts are shown to nobody: the owner approves them before
-/// English is turned on.
+/// Which language is shown is chosen under Utseende ([AppLanguage]), as the
+/// phone from the start: `locale` and `supportedLocales` in
+/// `lib/app/app.dart`.
 abstract class AppTexts {
   const AppTexts();
 
@@ -26,11 +25,48 @@ abstract class AppTexts {
   static AppTexts of(BuildContext context) =>
       Localizations.of<AppTexts>(context, AppTexts) ?? const SvTexts();
 
-  /// English for `en`, Swedish for everything else.
+  /// English for `en`, Swedish for everything else. Only for a language
+  /// already settled as one of the two: a phone's own languages go through
+  /// [phoneLocale].
   static AppTexts forLanguage(String languageCode) =>
       languageCode == 'en' ? const EnTexts() : const SvTexts();
 
   static const LocalizationsDelegate<AppTexts> delegate = _AppTextsDelegate();
+
+  /// The app's language for the phone's languages, in the user's order:
+  /// the first of them that is Swedish or English, and English when none
+  /// is (the owner's decision 2026-11-30). `ShaApp` gives this to Flutter
+  /// too (`localeListResolutionCallback`), so the pages and what is shown
+  /// without a page always agree.
+  static Locale phoneLocale(List<Locale> phone) {
+    for (final locale in phone) {
+      if (locale.languageCode == 'sv') return const Locale('sv');
+      if (locale.languageCode == 'en') return const Locale('en');
+    }
+    return const Locale('en');
+  }
+
+  /// The texts for [phoneLocale].
+  static AppTexts forPhone(List<Locale> phone) =>
+      forLanguage(phoneLocale(phone).languageCode);
+
+  /// The texts for what is chosen under Utseende, on a phone with the
+  /// languages [phone].
+  static AppTexts forChoice(AppLanguage language, List<Locale> phone) =>
+      switch (language) {
+        AppLanguage.sv => const SvTexts(),
+        AppLanguage.en => const EnTexts(),
+        AppLanguage.system => forPhone(phone),
+      };
+
+  /// What is chosen under Utseende, kept here by `ShaApp` for [current].
+  static AppLanguage chosen = AppLanguage.system;
+
+  /// The texts for what is shown without a page to ask: the phone's own
+  /// unlock prompt, the names on the license page and the text shown when
+  /// a build fails. Everything else uses [of].
+  static AppTexts get current =>
+      forChoice(chosen, WidgetsBinding.instance.platformDispatcher.locales);
 
   /// [real] in whole seconds, rounded up, and the mailboxes per contact:
   /// what [fetchTooOften] says in every language.
@@ -251,6 +287,21 @@ abstract class AppTexts {
   String get themeHeading;
   String themeChoice(ThemeChoice theme);
   String get textSizeHeading;
+
+  /// The language's own name, the same in both tables' choices, so that
+  /// someone who chose the wrong language finds the way back.
+  String get languageName;
+  String get languageHeading;
+  String languageChoice(AppLanguage language);
+
+  // Shown without a page: see [current].
+  String get lockPromptTitle;
+  String get lockPromptText;
+  String get appError;
+  String licenseFont(String font);
+  String get licenseRust;
+  String get licenseAndroid;
+  String get licenseZxing;
   String get textSizeText;
   String get textSizeSample;
   String textSize(TextSize size);
@@ -282,6 +333,12 @@ abstract class AppTexts {
   String blockContact(String name);
   String blockTitle(String name);
   String blockConfirm(String name);
+  String get deleteContactHeading;
+  String get deleteContactText;
+  String deleteContact(String name);
+  String deleteContactTitle(String name);
+  String deleteContactConfirm(String name);
+  String deleteContactDone(String name);
 
   // Om SHA.
   String get aboutTitle;

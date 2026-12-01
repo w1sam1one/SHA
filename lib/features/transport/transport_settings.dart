@@ -103,6 +103,11 @@ enum LockAfter {
 /// for the other choices here.
 enum ThemeChoice { system, light, dark }
 
+/// The app's language (0022 (B2)): as the phone, Swedish or English, as
+/// the phone from the start. Saved by name. On a phone in a third language
+/// "as the phone" is English (the owner's decision 2026-11-30).
+enum AppLanguage { system, sv, en }
+
 /// The size of the text (F17), on top of the phone's own text size.
 enum TextSize {
   smaller(0.9),
@@ -130,8 +135,8 @@ final class ServerAddressException implements Exception {
 /// The app's settings, saved in the Olm state entry (0005, item 9) as one
 /// map, so all of them are here: the server address, the fetch interval
 /// (and a value of its own), how long the history is kept, when the app
-/// locks again, whether the keyboard is asked not to learn, the theme and
-/// the text size.
+/// locks again, whether the keyboard is asked not to learn, the theme, the
+/// text size and the language.
 final class TransportSettings {
   const TransportSettings({
     this.server,
@@ -142,6 +147,7 @@ final class TransportSettings {
     this.incognitoKeyboard = true,
     this.theme = ThemeChoice.system,
     this.textSize = TextSize.normal,
+    this.language = AppLanguage.system,
     this.monochromeChats = const {},
     this.blockedChats = const {},
     this.profileName = '',
@@ -178,6 +184,7 @@ final class TransportSettings {
 
   final ThemeChoice theme;
   final TextSize textSize;
+  final AppLanguage language;
 
   /// The contacts (by [Contact.id]) whose chat is "Svartvitt" (F18).
   final Set<String> monochromeChats;
@@ -271,6 +278,30 @@ final class TransportSettings {
     },
   );
 
+  /// Without anything about the contact (F17, a removed contact): the
+  /// settings keep contacts by ID, which is a hash of the contact's key.
+  TransportSettings withoutContact(String contactId) => copyWith(
+    monochromeChats: {
+      for (final id in monochromeChats)
+        if (id != contactId) id,
+    },
+    blockedChats: {
+      for (final id in blockedChats)
+        if (id != contactId) id,
+    },
+    profileSentTo: {
+      for (final id in profileSentTo)
+        if (id != contactId) id,
+    },
+  );
+
+  /// The contacts with [contactIds] have not got the profile after all:
+  /// it waited in the outbox when the outbox was emptied.
+  TransportSettings withProfileNotSentTo(Set<String> contactIds) =>
+      contactIds.any(profileSentTo.contains)
+      ? copyWith(profileSentTo: profileSentTo.difference(contactIds))
+      : this;
+
   ChatTheme chatTheme(String contactId) => monochromeChats.contains(contactId)
       ? ChatTheme.monochrome
       : ChatTheme.standard;
@@ -293,6 +324,7 @@ final class TransportSettings {
     bool? incognitoKeyboard,
     ThemeChoice? theme,
     TextSize? textSize,
+    AppLanguage? language,
     Set<String>? monochromeChats,
     Set<String>? blockedChats,
     String? profileName,
@@ -311,6 +343,7 @@ final class TransportSettings {
     incognitoKeyboard: incognitoKeyboard ?? this.incognitoKeyboard,
     theme: theme ?? this.theme,
     textSize: textSize ?? this.textSize,
+    language: language ?? this.language,
     monochromeChats: monochromeChats ?? this.monochromeChats,
     blockedChats: blockedChats ?? this.blockedChats,
     profileName: profileName ?? this.profileName,
@@ -329,6 +362,7 @@ final class TransportSettings {
     'incognitoKeyboard': '$incognitoKeyboard',
     'theme': theme.name,
     'textSize': textSize.stored,
+    'language': language.name,
     if (monochromeChats.isNotEmpty)
       'monochromeChats': (monochromeChats.toList()..sort()).join(','),
     if (blockedChats.isNotEmpty)
@@ -398,6 +432,10 @@ final class TransportSettings {
       textSize: TextSize.values.firstWhere(
         (t) => t.stored == map['textSize'],
         orElse: () => TextSize.normal,
+      ),
+      language: AppLanguage.values.firstWhere(
+        (l) => l.name == map['language'],
+        orElse: () => AppLanguage.system,
       ),
       monochromeChats: {
         for (final id in (map['monochromeChats'] ?? '').split(','))

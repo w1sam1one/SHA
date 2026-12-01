@@ -12,6 +12,7 @@ import 'package:sha/l10n/texts_sv.dart';
 
 import '../support/in_memory_vault.dart';
 import '../support/no_screen_lock.dart';
+import '../support/phone_language.dart';
 
 /// A vault whose key is gone: every read fails until [reset] is called.
 class _BrokenVault extends InMemoryVault {
@@ -58,6 +59,7 @@ Future<void> _settleCrypto(WidgetTester tester) async {
 }
 
 Future<void> _launch(WidgetTester tester, KeyVault vault) async {
+  swedishPhone(tester);
   await tester.pumpWidget(
     ProviderScope(
       overrides: [

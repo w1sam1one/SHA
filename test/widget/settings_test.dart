@@ -49,6 +49,12 @@ final class _RecordingTransport extends Transport {
 
   @override
   Future<void> deleteAllChats() async => deletes++;
+
+  final List<String> deletedContacts = [];
+
+  @override
+  Future<void> deleteContact(Contact contact) async =>
+      deletedContacts.add(contact.name);
 }
 
 final class _Version implements AppVersionPlatform {
@@ -383,6 +389,42 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text(sv.blockTitle('Jonas')), findsNothing);
     expect(settings.saved.last.isBlocked(peer.hash.hex), isFalse);
+  });
+
+  testWidgets('Chattar: "Radera en kontakt" asks first; "Avbryt" removes '
+      'nothing, "Radera" removes (F17)', (tester) async {
+    final (settings: _, :container) = await pump(
+      tester,
+      const ChatsSettingsPage(),
+    );
+    final transport = container.read(transportProvider) as _RecordingTransport;
+    container
+        .read(contactsProvider.notifier)
+        .add(
+          Contact(
+            identity: PublicIdentity(List.generate(32, (i) => i + 7)),
+            name: 'Jonas',
+            verifiedAt: DateTime(2026),
+          ),
+        );
+    await tester.pumpAndSettle();
+    expect(find.text(sv.deleteContactText), findsOneWidget);
+    final button = find.byTooltip('Radera Jonas');
+    await tester.scrollUntilVisible(button, 100);
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    expect(find.text(sv.deleteContactTitle('Jonas')), findsOneWidget);
+    expect(find.text(sv.deleteContactConfirm('Jonas')), findsOneWidget);
+    await tester.tap(find.text('Avbryt'));
+    await tester.pumpAndSettle();
+    expect(transport.deletedContacts, isEmpty);
+
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(TextButton, 'Radera'));
+    await tester.pumpAndSettle();
+    expect(transport.deletedContacts, ['Jonas']);
+    expect(find.text(sv.deleteContactDone('Jonas')), findsOneWidget);
   });
 
   testWidgets('Om SHA: the version, the fingerprint and the licenses', (
