@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/theme.dart';
 import '../../l10n/app_texts.dart';
+import '../transport/relay_client.dart';
 import '../transport/transport.dart';
 import '../contacts/contacts_store.dart';
 import '../transport/transport_settings.dart';
@@ -61,6 +62,17 @@ class _ServerSettingsPageState extends ConsumerState<ServerSettingsPage> {
         customInterval: Duration(seconds: seconds),
       ),
     );
+  }
+
+  /// Asks for the port where Orbot listens (0019, the owner's answer 4),
+  /// and saves it.
+  Future<void> _choosePort(TransportSettings current) async {
+    final port = await showDialog<int>(
+      context: context,
+      builder: (context) => _TorPortDialog(initial: current.torPort),
+    );
+    if (port == null || !mounted) return;
+    await _save(current.copyWith(torPort: port));
   }
 
   Future<void> _saveAddress(TransportSettings current) async {
@@ -140,6 +152,27 @@ class _ServerSettingsPageState extends ConsumerState<ServerSettingsPage> {
             child: Text(t.serverSave),
           ),
         ),
+        // Tor through Orbot (0019 (T2)): off from the start.
+        SettingsHeading(t.torHeading),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text(t.torUse),
+          value: current.tor,
+          onChanged: _busy ? null : (on) => _save(current.copyWith(tor: on)),
+        ),
+        Text(t.torText, style: TextStyle(color: context.sha.textSecondary)),
+        if (current.tor) ...[
+          const SizedBox(height: 8),
+          Text(t.torPort(current.torPort)),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: _busy ? null : () => _choosePort(current),
+              icon: const Icon(Icons.edit_outlined),
+              label: Text(t.torPortChange),
+            ),
+          ),
+        ],
         SettingsHeading(t.fetchHeading),
         Text(t.fetchText, style: TextStyle(color: context.sha.textSecondary)),
         const SizedBox(height: 8),
@@ -251,6 +284,59 @@ class _CustomIntervalDialogState extends State<_CustomIntervalDialog> {
           errorText: _error,
           errorMaxLines: 3,
         ),
+        onSubmitted: (_) => _done(),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(t.cancel),
+        ),
+        TextButton(onPressed: _done, child: Text(t.save)),
+      ],
+    );
+  }
+}
+
+class _TorPortDialog extends StatefulWidget {
+  const _TorPortDialog({required this.initial});
+
+  final int initial;
+
+  @override
+  State<_TorPortDialog> createState() => _TorPortDialogState();
+}
+
+class _TorPortDialogState extends State<_TorPortDialog> {
+  late final _port = TextEditingController(text: '${widget.initial}');
+  String? _error;
+
+  @override
+  void dispose() {
+    _port.dispose();
+    super.dispose();
+  }
+
+  void _done() {
+    final n = int.tryParse(_port.text.trim());
+    if (n == null || !TorProxy.isAllowedPort(n)) {
+      setState(() => _error = AppTexts.of(context).torPortError);
+      return;
+    }
+    Navigator.of(context).pop(n);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AppTexts.of(context);
+    return AlertDialog(
+      title: Text(t.torPortTitle),
+      content: TextField(
+        controller: _port,
+        autofocus: true,
+        keyboardType: TextInputType.number,
+        // A number: nothing for the keyboard to learn.
+        enableIMEPersonalizedLearning: false,
+        decoration: InputDecoration(errorText: _error, errorMaxLines: 3),
         onSubmitted: (_) => _done(),
       ),
       actions: [

@@ -211,6 +211,10 @@ final class EnTexts extends AppTexts {
   @override
   String get serverBusy =>
       'The server is busy. The app will try again in a while.';
+  @override
+  String get torNoOrbot =>
+      'The app cannot reach Orbot. Start Orbot, or turn off Tor under '
+      'Settings.';
 
   static const String _meetAgain =
       'If it happens again, meet and scan each other\'s QR codes anew.';
@@ -471,6 +475,25 @@ final class EnTexts extends AppTexts {
       'whoever runs the server can still see and save the traffic. We '
       'recommend a VPN if you do not want the server to see your IP '
       'address.';
+  @override
+  String get torHeading => 'Tor';
+  @override
+  String get torUse => 'Use Tor (requires Orbot)';
+  @override
+  String get torText =>
+      'When this is on, the app\'s traffic to the server goes through '
+      'Orbot and the Tor network. The server then sees an address in the '
+      'Tor network instead of your IP address. It still sees when you send '
+      'and fetch, and how large the packets are. If Orbot is not running, '
+      'the app sends and fetches nothing.';
+  @override
+  String torPort(int port) => 'Orbot\'s port: $port';
+  @override
+  String get torPortChange => 'Change port';
+  @override
+  String get torPortTitle => 'Orbot\'s port';
+  @override
+  String get torPortError => 'Enter a number from 1 to 65535.';
   @override
   String get serverAddressLabel => 'Server address';
   @override

@@ -305,6 +305,102 @@ void main() {
     expect(find.text('Adressen är sparad.'), findsOneWidget);
   });
 
+  testWidgets('Server och hämtning: Tor is off from the start, the text says '
+      'what it does, and turning it on is saved (F28, 0019)', (tester) async {
+    final (:settings, container: _) = await pump(
+      tester,
+      const ServerSettingsPage(),
+    );
+    final choice = find.widgetWithText(
+      SwitchListTile,
+      'Använd Tor (kräver Orbot)',
+    );
+    await tester.scrollUntilVisible(
+      choice,
+      100,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(tester.widget<SwitchListTile>(choice).value, isFalse);
+    expect(
+      find.text(
+        'När det här är på går appens trafik till servern genom Orbot och '
+        'Tor-nätet. Servern ser då en adress i Tor-nätet i stället för din '
+        'IP-adress. Den ser fortfarande när du skickar och hämtar, och hur '
+        'stora paketen är. Är Orbot inte igång skickar och hämtar appen '
+        'ingenting.',
+      ),
+      findsOneWidget,
+    );
+    // The port is shown only when Tor is chosen.
+    expect(find.text('Orbots port: 8118'), findsNothing);
+    expect(find.text('Ändra port'), findsNothing);
+
+    await tester.tap(choice);
+    await tester.pumpAndSettle();
+    expect(settings.saved, hasLength(1));
+    expect(settings.saved.last.tor, isTrue);
+    expect(settings.saved.last.torPort, 8118);
+    expect(tester.widget<SwitchListTile>(choice).value, isTrue);
+    expect(find.text('Orbots port: 8118'), findsOneWidget);
+
+    await tester.tap(choice);
+    await tester.pumpAndSettle();
+    expect(settings.saved.last.tor, isFalse);
+    expect(find.text('Orbots port: 8118'), findsNothing);
+  });
+
+  testWidgets('Server och hämtning: Orbot\'s port must be a number from 1 to '
+      '65535, and a good one is saved with Tor still on (F28, 0019)', (
+    tester,
+  ) async {
+    final (:settings, container: _) = await pump(
+      tester,
+      const ServerSettingsPage(),
+      initial: const TransportSettings(tor: true),
+    );
+    await tester.scrollUntilVisible(
+      find.text('Ändra port'),
+      100,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('Ändra port'));
+    await tester.pumpAndSettle();
+    expect(find.text('Orbots port'), findsOneWidget);
+    final field = find.descendant(
+      of: find.byType(AlertDialog),
+      matching: find.byType(TextField),
+    );
+    expect(tester.widget<TextField>(field).controller!.text, '8118');
+    for (final bad in ['0', '65536', '-1', 'x', '', '8118.5']) {
+      await tester.enterText(field, bad);
+      await tester.tap(find.text('Spara'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Skriv ett tal från 1 till 65535.'),
+        findsOneWidget,
+        reason: bad,
+      );
+      expect(settings.saved, isEmpty, reason: bad);
+    }
+    await tester.enterText(field, '9050');
+    await tester.tap(find.text('Spara'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(settings.saved, hasLength(1));
+    expect(settings.saved.last.torPort, 9050);
+    expect(settings.saved.last.tor, isTrue);
+    expect(find.text('Orbots port: 9050'), findsOneWidget);
+
+    // "Avbryt" saves nothing.
+    await tester.tap(find.text('Ändra port'));
+    await tester.pumpAndSettle();
+    await tester.enterText(field, '1234');
+    await tester.tap(find.text('Avbryt'));
+    await tester.pumpAndSettle();
+    expect(settings.saved, hasLength(1));
+    expect(find.text('Orbots port: 9050'), findsOneWidget);
+  });
+
   testWidgets('Integritet: the incognito keyboard is on from the start, and '
       'the lock offers at once, 1, 5 and 15 minutes, 5 chosen', (tester) async {
     final (:settings, container: _) = await pump(

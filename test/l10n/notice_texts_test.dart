@@ -1,6 +1,7 @@
 // 0004 §10: every row gives the approved text.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sha/crypto/crypto.dart';
+import 'package:sha/l10n/texts_en.dart';
 import 'package:sha/l10n/texts_sv.dart';
 
 void main() {
@@ -94,5 +95,23 @@ void main() {
       sv.serverBusy,
       'Servern är upptagen. Appen försöker igen om en stund.',
     );
+  });
+
+  test('the texts of Tor through Orbot (0019)', () {
+    expect(
+      sv.torNoOrbot,
+      'Appen når inte Orbot. Starta Orbot, eller stäng av Tor under '
+      'Inställningar.',
+    );
+    expect(sv.torHeading, 'Tor');
+    expect(sv.torUse, 'Använd Tor (kräver Orbot)');
+    expect(sv.torPort(8118), 'Orbots port: 8118');
+    expect(sv.torPortChange, 'Ändra port');
+    expect(sv.torPortTitle, 'Orbots port');
+    expect(sv.torPortError, 'Skriv ett tal från 1 till 65535.');
+    // The choice is named the same way where it is explained.
+    expect(sv.technical.before.last.lines.join(' '), contains(sv.torUse));
+    const en = EnTexts();
+    expect(en.technical.before.last.lines.join(' '), contains(en.torUse));
   });
 }

@@ -178,6 +178,9 @@ abstract class AppTexts {
   String get serverFull;
   String get serverBusy;
 
+  /// Tor is chosen and the app does not reach Orbot (0019).
+  String get torNoOrbot;
+
   /// One line per kind of failure from [name], collected (0004 §10).
   /// Malformed packets show nothing.
   List<String> failureNotices(String name, OlmFailureCounts counts);
@@ -311,6 +314,15 @@ abstract class AppTexts {
   String get serverAddressError;
   String get serverSave;
   String get serverSaved;
+
+  // Tor via Orbot (0019, "Texter i appen").
+  String get torHeading;
+  String get torUse;
+  String get torText;
+  String torPort(int port);
+  String get torPortChange;
+  String get torPortTitle;
+  String get torPortError;
   String get fetchHeading;
   String get fetchText;
   String fetchInterval(FetchInterval interval);

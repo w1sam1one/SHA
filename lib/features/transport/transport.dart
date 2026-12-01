@@ -35,6 +35,10 @@ enum ServerStatus {
 
   /// No answer. Messages wait in the outbox.
   unavailable,
+
+  /// Tor is chosen and nothing answers where Orbot should listen (0019):
+  /// nothing is sent or fetched, and nothing goes another way.
+  noTor,
 }
 
 /// The network and the clock, swapped in tests.
@@ -845,7 +849,9 @@ class Transport {
   bool _profilesMustWait() {
     if (_isBusy() || _sending != null) return true;
     final status = _ref.read(serverStatusProvider);
-    return status == ServerStatus.unavailable || status == ServerStatus.busy;
+    return status == ServerStatus.unavailable ||
+        status == ServerStatus.noTor ||
+        status == ServerStatus.busy;
   }
 
   /// If [m] is a contact's profile (0015): keeps it, in a vault entry of
@@ -1431,7 +1437,9 @@ class Transport {
       return null;
     } on RelayUnavailable catch (e) {
       if (givenUp != null && givenUp()) return e;
-      _status(ServerStatus.unavailable);
+      _status(
+        e is RelayNoProxy ? ServerStatus.noTor : ServerStatus.unavailable,
+      );
       return e;
     } on RelayBusy catch (e) {
       _busyUntil = _now().add(e.retryAfter);

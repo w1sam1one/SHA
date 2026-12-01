@@ -282,7 +282,7 @@ void main() {
     ];
     expect(shape(technicalEn.before), shape(technicalSv.before));
     expect(shape(technicalEn.after), shape(technicalSv.after));
-    expect(shape(technicalSv.before), [3, 3, 4, 6]);
+    expect(shape(technicalSv.before), [3, 3, 4, 7]);
     expect(shape(technicalSv.after), [2, 1]);
     for (final info in [technicalSv, technicalEn]) {
       for (final text in [
@@ -309,6 +309,18 @@ void main() {
     }
     expect(const SvTexts().technical, same(technicalSv));
     expect(const EnTexts().technical, same(technicalEn));
+    // Tor through Orbot (0019, "Texter i appen"): the app cannot check
+    // that it is Orbot, and Orbot's VPN mode is the other way.
+    expect(
+      technicalSv.before.last.lines,
+      contains(
+        'Med valet "Använd Tor (kräver Orbot)" går trafiken till servern '
+        'genom Orbot på telefonen och Tor-nätet, och aldrig en annan väg. '
+        'Appen kan inte kontrollera att det är Orbot som svarar på '
+        'telefonen. Du kan också använda Orbots VPN-läge i stället för det '
+        'här valet; då kan du inte samtidigt använda en annan VPN-app.',
+      ),
+    );
     // The sentences the owner approved (0002, 0008, 0022).
     expect(
       technicalSv.before.last.lines,

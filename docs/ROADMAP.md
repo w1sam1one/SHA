@@ -120,12 +120,6 @@ PR:erna och att ägaren läser texterna i efterhand (ännu inte i
     länkförhandsvisningar.
 - [ ] **F20 – Inbyggd serveradress i release-bygget**, som går att ändra
   under Inställningar. Efter G2.
-- [ ] **F28 – Tor via Orbot** (0019 (T2)). .onion-servern efter G2.
-  Klart: anslutningen genom Orbot, aldrig direkt, med isolering och
-  längre tidsgräns, och inställningarna sparas (del 1). Kvar: valet i
-  Inställningar, texterna, beskedet när Orbot inte svarar,
-  integritetspolicyn, testprotokollet och förslaget till ändring i 0002
-  (del 2). Riktig Orbot är inte provad: det kräver en telefon.
 - [ ] **F29 – Introduktion via en vän** (0020 (F2)), efter G18, G19 och
   fynden från granskningen. Ägaren mergar PR:en först när kryptoexperten
   har godkänt 0020.
@@ -275,6 +269,6 @@ och på hemsidan, och APK:ns SHA-256 i releasen och på hemsidan (0014,
 
 - iOS.
 - Tor via en .onion-server (0019 (O0), eget underlag efter G2), och flera
-  relays. Tor via Orbot byggs i F28.
+  relays. Tor via Orbot är byggt (F28).
 - Gruppchattar.
 - Ett kvantsäkert lager (frågan till kryptoexperten i 0003).

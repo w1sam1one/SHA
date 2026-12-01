@@ -546,9 +546,15 @@ annat ändras. Märkt `OGRANSKAT (G15)`.
     ett väntande anrop (0019 föreslog väntan plus 20);
   - en trasig sparad inställning stänger aldrig av Tor: bara exakt
     `false`, eller ingenting sparat, betyder av;
-  - **finns inte än (del 2):** valet i Inställningar, texterna,
-    beskedet när Orbot inte svarar, integritetspolicyn och
-    testprotokollet. Tills dess kan ingen slå på Tor i appen;
+  - valet finns under Inställningar › Server och hämtning (del 2), av
+    från början, med porten (1–65535). Svarar ingen på porten blir
+    läget `ServerStatus.noTor`, och chatten säger att appen inte når
+    Orbot. Svarar något på porten men ger ingen tunnel är det ett
+    vanligt "inget svar" (`unavailable`), och chatten visar inget
+    besked, som utan Tor. Meddelandena väntar i båda fallen;
+  - appen frågar inte Android om Orbot är installerat (inget
+    `<queries>` i manifestet, 0019). Valet går därför att slå på utan
+    Orbot; då står beskedet i chatten;
   - **ej verifierat:** allt med riktig Orbot och Tor: att porten tar
     emot `CONNECT` från appen, att olika namn ger olika kretsar genom
     Orbot, och hur lång tid ett anrop tar. Testerna kör mot en låtsad

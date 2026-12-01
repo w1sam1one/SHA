@@ -266,6 +266,18 @@ Det som pågår och är kvar står i `ROADMAP.md`, och loggen i
   Ej verifierat: allt på en riktig telefon (mikrofonen, Androids fråga,
   att ljudet hörs, knappen med TalkBack). Kända gränser står i
   `docs/granskning/ogranskat.md`, "Röstmeddelanden".
+- [x] **F28 – Tor via Orbot** (0019 (T2)), **byggt 2026-12-01** i två
+  PR:er:
+  - del 1: anslutningen genom Orbot (`TorProxy` i `HttpRelayClient`),
+    aldrig direkt, med isolering (I1)/(I2), längre tidsgräns och sparade
+    inställningar;
+  - del 2: valet och porten under Inställningar › Server och hämtning,
+    texterna, beskedet i chatten när appen inte når Orbot
+    (`ServerStatus.noTor`), integritetspolicyn, `data-safety.md`,
+    hemsidans text och testprotokollet (5d).
+  Ej verifierat: allt med riktig Orbot och Tor (testprotokollet 5d,
+  G3). Frågorna 29–31 i `docs/granskning/fragor.md` går till
+  kryptoexperten (G6). .onion-servern får ett eget underlag efter G2.
 
 ### F17, gjorda delpunkter
 
