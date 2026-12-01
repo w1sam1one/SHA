@@ -52,6 +52,17 @@ final class CrashingVault extends InMemoryVault {
     return super.read(name);
   }
 
+  /// While true no entry can be removed, like a file that will not go.
+  bool failDeletes = false;
+
+  @override
+  Future<void> delete(String name) async {
+    if (failDeletes) {
+      throw const CryptoException('delete', CryptoErrorKind.unavailable);
+    }
+    await super.delete(name);
+  }
+
   @override
   Future<void> write(String name, Uint8List value) async {
     final at = failWriteAt;

@@ -34,19 +34,6 @@ String large(int n) => '{"n":$n,"d":"${'x' * 60000}"}';
 
 List<String> texts(int count) => [for (var i = 0; i < count; i++) large(i)];
 
-/// A vault whose deletes can fail, like a file that cannot be removed.
-final class StubbornVault extends CrashingVault {
-  bool failDeletes = false;
-
-  @override
-  Future<void> delete(String name) async {
-    if (failDeletes) {
-      throw const CryptoException('delete', CryptoErrorKind.unavailable);
-    }
-    await super.delete(name);
-  }
-}
-
 void main() {
   group('encryptAll', () {
     test('20 packets go into 20 entries with random names and one write of '
@@ -200,7 +187,7 @@ void main() {
     test(
       'an entry that cannot be removed is no error, and goes later',
       () async {
-        final vault = StubbornVault();
+        final vault = CrashingVault();
         final alice = await Person(vault).start();
         final bob = await Person().start();
         await scan(alice, bob);
