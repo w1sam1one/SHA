@@ -5,6 +5,11 @@ Loggen över paket och körningar, flyttad hit ur
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-12-01 – F17, radera en kontakt, tillägg efter F24a: raderingen tar
+  också bort det kontakten har sagt om sig själv (valvposten och det som
+  visas) och anteckningen om att kontakten har fått din profil. "Radera
+  alla chattar" tar med en profil som väntar i utkorgen, och kontakten
+  antecknas då som att den inte har fått den, så att den skickas igen.
 - 2026-12-01 – F24a, del 2 (0015 (C2)): det egna namnet sparas i
   inställningarna med ett löpnummer, och skickas till varje kontakt vid en
   egen slumpad tid inom en timme från ändringen (från mötet för en ny

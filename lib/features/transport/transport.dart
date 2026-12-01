@@ -309,7 +309,22 @@ class Transport {
     final running = _restoring;
     if (running != null) await running.catchError((_) {});
     _outboxCleared++;
+    // A profile that waits goes with the rest of the outbox. The contact
+    // is noted as not having it, so that it is planned and sent again.
+    await _ref.read(contactsProvider.notifier).ready;
+    final contacts = _ref.read(contactsProvider);
+    final profilesLost = <String>{};
+    for (final out in await olm.outbox()) {
+      if (_messaging.profileIn(out.text) == null) continue;
+      final contact = _contactFor(contacts, out.peer);
+      if (contact != null) profilesLost.add(contact.id);
+    }
     final unsent = (await olm.clearOutbox()).toSet();
+    if (profilesLost.isNotEmpty) {
+      await _ref
+          .read(transportSettingsProvider.notifier)
+          .change((s) => s.withProfileNotSentTo(profilesLost));
+    }
     final removed = <String>{};
     for (final m in await olm.inbox()) {
       // A contact's profile that waits is kept, not removed (0015).
