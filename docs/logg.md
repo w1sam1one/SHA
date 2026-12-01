@@ -5,6 +5,13 @@ Loggen över paket och körningar, flyttad hit ur
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-12-01 – F24b, del 2 (0015 punkt 3 och 6): bilden går i
+  profilmeddelandet (fältet `b`, base64) och sparas hos mottagaren i
+  kontaktens profilpost. Mottagaren läser bara en bild som appen själv
+  skulle skicka (`ProfileImage.check`); annars räknas namnet och numret
+  ändå, utan bild. Den egna bilden ligger bland inställningarna, i
+  tillståndets post. Ingen skärm ännu: del 3. Inga nya anrop i Olm-lagret
+  och ingen ny text i appen.
 - 2026-12-01 – F24b, del 1 (0015 (A1), (D1)): Androids egen bildväljare
   och omgörningen av den valda bilden i Kotlin (`ProfileImageChannel`),
   utan nytt beroende och utan ny behörighet: 256 × 256, JPEG, högst
@@ -14,7 +21,10 @@ Nyast först. En rad per paket eller körning som ändrar något.
   tar inte emot Exif, XMP, IPTC, färgprofil, kommentar eller något efter
   bildens slut. Själva bilddatat och tabellerna kan den inte se in i. Test
   på emulatorn (bara Android 15, API 35) med en bild som har GPS,
-  orientering 6, XMP och IPTC. Inget i appen använder bilden än. Manifestkontrollen stoppar
+  orientering 6, XMP och IPTC. Det Androids kodare själv lägger till
+  före bilddatat (till exempel en färgprofil) tas bort i Kotlin
+  (`withoutExtras`), efter att emulatortestet föll utan det. Inget i appen
+  använder bilden än. Manifestkontrollen stoppar
   nu komponenter från Google Play-tjänster.
 - 2026-12-01 – F24a, del 2 (0015 (C2)): det egna namnet sparas i
   inställningarna med ett löpnummer, och skickas till varje kontakt vid en
