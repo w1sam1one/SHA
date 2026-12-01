@@ -558,6 +558,53 @@ final class ShaOlmService implements OlmService {
     return OlmReceiveResult.message(incoming.toPublic());
   }
 
+  /// OGRANSKAT (G15). The packets are dropped unsent. The sessions are left
+  /// as they are: their chains have moved past the packets, and what 0009
+  /// keeps about the latest packet sent on each (`sent`, `qualified`) only
+  /// changes when the relay has taken a packet.
+  @override
+  Future<List<String>> clearOutbox() => _serial(() async {
+    // No pickle key needed, as for [markSent].
+    final state = await _load();
+    if (state == null || state.outbox.isEmpty) return const [];
+    final ids = [for (final o in state.outbox) o.id];
+    await _save(state.copy()..outbox.clear());
+    return ids;
+  });
+
+  /// OGRANSKAT (G15). The history's vault entries are deleted first and
+  /// the state saved after, as in [_pruneHistory]: a crash leaves at most
+  /// a name the state still lists, never an entry it does not, and the
+  /// contact is then still there to be removed again. Everything else goes
+  /// in the one write of the state. The handled packets' hashes stay their
+  /// 72 hours (they do not say whose they were), and so do the one-time
+  /// keys of ours that the contact was shown. What is removed may stay on
+  /// the flash memory, as for the history (0004 §7).
+  @override
+  Future<void> removeContact(List<int> peer, {Map<String, String>? settings}) =>
+      _serial(() async {
+        final state = await _load();
+        if (state == null) return;
+        final peerKey = _peerKey(peer);
+        final next = state.copy();
+        for (final ref in next.history[peerKey] ?? const <_HistoryRef>[]) {
+          await _vault.delete(ref.name);
+        }
+        next.history.remove(peerKey);
+        // What the contact said about itself (0015) goes the same way.
+        final profile = next.profiles.remove(peerKey);
+        if (profile != null) await _vault.delete(profile);
+        next.contacts.remove(peerKey);
+        next.outbox.removeWhere((o) => o.peer == peerKey);
+        next.inbox.removeWhere((m) => m.peer == peerKey);
+        if (settings != null) {
+          next.settings
+            ..clear()
+            ..addAll(settings);
+        }
+        await _save(next);
+      });
+
   @override
   Future<List<OlmIncoming>> inbox() => _serial(() async {
     final state = await _load();

@@ -271,6 +271,30 @@ final class TransportSettings {
     },
   );
 
+  /// Without anything about the contact (F17, a removed contact): the
+  /// settings keep contacts by ID, which is a hash of the contact's key.
+  TransportSettings withoutContact(String contactId) => copyWith(
+    monochromeChats: {
+      for (final id in monochromeChats)
+        if (id != contactId) id,
+    },
+    blockedChats: {
+      for (final id in blockedChats)
+        if (id != contactId) id,
+    },
+    profileSentTo: {
+      for (final id in profileSentTo)
+        if (id != contactId) id,
+    },
+  );
+
+  /// The contacts with [contactIds] have not got the profile after all:
+  /// it waited in the outbox when the outbox was emptied.
+  TransportSettings withProfileNotSentTo(Set<String> contactIds) =>
+      contactIds.any(profileSentTo.contains)
+      ? copyWith(profileSentTo: profileSentTo.difference(contactIds))
+      : this;
+
   ChatTheme chatTheme(String contactId) => monochromeChats.contains(contactId)
       ? ChatTheme.monochrome
       : ChatTheme.standard;

@@ -5,6 +5,11 @@ Loggen över paket och körningar, flyttad hit ur
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-12-01 – F17, radera en kontakt, tillägg efter F24a: raderingen tar
+  också bort det kontakten har sagt om sig själv (valvposten och det som
+  visas) och anteckningen om att kontakten har fått din profil. "Radera
+  alla chattar" tar med en profil som väntar i utkorgen, och kontakten
+  antecknas då som att den inte har fått den, så att den skickas igen.
 - 2026-12-01 – F25b (0016 (B4)): `POST /v2/fetch` i relayn. Flera
   brevlådor i ett anrop, med markörer, och svaret hålls i högst 25
   sekunder tills ett paket kommer. Tak: 256 brevlådor per anrop, 2 000
@@ -90,6 +95,14 @@ Nyast först. En rad per paket eller körning som ändrar något.
   engelskan slås på i sista delen, när alla texter är flyttade och ägaren
   har godkänt de engelska. Ordvalstestet läser den engelska tabellen med
   den engelska listan över förbjudna ord.
+- 2026-11-30 – F17, radera en kontakt och tömma utkorgen (G15): två nya
+  anrop i Olm-lagret, `removeContact` och `clearOutbox`, märkta
+  `OGRANSKAT (G15)` och listade med frågor i `ogranskat.md`. Ingen ny
+  kryptografi, bara att sparat tas bort. Inställningar › Chattar har fått
+  "Radera en kontakt", och "Radera alla chattar" tar nu också bort det som
+  inte har skickats. En kontakt som raderas medan en hämtning pågår läses
+  inte och sparas inte igen. Nya och ändrade texter står i PR:en för
+  ägarens godkännande.
 - 2026-11-30 – F17 Språk (A), d-7 i F16 (0022): Flutters egna texter är
   på svenska, också på en telefon med ett annat språk
   (`flutter_localizations` ur Flutter 3.47.7, `supportedLocales: [sv]`).

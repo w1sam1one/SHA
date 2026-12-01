@@ -7,8 +7,8 @@ import '../contacts/contacts_store.dart';
 import '../transport/transport.dart';
 import 'settings_page.dart';
 
-/// The chats (F17): "Radera alla chattar". Blocking and removing a contact
-/// come in their own PR.
+/// The chats (F17): "Radera alla chattar", blocking, and removing a
+/// contact.
 class ChatsSettingsPage extends ConsumerStatefulWidget {
   const ChatsSettingsPage({super.key});
 
@@ -54,6 +54,50 @@ class _ChatsSettingsPageState extends ConsumerState<ChatsSettingsPage> {
     } catch (e) {
       if (mounted) {
         setState(() => _error = t.describeError(e));
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _deleteContact(Contact contact) async {
+    final t = AppTexts.of(context);
+    final name = contact.name;
+    final sure = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(t.deleteContactTitle(name)),
+        content: Text(t.deleteContactConfirm(name)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(t.cancel),
+          ),
+          TextButton(
+            style: TextButton.styleFrom(foregroundColor: context.sha.danger),
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(t.delete),
+          ),
+        ],
+      ),
+    );
+    if (sure != true || !mounted) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await ref.read(transportProvider).deleteContact(contact);
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(t.deleteContactDone(name))));
+      }
+    } catch (e) {
+      // Here, not in the text at the top of the page, which may be
+      // scrolled away.
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(t.describeError(e))));
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -147,6 +191,19 @@ class _ChatsSettingsPageState extends ConsumerState<ChatsSettingsPage> {
                   ref.watch(transportSettingsProvider).value?.isBlocked(c.id) ??
                   false,
               onChanged: _busy ? null : (on) => _setBlocked(c, on),
+            ),
+          SettingsHeading(t.deleteContactHeading),
+          SettingsText(t.deleteContactText),
+          for (final c in ref.watch(contactsProvider))
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(c.name),
+              trailing: IconButton(
+                tooltip: t.deleteContact(c.name),
+                color: context.sha.danger,
+                onPressed: _busy ? null : () => _deleteContact(c),
+                icon: const Icon(Icons.delete_outline_rounded),
+              ),
             ),
         ],
       ),

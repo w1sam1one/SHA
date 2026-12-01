@@ -152,6 +152,68 @@ som är valt, var det finns, och vad granskaren ska ta ställning till.
   - ett inkommande meddelandes id i historiken är hashen av paketet, som
     sparas så länge historiken finns (`seen` sparar den bara 72 h).
 
+## G15 – Radera en kontakt och tömma utkorgen
+
+Ägarens ja 2026-11-30 (G15). Ingen ny kryptografi: sparat tas bort, inget
+annat ändras. Märkt `OGRANSKAT (G15)`.
+
+- **Valt:**
+  - `removeContact` tar bort kontakten ur tillståndet med sessionerna, det
+    mötet gav (namn, adresseringsnyckel, tid), felräknarna, de använda
+    engångsnycklarna, det som väntar i utkorgen till kontakten, det lästa
+    men inte visade, historiken och det kontakten har sagt om sig själv
+    (0015). Historikens och profilens valvposter raderas först
+    och tillståndet sparas sedan, i en skrivning, som i `_pruneHistory`.
+    Appens inställningar (blockerad, svartvitt, och att kontakten har fått
+    din profil) rensas i samma skrivning, i tur och ordning med appens
+    andra sparningar av inställningarna.
+  - `clearOutbox` tar bort allt som väntar på att skickas, till alla
+    kontakter ("Radera alla chattar"). Sessionerna lämnas som de är. En
+    profil som väntade där går också; kontakten antecknas då som att den
+    inte har fått profilen, så att den skickas igen.
+- **Var:**
+  - `lib/crypto/src/sha_olm_service.dart:566` (`clearOutbox`), `:584`
+    (`removeContact`)
+  - `lib/crypto/src/olm_service.dart` (`removeContact`, `clearOutbox`)
+  - `lib/features/transport/transport.dart` (`deleteAllChats`,
+    `deleteContact`, och `TransportSettingsStore.removeContact`)
+- **Granska:**
+  - **Paket som aldrig skickas.** Ett paket i utkorgen är redan krypterat,
+    så sessionens kedja har gått förbi det. Kontakten ser en lucka i
+    kedjan, som när relayn tappar ett paket. Räcker Olm:s gräns för luckor
+    (vodozemac: högst 2 000, se 0003) om någon raderar en lång utkorg
+    flera gånger?
+  - **0009 (iv), villkor 2.** En session med ett paket i utkorgen raderas
+    inte. När utkorgen töms faller det skyddet för de paketen. De skickas
+    inte, så kontakten kan inte svara på dem, och `sent` och `qualified`
+    rörs inte. Undantaget är ett paket som redan är på väg till relayn när
+    utkorgen töms: det kan komma fram, `markSent` hittar det sedan inte,
+    och sessionen räknas då inte som skickad på. En session som inte är
+    den valda och redan har varit gammal i 72 timmar kan i det läget
+    raderas fast kontakten kan svara på paketet. Är det godtagbart?
+  - **De använda engångsnycklarna försvinner med kontakten.** Samma
+    QR-kod som redan gav en session kan därför ge en till efter
+    raderingen, om någon har sparat en bild av den. Kontakten har då
+    redan förbrukat nyckeln och kan inte läsa det som skickas på den
+    sessionen (visas som "för sent" hos kontakten). Är det godtagbart,
+    eller ska nycklarna sparas kvar utan kontakten?
+  - **Våra egna engångsnycklar** som kontakten fick vid mötet ligger kvar
+    i kontot tills de används eller rensas efter 30 dagar (0004 §8).
+    Appen hämtar inte längre kontaktens brevlådor, och ett paket som
+    kommer in medan raderingen pågår läses inte
+    (`transport.dart`, `fetch`).
+  - **Det som inte tas bort:** hasharna av behandlade paket (`seen`,
+    72 h, säger inte vems de var), relayns markörer per brevlåda (72 h,
+    brevlåde-ID:n) och det som ligger kvar på flashminnet (som för
+    historiken, §7). Kontakten har kvar sina sessioner och får inget
+    veta; det den skickar ligger hos relayn i högst 48 timmar.
+  - **Ordningen vid krasch:** kraschar appen mellan raderingen av
+    historikposterna och skrivningen av tillståndet finns kontakten kvar
+    med en tom historik, och raderingen kan göras om
+    (`test/crypto/olm_remove_test.dart`). Samma gäller kontaktens profil:
+    posten är borta, tillståndet listar den fortfarande, och den läses då
+    som att kontakten inte har sagt något om sig själv.
+
 ## §7 – Kontaktens egen profil (F24a, 0015 punkt 6)
 
 - **Valt:** det en kontakt har skickat om sig själv (ett eget namn, senare

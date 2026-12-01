@@ -252,6 +252,12 @@ abstract class AppTexts {
   String blockContact(String name);
   String blockTitle(String name);
   String blockConfirm(String name);
+  String get deleteContactHeading;
+  String get deleteContactText;
+  String deleteContact(String name);
+  String deleteContactTitle(String name);
+  String deleteContactConfirm(String name);
+  String deleteContactDone(String name);
 
   // Om SHA.
   String get aboutTitle;

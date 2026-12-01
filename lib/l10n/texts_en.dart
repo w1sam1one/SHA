@@ -325,7 +325,7 @@ final class EnTexts extends AppTexts {
   @override
   String get settingsPrivacyHint => 'The keyboard and the app lock';
   @override
-  String get settingsChatsHint => 'Delete all chats and block';
+  String get settingsChatsHint => 'Delete chats and contacts, block';
   @override
   String get settingsAboutHint => 'Version, fingerprint and licenses';
 
@@ -481,8 +481,29 @@ final class EnTexts extends AppTexts {
   String get deleteAllConfirmText =>
       'All messages in all chats are removed from the app, also those you '
       'have not read. The contacts stay. This cannot be undone.\n\n'
-      'Messages that have not been sent yet stay. They are sent as usual '
-      'and then kept as you have chosen under History.';
+      'What you have written but not sent yet is also removed and is not '
+      'sent.';
+  @override
+  String get deleteContactHeading => 'Delete a contact';
+  @override
+  String get deleteContactText =>
+      'Removes the contact, the chat and the keys from when you met. To '
+      "write to each other again you need to meet and scan each other's "
+      'codes again.';
+  @override
+  String deleteContact(String name) => 'Delete $name';
+  @override
+  String deleteContactTitle(String name) => 'Delete $name?';
+  @override
+  String deleteContactConfirm(String name) =>
+      'The contact, all messages in the chat and the keys from when you met '
+      'are removed from the app, also what you have written but not sent '
+      'yet. This cannot be undone.\n\n'
+      'SHA tells $name nothing. $name still has you as a contact, but the '
+      'app no longer fetches what $name sends. To write to each other again '
+      "you need to meet and scan each other's codes again.";
+  @override
+  String deleteContactDone(String name) => '$name is deleted.';
   @override
   String get deleteAllDone => 'All chats are deleted.';
   @override

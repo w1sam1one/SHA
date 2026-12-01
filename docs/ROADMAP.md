@@ -112,10 +112,9 @@ godkänner ägaren i varje PR, som listar dem.
 ### Paket
 
 - [ ] **F17 – Inställningar**, i flera PR:er:
-  - Chattar: radera en kontakt. Att radera en kontakt, och
-    att "Radera alla chattar" också tar bort det som väntar i utkorgen,
-    kräver nya anrop i Olm-lagret (G15, ägarens ja 2026-11-30). Anropen
-    märks `OGRANSKAT (G15)` och står under "Före första utdelning";
+  - Chattar: radera en kontakt, och "Radera alla chattar" tar också
+    bort det som väntar i utkorgen. **Byggt 2026-11-30** med två nya
+    anrop i Olm-lagret, märkta `OGRANSKAT (G15)`;
   - Språk enligt 0022: (A), Flutters egna texter på svenska (d-7 i
     F16), **byggt 2026-11-30**; sedan (B2), valet Språk med svenska och
     engelska i egna Dart-tabeller (`lib/l10n`), engelska när telefonen
@@ -130,9 +129,8 @@ godkänner ägaren i varje PR, som listar dem.
   under Inställningar. Efter G2.
 - [ ] **F24a – Eget namn och kontaktvyn**, utan bild (0015), i tre PR:er:
   - profilmeddelandet, att ta emot det och lagringen hos mottagaren,
-    **byggt 2026-12-01**. Att radera en kontakt (F17, G15) ska också ta
-    bort kontaktens profilpost: det läggs till i den av de två PR:erna som
-    mergas sist;
+    **byggt 2026-12-01**. Att radera en kontakt (F17, G15) tar också
+    bort kontaktens profilpost (i samma PR som raderingen);
   - det egna namnet och när det skickas (0015 (C2)), **byggt
     2026-12-01**: varje kontakt får det vid en egen slumpad tid inom en
     timme från ändringen, eller från mötet för en ny kontakt, bara medan
@@ -202,9 +200,9 @@ någon annan än ägaren (0003, 0004 §13):
     märkning.
   - Byggs inte i prototypen men står också i listan sist i 0004: §4
     alternativ C och ett yttre lager.
-  - **G15** – de nya anropen i Olm-lagret för att radera en kontakt med
-    dess sessioner och tömma utkorgen (F17), märkta `OGRANSKAT (G15)`
-    och listade i `docs/granskning/ogranskat.md` i samma PR.
+  - **G15** – `removeContact` och `clearOutbox` i Olm-lagret (F17),
+    märkta `OGRANSKAT (G15)`; frågorna står i
+    `docs/granskning/ogranskat.md`, "G15".
   - **0017** – bitarna för bilder och röst (F26a), märkta
     `OGRANSKAT (0017)` och listade i `ogranskat.md` och `fragor.md`, och
     frågan om utfyllnad av antalet bitar.
