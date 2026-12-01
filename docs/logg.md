@@ -7,7 +7,7 @@ Nyast först. En rad per paket eller körning som ändrar något.
 
 - 2026-12-01 – Underlag 0024, notiser utan Google (G22, "Proposed –
   owner decides"): UnifiedPush med ntfy på samma VPS som relayn, vad
-  servern och push-tjänsten då ser, och frågorna 32–38 till
+  servern och push-tjänsten då ser, och frågorna 32–39 till
   kryptoexperten i `fragor.md`. Inget är byggt eller provat. unifiedpush.org
   och docs.ntfy.sh är spärrade i molnmiljön och ej lästa.
 - 2026-12-01 – G19 och G21: `CLAUDE.md` ("Målet") och 0001 D1 har

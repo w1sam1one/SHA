@@ -138,7 +138,7 @@ PR:erna och att ägaren läser texterna i efterhand (ännu inte i
 - **G22 – Notiser utan Google.** Ägaren beslutar 0024 (tolv frågor).
   Förslaget släpper krav 4 i 0004 §3 mot servern för den som slår på
   notiser, och ändrar "ingen push" i "Målet". Kryptoexperten får frågorna
-  32–38 i `docs/granskning/fragor.md` (G6).
+  32–39 i `docs/granskning/fragor.md` (G6).
 
 ## Före första utdelning
 

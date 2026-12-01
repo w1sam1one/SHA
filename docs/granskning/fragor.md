@@ -149,22 +149,32 @@ beslutat än (G22). Ingen kryptografi ändras, men metadata.
 
 32. **Samma telefon.** Är det godtagbart att servern, för den som slår på
     notiser, ser vilka brevlådor som hör till samma telefon och kan följa
-    den från dag till dag (krav 4 i 0004 §3)? Hjälper det att byta
-    push-adress varje dygn, när ntfy-servern ändå ser samma anslutning?
+    den från dag till dag (krav 4 i 0004 §3), också efter att identiteten
+    har återställts? Det gäller också kontakterna, som inte har valt
+    notiser: servern ser deras IP-adress skriva till en telefon som den
+    känner igen. Hjälper det att byta push-adress varje dygn, när
+    ntfy-servern ändå ser samma anslutning?
 33. **IP dygnet runt.** Är det godtagbart att push-servern ser telefonens
     IP-adress hela tiden, också när SHA är stängt? Ska appen kräva eller
     bara rekommendera VPN för den som har notiser på?
 34. **Tiderna.** Signalen visar när telefonen får något. Räcker högst en
     signal per minut, eller behövs fördröjning eller falska signaler?
 35. **Samma maskin.** Är det bättre eller sämre att ntfy står på samma VPS
-    som relayn, jämfört med en egen maskin eller en tredje part?
-36. **Anmälan i förväg.** Appen anmäler brevlådor för kommande dygn (3 i
-    förslaget). Ger det servern något den inte borde ha, och hur många
-    dygn är rimligt?
+    som relayn, jämfört med en egen maskin eller en tredje part? På samma
+    maskin finns ingen tredje part, men allt hamnar hos en ägare.
+36. **Anmälan i förväg.** Appen anmäler dagens brevlådor och de för
+    kommande dygn (3 i förslaget). Ger det servern något den inte borde
+    ha, och hur många dygn är rimligt?
 37. **Okrypterad, tom signal.** Signalen har inget innehåll, och bara
     relayn får skicka (`127.0.0.1`). Är det rätt att då hoppa över Web
-    Push-krypteringen (RFC 8291) och VAPID?
+    Push-krypteringen (RFC 8291) och VAPID, eller ska de användas ändå?
 38. **Mottagaren i appen.** Den är exporterad och godtar signaler med
     rätt token. Det värsta en annan app på telefonen kan göra är att visa
-    en falsk "Nytt meddelande". Är det godtagbart, och ska token ligga i
-    valvet?
+    en falsk "Nytt meddelande". Är det godtagbart? Token kan inte ligga i
+    valvet om notisen ska fungera med låst telefon (Android 12 och
+    senare). Räcker appens egen lagring?
+39. **Anmälan utan konto.** Vem som helst som kan ett brevlåde-ID kan
+    anmäla en adress till det. Räcker reglerna i förslaget (några få
+    adresser per brevlåda, ingen ersätter en annan, avanmälan kräver
+    adressen), och är det godtagbart att en kontakt kan fylla platserna
+    för sin egen chatt?
