@@ -282,7 +282,8 @@ void main() {
     // The next call asks from the marker: nothing comes twice.
     bob.timers.lastWhere((t) => t.isActive).fire();
     await Future<void>.delayed(const Duration(milliseconds: 500));
-    expect(bob.texts, ['Hej Bob']);
+    expect(bob.texts, ['Hej Bob', 'Hej Alice']);
+    expect(alice.texts, ['Hej Bob', 'Hej Alice']);
 
     // Out of the app: the held call is given up at once.
     bob.transport.pause();

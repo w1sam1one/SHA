@@ -505,7 +505,7 @@ void main() {
           (mailbox: mailbox, after: null),
         ], wait: const Duration(seconds: 26)),
       ]) {
-        await expectLater(Future.sync(call), throwsArgumentError);
+        await expectLater(call(), throwsArgumentError);
       }
       expect(server.requests, isEmpty);
     });

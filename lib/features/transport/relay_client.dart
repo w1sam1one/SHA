@@ -229,7 +229,7 @@ final class HttpRelayClient implements RelayClient {
     List<RelayAsk> asks, {
     Duration wait = Duration.zero,
     Future<void>? abort,
-  }) {
+  }) async {
     if (asks.isEmpty ||
         asks.length > maxFetchMailboxes ||
         wait.isNegative ||
@@ -332,7 +332,7 @@ final class HttpRelayClient implements RelayClient {
     Uint8List? body,
     Future<T> Function(HttpClientResponse) read, {
     Map<String, String>? query,
-  }) {
+  }) async {
     if (mailboxId.length != PacketV3.mailboxIdLength) {
       throw ArgumentError.value(mailboxId.length, 'mailboxId');
     }
