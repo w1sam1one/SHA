@@ -270,6 +270,11 @@ abstract class AppTexts {
   String get fetchText;
   String fetchInterval(FetchInterval interval);
 
+  /// Under the choice [FetchInterval.direct], and what goes for the others
+  /// (0016, "Texter i appen").
+  String get fetchDirectText;
+  String get fetchSeparateText;
+
   /// "Var 45:e sekund", "Var 2:a minut", "Varje minut": how an interval is
   /// said in the app.
   String describeInterval(Duration every);

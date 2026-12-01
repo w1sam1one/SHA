@@ -1,4 +1,5 @@
 // P6: the relay client against a small server on this computer.
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -306,5 +307,249 @@ void main() {
       throwsArgumentError,
     );
     expect(server.requests, isEmpty);
+  });
+
+  group('fetchMany (POST /v2/fetch, F25b)', () {
+    final other = Uint8List.fromList(List.generate(16, (i) => 0xf0 + i));
+    const instance = [1, 2, 3, 4, 5, 6, 7, 8];
+    const instanceHex = '0102030405060708';
+    List<int> marker(int n) => [0, 0, 0, 0, 0, 0, 0, n];
+    Uint8List answer(
+      List<(List<int> id, int marker, List<List<int>> packets)> boxes, {
+      int waited = 1,
+      int? count,
+    }) => Uint8List.fromList([
+      ...instance,
+      waited,
+      for (final (id, m, packets) in boxes) ...[
+        ...id,
+        ...marker(m),
+        (count ?? packets.length) >> 8,
+        (count ?? packets.length) & 0xff,
+        ...frames(packets),
+      ],
+    ]);
+
+    test('sends the version, the wait, the instance and each mailbox with '
+        'its marker, and reads the answer', () async {
+      server.handle = (req, _) async => req.response.add(
+        answer([
+          (other, 9, [List.filled(10, 7), List.filled(20, 8)]),
+        ]),
+      );
+      final got = await client.fetchMany([
+        (mailbox: mailbox, after: null),
+        (
+          mailbox: other,
+          after: RelayCursor.tryParse(instanceHex, '0000000000000005'),
+        ),
+        // A marker from another start of the relay: sent as zero.
+        (
+          mailbox: Uint8List(16),
+          after: RelayCursor.tryParse('ffffffffffffffff', '0000000000000007'),
+        ),
+      ], wait: const Duration(seconds: 25));
+      final r = server.requests.single;
+      expect(r.method, 'POST');
+      expect(r.path, '/v2/fetch');
+      expect(r.headers.value('user-agent'), isNull);
+      expect(r.body, [
+        1, 25, 0, 3, ...instance, //
+        ...mailbox, ...marker(0),
+        ...other, ...marker(5),
+        ...Uint8List(16), ...marker(0),
+      ]);
+      expect(got.waited, isTrue);
+      final box = got.boxes.single;
+      expect(box.mailbox, other);
+      expect(box.cursor.stored, '$instanceHex:0000000000000009');
+      expect(box.packets, [List.filled(10, 7), List.filled(20, 8)]);
+    });
+
+    test('an empty answer, and the flag for "did not wait"', () async {
+      server.handle = (req, _) async => req.response.add(answer([], waited: 0));
+      final got = await client.fetchMany([(mailbox: mailbox, after: null)]);
+      expect(got.boxes, isEmpty);
+      expect(got.waited, isFalse);
+      expect(server.requests.single.body.sublist(0, 12), [
+        1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, //
+      ]);
+    });
+
+    test('a broken answer is RelayUnavailable', () async {
+      final good = answer([
+        (mailbox, 1, [List.filled(10, 1)]),
+      ]);
+      for (final (why, body) in [
+        ('too short', good.sublist(0, 8)),
+        ('an unknown flag', answer([], waited: 2)),
+        ('cut in a packet', good.sublist(0, good.length - 1)),
+        ('cut in a head', good.sublist(0, 20)),
+        (
+          'a mailbox not asked for',
+          answer([
+            (
+              other,
+              1,
+              [
+                [1],
+              ],
+            ),
+          ]),
+        ),
+        (
+          'the same mailbox twice',
+          answer([
+            (
+              mailbox,
+              1,
+              [
+                [1],
+              ],
+            ),
+            (
+              mailbox,
+              2,
+              [
+                [2],
+              ],
+            ),
+          ]),
+        ),
+        ('a mailbox with no packets', answer([(mailbox, 1, [])])),
+        (
+          'fewer packets than counted',
+          answer([
+            (
+              mailbox,
+              1,
+              [
+                [1],
+              ],
+            ),
+          ], count: 2),
+        ),
+        (
+          'an empty packet',
+          answer([
+            (mailbox, 1, [<int>[]]),
+          ]),
+        ),
+      ]) {
+        server.handle = (req, _) async => req.response.add(body);
+        await expectLater(
+          client.fetchMany([(mailbox: mailbox, after: null)]),
+          throwsA(isA<RelayUnavailable>()),
+          reason: why,
+        );
+      }
+      server.handle = (req, _) async => req.response.add(good);
+      expect(
+        (await client.fetchMany([(mailbox: mailbox, after: null)])).boxes,
+        hasLength(1),
+      );
+    });
+
+    test('429 is RelayBusy, and other answers RelayUnavailable', () async {
+      server.handle = (req, _) async => req.response
+        ..statusCode = 429
+        ..headers.set('Retry-After', '7');
+      await expectLater(
+        client.fetchMany([(mailbox: mailbox, after: null)]),
+        throwsA(isA<RelayBusy>().having((e) => e.retryAfter.inSeconds, 's', 7)),
+      );
+      for (final code in [204, 400, 404, 413, 503]) {
+        server.handle = (req, _) async => req.response.statusCode = code;
+        await expectLater(
+          client.fetchMany([(mailbox: mailbox, after: null)]),
+          throwsA(isA<RelayUnavailable>()),
+          reason: '$code',
+        );
+      }
+    });
+
+    test('a held call is given up at once when asked, and waits longer '
+        'than the timeout when the server holds it', () async {
+      final release = Completer<void>();
+      server.handle = (req, _) => release.future;
+      final abort = Completer<void>();
+      final watch = Stopwatch()..start();
+      final call = client.fetchMany(
+        [(mailbox: mailbox, after: null)],
+        wait: const Duration(seconds: 25),
+        abort: abort.future,
+      );
+      var done = false;
+      final ended = expectLater(
+        call.whenComplete(() => done = true),
+        throwsA(isA<RelayUnavailable>()),
+      );
+      // Past the client's own timeout of 2 seconds: still waiting.
+      await Future<void>.delayed(const Duration(milliseconds: 2500));
+      expect(done, isFalse);
+      abort.complete();
+      await ended;
+      expect(watch.elapsed, lessThan(const Duration(seconds: 5)));
+      release.complete();
+    });
+
+    test('a call given up before it is connected makes no wait at the '
+        'server (review of #124)', () async {
+      final release = Completer<void>();
+      server.handle = (req, _) => release.future;
+      final watch = Stopwatch()..start();
+      await expectLater(
+        client.fetchMany(
+          [(mailbox: mailbox, after: null)],
+          wait: const Duration(seconds: 25),
+          abort: Future<void>.value(),
+        ),
+        throwsA(isA<RelayUnavailable>()),
+      );
+      expect(watch.elapsed, lessThan(const Duration(seconds: 2)));
+      release.complete();
+    });
+
+    test('the instance given is the one sent, and markers from another '
+        'are sent as zero', () async {
+      server.handle = (req, _) async => req.response.add(answer([]));
+      final got = await client.fetchMany([
+        (
+          mailbox: mailbox,
+          after: RelayCursor.tryParse('ffffffffffffffff', '0000000000000007'),
+        ),
+        (
+          mailbox: other,
+          after: RelayCursor.tryParse(instanceHex, '0000000000000005'),
+        ),
+      ], instance: instanceHex);
+      expect(server.requests.single.body, [
+        1, 0, 0, 2, ...instance, //
+        ...mailbox, ...marker(0),
+        ...other, ...marker(5),
+      ]);
+      expect(got.instance, instanceHex);
+      await expectLater(
+        client.fetchMany([(mailbox: mailbox, after: null)], instance: 'xyz'),
+        throwsArgumentError,
+      );
+    });
+
+    test('no mailbox, too many, a wrong length or too long a wait is '
+        'refused before any request', () async {
+      for (final call in <Future<void> Function()>[
+        () => client.fetchMany([]),
+        () => client.fetchMany([
+          for (var i = 0; i < 257; i++) (mailbox: mailbox, after: null),
+        ]),
+        () => client.fetchMany([(mailbox: Uint8List(15), after: null)]),
+        () => client.fetchMany([
+          (mailbox: mailbox, after: null),
+        ], wait: const Duration(seconds: 26)),
+      ]) {
+        await expectLater(call(), throwsArgumentError);
+      }
+      expect(server.requests, isEmpty);
+    });
   });
 }

@@ -75,7 +75,9 @@ const technicalSv = TechnicalInfo(
             'dygn och skiljer sig per kontakt och riktning. Servern ser '
             'brevlåde-id, paketets storlek, när paketet kom fram, när '
             'du hämtar och din IP-adress. Brevlådor som hämtas från '
-            'samma IP-adress vid ungefär samma tid kan kopplas ihop.',
+            'samma IP-adress vid ungefär samma tid kan kopplas ihop. Med '
+            'valet "Direkt" hämtas alla dina brevlådor i samma fråga, och '
+            'servern ser att de hör ihop även om IP-adressen ändras.',
         'I de första meddelandena till en kontakt, och efter varje '
             'ny skanning, tills kontakten har svarat, står din '
             'Olm-identitetsnyckel okrypterad i paketet (så fungerar '
@@ -92,10 +94,12 @@ const technicalSv = TechnicalInfo(
             'kan ändå se och spara trafiken.',
         'Vi rekommenderar VPN om du inte vill att servern ska se din '
             'IP-adress.',
-        'Appen hämtar bara när den är öppen: en gång inom några '
-            'sekunder när du öppnar den, och sedan varje brevlåda vid en '
-            'egen slumpad tid i varje runda. En runda är det intervall '
-            'du har valt, eller längre om du har många kontakter.',
+        'Appen hämtar bara när den är öppen. Med valet "Direkt" väntar '
+            'en fråga hos servern så länge appen är öppen. Med de andra '
+            'valen hämtar appen en gång inom några sekunder när du öppnar '
+            'den, och sedan varje brevlåda vid en egen slumpad tid i '
+            'varje runda. En runda är det intervall du har valt, eller '
+            'längre om du har många kontakter.',
       ],
     ),
   ],

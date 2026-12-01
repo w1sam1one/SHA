@@ -33,7 +33,9 @@ En server med ett annat program kan spara mer.
 **Vad servern ser:** ett brevlåde-ID per kontakt och riktning, som byts
 varje dygn, paketets storlek,
 när det kom, när du hämtar och din IP-adress. Brevlådor som hämtas från
-samma IP-adress vid ungefär samma tid kan kopplas ihop. I de första
+samma IP-adress vid ungefär samma tid kan kopplas ihop. Väljer du att hämta
+"Direkt" hämtas alla dina brevlådor i samma fråga, och servern ser då att de
+hör ihop även om din IP-adress ändras. I de första
 meddelandena till en kontakt, och efter en ny skanning, tills kontakten har
 svarat, ser servern också en offentlig nyckel som hör till dig och står i din
 QR-kod. De meddelandena kan då kopplas ihop med varandra, också mellan dygn,
@@ -89,7 +91,10 @@ hours. A server running another program may keep more.
 **What the server sees:** a mailbox ID per contact and direction, which
 changes every day, the packet's
 size, when it arrived, when you fetch, and your IP address. Mailboxes
-fetched from the same IP address at about the same time can be linked. In
+fetched from the same IP address at about the same time can be linked. If
+you choose to fetch "Instantly", all your mailboxes are fetched in one
+request, and the server then sees that they belong together even if your IP
+address changes. In
 the first messages to a contact, and after a new scan, until the contact
 has replied, the server also sees a public key that belongs to you and is
 in your QR code. Those messages can then be linked to each other, also

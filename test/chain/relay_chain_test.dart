@@ -88,6 +88,17 @@ final class Counting implements RelayClient {
     calls++;
     return _inner.fetchAfter(mailboxId, after);
   }
+
+  @override
+  Future<RelayFetchMany> fetchMany(
+    List<RelayAsk> asks, {
+    String? instance,
+    Duration wait = Duration.zero,
+    Future<void>? abort,
+  }) {
+    calls++;
+    return _inner.fetchMany(asks, instance: instance, wait: wait, abort: abort);
+  }
 }
 
 /// Alice and Bob on [relay], after meeting.
@@ -227,5 +238,66 @@ void main() {
     await bob.restart();
     await bob.fetchAll();
     expect(bob.texts, ['vänta på mig']);
+  });
+
+  test('the fast mode (0016 (B4), F25c): both apps wait at the relay, and a '
+      'message is there within 2 seconds', () async {
+    final relay = await RelayProcess.start();
+    final (alice, bob) = await onRelay(relay);
+    for (final app in [alice, bob]) {
+      await app.container
+          .read(transportSettingsProvider.notifier)
+          .save(
+            TransportSettings(
+              server: relay.uri,
+              interval: FetchInterval.direct,
+            ),
+          );
+      app.transport.resume();
+    }
+    addTearDown(() {
+      alice.transport.pause();
+      bob.transport.pause();
+    });
+    // Both calls are held at the relay now.
+    await Future<void>.delayed(const Duration(milliseconds: 500));
+    expect(alice.timers.where((t) => t.isActive), isEmpty);
+    expect(bob.timers.where((t) => t.isActive), isEmpty);
+
+    Future<Duration> arrives(App to, int count) async {
+      final watch = Stopwatch()..start();
+      while (to.messages.length < count &&
+          watch.elapsed < const Duration(seconds: 10)) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+      return watch.elapsed;
+    }
+
+    await alice.send('Hej Bob');
+    expect(await arrives(bob, 1), lessThan(const Duration(seconds: 2)));
+    expect(bob.texts, ['Hej Bob']);
+    // Bob's next call is planned, not made: the timers here are fake.
+    expect(bob.timers.where((t) => t.isActive), hasLength(1));
+
+    await bob.send('Hej Alice');
+    expect(await arrives(alice, 2), lessThan(const Duration(seconds: 2)));
+    expect(alice.texts, ['Hej Bob', 'Hej Alice']);
+
+    // The next call asks from the marker: nothing comes twice.
+    bob.timers.lastWhere((t) => t.isActive).fire();
+    await Future<void>.delayed(const Duration(milliseconds: 500));
+    expect(bob.texts, ['Hej Bob', 'Hej Alice']);
+    expect(alice.texts, ['Hej Bob', 'Hej Alice']);
+    expect(
+      bob.timers.where((t) => t.isActive),
+      isEmpty,
+      reason: 'held again: the marker was used',
+    );
+
+    // Out of the app: the held call is given up at once.
+    bob.transport.pause();
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    expect(bob.timers.where((t) => t.isActive), isEmpty);
+    expect(bob.status, ServerStatus.ok);
   });
 }

@@ -5,6 +5,28 @@ Loggen över paket och körningar, flyttad hit ur
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-12-01 – F25c, del 2 (0016, fråga 2): valet "Direkt (medan appen är
+  öppen)" ersätter 5, 10 och 30 sekunder, och ett eget värde är minst en
+  minut. Sparade val på 5–59 sekunder läses som "Direkt", som de redan
+  betedde sig efter del 1. Under valet står vad servern då ser, och samma
+  sak står i "Teknisk information", integritetspolicyn, butikstexterna,
+  Data safety och README. Varningen om för täta hämtningar visas inte för
+  "Direkt" upp till 85 kontakter. Ägaren godkänner texterna i PR:en.
+- 2026-12-01 – F25c, del 1 (0016 (B4)): appen använder `POST /v2/fetch`.
+  Med ett intervall under en minut (5, 10, 30 s och egna värden) frågar
+  appen efter alla brevlådor i ett anrop, varje kontakts äldsta först, och
+  servern håller svaret i högst 25 sekunder. Nästa anrop följer tidigast
+  en sekund efter det förra; efter ett tomt svar som servern inte väntade
+  med, eller ett fel, pausar appen 30 sekunder. `pause()` avbryter anropet
+  som väntar. Fler än 256 brevlådor (85 kontakter): varje brevlåda för
+  sig, som förut. De längre intervallen hämtar som förut men ger varje
+  kontakts brevlådor tiderna äldst först (fråga 10). Texterna och
+  integritetspolicyn säger ännu inget om snabbläget; det är del 2, och
+  delarna mergas ihop. En relay utan `/v2/fetch` ger "servern svarar inte"
+  i snabbläget. Granskningen fann tre allvarliga fel, som är rättade:
+  efter en omstart av relayn kunde en gammal markör få varje anrop att
+  lämna ut allt igen, ett anrop som avbröts medan det anslöt blev kvar hos
+  servern, och en paus medan markörerna lästes stoppade inte anropet.
 - 2026-12-01 – F24b, del 3 (0015 punkt 1 och 7, (B1)): bilden under
   "Om dig" (välj, byt, ta bort med fråga först) och kontaktens bild i
   kontaktvyn, under namnet du gav och märkt som inte kontrollerad. En vald

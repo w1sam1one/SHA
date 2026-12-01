@@ -114,6 +114,8 @@ kontakt, och efter en ny skanning, tills den har svarat, din
 Olm-identitetsnyckel (som står i din QR-kod), och samma ratchet-nyckel som
 binder ihop samtalet mellan dygn. Har servern sett båda QR-koderna kan den
 alltså se vem som skriver till vem (`docs/granskning/hotmodell.md`).
+Med valet "Direkt" hämtar appen alla brevlådor i samma fråga, och servern
+ser då att de hör ihop även om IP-adressen ändras (0016).
 Texten fylls ut till fem fasta storlekar innan Olm krypterar den. Detaljer i
 `lib/crypto/README.md` och `relay/README.md`.
 

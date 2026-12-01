@@ -73,7 +73,10 @@ const technicalEn = TechnicalInfo(
             'differs per contact and direction. The server sees the mailbox '
             'ID, the size of the packet, when the packet arrived, when you '
             'fetch and your IP address. Mailboxes fetched from the same IP '
-            'address at about the same time can be linked together.',
+            'address at about the same time can be linked together. With '
+            'the choice "Instantly" all your mailboxes are fetched in one '
+            'request, and the server sees that they belong together even '
+            'if the IP address changes.',
         'In the first messages to a contact, and after every new scan, '
             'until the contact has answered, your Olm identity key stands '
             'unencrypted in the packet (that is how Olm works). The server '
@@ -91,10 +94,13 @@ const technicalEn = TechnicalInfo(
             'still see and save the traffic.',
         'We recommend a VPN if you do not want the server to see your IP '
             'address.',
-        'The app only fetches while it is open: once within a few seconds '
-            'when you open it, and then each mailbox at a random time of '
-            'its own in every round. A round is the interval you have '
-            'chosen, or longer if you have many contacts.',
+        'The app only fetches while it is open. With the choice '
+            '"Instantly" a request waits at the server for as long as the '
+            'app is open. With the other choices the app fetches once '
+            'within a few seconds when you open it, and then each mailbox '
+            'at a random time of its own in every round. A round is the '
+            'interval you have chosen, or longer if you have many '
+            'contacts.',
       ],
     ),
   ],

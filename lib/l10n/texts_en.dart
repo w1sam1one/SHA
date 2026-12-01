@@ -332,7 +332,9 @@ final class EnTexts extends AppTexts {
   String get settingsNoServer => 'No server is set';
   @override
   String settingsServerSummary(String host, Duration every) =>
-      '$host · ${describeInterval(every).toLowerCase()}';
+      every < FetchInterval.shortest
+      ? '$host · instantly'
+      : '$host · ${describeInterval(every).toLowerCase()}';
   @override
   String get settingsAppearanceHint => 'Theme, text size and language';
   @override
@@ -422,15 +424,24 @@ final class EnTexts extends AppTexts {
       'then as often as you choose here. No notifications.';
   @override
   String fetchInterval(FetchInterval interval) => switch (interval) {
-    FetchInterval.s5 => 'Every 5 seconds',
-    FetchInterval.s10 => 'Every 10 seconds',
-    FetchInterval.s30 => 'Every 30 seconds',
+    FetchInterval.direct => 'Instantly (while the app is open)',
     FetchInterval.one => 'Every minute',
     FetchInterval.five => 'Every 5 minutes',
     FetchInterval.fifteen => 'Every 15 minutes',
     FetchInterval.sixty => 'Every hour',
     FetchInterval.custom => 'Custom value',
   };
+  @override
+  String get fetchDirectText =>
+      'The app keeps one request open at the server and fetches all your '
+      'mailboxes in that request. New messages are fetched as soon as the '
+      'server has them, while the app is open. The server then sees that '
+      'the mailboxes belong together, even if your IP address changes, and '
+      'that goes for your contacts\' mailboxes to you too.';
+  @override
+  String get fetchSeparateText =>
+      'With every choice except "Instantly" each mailbox is fetched by '
+      'itself, at a random time.';
   @override
   String describeInterval(Duration every) {
     final seconds = every.inSeconds;
@@ -447,10 +458,10 @@ final class EnTexts extends AppTexts {
   @override
   String get customIntervalTitle => 'Custom value';
   @override
-  String get customIntervalHint => 'Number of seconds, at least 5';
+  String get customIntervalHint => 'Number of seconds, at least 60';
   @override
   String get customIntervalError =>
-      'Enter a number of seconds, from 5 to 86,400 (one day).';
+      'Enter a number of seconds, from 60 to 86,400 (one day).';
   @override
   String fetchTooOften(int contacts, Duration real) =>
       'You have $contacts ${contacts == 1 ? 'contact' : 'contacts'}. '
