@@ -14,7 +14,8 @@ Nyast först. En rad per paket eller körning som ändrar något.
   Instansen står också i anropet (avvikelse från 0016, se
   `relay/README.md`). nginx-exemplet och `DRIFT.md` har fått blocket och
   de höjda gränserna, som inte är provade. Appen använder det inte än
-  (F25c).
+  (F25c). Granskningen fann att programmet avslutades innan de väntande
+  hann få svar vid avstängning; `run` väntar nu på `Shutdown`.
 - 2026-12-01 – F24b, del 2 (0015 punkt 3 och 6): bilden går i
   profilmeddelandet (fältet `b`, base64) och sparas hos mottagaren i
   kontaktens profilpost. Mottagaren läser bara en bild som appen själv

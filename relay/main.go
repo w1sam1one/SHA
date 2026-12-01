@@ -51,6 +51,10 @@ func run(ctx context.Context, args []string, logger *log.Logger, ready func(port
 	cfg.trustedProxies = proxies
 	cfg.limits.maxMailboxBytes = *mailboxMiB << 20
 	cfg.limits.maxTotalBytes = *totalMiB << 20
+	// The count of packets per mailbox is two bytes in a fetch of several.
+	if cfg.limits.maxPacketsPerMailbox > maxFetchPacketsPerMailbox {
+		return errors.New("config: max-packets-per-mailbox must be at most 65535")
+	}
 	if cfg.maxWaiting < 0 || cfg.maxWaitingPer < 1 {
 		return errors.New("config: max-waiting must not be negative and max-waiting-per-client must be positive")
 	}
@@ -69,7 +73,12 @@ func run(ctx context.Context, args []string, logger *log.Logger, ready func(port
 
 	stop := make(chan struct{})
 	go r.janitor(stop)
+	// Serve returns as soon as Shutdown is called, but Shutdown is what
+	// waits for the requests in flight, among them the held ones that it
+	// wakes: run must not return (and the process end) before it is done.
+	shutdownDone := make(chan struct{})
 	go func() {
+		defer close(shutdownDone)
 		<-ctx.Done()
 		shutdown, done := context.WithTimeout(context.Background(), shutdownTimeout)
 		defer done()
@@ -89,6 +98,9 @@ func run(ctx context.Context, args []string, logger *log.Logger, ready func(port
 	}
 
 	err = srv.Serve(ln)
+	if errors.Is(err, http.ErrServerClosed) {
+		<-shutdownDone
+	}
 	close(stop)
 	r.logCounters()
 	logger.Print("stopped: all stored packets are discarded")

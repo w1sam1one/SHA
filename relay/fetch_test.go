@@ -6,9 +6,11 @@ import (
 	"encoding/binary"
 	"encoding/hex"
 	"io"
+	"log"
 	"net/http"
 	"net/http/httptest"
 	"runtime"
+	"strings"
 	"testing"
 	"time"
 )
@@ -163,6 +165,13 @@ func TestFetchManyGivesNewPacketsPerMailbox(t *testing.T) {
 		t.Fatalf("packets of A: %q", got.boxes[1].packets)
 	}
 	curA, curB := got.boxes[1].cursor, got.boxes[0].cursor
+
+	// A request that may wait but gets packets at once leaves nothing
+	// registered.
+	rec := tr.do(http.MethodPost, "/v2/fetch", fetchBody(maxFetchWait, tr.instanceNumber(), boxAsk{idA, 0}), "")
+	if got := decodeFetch(t, rec.Body.Bytes()); len(got.boxes) != 1 || tr.registered() != 0 || tr.waitingNow() != 0 {
+		t.Fatalf("answered at once: %d boxes, %d registered", len(got.boxes), tr.registered())
+	}
 
 	// With the markers nothing comes again. Mutation: a marker one too low
 	// would give the last packet twice, as the line below shows.
@@ -602,4 +611,12 @@ func TestMemoryOfHeldRequests(t *testing.T) {
 		t.Error("still registered")
 	}
 	runtime.KeepAlive(bodies)
+}
+
+func TestMaxPacketsPerMailboxFitsTheCount(t *testing.T) {
+	err := run(context.Background(), []string{"-addr", "127.0.0.1:0", "-max-packets-per-mailbox", "65536"},
+		log.New(io.Discard, "", 0), nil)
+	if err == nil || !strings.Contains(err.Error(), "max-packets-per-mailbox") {
+		t.Fatalf("run: %v", err)
+	}
 }

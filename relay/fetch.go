@@ -53,6 +53,9 @@ const (
 	fetchDidNotWait = 0
 	fetchWaited     = 1
 
+	// maxFetchPacketsPerMailbox is what the two bytes of the count hold.
+	maxFetchPacketsPerMailbox = 1<<16 - 1
+
 	defaultMaxWaiting          = 2000
 	defaultMaxWaitingPerClient = 50
 )
@@ -224,23 +227,33 @@ func (r *relay) handleFetch(w http.ResponseWriter, req *http.Request) {
 	results := r.store.fetch(items, r.cfg.now(), maxFetchResponse-fetchResponseHeaderLen, held)
 	if len(results) == 0 && held != nil {
 		r.stats.held.Add(1)
-		timer := time.NewTimer(time.Duration(wait) * r.cfg.waitUnit)
-		select {
-		case <-held.wake:
-		case <-timer.C:
-		case <-r.waiting.closing:
-			waited = fetchDidNotWait
-		case <-req.Context().Done():
+		gone := r.hold(req, items, held, wait, &waited)
+		if gone {
 			// The app went away (pause): nobody to answer.
-			timer.Stop()
-			r.store.forget(items, held)
 			return
 		}
-		timer.Stop()
-		r.store.forget(items, held)
 		results = r.store.fetch(items, r.cfg.now(), maxFetchResponse-fetchResponseHeaderLen, nil)
 	}
 	r.writeFetch(w, waited, results)
+}
+
+// hold waits until a packet comes to one of the mailboxes, the time is up
+// or the relay shuts down (then waited is set to fetchDidNotWait). True if
+// the app went away meanwhile. However it ends, the registration in the
+// store is taken away.
+func (r *relay) hold(req *http.Request, items []fetchItem, held *waiter, wait int, waited *byte) (gone bool) {
+	defer r.store.forget(items, held)
+	timer := time.NewTimer(time.Duration(wait) * r.cfg.waitUnit)
+	defer timer.Stop()
+	select {
+	case <-held.wake:
+	case <-timer.C:
+	case <-r.waiting.closing:
+		*waited = fetchDidNotWait
+	case <-req.Context().Done():
+		return true
+	}
+	return false
 }
 
 const fetchResponseHeaderLen = 8 + 1

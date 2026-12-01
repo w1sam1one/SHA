@@ -44,7 +44,7 @@ Flaggor (`go run . -h`):
 | `-rate-limit` | `120` | Anrop per klient och minut. |
 | `-max-waiting` | `2000` | Hämtningar som får vänta samtidigt (`/v2/fetch`). `0` = ingen väntar. |
 | `-max-waiting-per-client` | `50` | Hämtningar som får vänta samtidigt per klient. |
-| `-max-packets-per-mailbox` | `1000` | Paket per brevlåda. |
+| `-max-packets-per-mailbox` | `1000` | Paket per brevlåda, högst 65 535. |
 | `-max-mailbox-mib` | `8` | MiB per brevlåda. |
 | `-max-total-mib` | `512` | MiB för alla paket tillsammans. |
 
@@ -145,6 +145,13 @@ Svaret:
   cirka 34 KiB per anrop i värsta fall. Med 30 brevlådor per anrop (10
   kontakter) är det betydligt mindre (ej mätt). Anslutningarna och deras
   buffertar i Go:s HTTP-server och i nginx kommer utöver och är inte mätta.
+- **Stackarna** för de väntande anropens goroutiner (minst 8 KiB var i en
+  riktig server) ingår inte i mätningen, som bara läser heapen.
+- **Kända begränsningar:** den som har 40 adresser (eller 40 IPv6-nät) kan
+  hålla alla 2 000 platser; då får alla andra svar direkt och pausar. Ett
+  anrop utan väntan med 256 brevlådor kostar mer än ett `GET` men räknas
+  som ett anrop mot spamgränsen (mätt: låset hålls i upp till cirka 12 ms
+  med 1 000 små paket i varje brevlåda).
 - **Vad den som frågar får veta:** samma som med `GET` och markör, för de
   brevlådor den kan ID:t till, och dessutom i samma ögonblick som ett paket
   kommer.
