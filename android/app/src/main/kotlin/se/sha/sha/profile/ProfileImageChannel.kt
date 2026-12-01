@@ -21,8 +21,8 @@ import java.nio.ByteBuffer
 import java.util.concurrent.Executors
 
 /**
- * The user's own picture (F24b, 0015 (A1) and (D1)), with Android's own
- * API and no library.
+ * The user's own picture (F24b, 0015 (A1) and (D1)) and a picture in a
+ * chat (F26b, 0017), with Android's own API and no library.
  *
  * `pick` opens Android's picture chooser: the photo picker where the phone
  * has it, otherwise the document chooser (Android 9 and 10). Neither needs
@@ -39,34 +39,50 @@ import java.util.concurrent.Executors
  * of its own (such as a colour profile) is left out. The original is never
  * saved.
  *
+ * `pickLarge` and `remakeLarge` do the same for a picture in a chat
+ * ([Shape.LARGE]): the whole picture, not cut, made smaller only if its
+ * long side is over 1 600, at the quality 80. If the file is over 960 000
+ * bytes the quality is lowered step by step, and then the size.
+ *
  * Errors give a fixed code only, never details of the file.
  */
 class ProfileImageChannel(private val activity: Activity) : MethodChannel.MethodCallHandler {
     private val worker = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
     private var waiting: MethodChannel.Result? = null
+    private var waitingShape = Shape.PROFILE
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
-            "pick" -> pick(result)
-            "remake" -> {
-                val bytes = call.arguments as? ByteArray
-                if (bytes == null) {
-                    result.error(UNREADABLE, null, null)
-                } else {
-                    remakeLater(result) { bytes }
-                }
-            }
+            "pick" -> pick(result, Shape.PROFILE)
+            "pickLarge" -> pick(result, Shape.LARGE)
+            "remake" -> remakeGiven(call, result, Shape.PROFILE)
+            "remakeLarge" -> remakeGiven(call, result, Shape.LARGE)
             else -> result.notImplemented()
         }
     }
 
-    private fun pick(result: MethodChannel.Result) {
+    private fun remakeGiven(call: MethodCall, result: MethodChannel.Result, shape: Shape) {
+        // The bytes, or a map with the bytes and a lower limit for the
+        // file's size ("maxBytes"): the tests use it to reach the step
+        // that makes the picture smaller. It can never raise the limit.
+        val arguments = call.arguments
+        val bytes = arguments as? ByteArray ?: (arguments as? Map<*, *>)?.get("bytes") as? ByteArray
+        val lower = (arguments as? Map<*, *>)?.get("maxBytes") as? Int
+        if (bytes == null || (lower != null && lower < 1)) {
+            result.error(UNREADABLE, null, null)
+        } else {
+            remakeLater(result, shape, minOf(lower ?: shape.maxBytes, shape.maxBytes)) { bytes }
+        }
+    }
+
+    private fun pick(result: MethodChannel.Result, shape: Shape) {
         if (waiting != null) {
             result.error(BUSY, null, null)
             return
         }
         waiting = result
+        waitingShape = shape
         for (intent in choosers()) {
             try {
                 @Suppress("DEPRECATION") // the activity is a plain FlutterActivity
@@ -106,14 +122,20 @@ class ProfileImageChannel(private val activity: Activity) : MethodChannel.Method
             result.success(null) // the user chose nothing
             return true
         }
-        remakeLater(result) { read(uri) }
+        val shape = waitingShape
+        remakeLater(result, shape, shape.maxBytes) { read(uri) }
         return true
     }
 
-    private fun remakeLater(result: MethodChannel.Result, bytes: () -> ByteArray) {
+    private fun remakeLater(
+        result: MethodChannel.Result,
+        shape: Shape,
+        maxBytes: Int,
+        bytes: () -> ByteArray,
+    ) {
         worker.execute {
             val answer = try {
-                remake(bytes())
+                remake(bytes(), shape, maxBytes)
             } catch (e: Throwable) {
                 // Also OutOfMemoryError: a picture is never worth a crash.
                 null
@@ -140,19 +162,36 @@ class ProfileImageChannel(private val activity: Activity) : MethodChannel.Method
         }
     }
 
+    /** What a remade picture is like. */
+    enum class Shape(
+        /** The side of a square, or the longest side otherwise. */
+        val side: Int,
+        val maxBytes: Int,
+        /** Cut to a square from the middle and scaled to [side]. */
+        val square: Boolean,
+        val qualities: List<Int>,
+    ) {
+        PROFILE(256, 11_000, true, listOf(90, 80, 70, 60, 50, 40, 30, 20, 10, 5, 1)),
+        LARGE(1600, 960_000, false, listOf(80, 70, 60, 50, 40, 30)),
+    }
+
     companion object {
         const val NAME = "se.sha.sha/profile_image"
-        const val SIDE = 256
-        const val MAX_BYTES = 11_000
-        private val QUALITIES = listOf(90, 80, 70, 60, 50, 40, 30, 20, 10, 5, 1)
         private const val MAX_PIXELS = 16_000_000L
         private const val MAX_SOURCE = 32 * 1024 * 1024
+
+        /** A large picture is never made smaller than this on its long side. */
+        private const val MIN_SIDE = 64
         private const val REQUEST = 0x5AA2
         private const val UNREADABLE = "unreadable"
         private const val BUSY = "busy"
         private const val NO_CHOOSER = "no_chooser"
 
-        fun remake(source: ByteArray): ByteArray {
+        fun remake(
+            source: ByteArray,
+            shape: Shape = Shape.PROFILE,
+            maxBytes: Int = shape.maxBytes,
+        ): ByteArray {
             val decoded = ImageDecoder.decodeBitmap(
                 ImageDecoder.createSource(ByteBuffer.wrap(source)),
             ) { decoder, info, _ ->
@@ -162,44 +201,89 @@ class ProfileImageChannel(private val activity: Activity) : MethodChannel.Method
                 // A file that is cut off is refused, not shown in part.
                 decoder.setOnPartialImageListener { false }
                 // A big photo is read smaller at once: at least twice the
-                // side that is kept, so the scaling below stays sharp.
-                val small = minOf(info.size.width, info.size.height)
+                // side that is kept, so the scaling below stays sharp. For
+                // a square that is the short side, which fills it.
+                val edge = if (shape.square) {
+                    minOf(info.size.width, info.size.height)
+                } else {
+                    maxOf(info.size.width, info.size.height)
+                }
                 var sample = 1
-                while (small / (sample * 2) >= SIDE * 2) sample *= 2
+                while (edge / (sample * 2) >= shape.side * 2) sample *= 2
                 // A very long picture is read smaller still, so that it
                 // never takes more than about 64 MB.
                 val pixels = info.size.width.toLong() * info.size.height.toLong()
                 while (pixels / (sample.toLong() * sample) > MAX_PIXELS) sample *= 2
                 decoder.setTargetSampleSize(sample)
             }
-            val side = minOf(decoded.width, decoded.height)
-            if (side < 1) throw IllegalStateException()
-            val left = (decoded.width - side) / 2
-            val top = (decoded.height - side) / 2
-            val square = Bitmap.createBitmap(SIDE, SIDE, Bitmap.Config.ARGB_8888)
-            val canvas = Canvas(square)
+            try {
+                if (decoded.width < 1 || decoded.height < 1) throw IllegalStateException()
+                var limit = shape.side
+                while (true) {
+                    val drawn = draw(decoded, limit, shape.square)
+                    val drawnSide = maxOf(drawn.width, drawn.height)
+                    try {
+                        for (quality in shape.qualities) {
+                            val out = ByteArrayOutputStream()
+                            if (!drawn.compress(Bitmap.CompressFormat.JPEG, quality, out)) {
+                                throw IllegalStateException()
+                            }
+                            val bare = withoutExtras(out.toByteArray())
+                            if (bare.size <= maxBytes) return bare
+                        }
+                    } finally {
+                        drawn.recycle()
+                    }
+                    // Still too large at the lowest quality. A square keeps
+                    // its size; any other picture is made smaller.
+                    if (shape.square) throw IllegalStateException()
+                    // From the side it had, which may be under the limit.
+                    limit = minOf(limit, drawnSide) * 3 / 4
+                    if (limit < MIN_SIDE) throw IllegalStateException()
+                }
+            } finally {
+                decoded.recycle()
+            }
+        }
+
+        /**
+         * [decoded] drawn on white. A square: cut from the middle and
+         * scaled to [limit] x [limit]. Otherwise: the whole picture, made
+         * smaller if its long side is over [limit], and never larger.
+         */
+        private fun draw(decoded: Bitmap, limit: Int, square: Boolean): Bitmap {
+            val from: Rect
+            val width: Int
+            val height: Int
+            if (square) {
+                val side = minOf(decoded.width, decoded.height)
+                val left = (decoded.width - side) / 2
+                val top = (decoded.height - side) / 2
+                from = Rect(left, top, left + side, top + side)
+                width = limit
+                height = limit
+            } else {
+                from = Rect(0, 0, decoded.width, decoded.height)
+                val long = maxOf(decoded.width, decoded.height)
+                if (long <= limit) {
+                    width = decoded.width
+                    height = decoded.height
+                } else {
+                    width = maxOf(1, (decoded.width.toLong() * limit / long).toInt())
+                    height = maxOf(1, (decoded.height.toLong() * limit / long).toInt())
+                }
+            }
+            val drawn = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(drawn)
             // JPEG has no transparency: white under a picture that has.
             canvas.drawColor(Color.WHITE)
             canvas.drawBitmap(
                 decoded,
-                Rect(left, top, left + side, top + side),
-                Rect(0, 0, SIDE, SIDE),
+                from,
+                Rect(0, 0, width, height),
                 Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG),
             )
-            decoded.recycle()
-            try {
-                for (quality in QUALITIES) {
-                    val out = ByteArrayOutputStream()
-                    if (!square.compress(Bitmap.CompressFormat.JPEG, quality, out)) {
-                        throw IllegalStateException()
-                    }
-                    val bare = withoutExtras(out.toByteArray())
-                    if (bare.size <= MAX_BYTES) return bare
-                }
-                throw IllegalStateException()
-            } finally {
-                square.recycle()
-            }
+            return drawn
         }
 
         /**
@@ -229,7 +313,7 @@ class ProfileImageChannel(private val activity: Activity) : MethodChannel.Method
                 val length = (at(i + 2) shl 8) or at(i + 3)
                 if (length < 2 || i + 2 + length > jpeg.size) throw IllegalStateException()
                 // The header, the tables and the frame. The app's own check
-                // (`ProfileImage.check`) decides what is accepted.
+                // (`CleanJpeg`) decides what is accepted.
                 val kept = marker == 0xE0 || marker == 0xDB || marker == 0xDD ||
                     marker in 0xC0..0xCF
                 if (kept) out.write(jpeg, i, 2 + length)
