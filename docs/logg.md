@@ -5,15 +5,15 @@ Loggen över paket och körningar, flyttad hit ur
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-12-01 – `CLAUDE.md`, "Ägarens beslut" 4–6: Claude mergar också
+  PR:er som skriver in ägarens egna beslut i Målet, Ägarens beslut eller
+  Aldrig, och PR:er med nya texter i appen. Inte det som står sist under
+  Aldrig. F29 mergar ägaren, efter G18.
 - 2026-12-01 – Underlag 0024, notiser utan Google (G22, "Proposed –
   owner decides"): UnifiedPush med ntfy på samma VPS som relayn, vad
   servern och push-tjänsten då ser, och frågorna 32–39 till
   kryptoexperten i `fragor.md`. Inget är byggt eller provat. unifiedpush.org
   och docs.ntfy.sh är spärrade i molnmiljön och ej lästa.
-- 2026-12-01 – `CLAUDE.md`, "Ägarens beslut" 4 och 5: Claude mergar
-  också PR:er som skriver in ägarens egna beslut i Målet, Ägarens beslut
-  och Aldrig, och PR:er med nya texter i appen. Inte det som står sist
-  under Aldrig, och inte F29 före G18.
 - 2026-12-01 – G19 och G21: `CLAUDE.md` ("Målet") och 0001 D1 har
   undantaget för presenterade kontakter (0020), och intervallen i "Målet"
   och 0002 stämmer med appen (#126). Ägaren sa 2026-12-01 att Claude

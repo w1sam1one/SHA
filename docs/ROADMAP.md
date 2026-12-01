@@ -15,6 +15,8 @@ Arbetssätt (ägarens instruktion 2026-11-16, utöver `CLAUDE.md`):
 - PR:er som förbereder utdelningen, till exempel butikstexter och
   versionsnummer i fas 3, mergar Claude (`CLAUDE.md`, "Ägarens beslut",
   punkt 3, 2026-11-19). Själva utdelningen gör bara ägaren ("Aldrig").
+- PR:er som skriver in ägarens egna beslut i de skyddade avsnitten i
+  `CLAUDE.md` mergar Claude (punkt 4, 2026-12-01).
 - Vid varje grind skriver Claude steg för steg, på enkel svenska, vad ägaren
   ska göra.
 - Nya val som ändrar säkerheten blir beslutsunderlag och grindar, som
@@ -109,7 +111,7 @@ när ägaren har godkänt dem. Video tas senare.
 sedan F17 (radera, språk) och paketen nedan i tur. Texterna i appen
 listas i varje PR. Ägaren sa 2026-12-01 att Claude mergar också de
 PR:erna och att ägaren läser texterna i efterhand
-(`CLAUDE.md`, beslut 5).
+(`CLAUDE.md`, "Ägarens beslut", punkt 5).
 
 ### Paket
 
