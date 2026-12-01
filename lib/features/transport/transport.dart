@@ -146,6 +146,10 @@ class FailureTick extends Notifier<int> {
 
 final failureTickProvider = NotifierProvider<FailureTick, int>(FailureTick.new);
 
+/// One of a contact's mailboxes to fetch. [age] is 0 for today's, 1 for
+/// yesterday's and 2 for the day before's.
+typedef InboxMailbox = ({Contact contact, Uint8List mailbox, int age});
+
 /// Sends the outbox and fetches the contacts' mailboxes, only while the app
 /// is open (0002, 0004 §9 (b)).
 ///
@@ -249,6 +253,15 @@ class Transport {
     _openingPending = 0;
     _cancelTimers();
     _cancelProfileTimers();
+    _abortFast();
+  }
+
+  /// Gives up the call that waits at the server (0016): the app is no
+  /// longer in front, or a new round takes over.
+  void _abortFast() {
+    final abort = _fastAbort;
+    _fastAbort = null;
+    if (abort != null && !abort.isCompleted) abort.complete();
   }
 
   void dispose() => pause();
@@ -633,14 +646,25 @@ class Transport {
         null) {
       return;
     }
-    final packets = got.packets;
     // Blocked while the fetch was on its way: nothing is read. Fetching
     // removes nothing from the server, so the packets wait there as for
     // any blocked contact (review of #98).
     if ((await _blocked()).contains(contact.id)) return;
+    await _readBox(contact, olm.identityKey, key, got.packets, got.cursor);
+  }
+
+  /// Reads every packet fetched from one mailbox ([key], hex), and then
+  /// saves its new marker.
+  Future<void> _readBox(
+    Contact contact,
+    Uint8List identityKey,
+    String key,
+    List<Uint8List> packets,
+    RelayCursor? cursor,
+  ) async {
     for (final packet in packets) {
       try {
-        await _receive(contact, olm.identityKey, packet);
+        await _receive(contact, identityKey, packet);
       } catch (_) {
         // The call may have saved although it threw (olm_service.dart): the
         // message is read back from the inbox and shown now, not at the
@@ -657,9 +681,9 @@ class Transport {
     // (0016, F25a). Only when something came, so an empty mailbox costs no
     // write. If saving fails, the packets come again and are known by
     // their hashes (0004 §6).
-    final cursor = got.cursor;
-    if (cursor != null && packets.isNotEmpty && cursor != after) {
-      (await _cursors())[key] = cursor;
+    final cursors = await _cursors();
+    if (cursor != null && packets.isNotEmpty && cursor != cursors[key]) {
+      cursors[key] = cursor;
       try {
         await _crypto.olm.saveRelayCursor(key, cursor.stored);
       } catch (_) {}
@@ -722,6 +746,7 @@ class Transport {
 
   void _restart() {
     _cancelTimers();
+    _abortFast();
     final generation = ++_generation;
     if (_running) unawaited(_round(generation));
   }
@@ -759,7 +784,7 @@ class Transport {
         return;
       }
       _quietly(sendPending());
-      final mailboxes = <({Contact contact, Uint8List mailbox})>[];
+      final mailboxes = <InboxMailbox>[];
       // The first round after start waits for the saved contacts.
       await _ref.read(contactsProvider.notifier).ready;
       // A blocked contact's mailboxes are left out of the round, so it is
@@ -768,11 +793,19 @@ class Transport {
       final blocked = await _blocked();
       for (final c in _ref.read(contactsProvider)) {
         if (c.olm == null || blocked.contains(c.id)) continue;
-        for (final m in await _messaging.inboxMailboxes(c)) {
-          mailboxes.add((contact: c, mailbox: m));
+        // Listed newest first: today's, yesterday's, the day before's.
+        for (final (age, m) in (await _messaging.inboxMailboxes(c)).indexed) {
+          mailboxes.add((contact: c, mailbox: m, age: age));
         }
       }
       if (!current()) return;
+      if (isFast(next, mailboxes.length)) {
+        next = await _fastRound(mailboxes, current);
+        return;
+      }
+      // With the longer intervals each contact's mailboxes are fetched
+      // oldest first, at the times drawn for them (0016, the owner's
+      // answer 10): a packet from yesterday is read before today's.
       // The round when the app opens is short; the next one is normal. A
       // round that ends before this point keeps `_opening`, on purpose: at
       // every start the settings listener restarts the first round while
@@ -791,7 +824,7 @@ class Transport {
       next = round.length;
       _openingPending = opening ? round.requests.length : 0;
       final timer = _ref.read(transportTimerProvider);
-      for (final r in round.requests) {
+      for (final r in oldestFirst(round.requests)) {
         _timers.add(
           timer(r.at, () {
             if (opening && _openingPending > 0) _openingPending--;
@@ -805,6 +838,138 @@ class Transport {
       if (server != null && current()) {
         _timers.add(_ref.read(transportTimerProvider)(next, _restart));
       }
+    }
+  }
+
+  /// The fast mode (0016 (B4), F25c): with an interval under a minute the
+  /// app asks for all the mailboxes in one call, and the server holds the
+  /// answer until a packet comes. The interval itself is then not used.
+  ///
+  /// With more [mailboxes] than one call takes (85 contacts' worth), the
+  /// app fetches each one by itself as with the longer intervals, and the
+  /// round is as long as that needs.
+  static bool isFast(Duration interval, [int mailboxes = 0]) =>
+      interval < fastBelow && mailboxes <= HttpRelayClient.maxFetchMailboxes;
+  static const Duration fastBelow = Duration(minutes: 1);
+
+  /// How long the server is asked to hold a call (relay/fetch.go).
+  static const Duration fastWait = HttpRelayClient.maxFetchWait;
+
+  /// The pause after an empty answer that the server did not hold, and
+  /// after a call that failed: otherwise the app would ask in a tight loop
+  /// (0016, the owner's answer 7).
+  static const Duration fastPause = Duration(seconds: 30);
+
+  /// The shortest time from one call to the next, whatever the server
+  /// answers: with the sends, the app stays under the server's limit of
+  /// 120 calls a minute.
+  static const Duration fastGap = Duration(seconds: 1);
+
+  /// Completed by [pause]: the call that waits at the server is given up.
+  Completer<void>? _fastAbort;
+
+  /// The times of [requests], given to each contact's mailboxes oldest
+  /// first (0016, the owner's answer 10). Which contact has which times is
+  /// as random as before.
+  static List<({InboxMailbox item, Duration at})> oldestFirst(
+    List<({InboxMailbox item, Duration at})> requests,
+  ) {
+    final byContact = <String, List<({InboxMailbox item, Duration at})>>{};
+    for (final r in requests) {
+      byContact.putIfAbsent(r.item.contact.id, () => []).add(r);
+    }
+    final out = <({InboxMailbox item, Duration at})>[];
+    for (final own in byContact.values) {
+      final times = [for (final r in own) r.at]..sort();
+      final oldest = [for (final r in own) r.item]
+        ..sort((a, b) => b.age.compareTo(a.age));
+      for (final (i, item) in oldest.indexed) {
+        out.add((item: item, at: times[i]));
+      }
+    }
+    return out..sort((a, b) => a.at.compareTo(b.at));
+  }
+
+  /// One call in the fast mode: every mailbox in [mailboxes], each
+  /// contact's oldest first, with the markers. Returns how long to wait
+  /// before the next round.
+  Future<Duration> _fastRound(
+    List<InboxMailbox> mailboxes,
+    bool Function() current,
+  ) async {
+    _opening = false;
+    _openingPending = 0;
+    _lastRoundAt = _now();
+    final client = _client();
+    if (client == null || mailboxes.isEmpty) return fastPause;
+    if (_isBusy()) return _busyFor();
+    final cursors = await _cursors();
+    final asks = <RelayAsk>[];
+    final owners = <String, Contact>{};
+    for (final m in _eachOldestFirst(mailboxes)) {
+      final key = _hexOf(m.mailbox);
+      owners[key] = m.contact;
+      asks.add((mailbox: m.mailbox, after: cursors[key]));
+    }
+    final abort = _fastAbort = Completer<void>();
+    final started = _now();
+    late RelayFetchMany got;
+    // A call that was given up says nothing about the server.
+    final failed = await _call(
+      () async => got = await client.fetchMany(
+        asks,
+        wait: fastWait,
+        abort: abort.future,
+      ),
+      givenUp: () => abort.isCompleted,
+    );
+    if (identical(_fastAbort, abort)) _fastAbort = null;
+    // Given up by a pause, or a new round has started: nothing is read.
+    if (abort.isCompleted || !current()) return fastPause;
+    if (failed != null) return _isBusy() ? _busyFor() : fastPause;
+    final blocked = await _blocked();
+    final boxes = {for (final box in got.boxes) _hexOf(box.mailbox): box};
+    // Read in the order asked, oldest first, whatever order the server
+    // answered in.
+    for (final ask in asks) {
+      final key = _hexOf(ask.mailbox);
+      final box = boxes[key];
+      final contact = owners[key];
+      final olm = contact?.olm;
+      // Blocked while the call was on its way: nothing is read (as
+      // [fetch]).
+      if (box == null ||
+          contact == null ||
+          olm == null ||
+          blocked.contains(contact.id)) {
+        continue;
+      }
+      await _readBox(contact, olm.identityKey, key, box.packets, box.cursor);
+      if (!current()) return fastPause;
+    }
+    if (got.boxes.isEmpty && !got.waited) return fastPause;
+    final took = _now().difference(started);
+    return took >= fastGap ? Duration.zero : fastGap - took;
+  }
+
+  /// Until the server's `Retry-After` has passed.
+  Duration _busyFor() {
+    final until = _busyUntil;
+    if (until == null) return fastPause;
+    final wait = until.difference(_now());
+    return wait > fastGap ? wait : fastGap;
+  }
+
+  /// [mailboxes] by contact, each contact's oldest first.
+  static Iterable<InboxMailbox> _eachOldestFirst(
+    List<InboxMailbox> mailboxes,
+  ) sync* {
+    final byContact = <String, List<InboxMailbox>>{};
+    for (final m in mailboxes) {
+      byContact.putIfAbsent(m.contact.id, () => []).add(m);
+    }
+    for (final own in byContact.values) {
+      yield* own..sort((a, b) => b.age.compareTo(a.age));
     }
   }
 
@@ -835,20 +1000,24 @@ class Transport {
 
   /// Runs one request. Returns null if the server answered as hoped, or
   /// what went wrong; a failure also sets the status.
-  Future<RelayException?> _call(Future<void> Function() request) async {
+  Future<RelayException?> _call(
+    Future<void> Function() request, {
+    bool Function()? givenUp,
+  }) async {
     try {
       await request();
       _status(ServerStatus.ok);
       return null;
+    } on RelayUnavailable catch (e) {
+      if (givenUp != null && givenUp()) return e;
+      _status(ServerStatus.unavailable);
+      return e;
     } on RelayBusy catch (e) {
       _busyUntil = _now().add(e.retryAfter);
       _status(ServerStatus.busy);
       return e;
     } on RelayFull catch (e) {
       _status(ServerStatus.full);
-      return e;
-    } on RelayUnavailable catch (e) {
-      _status(ServerStatus.unavailable);
       return e;
     }
   }

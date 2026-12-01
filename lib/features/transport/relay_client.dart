@@ -43,6 +43,41 @@ abstract interface class RelayClient {
   /// an earlier start of the relay. The answer has the marker to fetch from
   /// next time, or null from a relay without markers.
   Future<RelayFetch> fetchAfter(Uint8List mailboxId, RelayCursor? after);
+
+  /// `POST /v2/fetch` (0016 (B4), F25b): the new packets of several
+  /// mailboxes in one call. If nothing is new, the relay holds the answer
+  /// for up to [wait], until a packet comes to one of them. The answer has
+  /// the mailboxes with new packets, in the order of [asks].
+  ///
+  /// When [abort] completes, the call is given up at once (the app is no
+  /// longer in front), and throws [RelayUnavailable].
+  Future<RelayFetchMany> fetchMany(
+    List<RelayAsk> asks, {
+    Duration wait = Duration.zero,
+    Future<void>? abort,
+  });
+}
+
+/// One mailbox in [RelayClient.fetchMany], and the marker to fetch from.
+typedef RelayAsk = ({Uint8List mailbox, RelayCursor? after});
+
+/// One mailbox with new packets, and the marker to fetch from next time.
+typedef RelayBox = ({
+  Uint8List mailbox,
+  RelayCursor cursor,
+  List<Uint8List> packets,
+});
+
+/// The answer to [RelayClient.fetchMany].
+final class RelayFetchMany {
+  const RelayFetchMany(this.boxes, {required this.waited});
+
+  final List<RelayBox> boxes;
+
+  /// False if a wait was asked for and the relay answered at once anyway
+  /// (too many are waiting, or it is shutting down). After an empty answer
+  /// like that the app pauses before it asks again.
+  final bool waited;
 }
 
 /// The relay's marker for one mailbox (relay/README.md, 0016 F25a): the
@@ -121,6 +156,14 @@ final class HttpRelayClient implements RelayClient {
   /// bytes per packet (relay/limits.go).
   static const int maxResponseBytes = (8 << 20) + 4 * 1000;
 
+  /// The most mailboxes in one [fetchMany], and the longest wait
+  /// (relay/fetch.go).
+  static const int maxFetchMailboxes = 256;
+  static const Duration maxFetchWait = Duration(seconds: 25);
+
+  /// The largest answer to [fetchMany] read (relay/fetch.go).
+  static const int maxFetchManyBytes = 8 << 20;
+
   /// Used when `429` has no usable `Retry-After`.
   static const Duration defaultRetryAfter = Duration(seconds: 60);
   static const Duration maxRetryAfter = Duration(hours: 1);
@@ -181,6 +224,104 @@ final class HttpRelayClient implements RelayClient {
             : {'after': after.cursor, 'instance': after.instance},
       );
 
+  @override
+  Future<RelayFetchMany> fetchMany(
+    List<RelayAsk> asks, {
+    Duration wait = Duration.zero,
+    Future<void>? abort,
+  }) {
+    if (asks.isEmpty ||
+        asks.length > maxFetchMailboxes ||
+        wait.isNegative ||
+        wait > maxFetchWait) {
+      throw ArgumentError.value(asks.length, 'asks');
+    }
+    // One instance for the whole call: the first marker's. A marker from
+    // another start of the relay means nothing, and is sent as 0.
+    final instance = asks
+        .map((a) => a.after?.instance)
+        .firstWhere((i) => i != null, orElse: () => null);
+    final body = BytesBuilder(copy: false)
+      ..addByte(1)
+      ..addByte(wait.inSeconds)
+      ..addByte(asks.length >> 8)
+      ..addByte(asks.length & 0xff)
+      ..add(_unhex(instance ?? _zero));
+    for (final ask in asks) {
+      if (ask.mailbox.length != PacketV3.mailboxIdLength) {
+        throw ArgumentError.value(ask.mailbox.length, 'mailbox');
+      }
+      final after = ask.after;
+      body
+        ..add(ask.mailbox)
+        ..add(
+          _unhex(
+            after != null && after.instance == instance ? after.cursor : _zero,
+          ),
+        );
+    }
+    return _send(
+      'POST',
+      '/v2/fetch',
+      body.takeBytes(),
+      (response) async {
+        if (response.statusCode != HttpStatus.ok) {
+          await response.drain<void>();
+          throw const RelayUnavailable();
+        }
+        return _many(await _readAll(response, maxFetchManyBytes), {
+          for (final a in asks) _hex(a.mailbox),
+        });
+      },
+      // The relay may hold the answer for the whole wait.
+      timeout: timeout + wait,
+      abort: abort,
+    );
+  }
+
+  static const _zero = '0000000000000000';
+
+  /// The answer to `POST /v2/fetch` (relay/README.md): the instance (8),
+  /// whether the relay waited (1), and for each mailbox with new packets
+  /// its ID (16), marker (8), count (2) and the packets as in `GET`. Only
+  /// mailboxes that were asked for, each at most once.
+  static RelayFetchMany _many(Uint8List body, Set<String> asked) {
+    if (body.length < 9 || body[8] > 1) throw const RelayUnavailable();
+    final data = ByteData.sublistView(body);
+    final instance = _hex(Uint8List.sublistView(body, 0, 8));
+    final boxes = <RelayBox>[];
+    var at = 9;
+    while (at < body.length) {
+      const head = PacketV3.mailboxIdLength + 8 + 2;
+      if (body.length - at < head) throw const RelayUnavailable();
+      final mailbox = body.sublist(at, at + PacketV3.mailboxIdLength);
+      final cursor = RelayCursor.tryParse(
+        instance,
+        _hex(Uint8List.sublistView(body, at + 16, at + 24)),
+      );
+      final count = data.getUint16(at + 24);
+      at += head;
+      if (cursor == null || count == 0 || !asked.remove(_hex(mailbox))) {
+        throw const RelayUnavailable();
+      }
+      final packets = <Uint8List>[];
+      for (var i = 0; i < count; i++) {
+        if (body.length - at < 4) throw const RelayUnavailable();
+        final length = data.getUint32(at);
+        at += 4;
+        if (length == 0 ||
+            length > PacketV3.maxPacketSize ||
+            length > body.length - at) {
+          throw const RelayUnavailable();
+        }
+        packets.add(body.sublist(at, at + length));
+        at += length;
+      }
+      boxes.add((mailbox: mailbox, cursor: cursor, packets: packets));
+    }
+    return RelayFetchMany(boxes, waited: body[8] == 1);
+  }
+
   /// The relay's headers for the marker (relay/README.md).
   static const cursorHeader = 'sha-cursor';
   static const instanceHeader = 'sha-instance';
@@ -191,23 +332,42 @@ final class HttpRelayClient implements RelayClient {
     Uint8List? body,
     Future<T> Function(HttpClientResponse) read, {
     Map<String, String>? query,
-  }) async {
+  }) {
     if (mailboxId.length != PacketV3.mailboxIdLength) {
       throw ArgumentError.value(mailboxId.length, 'mailboxId');
     }
+    return _send(
+      method,
+      '/v1/mailbox/${_hex(mailboxId)}',
+      body,
+      read,
+      query: query,
+      timeout: timeout,
+    );
+  }
+
+  Future<T> _send<T>(
+    String method,
+    String path,
+    Uint8List? body,
+    Future<T> Function(HttpClientResponse) read, {
+    Map<String, String>? query,
+    required Duration timeout,
+    Future<void>? abort,
+  }) async {
     final client = _newClient()
       ..userAgent = null
-      ..connectionTimeout = timeout
+      ..connectionTimeout = this.timeout
       ..idleTimeout = Duration.zero
       ..autoUncompress = false;
+    // Given up: the connection is closed, and the call ends as any other
+    // that got no answer.
+    abort?.then((_) => client.close(force: true)).ignore();
     try {
       return await () async {
         final request = await client.openUrl(
           method,
-          server.replace(
-            path: '/v1/mailbox/${_hex(mailboxId)}',
-            queryParameters: query,
-          ),
+          server.replace(path: path, queryParameters: query),
         );
         request
           ..persistentConnection = false
@@ -247,14 +407,17 @@ final class HttpRelayClient implements RelayClient {
     return wait > maxRetryAfter ? maxRetryAfter : wait;
   }
 
-  static Future<Uint8List> _readAll(HttpClientResponse response) async {
-    if (response.contentLength > maxResponseBytes) {
+  static Future<Uint8List> _readAll(
+    HttpClientResponse response, [
+    int most = maxResponseBytes,
+  ]) async {
+    if (response.contentLength > most) {
       throw const RelayUnavailable();
     }
     final out = BytesBuilder(copy: false);
     await for (final chunk in response) {
       out.add(chunk);
-      if (out.length > maxResponseBytes) throw const RelayUnavailable();
+      if (out.length > most) throw const RelayUnavailable();
     }
     return out.takeBytes();
   }
@@ -284,4 +447,10 @@ final class HttpRelayClient implements RelayClient {
 
   static String _hex(Uint8List bytes) =>
       [for (final b in bytes) b.toRadixString(16).padLeft(2, '0')].join();
+
+  /// 16 hex digits as 8 bytes.
+  static Uint8List _unhex(String hex) => Uint8List.fromList([
+    for (var i = 0; i < hex.length; i += 2)
+      int.parse(hex.substring(i, i + 2), radix: 16),
+  ]);
 }

@@ -30,6 +30,9 @@ final class FakeRelay implements RelayClient {
   RelayException? failFetch;
   int fetches = 0;
 
+  /// The mailboxes (hex) fetched one by one, in order.
+  final List<String> fetched = [];
+
   /// Runs once, inside the next drop or fetch, before it answers: a test
   /// can change something while a call is on its way.
   Future<void> Function()? duringDrop;
@@ -54,6 +57,7 @@ final class FakeRelay implements RelayClient {
   @override
   Future<List<Uint8List>> fetch(Uint8List mailboxId) async {
     fetches++;
+    fetched.add(hex(mailboxId));
     final during = duringFetch;
     duringFetch = null;
     await during?.call();
@@ -88,6 +92,68 @@ final class FakeRelay implements RelayClient {
         all.length.toRadixString(16).padLeft(16, '0'),
       ),
     );
+  }
+
+  /// What [fetchMany] was asked, call by call, and the waits asked for.
+  final List<List<RelayAsk>> manyAsks = [];
+  final List<Duration> manyWaits = [];
+
+  /// What the next answers of [fetchMany] say about having waited.
+  bool waited = true;
+
+  /// While set, [fetchMany] is held, as at the server, until it is
+  /// completed or the call is given up.
+  Completer<void>? hold;
+
+  /// Calls of [fetchMany] that were given up.
+  int aborted = 0;
+
+  @override
+  Future<RelayFetchMany> fetchMany(
+    List<RelayAsk> asks, {
+    Duration wait = Duration.zero,
+    Future<void>? abort,
+  }) async {
+    manyAsks.add(asks);
+    manyWaits.add(wait);
+    final during = duringFetch;
+    duringFetch = null;
+    await during?.call();
+    final e = failFetch;
+    failFetch = null;
+    if (e != null) throw e;
+    final held = hold;
+    if (held != null) {
+      var gaveUp = false;
+      await Future.any([
+        held.future,
+        if (abort != null) abort.then((_) => gaveUp = true),
+      ]);
+      if (gaveUp) {
+        aborted++;
+        throw const RelayUnavailable();
+      }
+    }
+    final out = <RelayBox>[];
+    for (final ask in asks) {
+      final all = boxes[hex(ask.mailbox)] ?? const <Uint8List>[];
+      final after = ask.after;
+      final from = after == null || after.instance != instance
+          ? 0
+          : int.parse(after.cursor, radix: 16).clamp(0, all.length);
+      if (from == all.length) continue;
+      handedOut += all.length - from;
+      out.add((
+        mailbox: ask.mailbox,
+        cursor: RelayCursor.tryParse(
+          instance,
+          all.length.toRadixString(16).padLeft(16, '0'),
+        )!,
+        packets: all.sublist(from),
+      ));
+    }
+    // Newest first, unlike the asks: the app sorts, not the server.
+    return RelayFetchMany(out.reversed.toList(), waited: waited);
   }
 }
 

@@ -5,6 +5,18 @@ Loggen över paket och körningar, flyttad hit ur
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-12-01 – F25c, del 1 (0016 (B4)): appen använder `POST /v2/fetch`.
+  Med ett intervall under en minut (5, 10, 30 s och egna värden) frågar
+  appen efter alla brevlådor i ett anrop, varje kontakts äldsta först, och
+  servern håller svaret i högst 25 sekunder. Nästa anrop följer tidigast
+  en sekund efter det förra; efter ett tomt svar som servern inte väntade
+  med, eller ett fel, pausar appen 30 sekunder. `pause()` avbryter anropet
+  som väntar. Fler än 256 brevlådor (85 kontakter): varje brevlåda för
+  sig, som förut. De längre intervallen hämtar som förut men ger varje
+  kontakts brevlådor tiderna äldst först (fråga 10). Texterna och
+  integritetspolicyn säger ännu inget om snabbläget; det är del 2, och
+  delarna mergas ihop. Klienten är körd mot en riktig relay här; resten är
+  testat i CI.
 - 2026-12-01 – F25b (0016 (B4)): `POST /v2/fetch` i relayn. Flera
   brevlådor i ett anrop, med markörer, och svaret hålls i högst 25
   sekunder tills ett paket kommer. Tak: 256 brevlådor per anrop, 2 000

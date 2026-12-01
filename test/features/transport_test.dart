@@ -2,6 +2,7 @@
 // 507 and 429, duplicates, failures (0004 §10), restarting, and the
 // rounds of 0004 §9 (b). Needs the native library
 // (tool/build_native_host.sh).
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -671,8 +672,7 @@ void main() {
     expect(alice.timers.take(4).where((t) => t.isActive), isEmpty);
   });
 
-  test('a value of its own sets the round, and so do 5 seconds with one '
-      'contact (F19)', () async {
+  test('a value of its own from a minute sets the round (F19)', () async {
     final (alice, _) = await met();
     alice.transport.resume();
     await pumpEventQueue();
@@ -681,16 +681,16 @@ void main() {
         TransportSettings(
           server: Uri.parse('https://server.test'),
           interval: FetchInterval.custom,
-          customInterval: const Duration(seconds: 45),
+          customInterval: const Duration(seconds: 90),
         ),
-        const Duration(seconds: 45),
+        const Duration(seconds: 90),
       ),
       (
         TransportSettings(
           server: Uri.parse('https://server.test'),
-          interval: FetchInterval.s5,
+          interval: FetchInterval.one,
         ),
-        const Duration(seconds: 5),
+        const Duration(minutes: 1),
       ),
     ]) {
       await alice.container
@@ -1163,6 +1163,304 @@ void main() {
   });
 
   // F25a (0016): the relay's marker per mailbox.
+  group('the fast mode (0016 (B4), F25c)', () {
+    Future<void> fast(App app, [FetchInterval interval = FetchInterval.s5]) =>
+        app.container
+            .read(transportSettingsProvider.notifier)
+            .save(TransportSettings(server: app.server, interval: interval));
+
+    List<FakeTimer> active(App app) => [
+      for (final t in app.timers)
+        if (t.isActive) t,
+    ];
+
+    test('an interval under a minute is the fast mode, a minute is not', () {
+      for (final i in [
+        FetchInterval.s5,
+        FetchInterval.s10,
+        FetchInterval.s30,
+      ]) {
+        expect(Transport.isFast(i.duration!), isTrue, reason: '$i');
+      }
+      expect(Transport.isFast(const Duration(seconds: 59)), isTrue);
+      expect(Transport.isFast(FetchInterval.one.duration!), isFalse);
+      expect(Transport.isFast(FetchInterval.five.duration!), isFalse);
+      // More mailboxes than one call takes: each by itself, as before.
+      const s5 = Duration(seconds: 5);
+      expect(Transport.isFast(s5, HttpRelayClient.maxFetchMailboxes), isTrue);
+      expect(
+        Transport.isFast(s5, HttpRelayClient.maxFetchMailboxes + 1),
+        isFalse,
+      );
+      expect(HttpRelayClient.maxFetchMailboxes, 256);
+    });
+
+    test("one call with every mailbox, each contact's oldest first, held "
+        'for 25 seconds; no call per mailbox', () async {
+      final (alice, bob) = await met();
+      await fast(bob);
+      bob.transport.resume();
+      await pumpEventQueue();
+      final relay = bob.relay;
+      expect(relay.manyAsks, hasLength(1));
+      expect(relay.manyWaits, [const Duration(seconds: 25)]);
+      expect(relay.fetches, 0);
+      final newestFirst = await bob.messaging.inboxMailboxes(bob.peer);
+      expect(
+        [for (final a in relay.manyAsks.single) hex(a.mailbox)],
+        [for (final m in newestFirst.reversed) hex(m)],
+      );
+      // Only the next call is planned, a second after this one.
+      expect(active(bob).single.after, Transport.fastGap);
+      expect(bob.status, ServerStatus.ok);
+
+      await alice.send('snabbt');
+      active(bob).single.fire();
+      await pumpEventQueue();
+      expect(relay.manyAsks, hasLength(2));
+      expect(bob.texts, ['snabbt']);
+      bob.transport.pause();
+    });
+
+    test('one call at a time, and pause gives it up without touching the '
+        'status', () async {
+      final (alice, bob) = await met();
+      await fast(bob);
+      final relay = bob.relay..hold = Completer<void>();
+      bob.transport.resume();
+      await pumpEventQueue();
+      expect(relay.manyAsks, hasLength(1));
+      expect(active(bob), isEmpty, reason: 'nothing more while it is held');
+      final status = bob.status;
+
+      await alice.send('medan appen är stängd');
+      bob.transport.pause();
+      await pumpEventQueue();
+      expect(relay.aborted, 1);
+      expect(bob.status, status);
+      expect(active(bob), isEmpty);
+      expect(bob.texts, isEmpty, reason: 'nothing is read after the pause');
+
+      // Back in front: a new call, and the message.
+      relay.hold = null;
+      bob.transport.resume();
+      await pumpEventQueue();
+      expect(relay.manyAsks, hasLength(2));
+      expect(bob.texts, ['medan appen är stängd']);
+      bob.transport.pause();
+    });
+
+    test(
+      'a held call ends when a packet comes, and the next call follows',
+      () async {
+        final (alice, bob) = await met();
+        await fast(bob);
+        final hold = Completer<void>();
+        bob.relay.hold = hold;
+        bob.transport.resume();
+        await pumpEventQueue();
+        await alice.send('hej');
+        bob.relay.hold = null;
+        hold.complete();
+        await pumpEventQueue();
+        expect(bob.texts, ['hej']);
+        expect(bob.relay.aborted, 0);
+        expect(active(bob).single.after, Transport.fastGap);
+        bob.transport.pause();
+      },
+    );
+
+    test('an empty answer that the server did not hold gives a pause of 30 '
+        'seconds, not a new call at once', () async {
+      final (_, bob) = await met();
+      await fast(bob);
+      bob.relay.waited = false;
+      bob.transport.resume();
+      await pumpEventQueue();
+      expect(bob.relay.manyAsks, hasLength(1));
+      expect(active(bob).single.after, const Duration(seconds: 30));
+      expect(Transport.fastPause, const Duration(seconds: 30));
+      bob.transport.pause();
+    });
+
+    test('an answer with packets that the server did not hold is followed '
+        'by a call at once', () async {
+      final (alice, bob) = await met();
+      await fast(bob);
+      await alice.send('fanns redan');
+      bob.relay.waited = false;
+      bob.transport.resume();
+      await pumpEventQueue();
+      expect(bob.texts, ['fanns redan']);
+      expect(active(bob).single.after, Transport.fastGap);
+      bob.transport.pause();
+    });
+
+    test('a call that took longer than a second is followed at once', () async {
+      final (_, bob) = await met();
+      await fast(bob);
+      bob.relay.duringFetch = () async {
+        bob.now = bob.now.add(const Duration(seconds: 25));
+      };
+      bob.transport.resume();
+      await pumpEventQueue();
+      expect(active(bob).single.after, Duration.zero);
+      bob.transport.pause();
+    });
+
+    test(
+      'a failed call gives the pause, and 429 waits for Retry-After',
+      () async {
+        final (_, bob) = await met();
+        await fast(bob);
+        bob.relay.failFetch = const RelayUnavailable();
+        bob.transport.resume();
+        await pumpEventQueue();
+        expect(bob.status, ServerStatus.unavailable);
+        expect(active(bob).single.after, Transport.fastPause);
+
+        bob.relay.failFetch = const RelayBusy(Duration(minutes: 2));
+        active(bob).single.fire();
+        await pumpEventQueue();
+        expect(bob.status, ServerStatus.busy);
+        expect(active(bob).single.after, const Duration(minutes: 2));
+        // Fired too early (the clock has not moved): no call.
+        final calls = bob.relay.manyAsks.length;
+        active(bob).single.fire();
+        await pumpEventQueue();
+        expect(bob.relay.manyAsks, hasLength(calls));
+        bob.transport.pause();
+      },
+    );
+
+    test("yesterday's mailbox is read before today's, whatever order the "
+        'server answers in', () async {
+      final relay = FakeRelay();
+      final alice = await App(relay, null, null, false, true).start();
+      final bob = await App(relay, null, null, false, true).start();
+      await exchange(alice, bob);
+      alice.now = DateTime.utc(2026, 11, 16, 23);
+      await alice.send('igår');
+      alice.now = DateTime.utc(2026, 11, 17, 1);
+      await alice.send('idag');
+      bob.now = DateTime.utc(2026, 11, 17, 2);
+      await fast(bob);
+      final seen = <List<String?>>[];
+      bob.container.listen(messageStoreProvider, (_, _) {
+        if (seen.isEmpty || seen.last.length != bob.texts.length) {
+          seen.add(bob.texts);
+        }
+      });
+      bob.transport.resume();
+      await pumpEventQueue();
+      expect(relay.manyAsks, hasLength(1));
+      expect(bob.texts, unorderedEquals(['igår', 'idag']));
+      expect(seen.first, ['igår']);
+      bob.transport.pause();
+    });
+
+    test('the markers are saved and sent in the next call, and a new start '
+        'of the relay gives everything again, once in the chat', () async {
+      final (alice, bob) = await met();
+      await fast(bob);
+      await alice.send('ett');
+      bob.transport.resume();
+      await pumpEventQueue();
+      expect((await bob.crypto.olm.relayCursors()).values, [
+        '0000000000000001:0000000000000001',
+      ]);
+      final handed = bob.relay.handedOut;
+
+      active(bob).single.fire();
+      await pumpEventQueue();
+      expect(bob.relay.handedOut, handed, reason: 'nothing fetched again');
+      expect([
+        for (final a in bob.relay.manyAsks.last) a.after?.stored,
+      ], contains('0000000000000001:0000000000000001'));
+
+      bob.relay.instance = '0000000000000002';
+      active(bob).single.fire();
+      await pumpEventQueue();
+      expect(bob.relay.handedOut, handed + 1);
+      expect(bob.texts, ['ett']);
+      expect((await bob.crypto.olm.relayCursors()).values, [
+        '0000000000000002:0000000000000001',
+      ]);
+      bob.transport.pause();
+    });
+
+    test('a blocked contact is not asked for', () async {
+      final (alice, bob) = await met();
+      await fast(bob);
+      await setBlocked(bob, true);
+      await alice.send('till en som blockerat');
+      bob.transport.resume();
+      await pumpEventQueue();
+      expect(bob.relay.manyAsks, isEmpty);
+      expect(bob.texts, isEmpty);
+      bob.transport.pause();
+    });
+
+    test(
+      'a longer interval leaves the fast mode: a call per mailbox again',
+      () async {
+        final (_, bob) = await met();
+        await fast(bob);
+        final relay = bob.relay..hold = Completer<void>();
+        bob.transport.resume();
+        await pumpEventQueue();
+        await fast(bob, FetchInterval.five);
+        await pumpEventQueue();
+        expect(relay.aborted, 1, reason: 'the held call is given up');
+        expect(relay.manyAsks, hasLength(1));
+        expect(
+          active(bob),
+          hasLength(4),
+          reason: 'three mailboxes and a round',
+        );
+        bob.transport.pause();
+      },
+    );
+  });
+
+  test("the longer intervals give each contact's mailboxes their times "
+      'oldest first (0016, answer 10)', () async {
+    final (alice, _) = await met();
+    final contact = alice.peer;
+    InboxMailbox box(int age) =>
+        (contact: contact, mailbox: Uint8List(16)..[0] = age, age: age);
+    const s = Duration(seconds: 1);
+    final out = Transport.oldestFirst([
+      (item: box(0), at: s * 3),
+      (item: box(2), at: s * 40),
+      (item: box(1), at: s * 20),
+    ]);
+    expect([for (final r in out) r.item.age], [2, 1, 0]);
+    expect([for (final r in out) r.at], [s * 3, s * 20, s * 40]);
+
+    // In the rounds: the timers fire in time order, and the fetches go to
+    // the day before yesterday's mailbox first, round after round (each
+    // round shuffles again).
+    alice.transport.resume();
+    await pumpEventQueue();
+    final newestFirst = await alice.messaging.inboxMailboxes(contact);
+    for (var round = 0; round < 6; round++) {
+      final own = [...alice.timers.skip(round * 4).take(3)]
+        ..sort((a, b) => a.after.compareTo(b.after));
+      final before = alice.relay.fetched.length;
+      for (final t in own) {
+        t.fire();
+        await pumpEventQueue();
+      }
+      expect(alice.relay.fetched.skip(before), [
+        for (final m in newestFirst.reversed) hex(m),
+      ], reason: 'round $round');
+      alice.timers[round * 4 + 3].fire();
+      await pumpEventQueue();
+    }
+    alice.transport.pause();
+  });
+
   group('the marker', () {
     Future<Map<String, String>> cursors(App app) =>
         app.crypto.olm.relayCursors();
