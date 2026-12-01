@@ -248,7 +248,10 @@ void main() {
       await app.container
           .read(transportSettingsProvider.notifier)
           .save(
-            TransportSettings(server: relay.uri, interval: FetchInterval.s5),
+            TransportSettings(
+              server: relay.uri,
+              interval: FetchInterval.direct,
+            ),
           );
       app.transport.resume();
     }

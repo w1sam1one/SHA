@@ -317,7 +317,9 @@ final class SvTexts extends AppTexts {
   String get settingsNoServer => 'Ingen server är inställd';
   @override
   String settingsServerSummary(String host, Duration every) =>
-      '$host · ${describeInterval(every).toLowerCase()}';
+      every < FetchInterval.shortest
+      ? '$host · direkt'
+      : '$host · ${describeInterval(every).toLowerCase()}';
   @override
   String get settingsAppearanceHint => 'Tema och textstorlek';
   @override
@@ -362,15 +364,24 @@ final class SvTexts extends AppTexts {
       'och sedan så ofta du väljer här. Inga notiser.';
   @override
   String fetchInterval(FetchInterval interval) => switch (interval) {
-    FetchInterval.s5 => 'Var 5:e sekund',
-    FetchInterval.s10 => 'Var 10:e sekund',
-    FetchInterval.s30 => 'Var 30:e sekund',
+    FetchInterval.direct => 'Direkt (medan appen är öppen)',
     FetchInterval.one => 'Varje minut',
     FetchInterval.five => 'Var 5:e minut',
     FetchInterval.fifteen => 'Var 15:e minut',
     FetchInterval.sixty => 'Varje timme',
     FetchInterval.custom => 'Eget värde',
   };
+  @override
+  String get fetchDirectText =>
+      'Appen håller en fråga öppen hos servern och hämtar alla dina '
+      'brevlådor i samma fråga. Nya meddelanden hämtas så fort servern har '
+      'dem, medan appen är öppen. Servern ser då att brevlådorna hör ihop, '
+      'även om din IP-adress ändras, och det gäller också dina kontakters '
+      'brevlådor till dig.';
+  @override
+  String get fetchSeparateText =>
+      'Med alla val utom "Direkt" hämtas varje brevlåda för sig, vid en '
+      'slumpad tid.';
   @override
   String describeInterval(Duration every) {
     final seconds = every.inSeconds;
@@ -392,10 +403,10 @@ final class SvTexts extends AppTexts {
   @override
   String get customIntervalTitle => 'Eget värde';
   @override
-  String get customIntervalHint => 'Antal sekunder, minst 5';
+  String get customIntervalHint => 'Antal sekunder, minst 60';
   @override
   String get customIntervalError =>
-      'Skriv ett antal sekunder, från 5 till 86 400 (ett dygn).';
+      'Skriv ett antal sekunder, från 60 till 86 400 (ett dygn).';
   @override
   String fetchTooOften(int contacts, Duration real) =>
       'Du har $contacts ${contacts == 1 ? 'kontakt' : 'kontakter'}. '

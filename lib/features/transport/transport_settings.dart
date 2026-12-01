@@ -6,13 +6,15 @@ import '../profile/profile_image.dart';
 import 'fetch_plan.dart';
 import 'relay_client.dart';
 
-/// How often the app fetches while it is open: 5, 10 or 30 seconds, 1, 5,
-/// 15 or 60 minutes, or a value of its own of at least 5 seconds (CLAUDE.md
-/// "Målet", the owner's decision 2026-11-30, F19; before: 0002).
+/// How often the app fetches while it is open: at once (the fast mode,
+/// 0016 (B4): one call that waits at the server), every 1, 5, 15 or 60
+/// minutes, or a value of its own of at least a minute (the owner's
+/// decision 2026-11-30, 0016 question 2 and G17; before: 5, 10 and 30
+/// seconds, F19).
 enum FetchInterval {
-  s5(Duration(seconds: 5)),
-  s10(Duration(seconds: 10)),
-  s30(Duration(seconds: 30)),
+  /// "Direkt (medan appen är öppen)". Its [duration] is zero: there is no
+  /// interval.
+  direct(Duration.zero),
   one(Duration(minutes: 1)),
   five(Duration(minutes: 5)),
   fifteen(Duration(minutes: 15)),
@@ -26,8 +28,13 @@ enum FetchInterval {
   /// Null for [custom].
   final Duration? duration;
 
-  /// The shortest an interval may be (CLAUDE.md "Målet").
-  static const Duration shortest = Duration(seconds: 5);
+  /// The shortest a value of its own may be (0016, question 2). Anything
+  /// shorter is the fast mode.
+  static const Duration shortest = Duration(minutes: 1);
+
+  /// How 5, 10 and 30 seconds were saved before F25c. They are read as
+  /// [direct], which is how they behaved.
+  static const Set<String> oldFast = {'s5', 's10', 's30'};
 
   /// The longest value of its own: a day.
   static const Duration longest = Duration(days: 1);
@@ -38,9 +45,18 @@ enum FetchInterval {
 /// [fetchesPerMinute] calls a minute (the server takes 120 from one IP
 /// address, `relay/limits.go`), so it makes the round longer. Gives the
 /// round's real length then, or null when the interval holds.
+///
+/// In the fast mode (an interval under a minute) all the mailboxes go in
+/// one call, so nothing is stretched, up to the
+/// [HttpRelayClient.maxFetchMailboxes] one call takes. Above that the app
+/// fetches each mailbox by itself, as with the longer intervals.
 Duration? stretchedRound(int contacts, Duration every) {
   final calls = contacts * mailboxesPerContact;
   if (calls == 0) return null;
+  if (every < FetchInterval.shortest &&
+      calls <= HttpRelayClient.maxFetchMailboxes) {
+    return null;
+  }
   final needed = Duration(
     microseconds: (calls * Duration.microsecondsPerMinute / fetchesPerMinute)
         .ceil(),
@@ -368,15 +384,20 @@ final class TransportSettings {
           ? server
           : null,
       interval: map.containsKey('fetch')
-          ? FetchInterval.values.firstWhere(
-              (i) =>
-                  i.name == map['fetch'] &&
-                  (i != FetchInterval.custom || isAllowedCustom(custom)),
-              orElse: () => defaultInterval,
-            )
+          ? FetchInterval.oldFast.contains(map['fetch']) ||
+                    (map['fetch'] == FetchInterval.custom.name &&
+                        _wasFastCustom(custom))
+                ? FetchInterval.direct
+                : FetchInterval.values.firstWhere(
+                    (i) =>
+                        i.name == map['fetch'] &&
+                        (i != FetchInterval.custom || isAllowedCustom(custom)),
+                    orElse: () => defaultInterval,
+                  )
           : FetchInterval.values.firstWhere(
               (i) =>
                   i.duration != null &&
+                  i != FetchInterval.direct &&
                   minutes != null &&
                   i.duration!.inSeconds == minutes * 60,
               orElse: () => defaultInterval,
@@ -439,6 +460,13 @@ final class TransportSettings {
       return null;
     }
   }
+
+  /// A value of its own saved before F25c, from 5 seconds to under a
+  /// minute: read as [FetchInterval.direct], which is how it behaved.
+  static bool _wasFastCustom(Duration? every) =>
+      every != null &&
+      every >= const Duration(seconds: 5) &&
+      every < FetchInterval.shortest;
 
   /// A value of its own from [FetchInterval.shortest] to
   /// [FetchInterval.longest].

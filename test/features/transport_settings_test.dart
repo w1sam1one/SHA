@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sha/features/profile/profile.dart';
 import 'package:sha/features/transport/fetch_plan.dart';
 import 'package:sha/features/transport/transport_settings.dart';
+import 'package:sha/l10n/texts_en.dart';
 import 'package:sha/l10n/texts_sv.dart';
 
 import '../support/test_jpeg.dart';
@@ -13,12 +14,10 @@ import '../support/test_jpeg.dart';
 const sv = SvTexts();
 
 void main() {
-  test('the intervals: 5, 10 and 30 seconds, 1, 5, 15 and 60 minutes and a '
-      'value of its own, 5 minutes by default (CLAUDE.md, 2026-11-30)', () {
+  test('the intervals: at once, 1, 5, 15 and 60 minutes and a value of its '
+      'own, 5 minutes by default (0016, the owner 2026-11-30)', () {
     expect(FetchInterval.values.map((i) => i.duration?.inSeconds), [
-      5,
-      10,
-      30,
+      0,
       60,
       300,
       900,
@@ -26,21 +25,25 @@ void main() {
       null,
     ]);
     expect(sv.fetchInterval(FetchInterval.values.last), 'Eget värde');
+    expect(
+      sv.fetchInterval(FetchInterval.direct),
+      'Direkt (medan appen är öppen)',
+    );
     expect(const TransportSettings().interval, FetchInterval.five);
     expect(const TransportSettings().fetchEvery, const Duration(minutes: 5));
     expect(const TransportSettings().server, isNull);
   });
 
-  test('a value of its own: at least 5 seconds and at most a day, kept '
-      'through the saved map; anything else falls back (F19)', () {
+  test('a value of its own: at least a minute and at most a day, kept '
+      'through the saved map; anything else falls back (0016, question 2)', () {
     const s = TransportSettings(
       interval: FetchInterval.custom,
-      customInterval: Duration(seconds: 45),
+      customInterval: Duration(seconds: 90),
     );
-    expect(s.fetchEvery, const Duration(seconds: 45));
+    expect(s.fetchEvery, const Duration(seconds: 90));
     final back = TransportSettings.fromMap(s.toMap());
     expect(back.interval, FetchInterval.custom);
-    expect(back.fetchEvery, const Duration(seconds: 45));
+    expect(back.fetchEvery, const Duration(seconds: 90));
     for (final bad in ['4', '0', '-5', '86401', 'x', '']) {
       final read = TransportSettings.fromMap({
         'fetch': 'custom',
@@ -49,14 +52,41 @@ void main() {
       expect(read.interval, FetchInterval.five, reason: bad);
     }
     expect(
-      TransportSettings.fromMap({'fetch': 'custom', 'fetchSeconds': '5'})
+      TransportSettings.fromMap({'fetch': 'custom', 'fetchSeconds': '60'})
           .fetchEvery,
-      const Duration(seconds: 5),
+      const Duration(minutes: 1),
     );
     expect(
-      TransportSettings.fromMap({'fetch': 's10'}).fetchEvery,
-      const Duration(seconds: 10),
+      TransportSettings.isAllowedCustom(const Duration(seconds: 59)),
+      isFalse,
     );
+    expect(FetchInterval.shortest, const Duration(minutes: 1));
+  });
+
+  test('5, 10 and 30 seconds and a value of its own under a minute, saved '
+      'before F25c, are read as "Direkt", which is how they behaved', () {
+    for (final old in ['s5', 's10', 's30']) {
+      expect(
+        TransportSettings.fromMap({'fetch': old}).interval,
+        FetchInterval.direct,
+        reason: old,
+      );
+    }
+    for (final seconds in ['5', '45', '59']) {
+      final read = TransportSettings.fromMap({
+        'fetch': 'custom',
+        'fetchSeconds': seconds,
+      });
+      expect(read.interval, FetchInterval.direct, reason: seconds);
+      expect(read.customInterval, TransportSettings.defaultCustomInterval);
+    }
+    const direct = TransportSettings(interval: FetchInterval.direct);
+    expect(direct.toMap()['fetch'], 'direct');
+    expect(
+      TransportSettings.fromMap(direct.toMap()).interval,
+      FetchInterval.direct,
+    );
+    expect(direct.fetchEvery, Duration.zero);
   });
 
   test(
@@ -83,6 +113,14 @@ void main() {
 
   test('how an interval is said', () {
     expect(sv.describeInterval(const Duration(seconds: 5)), 'Var 5:e sekund');
+    expect(
+      sv.settingsServerSummary('s.example', Duration.zero),
+      's.example · direkt',
+    );
+    expect(
+      const EnTexts().settingsServerSummary('s.example', Duration.zero),
+      's.example · instantly',
+    );
     expect(sv.describeInterval(const Duration(seconds: 1)), 'Varje sekund');
     expect(sv.describeInterval(const Duration(seconds: 21)), 'Var 21:a sekund');
     expect(sv.describeInterval(const Duration(seconds: 22)), 'Var 22:a sekund');
@@ -98,22 +136,23 @@ void main() {
   });
 
   test('the warning: 3 mailboxes per contact and at most 100 calls a minute '
-      'give 2 contacts at 5 s, 5 at 10 s, 16 at 30 s and 33 at 1 minute '
-      '(F19; the server allows 120)', () {
-    for (final (every, most) in [
-      (const Duration(seconds: 5), 2),
-      (const Duration(seconds: 10), 5),
-      (const Duration(seconds: 30), 16),
-      (const Duration(minutes: 1), 33),
-    ]) {
-      expect(stretchedRound(most, every), isNull, reason: '$most at $every');
-      expect(stretchedRound(most + 1, every), isNotNull, reason: '$every');
-    }
-    expect(stretchedRound(0, const Duration(seconds: 5)), isNull);
+      'give 33 contacts at 1 minute; "Direkt" has none up to 85 contacts '
+      '(F19, F25c; the server allows 120)', () {
+    const minute = Duration(minutes: 1);
+    expect(stretchedRound(33, minute), isNull);
+    expect(stretchedRound(34, minute), isNotNull);
+    expect(stretchedRound(0, minute), isNull);
+    // One call takes 256 mailboxes: 85 contacts.
+    expect(stretchedRound(85, Duration.zero), isNull);
+    expect(
+      stretchedRound(86, Duration.zero),
+      const Duration(microseconds: 154800000),
+      reason: '258 calls at 100 a minute',
+    );
     // The warning and the round agree: stretchedRound gives what planRound
     // makes the round, for every count and interval tried.
     for (final contacts in [1, 2, 3, 7, 20, 33, 34, 100]) {
-      for (final seconds in [5, 10, 30, 45, 60, 300]) {
+      for (final seconds in [60, 90, 300]) {
         final every = Duration(seconds: seconds);
         final round = planRound(
           List.filled(contacts * mailboxesPerContact, 0),
@@ -127,11 +166,8 @@ void main() {
         );
       }
     }
-    // 4 contacts at 5 s: 12 calls a round, at most 100 a minute: 7.2 s.
-    expect(
-      stretchedRound(4, const Duration(seconds: 5)),
-      const Duration(milliseconds: 7200),
-    );
+    // 40 contacts every minute: 120 calls a round, at most 100 a minute.
+    expect(stretchedRound(40, minute), const Duration(milliseconds: 72000));
   });
 
   test('round-trips through the saved map', () {

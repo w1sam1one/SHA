@@ -457,8 +457,8 @@ riktvärde: mät på den riktiga servern innan den används för beslut.
 siffrorna gäller **samtidigt öppna appar**. Appen hämtar 3 brevlådor per
 kontakt varje runda, och högst 100 anrop i minuten
 (`fetch_plan.dart`); med många kontakter blir rundan längre i stället.
-Relayn tillåter 120 per minut och IP-adress. Intervallen 5 s, 10 s och
-30 s kommer med F19; i dag finns 1, 5, 15 och 60 minuter. Vid 1 000 anrop
+Relayn tillåter 120 per minut och IP-adress. Med valet "Direkt" (F25c) gör
+appen i stället ett anrop åt gången till `/v2/fetch`. Vid 1 000 anrop
 per sekund:
 
 | Intervall | 5 kontakter (15 brevlådor) | 20 kontakter (60 brevlådor) |

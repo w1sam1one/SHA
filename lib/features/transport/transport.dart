@@ -776,6 +776,9 @@ class Transport {
     final server = settings?.server;
     var next =
         settings?.fetchEvery ?? TransportSettings.defaultInterval.duration!;
+    // "Direkt" has no interval: if the round fails before the call has
+    // answered, the next one waits like after a failed call, never zero.
+    if (next < fastBelow) next = fastPause;
     bool current() => _running && generation == _generation;
     try {
       // What the history may no longer keep goes first, also before a server
@@ -869,7 +872,7 @@ class Transport {
   /// round is as long as that needs.
   static bool isFast(Duration interval, [int mailboxes = 0]) =>
       interval < fastBelow && mailboxes <= HttpRelayClient.maxFetchMailboxes;
-  static const Duration fastBelow = Duration(minutes: 1);
+  static const Duration fastBelow = FetchInterval.shortest;
 
   /// How long the server is asked to hold a call (relay/fetch.go).
   static const Duration fastWait = HttpRelayClient.maxFetchWait;
