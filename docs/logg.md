@@ -8,7 +8,8 @@ Nyast först. En rad per paket eller körning som ändrar något.
 - 2026-12-01 – F26a, del 1 (0017 (M1), (S1), (H2)): en fil delas i högst
   20 bitar om 48 000 byte, och sätts ihop igen med kontroll av antal,
   storlek och SHA-256. Märkt `OGRANSKAT (0017)` och listat i
-  `ogranskat.md` och `fragor.md` (18–24). Inget i appen skickar bitar än.
+  `ogranskat.md` och `fragor.md` (18–24). Inget i appen skickar bitar än. Två mutationer,
+  bedömda genom läsning och inte körda.
 - 2026-12-01 – Färdplanen städad: F24a, F24b, F25b, F25c och de gjorda
   delarna av F17 är flyttade till arkivet. Ägaren sa 2026-12-01 att Claude
   mergar också PR:erna med texter, och bekräftade taken i F25b.

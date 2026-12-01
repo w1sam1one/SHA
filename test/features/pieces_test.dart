@@ -6,15 +6,16 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sha/crypto/crypto.dart';
-import 'package:sha/crypto/src/hashing.dart';
 import 'package:sha/features/chat/message_payload.dart';
 import 'package:sha/features/chat/pieces.dart';
 import 'package:sha/features/profile/profile.dart';
 
-final sentAt = DateTime.utc(2026, 12, 1, 12, 30, 1, 2, 3);
-final hasher = Sha256Hasher();
+import '../support/in_memory_vault.dart';
 
-Future<Uint8List> sha256(List<int> data) => hasher.hash(data);
+final sentAt = DateTime.utc(2026, 12, 1, 12, 30, 1, 2, 3);
+final CryptoService crypto = ShaCryptoService(vault: InMemoryVault());
+
+Future<Uint8List> sha256(List<int> data) => crypto.sha256(data);
 
 Uint8List file(int length, [int seed = 1]) {
   final random = Random(seed);
@@ -198,6 +199,19 @@ void main() {
     refused('a list', () => '[]');
     refused('another version', () => changed(first, (m) => m['v'] = 2));
     refused('no id', () => changed(first, (m) => m.remove('id')));
+    refused('an empty id', () => changed(first, (m) => m['id'] = ''));
+    refused('a version with decimals', () {
+      return changed(
+        first,
+        (m) => m.remove('v'),
+      ).replaceFirst('{', '{"v":3.0,');
+    });
+    refused('a piece that is also a message', () {
+      return changed(last, (m) => m['m'] = 'hej');
+    });
+    refused('a piece that is also a profile', () {
+      return changed(last, (m) => m['p'] = {'n': 'Sara', 'r': 1});
+    });
     refused('a time as text', () => changed(first, (m) => m['t'] = '1'));
     refused(
       'a time DateTime cannot hold',
@@ -217,10 +231,7 @@ void main() {
       () => changed(last, (m) => m['i'] = 3),
     );
     refused('no pieces at all', () => changed(last, (m) => m['n'] = 0));
-    refused(
-      'more than 20 pieces',
-      () => changed(middle, (m) => m['n'] = Pieces.maxPieces + 1),
-    );
+    refused('more than 20 pieces', () => changed(middle, (m) => m['n'] = 21));
     refused('no data', () => changed(last, (m) => m.remove('d')));
     refused('empty data', () => changed(last, (m) => m['d'] = ''));
     refused(
@@ -375,6 +386,29 @@ void main() {
       expect(set.complete, isTrue);
       expect(await set.whole(sha256), isNull);
       expect(set.spoiled, isTrue);
+    });
+
+    test('a piece that does not fit while the file is checked gives no '
+        'file', () async {
+      final pieces = await split(file(100000));
+      final set = PieceSet()
+        ..add(pieces[0])
+        ..add(pieces[1])
+        ..add(pieces[2]);
+      final whole = set.whole(sha256);
+      expect(
+        set.add(copy(pieces[1], data: file(48000, 9))),
+        PieceAdded.mismatch,
+      );
+      expect(await whole, isNull);
+    });
+
+    test('the file is a copy, also of a single piece', () async {
+      final only = (await split(file(100))).single;
+      final set = PieceSet()..add(only);
+      final whole = (await set.whole(sha256))!;
+      whole[0] ^= 0xff;
+      expect(await set.whole(sha256), isNot(whole));
     });
 
     test(

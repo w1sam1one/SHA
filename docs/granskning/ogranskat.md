@@ -265,8 +265,13 @@ annat ändras. Märkt `OGRANSKAT (G15)`.
     Den jämförs inte i konstant tid, eftersom den inte är hemlig;
   - 20 bitar mot Olms 40 sparade nycklar: 41 meddelanden i omvänd ordning
     går att läsa, av 42 går det första förlorat
-    (`test/crypto/olm_pieces_test.dart`).
-  - Frågorna står i `fragor.md`, 18–24.
+    (`test/crypto/olm_pieces_test.dart`);
+  - en bit som bryter mot reglerna redan för sig själv (till exempel ett
+    nummer utanför antalet, eller fler än 20 bitar) läses inte alls. Den
+    förstör inte filen, som i stället förblir ofullständig. 0017,
+    "Mottagaren" 7, säger att allt ska slängas då. Det avgörs i del 2.
+
+  Frågorna står i `fragor.md`, 18–24.
 
 ## Byggs inte i prototypen, men står i listan sist i 0004
 

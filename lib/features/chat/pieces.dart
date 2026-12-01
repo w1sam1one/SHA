@@ -42,7 +42,8 @@ abstract final class Pieces {
 
   /// [bytes] as pieces, in order. [hash] is SHA-256 of [bytes], from
   /// `CryptoService.sha256`. Every piece gets an ID of its own from
-  /// [newId], and [wholeId] holds them together.
+  /// [newId], and [wholeId] holds them together. The pieces are views of
+  /// [bytes], which must not be changed while they are in use.
   ///
   /// Throws [ArgumentError] for an empty file, one larger than [maxBytes]
   /// or a [hash] that is not 32 bytes.
@@ -58,7 +59,7 @@ abstract final class Pieces {
       throw ArgumentError.value(bytes.length, 'bytes', 'Not 1 to $maxBytes');
     }
     if (hash.length != 32) {
-      throw ArgumentError.value(hash.length, 'hash', 'Not 32 bytes');
+      throw ArgumentError.value(hash.length, 'sum', 'Not 32 bytes');
     }
     final count = countFor(bytes.length);
     return [
@@ -161,9 +162,10 @@ final class PiecePayload {
     return json + ' ' * fill;
   }
 
-  /// Null for anything that is not a piece the app itself would send: a
-  /// contact's app is never trusted to follow the format. Spaces after the
-  /// JSON (the padding) are allowed.
+  /// Null for anything that breaks the rules of a piece: a contact's app
+  /// is never trusted to follow the format. Such a piece is ignored, and
+  /// its file stays incomplete. Spaces after the JSON (the padding),
+  /// unknown fields and the other base64 alphabet are allowed.
   static PiecePayload? decode(String json) {
     final Object? value;
     try {
@@ -173,7 +175,10 @@ final class PiecePayload {
     }
     if (value is! Map<String, Object?>) return null;
     final (v, id, t) = (value['v'], value['id'], value['t']);
-    if (v != version || id is! String || t is! int) return null;
+    if (v is! int || v != version || id is! String || t is! int) return null;
+    if (id.isEmpty) return null;
+    // Never also a message or a profile: one payload has one meaning.
+    if (value.containsKey('m') || value.containsKey('p')) return null;
     if (t < -_maxMicroseconds || t > _maxMicroseconds) return null;
     final kind = PieceKind.of(value['k']);
     final (b, i, n, d) = (value['b'], value['i'], value['n'], value['d']);
@@ -188,7 +193,8 @@ final class PiecePayload {
     } on FormatException {
       return null;
     }
-    // Every piece but the last is full, and no piece is empty.
+    // Every piece but the last is full, and no piece is empty. The bound
+    // on the base64 above already keeps it to a full piece at most.
     if (data.isEmpty || data.length > Pieces.pieceBytes) return null;
     if (i < n - 1 && data.length != Pieces.pieceBytes) return null;
     final (s, h) = (value['s'], value['h']);
@@ -289,7 +295,7 @@ final class PieceSet {
   ) async {
     if (!complete) return null;
     final first = _pieces[0]!;
-    final bytes = BytesBuilder(copy: false);
+    final bytes = BytesBuilder();
     for (var i = 0; i < first.count; i++) {
       bytes.add(_pieces[i]!.data);
     }
@@ -298,7 +304,10 @@ final class PieceSet {
       _spoil();
       return null;
     }
-    if (Pieces._hex(await sha256(file)) != first.hash) {
+    final sum = Pieces._hex(await sha256(file));
+    // A piece that did not fit may have come meanwhile.
+    if (_spoiled) return null;
+    if (sum != first.hash) {
       _spoil();
       return null;
     }
