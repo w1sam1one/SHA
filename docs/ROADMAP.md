@@ -128,7 +128,14 @@ godkänner ägaren i varje PR, som listar dem.
     länkförhandsvisningar.
 - [ ] **F20 – Inbyggd serveradress i release-bygget**, som går att ändra
   under Inställningar. Efter G2.
-- [ ] **F24a – Eget namn och kontaktvyn**, utan bild (0015).
+- [ ] **F24a – Eget namn och kontaktvyn**, utan bild (0015), i tre PR:er:
+  - profilmeddelandet, att ta emot det och lagringen hos mottagaren,
+    **byggt 2026-12-01**. Att radera en kontakt (F17, G15) ska också ta
+    bort kontaktens profilpost: det läggs till i den av de två PR:erna som
+    mergas sist;
+  - det egna namnet och när det skickas (0015 (C2));
+  - "Om dig" under Inställningar och kontaktvyn, med texterna för ägarens
+    godkännande.
 - [ ] **F24b – Egen bild** (0015 (A1), (D1)), efter F25a.
 - [ ] **F25b – Samlad hämtning med väntan** i relayn (0016 (B4)), med
   nginx och `relay/DRIFT.md`. Taken (fråga 7) bekräftar ägaren i PR:en.
@@ -178,7 +185,9 @@ någon annan än ägaren (0003, 0004 §13):
     sparade pickeln (P3). Prototypen använder §6 (c) på valvet: hela
     tillståndet i en enda valvpost (0005).
   - **§7** – historiken (F3) delar valvets nyckel enligt (B) i 0010, inte
-    en nyckel per konversation, och märks `OGRANSKAT (0004 §7)`.
+    en nyckel per konversation, och märks `OGRANSKAT (0004 §7)`. Kontaktens
+    egen profil (F24a, 0015 punkt 6) sparas på samma sätt och har samma
+    märkning.
   - Byggs inte i prototypen men står också i listan sist i 0004: §4
     alternativ C och ett yttre lager.
   - **G15** – de nya anropen i Olm-lagret för att radera en kontakt med

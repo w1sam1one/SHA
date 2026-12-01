@@ -166,6 +166,25 @@ final class OlmFailureCounts {
   final int malformed;
 }
 
+/// What a contact has sent about itself (0015), as kept by
+/// [OlmService.keepContactProfile].
+final class OlmContactProfile {
+  OlmContactProfile({
+    required this.peer,
+    required this.serial,
+    required this.profile,
+  });
+
+  /// The contact's Olm identity key.
+  final Uint8List peer;
+
+  /// The contact's own running number: the highest one is the one kept.
+  final int serial;
+
+  /// As the app gave it. Opaque here.
+  final String profile;
+}
+
 /// Olm (vodozemac) behind the crypto module: the account, the sessions per
 /// contact and the order of saving in 0004 §6. The whole state is one vault
 /// entry (0005 (A)); messages are kept there only until shown or sent (0005
@@ -299,6 +318,21 @@ abstract interface class OlmService {
   /// The app has shown [shown] for [peer] (0004 §10): takes them off the
   /// saved counters. Failures counted after [shown] was read stay.
   Future<void> clearFailureCounts(List<int> peer, OlmFailureCounts shown);
+
+  /// Keeps [profile], what the contact [peer] has sent about itself (0015,
+  /// item 6), if [serial] is higher than the one kept, and says whether it
+  /// was kept. It is saved in a vault entry of its own with a random name,
+  /// as the history is, not in the state entry. The text is opaque here.
+  /// False for someone who is not a contact.
+  Future<bool> keepContactProfile(
+    List<int> peer, {
+    required int serial,
+    required String profile,
+  });
+
+  /// What each contact has sent about itself. A contact whose entry cannot
+  /// be read is left out.
+  Future<List<OlmContactProfile>> contactProfiles();
 
   /// The app's settings (0005, item 9): the server address and the fetch
   /// interval, as text. They are kept in the same vault entry as everything

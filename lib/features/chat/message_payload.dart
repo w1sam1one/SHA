@@ -48,7 +48,9 @@ final class MessagePayload {
       return null;
     }
     // DateTime throws outside ±8.64e15 ms; such a time is not a payload.
-    if (t.abs() > _maxMicroseconds) return null;
+    // Not `t.abs()`: the smallest integer has no positive twin, so it
+    // would pass and DateTime would throw (review of #117).
+    if (t < -_maxMicroseconds || t > _maxMicroseconds) return null;
     return MessagePayload(
       id: id,
       sentAt: DateTime.fromMicrosecondsSinceEpoch(t, isUtc: true),

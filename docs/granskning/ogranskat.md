@@ -152,6 +152,26 @@ som är valt, var det finns, och vad granskaren ska ta ställning till.
   - ett inkommande meddelandes id i historiken är hashen av paketet, som
     sparas så länge historiken finns (`seen` sparar den bara 72 h).
 
+## §7 – Kontaktens egen profil (F24a, 0015 punkt 6)
+
+- **Valt:** det en kontakt har skickat om sig själv (ett eget namn, senare
+  en bild) ligger i en egen valvpost per kontakt, med slumpat namn och
+  valvets egen nyckel, som historiken. Posterna har samma sorts namn som
+  historikens, så namnet visar inte vad posten innehåller. Märkt
+  `OGRANSKAT (0004 §7)`.
+- **Var:** `lib/crypto/src/sha_olm_service.dart` (`keepContactProfile`:
+  namnet reserveras i tillståndet först, posten skrivs sedan hel, och bara
+  ett högre löpnummer skrivs över; `_readProfile`: en skadad post hoppas
+  över).
+- **Granska:**
+  - en överskriven post kan finnas kvar på flashminnet och läsas med
+    valvets nyckel tills `resetIdentity()` eller avinstallation;
+  - antalet poster och deras tider visar ungefär hur många kontakter som
+    har skickat en profil och när;
+  - profilen är ett vanligt Olm-meddelande på en befintlig session, med
+    samma utfyllnad (0015, "Vad kryptoexperten behöver granska"): ingen ny
+    kryptografi. Frågorna står i `fragor.md`, 15–17.
+
 ## Byggs inte i prototypen, men står i listan sist i 0004
 
 - §4 alternativ C (utfyllnad utanför Olm).

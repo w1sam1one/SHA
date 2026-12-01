@@ -5,6 +5,13 @@ Loggen över paket och körningar, flyttad hit ur
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-12-01 – F24a, del 1 (0015): profilen som ett vanligt
+  Olm-meddelande (`{"v":3,"id","t","p":{"n","r"}}`). Mottagaren sparar den i
+  en egen valvpost per kontakt, behåller högst löpnummer, och visar den
+  aldrig som ett meddelande eller i historiken. Namnet rensas från
+  styrtecken och tecken som vänder textens riktning. Inget skickar en profil
+  än, och inget visas: det kommer i del 2 och 3. Lagringen är märkt
+  `OGRANSKAT (0004 §7)`, och frågorna 15–17 står i `fragor.md`.
 - 2026-11-30 – F17 Språk (B2), sista delen (0022): valet Språk under
   Utseende ("Som telefonen", "Svenska", "English"), sparat som de andra
   inställningarna, och engelskan påslagen. En telefon på ett tredje språk
