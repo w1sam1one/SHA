@@ -77,7 +77,14 @@ sparas de inte. Väljer du "För alltid" sparas de tills du raderar dem
 själv, till exempel med "Radera alla chattar".
 
 **Kameran** används bara för att skanna QR-koder, och bara medan skannern
-är öppen. Appen läser bilden och sparar den inte. Inget ljud spelas in.
+är öppen. Appen läser bilden och sparar den inte. Skannern spelar inte in
+något ljud.
+
+**Mikrofonen** används bara medan du spelar in ett röstmeddelande, och appen
+frågar om behörigheten första gången du gör det. Går appen i bakgrunden
+slängs inspelningen. Ljudet sparas aldrig okrypterat: det görs om i
+telefonens minne, sparas krypterat lika länge som meddelandena och skickas
+krypterat till kontakten.
 
 **Ingen analys, inga annonser och inga kraschrapporter** i appens egen kod.
 QR-koden läses av appen själv och skickas inte vidare.
@@ -148,7 +155,14 @@ not saved. If you choose "Forever", they are kept until you delete them
 yourself, for example with "Delete all chats".
 
 **The camera** is used only to scan QR codes, and only while the scanner is
-open. The app reads the picture and does not save it. No sound is recorded.
+open. The app reads the picture and does not save it. The scanner records
+no sound.
+
+**The microphone** is used only while you record a voice message, and the
+app asks for the permission the first time you do. If the app goes to the
+background, the recording is thrown away. The sound is never saved
+unencrypted: it is encoded in the phone's memory, kept encrypted for as long
+as the messages, and sent encrypted to the contact.
 
 **No analytics, no ads and no crash reports** in the app's own code. The QR
 code is read by the app itself and is not sent anywhere.

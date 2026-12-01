@@ -442,6 +442,24 @@ annat ändras. Märkt `OGRANSKAT (G15)`.
     besked om en bit har försvunnit ur utkorgen för att dess valvpost
     saknas eller är skadad. Bilden försvinner då ur valvet, och chatten
     visar "Bilden kan inte visas." i dess ställe.
+- **Röstmeddelanden, inspelningen (F27, del 1; 0018).**
+  `android/app/src/main/kotlin/se/sha/sha/voice/VoiceChannel.kt`,
+  `lib/core/clean_adts.dart`, `lib/features/chat/voice_clip.dart`:
+  - ingen ny kryptografi. Ljudet läses med `AudioRecord` och görs om av
+    Androids egen AAC-kodare (`MediaCodec`) i minnet; inget skrivs till
+    lagringen här (`test/security/microphone_test.dart` läser källkoden);
+  - gränsen är 960 000 byte, inte en tid: en ram som skulle ta filen över
+    gränsen skrivs inte;
+  - appens egen kontroll (`CleanAdts`) godtar bara hela ADTS-ramar med AAC
+    LC, en kanal, 16 kHz, utan kontrollsumma och med ett block per ram.
+    Den läser huvudena och avkodar inget. Den ser inte in i ramarnas
+    innehåll, så en avsiktligt felaktig ram från en kontakt når ändå
+    telefonens avkodare när uppspelningen byggs (del 2);
+  - `MainActivity.onPause` slänger en pågående inspelning. I delat
+    fönster kan det ske fast appen syns (Android 9);
+  - **ej verifierat:** mikrofonen, Androids fråga, ljudkvaliteten och
+    kodarens verkliga bithastighet på en riktig telefon. Emulatorn i CI kör
+    bara kodaren på givna sampel.
 
 ## Byggs inte i prototypen, men står i listan sist i 0004
 

@@ -33,19 +33,22 @@ pröva är märkt **ej verifierat**.
     att ändra filen.
 - **Behörigheter.**
   - Appens eget manifest (`android/app/src/main/AndroidManifest.xml`) begär
-    bara `CAMERA`, `INTERNET` och `USE_BIOMETRIC` (app-låset, 0011 (B)).
+    bara `CAMERA`, `INTERNET`, `USE_BIOMETRIC` (app-låset, 0011 (B)) och
+    `RECORD_AUDIO` (röstmeddelanden, 0018).
     Kameran tas via `camera` (CameraX), och
     koden läses av `zxing2` i ren Dart (0012 (C1)). `camera` lägger till
-    `RECORD_AUDIO` och `WRITE_EXTERNAL_STORAGE` (och `READ_EXTERNAL_STORAGE`
+    `WRITE_EXTERNAL_STORAGE` (och `READ_EXTERNAL_STORAGE`
     följer med), och CameraX videodel drar in media3, som lägger till
-    `ACCESS_NETWORK_STATE`. Appens manifest tar bort alla fyra. Skannern
+    `ACCESS_NETWORK_STATE`. Appens manifest tar bort alla tre. `camera`
+    lägger också till `RECORD_AUDIO`, som appen begär själv sedan 0018;
+    skannern spelar ändå inte in något ljud (`enableAudio: false`). Skannern
     använder varken video, lagring eller nätverksstatus.
   - `INTERNET` finns i debug- och profilmanifesten. Flutter behöver den där
     för utvecklingsverktygen.
   - **Det färdiga release-manifestet** kontrolleras i CI. Emulatorjobbet
     slår ihop det med `processReleaseMainManifest`, utan att bygga en
     release-APK. Steget faller om manifestet begär något annat än `CAMERA`,
-    `INTERNET`, `USE_BIOMETRIC` och appens egen
+    `INTERNET`, `USE_BIOMETRIC`, `RECORD_AUDIO` och appens egen
     `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`,
     eller kräver någon hårdvara (`.github/scripts/check-manifest.py`). Hur
     ditt eget release-bygge slår ihop manifestet är **ej verifierat**.
@@ -57,7 +60,7 @@ pröva är märkt **ej verifierat**.
     ```
     Eller öppna APK-filen i Android Studio (Build › Analyze APK) och läs
     manifestet.
-  - Allt utöver `CAMERA`, `INTERNET` och `USE_BIOMETRIC` ska stå i
+  - Allt utöver `CAMERA`, `INTERNET`, `USE_BIOMETRIC` och `RECORD_AUDIO` ska stå i
     `docs/data-safety.md` och integritetspolicyn. En post som slutar på
     `.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` kommer från androidx.core
     (`androidx.core:core:1.13.1` i CI:s sammanslagningsrapport) och är

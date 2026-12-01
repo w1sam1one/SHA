@@ -9,13 +9,21 @@
     <!-- Only for the app lock (F4, 0011 (B)): the phone's own fingerprint,
          face or PIN prompt. The app gets no biometric data, only yes or no. -->
     <uses-permission android:name="android.permission.USE_BIOMETRIC"/>
+    <!-- Only for recording voice messages (F27, 0018): asked for the first
+         time the user records, used only while the user holds the record
+         button, and never while the app is in the background. The sound
+         is encoded in memory and is saved and sent only encrypted. The QR
+         scanner records no sound (enableAudio: false in qr_camera.dart). -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+    <!-- A phone without a microphone can still install the app. -->
+    <uses-feature android:name="android.hardware.microphone" android:required="false"/>
     <uses-feature android:name="android.hardware.camera" android:required="false"/>
-    <!-- The camera plugin (camera_android_camerax, 0012 (C1)) adds these.
-         The app records no sound and writes no files outside its own
-         folder, and a phone without a camera can still show its QR code.
+    <!-- The camera plugin (camera_android_camerax, 0012 (C1)) adds this
+         (and RECORD_AUDIO, which the app asks for itself above). The app
+         writes no files outside its own folder, and a phone without a
+         camera can still show its QR code.
          .github/scripts/check-manifest.py checks the merged release
          manifest in CI. -->
-    <uses-permission android:name="android.permission.RECORD_AUDIO" tools:node="remove"/>
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" tools:node="remove"/>
     <!-- The manifest merger adds this along with the plugin's
          WRITE_EXTERNAL_STORAGE; its report names no library for it. The app

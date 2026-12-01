@@ -10,10 +10,12 @@ import se.sha.sha.app.AppSignatureChannel
 import se.sha.sha.keystore.KeystoreChannel
 import se.sha.sha.lock.AppLockChannel
 import se.sha.sha.profile.ProfileImageChannel
+import se.sha.sha.voice.VoiceChannel
 
 class MainActivity : FlutterActivity() {
     private var appLock: AppLockChannel? = null
     private var profileImage: ProfileImageChannel? = null
+    private var voice: VoiceChannel? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -42,6 +44,32 @@ class MainActivity : FlutterActivity() {
         profileImage = image
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, ProfileImageChannel.NAME)
             .setMethodCallHandler(image)
+        // Voice messages (F27) need the activity for the permission.
+        val voiceChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, VoiceChannel.NAME)
+        val recorder = VoiceChannel(this, voiceChannel)
+        voice = recorder
+        voiceChannel.setMethodCallHandler(recorder)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        voice?.inFront = true
+    }
+
+    // A recording is thrown away when the app is no longer in front
+    // (0018 (B1)).
+    override fun onPause() {
+        voice?.discard()
+        super.onPause()
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray,
+    ) {
+        if (voice?.onRequestPermissionsResult(requestCode) == true) return
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
     }
 
     // The PIN screen on Android 9-10 and the picture chooser answer

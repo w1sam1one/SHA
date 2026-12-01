@@ -120,7 +120,11 @@ PR:erna och att ägaren läser texterna i efterhand (ännu inte i
     länkförhandsvisningar.
 - [ ] **F20 – Inbyggd serveradress i release-bygget**, som går att ändra
   under Inställningar. Efter G2.
-- [ ] **F27 – Röstmeddelanden** (0018), med `RECORD_AUDIO`. Efter F26a.
+- [ ] **F27 – Röstmeddelanden** (0018), med `RECORD_AUDIO`. Klart:
+  behörigheten i manifestet och CI, inspelningen i minnet
+  (`VoiceChannel.kt`) och appens kontroll av ljudfilen (`VoiceClip`) (del
+  1). Kvar: uppspelning, skicka och ta emot (del 2), skärmen och texterna
+  (del 3). Mikrofonen själv är inte provad: det kräver en telefon.
 - [ ] **F28 – Tor via Orbot** (0019 (T2)). .onion-servern efter G2.
 - [ ] **F29 – Introduktion via en vän** (0020 (F2)), efter G18, G19 och
   fynden från granskningen. Ägaren mergar PR:en först när kryptoexperten

@@ -131,8 +131,8 @@ Texten fylls ut till fem fasta storlekar innan Olm krypterar den. Detaljer i
 - `allowBackup="false"` och `data_extraction_rules.xml` – ingen moln-backup
   eller enhetsöverföring.
 - `FLAG_SECURE` – inga skärmdumpar eller förhandsvisning i "senaste appar".
-- Release-bygget begär `CAMERA`, `INTERNET` och `USE_BIOMETRIC`, inget annat
-  i appens eget manifest.
+- Release-bygget begär `CAMERA`, `INTERNET`, `USE_BIOMETRIC` och
+  `RECORD_AUDIO`, inget annat i appens eget manifest.
   - `CAMERA` behövs bara för att skanna QR-koder.
   - `INTERNET` behövs bara för servern som du själv ställer in under
     Inställningar (P6, 0002). Appen lämnar och hämtar krypterade paket där,
@@ -143,6 +143,9 @@ Texten fylls ut till fem fasta storlekar innan Olm krypterar den. Detaljer i
   - `USE_BIOMETRIC` behövs bara för app-låset (F4, 0011 (B)): telefonens eget
     lås, till exempel fingeravtryck, PIN-kod eller mönster. Appen får bara
     veta ja eller nej.
+  - `RECORD_AUDIO` behövs bara för röstmeddelanden (F27, 0018). Android
+    frågar första gången du spelar in. Ljudet görs om i minnet och sparas
+    och skickas bara krypterat. Skannern spelar inte in något ljud.
 - Typsnitten (Manrope, JetBrains Mono, SIL OFL) är inbäddade i `assets/fonts/`,
   så appen hämtar inga typsnitt från nätet.
 

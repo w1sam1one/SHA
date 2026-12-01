@@ -32,7 +32,7 @@ Alla tester körs i CI på varje PR (`.github/workflows/ci.yml`):
 | QR-koden `shaid:2` | 4 | `test/features/contact_code_test.dart` | Datorn |
 | Skannern (0012 (C1)): koden som "Min QR" ritar, 100 slumpade koder, koderna som `zxing2` bara läser vridna eller kastar fel på, utfyllda rader, en bild i taget | 12 | `test/features/qr_decoder_test.dart` | Datorn |
 | Kameran: start, bakgrund och tillbaka, även mitt i en start, att lämna skärmen, nekad behörighet, ficklampan | 5 | `test/widget/qr_camera_test.dart` | Datorn (en låtsaskamera) |
-| Release-manifestet: bara `CAMERA`, `INTERNET` och `USE_BIOMETRIC`, ingen krävd hårdvara | – | `.github/scripts/check-manifest.py` | CI (emulatorjobbet) |
+| Release-manifestet: bara `CAMERA`, `INTERNET`, `USE_BIOMETRIC` och `RECORD_AUDIO`, ingen krävd hårdvara | – | `.github/scripts/check-manifest.py` | CI (emulatorjobbet) |
 | `FLAG_SECURE` i alla byggtyper, i källkoden: `onCreate` är exakt `super.onCreate` och flaggan, `setFlags` anropas bara där, inget annat ändrar fönstrets flaggor, och det finns ingen annan aktivitet i koden eller i någon byggtyps manifest (F11) | 2 | `test/security/flag_secure_test.dart` | Datorn |
 | Skärmbilderna till butiken (F11): den riktiga appen, fem skärmar, rätt skärm i varje bild och inte låset, ingen bild svart eller tom, och inga bilder på en enhet där SHA redan har en identitet. Att `FLAG_SECURE` är satt följer av källkoden (raden ovan) och är inte kontrollerat medan testet kör | 1 | `integration_test/screenshots_test.dart` | Emulatorn |
 | Certifikatets fingeravtryck (F13, 0014 (2b)): samma värde, eller "inte skapat än (G9)", i README, SECURITY.md och `docs/hemsida.md`, i rätt form, och en länk till releaserna i alla tre | 2 | `test/release/fingerprint_test.dart` | Datorn |
