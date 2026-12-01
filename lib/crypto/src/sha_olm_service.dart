@@ -64,7 +64,11 @@ final class ShaOlmService implements OlmService {
   /// How many messages [encryptAll] takes at once, and how many vault
   /// names the state keeps reserved for them: the most pieces a file is
   /// sent as (0017 (M1)).
-  static const int spareEntries = 20;
+  static const int spareEntries = maxAtOnce + 1;
+
+  /// The most messages [encryptAll] takes: the pieces of the largest file
+  /// (0017, (M1)). One more name is kept spare for the file itself.
+  static const int maxAtOnce = 20;
 
   /// A received text of this many characters or more is kept in a vault
   /// entry of its own, not in the state (0017). A text this long is always
@@ -372,61 +376,85 @@ final class ShaOlmService implements OlmService {
   /// or written over later. So no message key is used for two packets
   /// that leave the phone (0004 §6).
   @override
-  Future<List<OlmOutgoing>> encryptAll(List<int> peer, List<String> texts) =>
-      _serial(() async {
-        if (texts.isEmpty) return const [];
-        if (texts.length > spareEntries) {
-          throw const CryptoException('Too many messages at once');
-        }
-        final (loaded, key) = await _require();
-        final state = await _reserved(loaded, texts.length);
-        final peerKey = _peerKey(peer);
-        final next = state.copy();
-        final contact = next.contacts[peerKey];
-        if (contact == null || contact.sessions.isEmpty) {
-          throw const CryptoException('No session with this contact');
-        }
-        final chosen = contact.chosen;
-        final session = _session(chosen, key);
-        final made = <_Outgoing>[];
-        final packets = <Uint8List>[];
-        for (final (i, text) in texts.indexed) {
-          final message = session.encrypt(OlmPadding.pad(text));
-          packets.add(
-            Uint8List.fromList([
-              message.messageType,
-              ...base64.decode(base64.normalize(message.ciphertext)),
-            ]),
-          );
-          made.add(
-            _Outgoing(
-              id: _newId(),
-              peer: peerKey,
-              packet: '',
-              text: '',
-              session: chosen.id,
-              entry: state.spare[i],
-            ),
-          );
-        }
-        chosen.pickle = session.toPickleEncrypted(key);
-        for (final (i, out) in made.indexed) {
-          await _writeLarge(out.entry!, _Large.packet(out.id, packets[i]));
-        }
-        next.spare.removeWhere((name) => made.any((o) => o.entry == name));
-        next.outbox.addAll(made);
-        await _save(next);
-        return [
-          for (final (i, out) in made.indexed)
-            OlmOutgoing(
-              id: out.id,
-              peer: base64.decode(peerKey),
-              // A copy: the one in memory is the outbox's own.
-              packet: Uint8List.fromList(packets[i]),
-              text: '',
-            ),
-        ];
-      });
+  Future<List<OlmOutgoing>> encryptAll(
+    List<int> peer,
+    List<String> texts, {
+    OlmNewFile? file,
+  }) => _serial(() async {
+    if (texts.isEmpty) return const [];
+    if (texts.length > maxAtOnce) {
+      throw const CryptoException('Too many messages at once');
+    }
+    if (file != null) _checkFile(file.id, file.kind, file.bytes);
+    final (loaded, key) = await _require();
+    final state = await _reserved(loaded, texts.length + 1);
+    final peerKey = _peerKey(peer);
+    final next = state.copy();
+    if (file != null && _fileIn(next, peerKey, file.id, true) != null) {
+      throw const CryptoException('This file is already kept');
+    }
+    final contact = next.contacts[peerKey];
+    if (contact == null || contact.sessions.isEmpty) {
+      throw const CryptoException('No session with this contact');
+    }
+    final chosen = contact.chosen;
+    final session = _session(chosen, key);
+    final made = <_Outgoing>[];
+    final packets = <Uint8List>[];
+    for (final (i, text) in texts.indexed) {
+      final message = session.encrypt(OlmPadding.pad(text));
+      packets.add(
+        Uint8List.fromList([
+          message.messageType,
+          ...base64.decode(base64.normalize(message.ciphertext)),
+        ]),
+      );
+      made.add(
+        _Outgoing(
+          id: _newId(),
+          peer: peerKey,
+          packet: '',
+          text: '',
+          session: chosen.id,
+          entry: state.spare[i],
+          file: file?.id,
+        ),
+      );
+    }
+    chosen.pickle = session.toPickleEncrypted(key);
+    for (final (i, out) in made.indexed) {
+      await _writeLarge(out.entry!, _Large.packet(out.id, packets[i]));
+    }
+    next.spare.removeWhere((name) => made.any((o) => o.entry == name));
+    next.outbox.addAll(made);
+    if (file != null) {
+      // The whole file, for this phone's own chat (0017): under a
+      // spare name too, and listed by the same write of the state.
+      final kept = _File(
+        id: file.id,
+        peer: peerKey,
+        outgoing: true,
+        kind: file.kind,
+        sentAt: file.sentAt.toUtc().millisecondsSinceEpoch,
+        entry: state.spare[texts.length],
+      );
+      await _writeFile(kept, file.bytes);
+      next.spare.remove(kept.entry);
+      next.files.add(kept);
+    }
+    await _save(next);
+    return [
+      for (final (i, out) in made.indexed)
+        OlmOutgoing(
+          id: out.id,
+          peer: base64.decode(peerKey),
+          // A copy: the one in memory is the outbox's own.
+          packet: Uint8List.fromList(packets[i]),
+          text: '',
+          file: out.file,
+        ),
+    ];
+  });
 
   @override
   Future<List<OlmOutgoing>> outbox() => _serial(() async {
@@ -453,12 +481,150 @@ final class ShaOlmService implements OlmService {
           peer: base64.decode(o.peer),
           packet: Uint8List.fromList(packet),
           text: '',
+          file: o.file,
         ),
       );
     }
+    if (lost.isEmpty) return out;
+    // A file with a lost piece can never arrive whole: its other pieces
+    // are not sent either ([_dropLost]).
+    final gone = _withLostPieces(state, lost);
     await _dropLost(state, lost);
-    return out;
+    return [
+      for (final o in out)
+        if (!gone.contains(o.id)) o,
+    ];
   });
+
+  /// The IDs of the outbox messages that are pieces of the same files as
+  /// the messages whose entries ([names]) are lost.
+  static Set<String> _withLostPieces(_State state, List<String> names) {
+    bool lost(_Outgoing o) => names.contains(o.entry);
+    return {
+      for (final o in state.outbox)
+        if (o.file != null &&
+            state.outbox.any(
+              (l) => lost(l) && l.peer == o.peer && l.file == o.file,
+            ))
+          o.id,
+    };
+  }
+
+  static _File? _fileIn(_State state, String peer, String id, bool outgoing) =>
+      state.files
+          .where((f) => f.peer == peer && f.id == id && f.outgoing == outgoing)
+          .firstOrNull;
+
+  static void _checkFile(String id, String kind, Uint8List bytes) {
+    if (id.isEmpty || id.length > 64 || kind.isEmpty || kind.length > 16) {
+      throw const CryptoException('Not a file ID or kind');
+    }
+    if (bytes.isEmpty || bytes.length > OlmService.maxFileBytes) {
+      throw const CryptoException('Not a file size that is kept');
+    }
+  }
+
+  /// Writes the entry of [file]. Never kept in memory: a file is large,
+  /// and whoever shows it reads it when needed.
+  Future<void> _writeFile(_File file, Uint8List bytes) async {
+    final entry = _FileEntry.encode(file, bytes);
+    try {
+      await _vault.write(file.entry, entry);
+    } catch (_) {
+      // It may have been written all the same.
+      _spareClean = false;
+      rethrow;
+    } finally {
+      wipe(entry);
+    }
+  }
+
+  @override
+  Future<bool> keepFile(
+    List<int> peer, {
+    required String id,
+    required String kind,
+    required DateTime sentAt,
+    required Uint8List bytes,
+  }) => _serial(() async {
+    _checkFile(id, kind, bytes);
+    // No pickle key needed: nothing is encrypted or read with Olm.
+    final loaded = await _load();
+    if (loaded == null) return false;
+    final peerKey = _peerKey(peer);
+    if (!loaded.contacts.containsKey(peerKey)) return false;
+    if (_fileIn(loaded, peerKey, id, false) != null) return false;
+    final state = await _reserved(loaded, 1);
+    final next = state.copy();
+    final kept = _File(
+      id: id,
+      peer: peerKey,
+      outgoing: false,
+      kind: kind,
+      sentAt: sentAt.toUtc().millisecondsSinceEpoch,
+      entry: state.spare.first,
+    );
+    // The entry first, under a name the saved state lists as spare, and
+    // then the state: as for a large message (0017).
+    await _writeFile(kept, bytes);
+    next.spare.remove(kept.entry);
+    next.files.add(kept);
+    await _save(next);
+    return true;
+  });
+
+  @override
+  Future<List<OlmFile>> files() => _serial(() async {
+    final state = await _load();
+    if (state == null) return const [];
+    return [for (final f in state.files) f.toPublic()];
+  });
+
+  @override
+  Future<Uint8List?> fileBytes(
+    List<int> peer,
+    String id, {
+    required bool outgoing,
+  }) => _serial(() async {
+    final state = await _load();
+    if (state == null) return null;
+    final file = _fileIn(state, _peerKey(peer), id, outgoing);
+    if (file == null) return null;
+    final Uint8List? entry;
+    try {
+      entry = await _vault.read(file.entry);
+    } on CryptoException catch (e) {
+      if (e.kind == CryptoErrorKind.corrupt) return null;
+      rethrow;
+    }
+    if (entry == null) return null;
+    try {
+      return _FileEntry.decode(file, entry);
+    } finally {
+      wipe(entry);
+    }
+  });
+
+  @override
+  Future<void> markFileShown(List<int> peer, String id, {bool keep = false}) =>
+      _serial(() async {
+        final state = await _load();
+        if (state == null) return;
+        final peerKey = _peerKey(peer);
+        final waiting = _fileIn(state, peerKey, id, false);
+        if (waiting == null || waiting.at != null) return;
+        final next = state.copy();
+        final file = _fileIn(next, peerKey, id, false)!;
+        if (keep) {
+          file.at = _now();
+          await _save(next);
+          return;
+        }
+        next.files.remove(file);
+        next.spare.add(file.entry);
+        await _save(next);
+        await _dropLarge([file.entry]);
+      });
 
   /// [state], or a saved copy of it with at least [count] spare names
   /// (only a state from before F26a has too few: every save fills them
@@ -548,6 +714,23 @@ final class ShaOlmService implements OlmService {
     }
     final next = state.copy()..outbox.removeWhere((o) => o.id == id);
     if (sent.entry != null) next.spare.add(sent.entry!);
+    // The last piece of a file (0017): the file is history from now, or
+    // goes, in the same write.
+    String? gone;
+    final file = sent.file == null
+        ? null
+        : _fileIn(next, sent.peer, sent.file!, true);
+    if (file != null &&
+        file.at == null &&
+        !next.outbox.any((o) => o.peer == sent.peer && o.file == sent.file)) {
+      if (keep) {
+        file.at = _now();
+      } else {
+        next.files.remove(file);
+        next.spare.add(file.entry);
+        gone = file.entry;
+      }
+    }
     // 0009 (iv), condition 3: the relay has our latest packet on the
     // session from now, so a message that made it old no longer counts. A
     // packet saved before F2 has no session: then every session with the
@@ -560,7 +743,7 @@ final class ShaOlmService implements OlmService {
       }
     }
     await _save(next);
-    await _dropLarge([sent.entry]);
+    await _dropLarge([sent.entry, gone]);
   });
 
   @override
@@ -785,10 +968,16 @@ final class ShaOlmService implements OlmService {
     final state = await _load();
     if (state == null || state.outbox.isEmpty) return const [];
     final ids = [for (final o in state.outbox) o.id];
-    final names = [for (final o in state.outbox) ?o.entry];
+    final names = [
+      for (final o in state.outbox) ?o.entry,
+      // The files whose pieces these were (0017).
+      for (final f in state.files)
+        if (f.outgoing && f.at == null) f.entry,
+    ];
     await _save(
       state.copy()
         ..outbox.clear()
+        ..files.removeWhere((f) => f.outgoing && f.at == null)
         ..spare.addAll(names),
     );
     await _dropLarge(names);
@@ -825,8 +1014,11 @@ final class ShaOlmService implements OlmService {
             if (o.peer == peerKey) ?o.entry,
           for (final m in next.inbox)
             if (m.peer == peerKey) ?m.entry,
+          for (final f in next.files)
+            if (f.peer == peerKey) f.entry,
         ];
         next.spare.addAll(names);
+        next.files.removeWhere((f) => f.peer == peerKey);
         next.outbox.removeWhere((o) => o.peer == peerKey);
         next.inbox.removeWhere((m) => m.peer == peerKey);
         if (settings != null) {
@@ -864,10 +1056,31 @@ final class ShaOlmService implements OlmService {
   /// before this. OGRANSKAT (0017).
   Future<void> _dropLost(_State state, List<String> names) async {
     if (names.isEmpty) return;
+    // A file with a lost piece can never arrive whole: its other pieces
+    // and the file itself go too.
+    final pieces = _withLostPieces(state, names);
+    final spoiled = [
+      for (final f in state.files)
+        if (f.outgoing &&
+            state.outbox.any(
+              (o) =>
+                  pieces.contains(o.id) && o.peer == f.peer && o.file == f.id,
+            ))
+          f,
+    ];
+    final all = {
+      ...names,
+      for (final o in state.outbox)
+        if (pieces.contains(o.id)) ?o.entry,
+      for (final f in spoiled) f.entry,
+    }.toList();
     final next = state.copy()
-      ..outbox.removeWhere((o) => names.contains(o.entry))
+      ..outbox.removeWhere(
+        (o) => names.contains(o.entry) || pieces.contains(o.id),
+      )
       ..inbox.removeWhere((m) => names.contains(m.entry))
-      ..spare.addAll(names);
+      ..files.removeWhere((f) => spoiled.any((s) => s.entry == f.entry))
+      ..spare.addAll(all);
     try {
       await _save(next);
     } on CryptoException {
@@ -875,7 +1088,7 @@ final class ShaOlmService implements OlmService {
       // again.
       return;
     }
-    await _dropLarge(names);
+    await _dropLarge(all);
   }
 
   Future<String?> _textOf(_Incoming m) async {
@@ -1000,7 +1213,9 @@ final class ShaOlmService implements OlmService {
   /// with the vault's key. OGRANSKAT (0004 §7).
   Future<void> _pruneHistory(int? cutoff) async {
     final state = await _load();
-    if (state == null || state.history.isEmpty) return;
+    if (state == null || (state.history.isEmpty && state.files.isEmpty)) {
+      return;
+    }
     final next = state.copy();
     var changed = false;
     for (final refs in next.history.values) {
@@ -1027,7 +1242,21 @@ final class ShaOlmService implements OlmService {
       }
     }
     next.history.removeWhere((_, refs) => refs.isEmpty);
+    // The files that are history (0017), by the time they were kept. One
+    // that still waits to be sent or shown stays, like a message in the
+    // outbox or the inbox. Their names are spare in the same write, and
+    // the entries are removed after it.
+    final names = [
+      for (final f in next.files)
+        if (f.at != null && (cutoff == null || f.at! < cutoff)) f.entry,
+    ];
+    if (names.isNotEmpty) {
+      next.files.removeWhere((f) => names.contains(f.entry));
+      next.spare.addAll(names);
+      changed = true;
+    }
     if (changed) await _save(next);
+    await _dropLarge(names);
   }
 
   /// The messages in a history entry: empty if it is not there (a name
@@ -1153,6 +1382,7 @@ final class ShaOlmService implements OlmService {
       ...state.spare,
       for (final o in state.outbox) ?o.entry,
       for (final m in state.inbox) ?m.entry,
+      for (final f in state.files) f.entry,
     };
     while (true) {
       final name = 'h.${_hex(List.generate(8, (_) => _ids.nextInt(256)))}';
@@ -1459,8 +1689,10 @@ final class _State {
     Map<String, _Cursor>? cursors,
     Map<String, String>? profiles,
     List<String>? spare,
+    List<_File>? files,
   }) : history = history ?? {},
        spare = spare ?? [],
+       files = files ?? [],
        profiles = profiles ?? {},
        cursors = cursors ?? {},
        contacts = contacts ?? {},
@@ -1516,6 +1748,11 @@ final class _State {
       ),
       // Missing in states saved before F26a.
       spare: List<String>.from((j['spare'] as List<Object?>?) ?? const []),
+      // Missing in states saved before F26b.
+      files: [
+        for (final f in (j['files'] as List<Object?>?) ?? const [])
+          _File.fromJson(f! as Map<String, Object?>),
+      ],
     );
   }
 
@@ -1550,6 +1787,9 @@ final class _State {
   /// Vault names reserved for large messages (0017). An entry under one of
   /// them is left from a crash, and is never read.
   final List<String> spare;
+
+  /// The files kept whole (0017), each in a vault entry of its own.
+  final List<_File> files;
 
   int nextNumber() => ++counter;
 
@@ -1586,6 +1826,7 @@ final class _State {
     'cursors': {for (final e in cursors.entries) e.key: e.value.toJson()},
     'profiles': profiles,
     'spare': spare,
+    'files': [for (final f in files) f.toJson()],
   };
 
   Uint8List encode() => Uint8List.fromList(utf8.encode(jsonEncode(toJson())));
@@ -1722,6 +1963,7 @@ final class _Outgoing {
     required this.text,
     required this.session,
     this.entry,
+    this.file,
   });
 
   factory _Outgoing.fromJson(Map<String, Object?> j) => _Outgoing(
@@ -1733,12 +1975,17 @@ final class _Outgoing {
     session: j['session'] as String?,
     // Missing in states saved before F26a.
     entry: j['entry'] as String?,
+    // Missing in states saved before F26b.
+    file: j['file'] as String?,
   );
 
   final String id;
   final String peer;
   final String packet;
   final String text;
+
+  /// The ID of the file this is a piece of, if it is kept (0017).
+  final String? file;
 
   /// The id of the session [packet] is encrypted on; null if it was saved
   /// before F2 (0009, condition 2).
@@ -1762,7 +2009,102 @@ final class _Outgoing {
     'text': text,
     'session': session,
     if (entry != null) 'entry': entry,
+    if (file != null) 'file': file,
   };
+}
+
+/// A file kept whole (0017) as the state lists it. The bytes are in the
+/// vault entry [entry].
+final class _File {
+  _File({
+    required this.id,
+    required this.peer,
+    required this.outgoing,
+    required this.kind,
+    required this.sentAt,
+    required this.entry,
+    this.at,
+  });
+
+  factory _File.fromJson(Map<String, Object?> j) => _File(
+    id: j['id']! as String,
+    peer: j['peer']! as String,
+    outgoing: j['out']! as bool,
+    kind: j['kind']! as String,
+    sentAt: j['t']! as int,
+    entry: j['entry']! as String,
+    at: j['at'] as int?,
+  );
+
+  final String id;
+  final String peer;
+  final bool outgoing;
+  final String kind;
+
+  /// By the sender's clock, in ms.
+  final int sentAt;
+  final String entry;
+
+  /// When it became history, in ms on our clock. Null while it waits to
+  /// be sent (its pieces are in the outbox) or to be shown.
+  int? at;
+
+  OlmFile toPublic() => OlmFile(
+    id: id,
+    peer: base64.decode(peer),
+    outgoing: outgoing,
+    kind: kind,
+    sentAt: DateTime.fromMillisecondsSinceEpoch(sentAt, isUtc: true),
+    keptAt: at == null
+        ? null
+        : DateTime.fromMillisecondsSinceEpoch(at!, isUtc: true),
+  );
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'peer': peer,
+    'out': outgoing,
+    'kind': kind,
+    't': sentAt,
+    'entry': entry,
+    if (at != null) 'at': at,
+  };
+}
+
+/// The vault entry of a kept file: a mark, which way it went, its ID and
+/// then the bytes as they are. The ID and the way are inside, so an entry
+/// is never taken for another file's.
+abstract final class _FileEntry {
+  static const List<int> _mark = [0x53, 0x48, 0x41, 0x66, 0x01]; // "SHAf", 1
+
+  static Uint8List encode(_File file, Uint8List bytes) {
+    final id = utf8.encode(file.id);
+    final head = _mark.length + 3;
+    return Uint8List(head + id.length + bytes.length)
+      ..setAll(0, _mark)
+      ..[_mark.length] = file.outgoing ? 1 : 0
+      ..[_mark.length + 1] = id.length >> 8
+      ..[_mark.length + 2] = id.length & 0xFF
+      ..setAll(head, id)
+      ..setAll(head + id.length, bytes);
+  }
+
+  /// The bytes, if [entry] was written for [file]. Null for anything else.
+  static Uint8List? decode(_File file, Uint8List entry) {
+    final head = _mark.length + 3;
+    if (entry.length < head) return null;
+    for (final (i, b) in _mark.indexed) {
+      if (entry[i] != b) return null;
+    }
+    if (entry[_mark.length] != (file.outgoing ? 1 : 0)) return null;
+    final length = (entry[_mark.length + 1] << 8) | entry[_mark.length + 2];
+    final id = utf8.encode(file.id);
+    if (length != id.length || entry.length <= head + length) return null;
+    for (final (i, b) in id.indexed) {
+      if (entry[head + i] != b) return null;
+    }
+    return Uint8List.fromList(Uint8List.sublistView(entry, head + length));
+  }
 }
 
 final class _Incoming {

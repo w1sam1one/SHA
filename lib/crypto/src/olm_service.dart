@@ -73,6 +73,7 @@ final class OlmOutgoing {
     required this.peer,
     required this.packet,
     required this.text,
+    this.file,
   });
 
   final String id;
@@ -83,6 +84,58 @@ final class OlmOutgoing {
 
   /// Empty for a message from [OlmService.encryptAll].
   final String text;
+
+  /// The ID of the file this message is a piece of ([OlmNewFile.id]), if
+  /// [OlmService.encryptAll] was given one.
+  final String? file;
+}
+
+/// A file to keep together with the pieces it is sent as
+/// ([OlmService.encryptAll]), 0017.
+final class OlmNewFile {
+  OlmNewFile({
+    required this.id,
+    required this.kind,
+    required this.sentAt,
+    required this.bytes,
+  });
+
+  final String id;
+
+  /// What the file is, in the app's own word (0017, `k`).
+  final String kind;
+  final DateTime sentAt;
+  final Uint8List bytes;
+}
+
+/// A file kept on the phone (0017): one that was sent or received in
+/// pieces. Its bytes are read with [OlmService.fileBytes].
+final class OlmFile {
+  OlmFile({
+    required this.id,
+    required this.peer,
+    required this.outgoing,
+    required this.kind,
+    required this.sentAt,
+    required this.keptAt,
+  });
+
+  /// The file's ID (0017, `b`). Chosen by the one who sent it: the same ID
+  /// may be both a sent and a received file.
+  final String id;
+
+  /// The contact's Olm identity key.
+  final Uint8List peer;
+  final bool outgoing;
+  final String kind;
+
+  /// By the sender's clock (UTC).
+  final DateTime sentAt;
+
+  /// When the file was kept as history, on this phone's clock (UTC): when
+  /// its last piece was taken by the server (sent) or when it was shown
+  /// (received). Null while it waits for that.
+  final DateTime? keptAt;
 }
 
 /// A message that was read and saved. It stays until [OlmService.markShown]
@@ -291,7 +344,18 @@ abstract interface class OlmService {
   /// pieces of a file, which together are too large for the state. At most
   /// 20 at once. Either all are in the outbox afterwards or none. The text
   /// is not kept: [OlmOutgoing.text] is empty.
-  Future<List<OlmOutgoing>> encryptAll(List<int> peer, List<String> texts);
+  ///
+  /// With [file], the whole file is kept too, in an entry of its own and
+  /// in the same write of the state: either the pieces and the file are
+  /// saved or none of them. It waits ([OlmFile.keptAt] is null) until its
+  /// last piece is marked sent, and is then history or removed
+  /// ([markSent]). Throws [CryptoException] if a sent file with that ID
+  /// to [peer] is already kept, or for a file [keepFile] would refuse.
+  Future<List<OlmOutgoing>> encryptAll(
+    List<int> peer,
+    List<String> texts, {
+    OlmNewFile? file,
+  });
 
   /// Messages saved but not yet accepted by the relay.
   Future<List<OlmOutgoing>> outbox();
@@ -299,12 +363,17 @@ abstract interface class OlmService {
   /// The relay accepted the packet: remove it from the outbox, and note the
   /// time on the session it was encrypted on (0009 (iv), condition 3). With
   /// [keep] the message is kept in the history first (0010 (B)).
+  ///
+  /// For the last waiting piece of a file ([OlmOutgoing.file]), in the same
+  /// write: with [keep] the file is history from now, otherwise it is
+  /// removed.
   Future<void> markSent(String id, {bool keep = false});
 
   /// Removes everything that waits to be sent, to every contact, and
   /// returns the IDs removed. The packets were already encrypted, so each
   /// session has moved past them: the contact sees a gap in the chain, as
-  /// for a packet the relay lost. OGRANSKAT (G15).
+  /// for a packet the relay lost. The files that waited for their pieces
+  /// to be sent are removed too. OGRANSKAT (G15).
   Future<List<String>> clearOutbox();
 
   /// Handles one packet from [peer] in the order of 0004 §6 and saves the
@@ -344,6 +413,44 @@ abstract interface class OlmService {
 
   /// Removes the whole history.
   Future<void> clearHistory();
+
+  /// Keeps a file received from [peer] (0017, "Mottagaren" 5) in a vault
+  /// entry of its own, as one that waits to be shown. False, and nothing
+  /// is written, if a received file with this [id] from [peer] is already
+  /// kept or [peer] is no contact.
+  ///
+  /// Throws [CryptoException] for an empty [id] or [kind], or for [bytes]
+  /// that are empty or more than [maxFileBytes].
+  ///
+  /// A kept file follows the history: [pruneHistory] and [clearHistory]
+  /// remove it once it has a time ([OlmFile.keptAt]), and [removeContact]
+  /// always. OGRANSKAT (0017).
+  Future<bool> keepFile(
+    List<int> peer, {
+    required String id,
+    required String kind,
+    required DateTime sentAt,
+    required Uint8List bytes,
+  });
+
+  /// The largest file [keepFile] and [encryptAll] keep.
+  static const int maxFileBytes = 1 << 20;
+
+  /// Every kept file, without its bytes.
+  Future<List<OlmFile>> files();
+
+  /// The bytes of a kept file. Null if it is not kept, or its entry is
+  /// gone or cannot be read.
+  Future<Uint8List?> fileBytes(
+    List<int> peer,
+    String id, {
+    required bool outgoing,
+  });
+
+  /// A received file that waited has been shown: with [keep] it is history
+  /// from now, otherwise it is removed. Nothing happens for a file that is
+  /// not kept or does not wait.
+  Future<void> markFileShown(List<int> peer, String id, {bool keep = false});
 
   /// Packets from [peer] that gave no message.
   Future<OlmFailureCounts> failureCounts(List<int> peer);
