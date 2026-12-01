@@ -7,8 +7,10 @@ import '../../core/providers.dart';
 import '../../crypto/crypto.dart';
 import '../contacts/contacts_store.dart';
 import '../profile/profile.dart';
+import 'chat_image.dart';
 import 'message_payload.dart';
 import 'message_store.dart';
+import 'pieces.dart';
 
 /// Thrown for a message that cannot be sent (e.g. too long).
 class MessageTooLongException implements Exception {
@@ -43,6 +45,82 @@ class MessagingService {
     return (out, outgoingMessage(out)!);
   }
 
+  /// Sends the picture [image] to [contact] (0017, "Avsändaren" 3 and 4):
+  /// split in pieces, each an ordinary Olm message, all encrypted and
+  /// saved in the outbox together with the whole picture before anything
+  /// leaves the phone. Send the packets only after this returns.
+  ///
+  /// Throws [ChatImageException], before anything is written, for a
+  /// picture that [ChatImage.checkMade] refuses.
+  ///
+  /// OGRANSKAT (0017).
+  Future<(List<OlmOutgoing>, ChatMessage)> sendImage({
+    required Contact contact,
+    required Uint8List image,
+  }) async {
+    if (ChatImage.checkMade(image) == null) throw const ChatImageException();
+    final olm = contact.olm;
+    if (olm == null) throw const CryptoException('Contact has no session');
+    final id = newId();
+    final sentAt = _clock();
+    final pieces = Pieces.split(
+      bytes: image,
+      kind: PieceKind.image,
+      wholeId: id,
+      sentAt: sentAt,
+      hash: await _crypto.sha256(image),
+      newId: newId,
+    );
+    final out = await _crypto.olm.encryptAll(
+      olm.identityKey,
+      [for (final piece in pieces) piece.encode()],
+      file: OlmNewFile(
+        id: id,
+        kind: PieceKind.image.wire,
+        sentAt: sentAt,
+        bytes: image,
+      ),
+    );
+    return (
+      out,
+      ChatMessage(
+        id: ChatMessage.fileMessageId(id, outgoing: true),
+        outgoing: true,
+        sentAt: sentAt.toLocal(),
+        text: null,
+        pending: true,
+        file: ChatFile(id),
+      ),
+    );
+  }
+
+  /// The chat's ID of a text message: the ID inside the encryption, which
+  /// the one who wrote it chose. One that looks like a file's
+  /// ([ChatMessage.fileMessageId]) is not used, so that a contact's text
+  /// can never take the place of a file in the chat (review of #133): the
+  /// entry's own ID, [saved], is used instead.
+  static String _textId(String? written, String saved) =>
+      written == null || written.startsWith(ChatMessage.filePrefix)
+      ? saved
+      : written;
+
+  /// The message that is a kept file (0017); null for a file of a kind
+  /// this version of the app does not know.
+  ChatMessage? fileMessage(OlmFile f) {
+    if (PieceKind.of(f.kind) == null) return null;
+    final kept = f.keptAt;
+    return ChatMessage(
+      id: ChatMessage.fileMessageId(f.id, outgoing: f.outgoing),
+      outgoing: f.outgoing,
+      sentAt: f.sentAt.toLocal(),
+      text: null,
+      pending: f.outgoing && kept == null,
+      shown: f.outgoing || kept != null,
+      keptAt: kept,
+      file: ChatFile(f.id),
+    );
+  }
+
   /// Encrypts [profile] for [contact] and saves it in the outbox (0015,
   /// item 3): an ordinary Olm message on the same session, with the same
   /// padding. Send the packet only after this returns.
@@ -69,7 +147,7 @@ class MessagingService {
     final p = MessagePayload.decode(out.text);
     if (p == null) return null;
     return ChatMessage(
-      id: p.id,
+      id: _textId(p.id, out.id),
       outgoing: true,
       sentAt: p.sentAt.toLocal(),
       text: p.text,
@@ -83,7 +161,7 @@ class MessagingService {
   ChatMessage incomingMessage(OlmIncoming m) {
     final p = MessagePayload.decode(m.text);
     return ChatMessage(
-      id: p?.id ?? m.id,
+      id: _textId(p?.id, m.id),
       outgoing: false,
       sentAt: p?.sentAt.toLocal() ?? _clock(),
       text: p?.text,
@@ -96,7 +174,7 @@ class MessagingService {
   ChatMessage historyMessage(OlmHistoryItem h) {
     final p = MessagePayload.decode(h.text);
     return ChatMessage(
-      id: p?.id ?? h.id,
+      id: _textId(p?.id, h.id),
       outgoing: h.outgoing,
       sentAt: (p?.sentAt ?? h.at).toLocal(),
       text: p?.text,

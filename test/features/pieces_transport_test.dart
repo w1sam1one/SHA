@@ -7,6 +7,7 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sha/features/chat/message_store.dart';
 import 'package:sha/features/chat/pieces.dart';
 import 'package:sha/features/transport/incoming_pieces.dart';
 import 'package:sha/features/transport/transport.dart';
@@ -71,15 +72,18 @@ void main() {
     expect(bob.container.read(failureTickProvider), ticks);
   });
 
-  test('with nothing in the app that shows files yet, the chat says once '
-      'that something came that could not be read', () async {
+  test('a whole file that is no picture the app shows: the chat says once '
+      'that it could not be shown, and nothing is kept', () async {
     final (alice, bob) = await met();
     await alice.sendAll(await alice.pieces(fileOf(100000)));
     await bob.fetchAll();
     expect(bob.messages.single.text, isNull);
-    expect(bob.messages.single.id, 'file:whole');
+    expect(bob.messages.single.id, 'file:in:whole');
+    expect(bob.messages.single.file!.problem, ChatFileProblem.unreadable);
+    expect(bob.messages.single.shown, isTrue);
     expect(bob.messages.single.savedId, isNull);
     expect(await bob.crypto.olm.inbox(), isEmpty);
+    expect(await bob.crypto.olm.files(), isEmpty);
   });
 
   test('pieces that wait are found again when the app starts, and the '

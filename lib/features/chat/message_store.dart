@@ -1,5 +1,27 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+/// What is wrong with a file from a contact (0017, "Mottagaren" 6 and 7).
+enum ChatFileProblem {
+  /// Pieces were still missing after 72 hours.
+  incomplete,
+
+  /// The pieces did not fit, or the file is not one the app shows.
+  unreadable,
+}
+
+/// The file a message in the chat is (0017): a picture. Its bytes are
+/// read through `ChatFiles`, never kept here.
+class ChatFile {
+  const ChatFile(this.id, {this.problem});
+
+  /// The file's ID (`b`), chosen by the one who sent it.
+  final String id;
+
+  /// Null for a file that is kept. Otherwise there is no file, only this
+  /// to say about it, once and until the app is closed.
+  final ChatFileProblem? problem;
+}
+
 /// A message in a conversation, as text.
 ///
 /// Olm cannot read back what this phone sent, so the text is kept in memory
@@ -16,16 +38,33 @@ class ChatMessage {
     this.pending = false,
     this.shown = true,
     this.keptAt,
+    this.file,
   });
 
+  /// The [id] of the message that is the file [fileId]. Never the ID of a
+  /// text message, and a sent and a received file with the same ID are two
+  /// messages: the contact chooses the IDs of its files.
+  static String fileMessageId(String fileId, {required bool outgoing}) =>
+      '$filePrefix${outgoing ? 'out' : 'in'}:$fileId';
+
+  /// What the ID of every file's message starts with, and no text's
+  /// (`MessagingService`).
+  static const String filePrefix = 'file:';
+
   /// The message ID inside the encryption (0004 §5). The same ID is kept
-  /// only once.
+  /// only once. For a file, [fileMessageId].
   final String id;
   final bool outgoing;
   final DateTime sentAt;
 
-  /// Null if Olm read the message but it was not a message from SHA.
+  /// Null if Olm read the message but it was not a message from SHA, and
+  /// for a file.
   final String? text;
+
+  /// Set if the message is a file (0017). Outgoing: [pending] until its
+  /// last piece is taken by the server. Incoming: not [shown] until the
+  /// chat has shown it.
+  final ChatFile? file;
 
   /// Its ID in the outbox (outgoing) or the inbox (incoming) while it is
   /// still saved there.
@@ -58,6 +97,7 @@ class ChatMessage {
     pending: pending ?? this.pending,
     shown: shown ?? this.shown,
     keptAt: keptAt ?? this.keptAt,
+    file: file,
   );
 }
 
@@ -113,12 +153,16 @@ class MessageStore extends Notifier<Map<String, List<ChatMessage>>> {
   }
 
   /// Removes every message for which [remove] is true, in all chats.
-  void removeWhere(bool Function(ChatMessage) remove) {
+  void removeWhere(bool Function(ChatMessage) remove) =>
+      removeWhereIn((_, m) => remove(m));
+
+  /// As [removeWhere], with the contact ID of the chat the message is in.
+  void removeWhereIn(bool Function(String contactId, ChatMessage) remove) {
     state = {
       for (final MapEntry(key: contactId, value: list) in state.entries)
         contactId: [
           for (final m in list)
-            if (!remove(m)) m,
+            if (!remove(contactId, m)) m,
         ],
     };
   }

@@ -6,8 +6,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/providers.dart';
 import '../../crypto/crypto.dart';
+import '../chat/chat_files.dart';
+import '../chat/chat_image.dart';
 import '../chat/message_store.dart';
 import '../chat/messaging_service.dart';
+import '../chat/pieces.dart';
 import '../contacts/contacts_store.dart';
 import '../profile/contact_profiles.dart';
 import 'fetch_plan.dart';
@@ -39,9 +42,10 @@ final transportTimerProvider =
     Provider<Timer Function(Duration, void Function())>((ref) => Timer.new);
 final transportRandomProvider = Provider<Random>((ref) => Random.secure());
 
-/// Takes the files that come in pieces (0017): a whole file must be saved
-/// by the time the call returns, since its pieces leave the inbox then.
-/// Null until something in the app shows files (F26b, F27).
+/// Takes the files that come in pieces (0017) in place of the app's own
+/// handling ([Transport] keeps a picture and puts it in the chat): a whole
+/// file must be saved by the time the call returns, since its pieces
+/// leave the inbox then. Null in the app; set in tests.
 final receivedFileHandlerProvider =
     Provider<Future<void> Function(ReceivedFile file)?>((ref) => null);
 
@@ -332,6 +336,18 @@ class Transport {
       final id = await _contactId(h.peer);
       if (!removed(id)) store.add(id, _messaging.historyMessage(h));
     }
+    // The files (0017): those that wait to be sent or shown, and those
+    // that are history, by the same time as the messages.
+    for (final f in await olm.files()) {
+      final kept = f.keptAt;
+      if (kept != null &&
+          (!length.keeps || (from != null && kept.isBefore(from)))) {
+        continue;
+      }
+      final message = _messaging.fileMessage(f);
+      final id = await _contactId(f.peer);
+      if (message != null && !removed(id)) store.add(id, message);
+    }
     for (final m in await olm.inbox()) {
       await _addIncoming(await _contactId(m.peer), m);
     }
@@ -390,11 +406,31 @@ class Transport {
     }
     // The pieces of files that waited went with the rest of the inbox.
     await _pieces.forgetEntries(removed);
+    // Received files that were not shown yet go as shown and not kept;
+    // those that waited to be sent went with the outbox, and the rest go
+    // with the history (0017).
+    for (final f in await olm.files()) {
+      if (!f.outgoing && f.keptAt == null) {
+        await olm.markFileShown(f.peer, f.id);
+      }
+    }
     await olm.clearHistory();
+    // A file that is still kept, sent or received after its turn above,
+    // stays in its chat.
+    final left = {
+      for (final f in await olm.files())
+        (
+          await _contactId(f.peer),
+          ChatMessage.fileMessageId(f.id, outgoing: f.outgoing),
+        ),
+    };
+    _ref.read(chatFilesProvider).forgetAll();
     _ref
         .read(messageStoreProvider.notifier)
-        .removeWhere(
-          (m) => m.outgoing
+        .removeWhereIn(
+          (contactId, m) => m.file != null
+              ? !left.contains((contactId, m.id))
+              : m.outgoing
               ? !m.pending || unsent.contains(m.savedId)
               : m.savedId == null || removed.contains(m.savedId),
         );
@@ -442,6 +478,7 @@ class Transport {
     }
     _ref.read(messageStoreProvider.notifier).removeChat(contact.id);
     _ref.read(contactProfilesProvider.notifier).forget(contact.id);
+    _ref.read(chatFilesProvider).forgetContact(contact.id);
     await _pieces.forget(contact.id);
   }
 
@@ -487,26 +524,95 @@ class Transport {
     now: _now,
   );
 
-  /// A file that came in pieces has ended. Whoever shows files
-  /// ([receivedFileHandlerProvider], F26b and F27) takes it. Until there
-  /// is one, the chat says once that something came that could not be
-  /// read, as for any message that is not from this version of the app,
-  /// and the file is not kept.
+  /// A file that came in pieces has ended (0017, "Mottagaren" 4 to 7).
+  ///
+  /// - A whole picture that the app's own check accepts
+  ///   ([ChatImage.checkReceived]) is kept ([OlmService.keepFile]) before
+  ///   this returns, and is a message in the chat that waits to be shown.
+  ///   After a crash the same file comes again: it is kept once, and the
+  ///   chat has it once.
+  /// - Anything else gives one message that says what happened, until the
+  ///   app is closed. Nothing is kept.
+  ///
+  /// OGRANSKAT (0017).
   Future<void> _fileEnded(ReceivedFile file) async {
-    if (_ref.read(contactsProvider.notifier).isRemoved(file.contactId)) return;
+    final contacts = _ref.read(contactsProvider.notifier);
+    if (contacts.isRemoved(file.contactId)) return;
     final handler = _ref.read(receivedFileHandlerProvider);
     if (handler != null) return handler(file);
+    // The saved contacts may not be read yet when the inbox is restored.
+    await contacts.ready;
+    if (contacts.isRemoved(file.contactId)) return;
+    final peer = contacts.byId(file.contactId)?.olm?.identityKey;
+    // A whole file and no contact to keep it for: the pieces stay.
+    if (peer == null && file.outcome == FileOutcome.whole) {
+      throw StateError('No contact for a file');
+    }
+    final (kind, sentAt, bytes) = (file.kind, file.sentAt, file.bytes);
+    final image =
+        file.outcome == FileOutcome.whole &&
+            kind == PieceKind.image &&
+            bytes != null
+        ? ChatImage.checkReceived(bytes)
+        : null;
+    final id = ChatMessage.fileMessageId(file.wholeId, outgoing: false);
+    final store = _ref.read(messageStoreProvider.notifier);
+    if (image == null || peer == null || kind == null || sentAt == null) {
+      store.add(
+        file.contactId,
+        ChatMessage(
+          id: id,
+          outgoing: false,
+          sentAt: (sentAt ?? _now()).toLocal(),
+          text: null,
+          file: ChatFile(
+            file.wholeId,
+            problem: file.outcome == FileOutcome.expired
+                ? ChatFileProblem.incomplete
+                : ChatFileProblem.unreadable,
+          ),
+        ),
+      );
+      return;
+    }
+    await _crypto.olm.keepFile(
+      peer,
+      id: file.wholeId,
+      kind: kind.wire,
+      sentAt: sentAt,
+      bytes: image,
+    );
+    store.add(
+      file.contactId,
+      ChatMessage(
+        id: id,
+        outgoing: false,
+        sentAt: sentAt.toLocal(),
+        text: null,
+        shown: false,
+        file: ChatFile(file.wholeId),
+      ),
+    );
+  }
+
+  /// A piece of the file [fileId] to [contact] has left the outbox. When
+  /// it was the last one the file is sent, and the chat says so.
+  Future<void> _pieceSent(
+    Contact contact,
+    Uint8List peer,
+    String fileId,
+  ) async {
+    final file = (await _crypto.olm.files())
+        .where((f) => f.outgoing && f.id == fileId && _same(f.peer, peer))
+        .firstOrNull;
+    // Still there and without a time: other pieces wait.
+    if (file != null && file.keptAt == null) return;
     _ref
         .read(messageStoreProvider.notifier)
-        .add(
-          file.contactId,
-          ChatMessage(
-            // Never the ID of a message: the contact chose the file's.
-            id: 'file:${file.wholeId}',
-            outgoing: false,
-            sentAt: (file.sentAt ?? _now()).toLocal(),
-            text: null,
-          ),
+        .update(
+          contact.id,
+          ChatMessage.fileMessageId(fileId, outgoing: true),
+          (m) => m.copyWith(pending: false, keptAt: file?.keptAt ?? _now()),
         );
   }
 
@@ -774,7 +880,15 @@ class Transport {
         }
       }
 
+      final fileId = out.file;
       try {
+        // A file that is not kept leaves the vault with its last piece
+        // (0017): the chat holds it in memory from before that.
+        if (fileId != null && !keep.keeps) {
+          await _ref
+              .read(chatFilesProvider)
+              .hold(contact, fileId, outgoing: true);
+        }
         // A profile (0015) is never kept in the history.
         await _crypto.olm.markSent(
           out.id,
@@ -785,10 +899,18 @@ class Transport {
         // the message has left the outbox it was sent, and the chat says
         // so now, not at the next start (helhetsgranskningen 2026-11, a-5,
         // review of #78). The original error is the one kept.
-        if (await _leftOutbox(out.id)) shownAsSent();
+        if (await _leftOutbox(out.id)) {
+          shownAsSent();
+          if (fileId != null) {
+            try {
+              await _pieceSent(contact, out.peer, fileId);
+            } catch (_) {}
+          }
+        }
         rethrow;
       }
       shownAsSent();
+      if (fileId != null) await _pieceSent(contact, out.peer, fileId);
     }
     // Another contact's success must not hide a message that waits.
     if (full.isNotEmpty) _status(ServerStatus.full);

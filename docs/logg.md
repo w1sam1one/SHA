@@ -5,6 +5,15 @@ Loggen över paket och körningar, flyttad hit ur
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-12-01 – F26b, del 2b (0017, "Avsändaren" 3–4, "Mottagaren" 4–7):
+  appen skickar en bild i bitar (`MessagingService.sendImage`,
+  `ChatController.sendImage`) och tar emot den: en hel, ren JPEG sparas
+  och blir ett meddelande i chatten, annat ger ett besked. Bilderna läses
+  via `ChatFiles`, följer historiken, "Radera alla chattar" och en
+  borttagen kontakt, och hålls i minnet med "Spara inte". Ingen skärm
+  än: det går inte att välja en bild i appen, och chatten visar en bild
+  som "kunde inte läsas" tills del 3. Mutationer bedömda genom läsning,
+  inte körda.
 - 2026-12-01 – F26b, del 2a (0017, "Mottagaren" 5): Olm-lagret sparar en
   hel fil i en egen valvpost (`keepFile`, `files`, `fileBytes`,
   `markFileShown`, `file` i `encryptAll`). En skickad fil sparas i samma
