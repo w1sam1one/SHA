@@ -61,6 +61,16 @@ final class ShaOlmService implements OlmService {
   /// and a new one is started, so a write stays small.
   static const int historyEntrySize = 100;
 
+  /// How many messages [encryptAll] takes at once, and how many vault
+  /// names the state keeps reserved for them: the most pieces a file is
+  /// sent as (0017 (M1)).
+  static const int spareEntries = 20;
+
+  /// A received text of this many characters or more is kept in a vault
+  /// entry of its own, not in the state (0017): only texts in the largest
+  /// packet size are this long.
+  static const int largeText = 16384;
+
   /// Conditions 4 and 5 of rule (iv) in 0009, in milliseconds.
   static final int _oldAfter = (relayKeepsPackets + clockMargin).inMilliseconds;
 
@@ -74,6 +84,13 @@ final class ShaOlmService implements OlmService {
   _State? _saved;
   Uint8List? _pickleKey;
   Future<void> _tail = Future.value();
+
+  /// What the entries of large messages hold, by vault name, so that the
+  /// outbox and the inbox are not decrypted again at every reading.
+  final Map<String, _Large> _large = {};
+
+  /// True once nothing is left under the spare names (see [_reserved]).
+  bool _spareClean = false;
 
   /// Runs [action] after every earlier call has finished, so two calls never
   /// work on the same state.
@@ -96,6 +113,8 @@ final class ShaOlmService implements OlmService {
 
   void _forget() {
     _saved = null;
+    _large.clear();
+    _spareClean = false;
     final key = _pickleKey;
     if (key != null) wipe(key);
     _pickleKey = null;
@@ -339,11 +358,169 @@ final class ShaOlmService implements OlmService {
     return outgoing.toPublic();
   });
 
+  /// OGRANSKAT (0017): the order of the writes is new.
+  ///
+  /// 1. Every text is encrypted in memory, in order, on the same session.
+  /// 2. Each packet is written to a vault entry of its own, under a name
+  ///    the saved state already lists as spare.
+  /// 3. The state is saved once, with the session, the outbox and the
+  ///    names. Only then may a packet leave the phone.
+  ///
+  /// A crash before 3 leaves the session as it was and the packets under
+  /// spare names: they were never sent, are never read, and are removed
+  /// or written over later. So no message key is used for two packets
+  /// that leave the phone (0004 §6).
+  @override
+  Future<List<OlmOutgoing>> encryptAll(List<int> peer, List<String> texts) =>
+      _serial(() async {
+        if (texts.isEmpty) return const [];
+        if (texts.length > spareEntries) {
+          throw const CryptoException('Too many messages at once');
+        }
+        final (loaded, key) = await _require();
+        final state = await _reserved(loaded, texts.length);
+        final peerKey = _peerKey(peer);
+        final next = state.copy();
+        final contact = next.contacts[peerKey];
+        if (contact == null || contact.sessions.isEmpty) {
+          throw const CryptoException('No session with this contact');
+        }
+        final chosen = contact.chosen;
+        final session = _session(chosen, key);
+        final made = <_Outgoing>[];
+        final packets = <Uint8List>[];
+        for (final (i, text) in texts.indexed) {
+          final message = session.encrypt(OlmPadding.pad(text));
+          packets.add(
+            Uint8List.fromList([
+              message.messageType,
+              ...base64.decode(base64.normalize(message.ciphertext)),
+            ]),
+          );
+          made.add(
+            _Outgoing(
+              id: _newId(),
+              peer: peerKey,
+              packet: '',
+              text: '',
+              session: chosen.id,
+              entry: state.spare[i],
+            ),
+          );
+        }
+        chosen.pickle = session.toPickleEncrypted(key);
+        for (final (i, out) in made.indexed) {
+          await _writeLarge(out.entry!, _Large.packet(out.id, packets[i]));
+        }
+        next.spare.removeWhere((name) => made.any((o) => o.entry == name));
+        next.outbox.addAll(made);
+        await _save(next);
+        return [
+          for (final (i, out) in made.indexed)
+            OlmOutgoing(
+              id: out.id,
+              peer: base64.decode(peerKey),
+              packet: packets[i],
+              text: '',
+            ),
+        ];
+      });
+
   @override
   Future<List<OlmOutgoing>> outbox() => _serial(() async {
     final state = await _load();
-    return [...?state?.outbox.map((o) => o.toPublic())];
+    if (state == null) return const [];
+    final out = <OlmOutgoing>[];
+    for (final o in state.outbox) {
+      final name = o.entry;
+      if (name == null) {
+        out.add(o.toPublic());
+        continue;
+      }
+      // An entry that is gone or damaged is left out: there is no packet
+      // to send.
+      final packet = (await _readLarge(name, o.id))?.packet;
+      if (packet == null) continue;
+      out.add(
+        OlmOutgoing(
+          id: o.id,
+          peer: base64.decode(o.peer),
+          packet: packet,
+          text: '',
+        ),
+      );
+    }
+    return out;
   });
+
+  /// [state], or a saved copy of it with at least [count] spare names
+  /// (only a state from before F26a has too few: every save fills them
+  /// up). The first call since the app started also removes what a crash
+  /// may have left under the spare names.
+  Future<_State> _reserved(_State state, int count) async {
+    var reserved = state;
+    if (reserved.spare.length < count) {
+      await _save(reserved.copy());
+      reserved = (await _load())!;
+    }
+    if (!_spareClean) {
+      for (final name in reserved.spare) {
+        await _vault.delete(name);
+        _large.remove(name);
+      }
+      _spareClean = true;
+    }
+    return reserved;
+  }
+
+  Future<void> _writeLarge(String name, _Large large) async {
+    final bytes = large.encode();
+    try {
+      await _vault.write(name, bytes);
+    } finally {
+      wipe(bytes);
+    }
+    _large[name] = large;
+  }
+
+  /// What the entry [name] holds, if it was written for the message [id].
+  /// Null if it is not there or cannot be read. Any other failure, such as
+  /// a locked phone, is passed on.
+  Future<_Large?> _readLarge(String name, String id) async {
+    final known = _large[name];
+    if (known != null) return known.id == id ? known : null;
+    final Uint8List? bytes;
+    try {
+      bytes = await _vault.read(name);
+    } on CryptoException catch (e) {
+      if (e.kind == CryptoErrorKind.corrupt) return null;
+      rethrow;
+    }
+    if (bytes == null) return null;
+    final _Large? large;
+    try {
+      large = _Large.decode(bytes);
+    } finally {
+      wipe(bytes);
+    }
+    if (large == null || large.id != id) return null;
+    return _large[name] = large;
+  }
+
+  /// Removes the entries of messages the saved state no longer lists.
+  /// Their names are spare again in that state, so an entry that cannot be
+  /// removed now is removed or written over later.
+  Future<void> _dropLarge(Iterable<String?> names) async {
+    for (final name in names) {
+      if (name == null) continue;
+      _large.remove(name);
+      try {
+        await _vault.delete(name);
+      } on CryptoException {
+        _spareClean = false;
+      }
+    }
+  }
 
   @override
   Future<void> markSent(String id, {bool keep = false}) => _serial(() async {
@@ -352,12 +529,14 @@ final class ShaOlmService implements OlmService {
     if (state == null) return;
     final sent = state.outbox.where((o) => o.id == id).firstOrNull;
     if (sent == null) return;
-    if (keep) {
+    // A message from [encryptAll] has no text to keep.
+    if (keep && sent.entry == null) {
       // In the history before it leaves the outbox (0010 (B)).
       await _keepInHistory(sent.peer, id: id, text: sent.text, outgoing: true);
       state = (await _load())!;
     }
     final next = state.copy()..outbox.removeWhere((o) => o.id == id);
+    if (sent.entry != null) next.spare.add(sent.entry!);
     // 0009 (iv), condition 3: the relay has our latest packet on the
     // session from now, so a message that made it old no longer counts. A
     // packet saved before F2 has no session: then every session with the
@@ -370,6 +549,7 @@ final class ShaOlmService implements OlmService {
       }
     }
     await _save(next);
+    await _dropLarge([sent.entry]);
   });
 
   @override
@@ -378,7 +558,9 @@ final class ShaOlmService implements OlmService {
     Uint8List packet, {
     DateTime? Function(String text)? writtenAt,
   }) => _serial(() async {
-    final (state, key) = await _require();
+    final (loaded, key) = await _require();
+    // A name for the message, should it be a large one (see [_keep]).
+    final state = await _reserved(loaded, 1);
     final peerKey = _peerKey(peer);
     final hash = _hex(await _hasher.hash(packet));
 
@@ -552,10 +734,34 @@ final class ShaOlmService implements OlmService {
     String hash,
     String text,
   ) async {
-    final incoming = _Incoming(id: hash, peer: peerKey, text: text);
+    if (text.length < largeText) {
+      final incoming = _Incoming(
+        id: hash,
+        peer: peerKey,
+        text: text,
+        at: _now(),
+      );
+      next.inbox.add(incoming);
+      await _save(next);
+      return OlmReceiveResult.message(incoming.toPublic(text));
+    }
+    // A large text (a piece of a file, 0017) goes into a vault entry of
+    // its own first, under a name the saved state lists as spare, and the
+    // state is saved after. A crash in between leaves the session and the
+    // hashes as they were, so the packet is read again from the relay, and
+    // the entry is removed or written over. OGRANSKAT (0017).
+    final name = next.spare.removeAt(0);
+    await _writeLarge(name, _Large.text(hash, text));
+    final incoming = _Incoming(
+      id: hash,
+      peer: peerKey,
+      text: '',
+      at: _now(),
+      entry: name,
+    );
     next.inbox.add(incoming);
     await _save(next);
-    return OlmReceiveResult.message(incoming.toPublic());
+    return OlmReceiveResult.message(incoming.toPublic(text));
   }
 
   /// OGRANSKAT (G15). The packets are dropped unsent. The sessions are left
@@ -568,7 +774,13 @@ final class ShaOlmService implements OlmService {
     final state = await _load();
     if (state == null || state.outbox.isEmpty) return const [];
     final ids = [for (final o in state.outbox) o.id];
-    await _save(state.copy()..outbox.clear());
+    final names = [for (final o in state.outbox) ?o.entry];
+    await _save(
+      state.copy()
+        ..outbox.clear()
+        ..spare.addAll(names),
+    );
+    await _dropLarge(names);
     return ids;
   });
 
@@ -595,6 +807,15 @@ final class ShaOlmService implements OlmService {
         final profile = next.profiles.remove(peerKey);
         if (profile != null) await _vault.delete(profile);
         next.contacts.remove(peerKey);
+        // Large messages (0017): their names are spare again in the same
+        // write, and the entries are removed after it.
+        final names = [
+          for (final o in next.outbox)
+            if (o.peer == peerKey) ?o.entry,
+          for (final m in next.inbox)
+            if (m.peer == peerKey) ?m.entry,
+        ];
+        next.spare.addAll(names);
         next.outbox.removeWhere((o) => o.peer == peerKey);
         next.inbox.removeWhere((m) => m.peer == peerKey);
         if (settings != null) {
@@ -603,13 +824,28 @@ final class ShaOlmService implements OlmService {
             ..addAll(settings);
         }
         await _save(next);
+        await _dropLarge(names);
       });
 
   @override
   Future<List<OlmIncoming>> inbox() => _serial(() async {
     final state = await _load();
-    return [...?state?.inbox.map((m) => m.toPublic())];
+    if (state == null) return const [];
+    final out = <OlmIncoming>[];
+    for (final m in state.inbox) {
+      final text = await _textOf(m);
+      // An entry that is gone or damaged is left out: there is nothing
+      // to show.
+      if (text != null) out.add(m.toPublic(text));
+    }
+    return out;
   });
+
+  Future<String?> _textOf(_Incoming m) async {
+    final name = m.entry;
+    if (name == null) return m.text;
+    return (await _readLarge(name, m.id))?.text;
+  }
 
   @override
   Future<void> markShown(String id, {bool keep = false}) => _serial(() async {
@@ -618,16 +854,18 @@ final class ShaOlmService implements OlmService {
     final shown = state.inbox.where((m) => m.id == id).firstOrNull;
     if (shown == null) return;
     if (keep) {
-      // In the history before it leaves the inbox (0010 (B)).
-      await _keepInHistory(
-        shown.peer,
-        id: id,
-        text: shown.text,
-        outgoing: false,
-      );
-      state = (await _load())!;
+      // In the history before it leaves the inbox (0010 (B)). A large
+      // text whose entry is gone has nothing to keep.
+      final text = await _textOf(shown);
+      if (text != null) {
+        await _keepInHistory(shown.peer, id: id, text: text, outgoing: false);
+        state = (await _load())!;
+      }
     }
-    await _save(state.copy()..inbox.removeWhere((m) => m.id == id));
+    final next = state.copy()..inbox.removeWhere((m) => m.id == id);
+    if (shown.entry != null) next.spare.add(shown.entry!);
+    await _save(next);
+    await _dropLarge([shown.entry]);
   });
 
   @override
@@ -875,6 +1113,9 @@ final class ShaOlmService implements OlmService {
       for (final refs in state.history.values)
         for (final r in refs) r.name,
       ...state.profiles.values,
+      ...state.spare,
+      for (final o in state.outbox) ?o.entry,
+      for (final m in state.inbox) ?m.entry,
     };
     while (true) {
       final name = 'h.${_hex(List.generate(8, (_) => _ids.nextInt(256)))}';
@@ -1044,11 +1285,19 @@ final class ShaOlmService implements OlmService {
     next.seen.removeWhere((_, at) => at < cutoff);
     next.cursors.removeWhere((_, c) => c.at < cutoff);
     _removeOld(next);
+    // Names for large messages, reserved before any entry is written, so
+    // that no entry is left that the state does not list (0017).
+    while (next.spare.length < spareEntries) {
+      next.spare.add(_newEntryName(next));
+    }
     final bytes = next.encode();
     try {
       await _vault.write(stateName, bytes);
     } catch (_) {
       _saved = null;
+      // The write may or may not have happened: an entry written just
+      // before it may be under a spare name.
+      _spareClean = false;
       rethrow;
     } finally {
       wipe(bytes);
@@ -1172,7 +1421,9 @@ final class _State {
     Map<String, List<_HistoryRef>>? history,
     Map<String, _Cursor>? cursors,
     Map<String, String>? profiles,
+    List<String>? spare,
   }) : history = history ?? {},
+       spare = spare ?? [],
        profiles = profiles ?? {},
        cursors = cursors ?? {},
        contacts = contacts ?? {},
@@ -1226,6 +1477,8 @@ final class _State {
       profiles: Map<String, String>.from(
         (j['profiles'] as Map<String, Object?>?) ?? const {},
       ),
+      // Missing in states saved before F26a.
+      spare: List<String>.from((j['spare'] as List<Object?>?) ?? const []),
     );
   }
 
@@ -1257,6 +1510,10 @@ final class _State {
   /// what the contact has sent about itself (0015, item 6).
   final Map<String, String> profiles;
 
+  /// Vault names reserved for large messages (0017). An entry under one of
+  /// them is left from a crash, and is never read.
+  final List<String> spare;
+
   int nextNumber() => ++counter;
 
   /// See [ShaOlmService._load].
@@ -1265,6 +1522,10 @@ final class _State {
       for (final s in c.sessions) {
         s.sent ??= now;
       }
+    }
+    // Missing in states saved before F26a.
+    for (final m in inbox) {
+      m.at ??= now;
     }
   }
 
@@ -1287,6 +1548,7 @@ final class _State {
     },
     'cursors': {for (final e in cursors.entries) e.key: e.value.toJson()},
     'profiles': profiles,
+    'spare': spare,
   };
 
   Uint8List encode() => Uint8List.fromList(utf8.encode(jsonEncode(toJson())));
@@ -1422,6 +1684,7 @@ final class _Outgoing {
     required this.packet,
     required this.text,
     required this.session,
+    this.entry,
   });
 
   factory _Outgoing.fromJson(Map<String, Object?> j) => _Outgoing(
@@ -1431,6 +1694,8 @@ final class _Outgoing {
     text: j['text']! as String,
     // Missing in states saved before F2.
     session: j['session'] as String?,
+    // Missing in states saved before F26a.
+    entry: j['entry'] as String?,
   );
 
   final String id;
@@ -1441,6 +1706,10 @@ final class _Outgoing {
   /// The id of the session [packet] is encrypted on; null if it was saved
   /// before F2 (0009, condition 2).
   final String? session;
+
+  /// The vault name of the entry with the packet, for a message from
+  /// `encryptAll` (0017). [packet] and [text] are then empty.
+  final String? entry;
 
   OlmOutgoing toPublic() => OlmOutgoing(
     id: id,
@@ -1455,26 +1724,95 @@ final class _Outgoing {
     'packet': packet,
     'text': text,
     'session': session,
+    if (entry != null) 'entry': entry,
   };
 }
 
 final class _Incoming {
-  _Incoming({required this.id, required this.peer, required this.text});
+  _Incoming({
+    required this.id,
+    required this.peer,
+    required this.text,
+    this.at,
+    this.entry,
+  });
 
   factory _Incoming.fromJson(Map<String, Object?> j) => _Incoming(
     id: j['id']! as String,
     peer: j['peer']! as String,
     text: j['text']! as String,
+    // Both missing in states saved before F26a.
+    at: j['at'] as int?,
+    entry: j['entry'] as String?,
   );
 
   final String id;
   final String peer;
   final String text;
 
-  OlmIncoming toPublic() =>
-      OlmIncoming(id: id, peer: base64.decode(peer), text: text);
+  /// When it was read, in ms on our clock.
+  int? at;
 
-  Map<String, Object?> toJson() => {'id': id, 'peer': peer, 'text': text};
+  /// The vault name of the entry with the text, for a large one (0017).
+  /// [text] is then empty.
+  final String? entry;
+
+  /// [text] is the message's own, or what its entry holds.
+  OlmIncoming toPublic(String text) => OlmIncoming(
+    id: id,
+    peer: base64.decode(peer),
+    text: text,
+    receivedAt: DateTime.fromMillisecondsSinceEpoch(at ?? 0, isUtc: true),
+  );
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'peer': peer,
+    'text': text,
+    if (at != null) 'at': at,
+    if (entry != null) 'entry': entry,
+  };
+}
+
+/// What the vault entry of a large message holds (0017): the packet of one
+/// that waits to be sent, or the text of one that was read. The message's
+/// ID is inside, so an entry is never taken for another message's.
+final class _Large {
+  _Large.packet(this.id, Uint8List this.packet) : text = null;
+  _Large.text(this.id, String this.text) : packet = null;
+
+  final String id;
+  final Uint8List? packet;
+  final String? text;
+
+  Uint8List encode() => Uint8List.fromList(
+    utf8.encode(
+      jsonEncode({
+        'v': 1,
+        if (packet != null) 'out': id,
+        if (packet != null) 'packet': base64.encode(packet!),
+        if (text != null) 'in': id,
+        if (text != null) 'text': text,
+      }),
+    ),
+  );
+
+  /// Null for anything else.
+  static _Large? decode(Uint8List bytes) {
+    try {
+      final j = jsonDecode(utf8.decode(bytes)) as Map<String, Object?>;
+      if (j['v'] != 1) return null;
+      final (out, packet) = (j['out'], j['packet']);
+      if (out is String && packet is String) {
+        return _Large.packet(out, base64.decode(packet));
+      }
+      final (id, text) = (j['in'], j['text']);
+      if (id is String && text is String) return _Large.text(id, text);
+      return null;
+    } catch (_) {
+      return null;
+    }
+  }
 }
 
 /// One history entry in the state: its vault name, and a time no earlier

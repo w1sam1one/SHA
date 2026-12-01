@@ -96,6 +96,9 @@ Frågorna står i sin helhet i 0017, "Vad kryptoexperten behöver granska".
     bitar?
 23. **Hashen.** Behövs SHA-256 av hela filen (H2) när varje bit redan är
     skyddad av Olm, och lovar den något den inte håller?
-24. **Två skrivningar.** Bitarna ska sparas i egna valvposter före
-    tillståndet (del 2 av F26a, inte byggd än). Håller argumentet att
-    ingen meddelandenyckel används två gånger, med 0004 §6?
+24. **Två skrivningar.** Bitarna sparas i egna valvposter före
+    tillståndet, under namn som tillståndet redan har i reserv
+    (`ogranskat.md`, "0017"). Efter en krasch däremellan ligger paket kvar
+    i valvet som aldrig skickas, och sessionen använder sedan samma
+    nycklar för andra paket. Håller argumentet att ingen meddelandenyckel
+    används för två paket som lämnar telefonen, med 0004 §6?
