@@ -41,6 +41,14 @@ enum ServerStatus {
 final relayClientFactoryProvider = Provider<RelayClient Function(Uri)>(
   (ref) => HttpRelayClient.new,
 );
+
+/// The network when the user has chosen Tor (0019 (T2)): through Orbot on
+/// this phone, never directly.
+final torRelayClientFactoryProvider =
+    Provider<RelayClient Function(Uri, TorProxy)>(
+      (ref) =>
+          (server, tor) => HttpRelayClient(server, tor: tor),
+    );
 final transportTimerProvider =
     Provider<Timer Function(Duration, void Function())>((ref) => Timer.new);
 final transportRandomProvider = Provider<Random>((ref) => Random.secure());
@@ -970,7 +978,7 @@ class Transport {
   /// Fetches one mailbox of [contact] and reads every packet in it. Not
   /// for a blocked or a removed contact (F17).
   Future<void> fetch(Contact contact, Uint8List mailbox) async {
-    final client = _client();
+    final client = _client(own: true);
     final olm = contact.olm;
     if (client == null || olm == null || _isBusy()) return;
     final removed = _ref.read(contactsProvider.notifier).isRemoved;
@@ -1265,7 +1273,7 @@ class Transport {
     _opening = false;
     _openingPending = 0;
     _lastRoundAt = _now();
-    final client = _client();
+    final client = _client(shared: true);
     if (client == null || mailboxes.isEmpty) return fastPause;
     if (_isBusy()) return _busyFor();
     final cursors = await _cursors();
@@ -1364,14 +1372,44 @@ class Transport {
   /// [sendPending] in the background, for the chat.
   void sendSoon() => _quietly(sendPending());
 
-  RelayClient? _client() {
-    final server = _ref.read(transportSettingsProvider).value?.server;
-    if (server == null) {
+  /// [shared]: the one call of the fast mode. [own]: one mailbox fetched by
+  /// itself. Neither: a packet that is sent.
+  RelayClient? _client({bool shared = false, bool own = false}) {
+    final settings = _ref.read(transportSettingsProvider).value;
+    final server = settings?.server;
+    if (settings == null || server == null) {
       _status(ServerStatus.notConfigured);
       return null;
     }
-    return _ref.read(relayClientFactoryProvider)(server);
+    if (!settings.tor) return _ref.read(relayClientFactoryProvider)(server);
+    // Through Orbot (0019). In the fast mode every request of this start
+    // of the app has the same name for Tor (I1): the one call already
+    // names all the mailboxes together. With the longer intervals each
+    // request has a name of its own (I2), so that the mailboxes are not
+    // tied together by the address the server sees. What is sent follows
+    // the settings as they are now, and has a name of its own until the
+    // first fast round has begun.
+    final fast = shared || (!own && _fastMode && isFast(settings.fetchEvery));
+    return _ref.read(torRelayClientFactoryProvider)(
+      server,
+      TorProxy(
+        port: settings.torPort,
+        isolation: fast ? () => _torStart : _torName,
+      ),
+    );
   }
+
+  /// A name for Tor to keep requests apart by: 32 hex digits from the
+  /// system's random source. Not a key, and never saved.
+  String _torName() {
+    final random = _ref.read(transportRandomProvider);
+    return [
+      for (var i = 0; i < 16; i++)
+        random.nextInt(256).toRadixString(16).padLeft(2, '0'),
+    ].join();
+  }
+
+  late final String _torStart = _torName();
 
   bool _isBusy() {
     final until = _busyUntil;

@@ -5,6 +5,12 @@ Loggen över paket och körningar, flyttad hit ur
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-12-01 – F28, del 1 (0019 (T2), (I1), (I2)): `HttpRelayClient` kan
+  gå genom Orbot (`TorProxy`): en tunnel till servern med dess namn,
+  aldrig direkt, bara `https`, 60 sekunders tidsgräns och ett namn för
+  Tor per anrop eller per start. Inställningarna `tor` och `torPort`
+  (8118) sparas. Inget val i appen än (del 2). Testerna är körda bara i
+  CI, mot en låtsad proxy; riktig Orbot och Tor är **ej verifierat**.
 - 2026-12-01 – F27, del 3 (0018, "Texter i appen"): mikrofonknappen i
   chatten (håll in), appens förklaring före Androids fråga, "Spelar in …"
   med tid och stapel, röstmeddelandet visas innan det skickas, spelare i

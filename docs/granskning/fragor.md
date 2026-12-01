@@ -119,3 +119,23 @@ Frågorna står i sin helhet i 0017, "Vad kryptoexperten behöver granska".
     historiken (`ogranskat.md`, "0017", F26b). Samma fråga som för
     historiken (0004 §7): räcker valvets nyckel, och är det godtagbart
     att en borttagen bild kan finnas kvar på flashminnet?
+
+## Från 0019, Tor via Orbot (F28)
+
+Ingen kryptografi ändras: TLS och Olm är som förut, och Tor ligger
+utanför. Frågorna gäller hotmodellen.
+
+29. **En falsk proxy.** Är Orbot inte igång kan en annan app lyssna på
+    `127.0.0.1:8118`. Den ser serverns namn och när appen skickar och
+    hämtar, och kan skicka trafiken direkt i stället för genom Tor. Den
+    kan inte läsa eller ändra innehållet (TLS mot serverns namn). Appen
+    kan inte kontrollera att det är Orbot. Räcker det att appen säger
+    det?
+30. **Isolering.** Med de längre intervallen får varje anrop ett eget
+    namn för Tor (0019 (I2)), i snabbläget ett per start av appen (I1).
+    Är (I2) värd fler kretsar, och är 32 hexsiffror från systemets
+    slumpkälla rätt sorts namn?
+31. **Det Olm lämnar i klartext** (hotmodellen): Tor döljer IP-adressen,
+    men servern kan ändå känna igen samma avsändare i de första
+    meddelandena och följa en konversation mellan dygn. Ska det påverka
+    vad appen säger om Tor?

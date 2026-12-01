@@ -523,6 +523,37 @@ annat ändras. Märkt `OGRANSKAT (G15)`.
     fråga, att fingret följs medan fältet byts mot "Spelar in …", och
     hur det låter. Widgettesterna kör med en låtsad telefon.
 
+- **Tor via Orbot: anslutningen (F28, del 1; 0019 (T2)).**
+  `HttpRelayClient` med `TorProxy`, `Transport._client`. Ingen
+  kryptografi ändras; det här är frågor till hotmodellen
+  (`fragor.md`, 29–31):
+  - med Tor valt görs varje anslutning till `127.0.0.1` och den port som
+    är inställd (8118 från början), där Orbot ska lyssna. Appen ber om en
+    tunnel till servern med serverns **namn** (`CONNECT`), så namnet slås
+    upp av Tor och inte av telefonen, och TLS mot servern går i tunneln;
+  - **aldrig direkt:** `findProxy` svarar bara med proxyn, och appens
+    egen anslutningsfunktion vägrar allt annat än proxyn. Svarar ingen
+    där misslyckas anropet (`RelayNoProxy`). Bara `https`;
+  - **appen kan inte kontrollera att det är Orbot som svarar.** En annan
+    app på telefonen kan lyssna på porten om Orbot inte är igång. Den
+    ser serverns namn och tiderna, inte innehållet;
+  - namnet för Tor (`Proxy-Authorization`) är 32 hexsiffror från
+    systemets slumpkälla: ett per anrop med de längre intervallen (I2),
+    ett per start av appen i snabbläget (I1). Det sparas aldrig. Innan
+    den första hämtningen i snabbläget har börjat får anropen ett namn
+    var;
+  - tidsgränsen är 60 sekunder i stället för 30, och 60 plus väntan för
+    ett väntande anrop (0019 föreslog väntan plus 20);
+  - en trasig sparad inställning stänger aldrig av Tor: bara exakt
+    `false`, eller ingenting sparat, betyder av;
+  - **finns inte än (del 2):** valet i Inställningar, texterna,
+    beskedet när Orbot inte svarar, integritetspolicyn och
+    testprotokollet. Tills dess kan ingen slå på Tor i appen;
+  - **ej verifierat:** allt med riktig Orbot och Tor: att porten tar
+    emot `CONNECT` från appen, att olika namn ger olika kretsar genom
+    Orbot, och hur lång tid ett anrop tar. Testerna kör mot en låtsad
+    proxy i Dart.
+
 ## Byggs inte i prototypen, men står i listan sist i 0004
 
 - §4 alternativ C (utfyllnad utanför Olm).

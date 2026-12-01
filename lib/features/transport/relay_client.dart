@@ -24,8 +24,36 @@ final class RelayFull extends RelayException {
 }
 
 /// No answer, a timeout, or an answer the app cannot use.
-final class RelayUnavailable extends RelayException {
+base class RelayUnavailable extends RelayException {
   const RelayUnavailable();
+}
+
+/// With Tor chosen (0019 (T2)): nothing answers where Orbot should listen
+/// on this phone. Nothing was sent, and nothing went another way.
+final class RelayNoProxy extends RelayUnavailable {
+  const RelayNoProxy();
+}
+
+/// How the app reaches the server through Orbot (0019 (T2)): Tor's HTTP
+/// CONNECT port on this phone. The app cannot check that it is Orbot that
+/// listens there.
+final class TorProxy {
+  const TorProxy({required this.port, required this.isolation});
+
+  /// On this phone only.
+  static const String host = '127.0.0.1';
+
+  /// Orbot's port for HTTP CONNECT, unless the user has changed it.
+  static const int defaultPort = 8118;
+
+  static bool isAllowedPort(int port) => port >= 1 && port <= 65535;
+
+  final int port;
+
+  /// The name and the password the proxy is given for one request. Tor
+  /// puts requests with different ones on different circuits (0019 (I1)
+  /// and (I2), `IsolateSOCKSAuth`). Letters and digits only.
+  final String Function() isolation;
 }
 
 /// The server's two functions (relay/README.md, 0002): leave a packet in a
@@ -149,19 +177,35 @@ final class RelayFetch {
 ///   `network_security_config.xml`, so the check is made here.
 /// - Responses are not decompressed, so the size limit counts what is
 ///   read.
+/// - With [tor] (0019 (T2)), every connection is made to Orbot on this
+///   phone, which is asked to open a tunnel to the server by its name
+///   (`CONNECT`); TLS to the server runs inside the tunnel as before. Never
+///   directly: if Orbot does not answer, the call fails ([RelayNoProxy]).
+///   Only `https`.
 final class HttpRelayClient implements RelayClient {
   HttpRelayClient(
     this.server, {
-    this.timeout = const Duration(seconds: 30),
+    Duration? timeout,
+    this.tor,
     HttpClient Function()? newClient,
-  }) : _newClient = newClient ?? HttpClient.new {
+  }) : timeout = timeout ?? (tor == null ? directTimeout : torTimeout),
+       _newClient = newClient ?? HttpClient.new {
     if (!isAllowedServer(server)) {
       throw ArgumentError.value(server, 'server', 'not an allowed address');
     }
+    final tor = this.tor;
+    if (tor != null && !TorProxy.isAllowedPort(tor.port)) {
+      throw ArgumentError.value(tor.port, 'port');
+    }
   }
+
+  /// A circuit through Tor takes a while to build (0019).
+  static const Duration directTimeout = Duration(seconds: 30);
+  static const Duration torTimeout = Duration(seconds: 60);
 
   final Uri server;
   final Duration timeout;
+  final TorProxy? tor;
   final HttpClient Function() _newClient;
 
   /// The largest `GET` answer read: the relay's 8 MiB per mailbox plus four
@@ -376,10 +420,51 @@ final class HttpRelayClient implements RelayClient {
       ..connectionTimeout = this.timeout
       ..idleTimeout = Duration.zero
       ..autoUncompress = false;
+    final tor = this.tor;
+    var noProxy = false;
     // Given up: the connection is closed, and the call ends as any other
     // that got no answer. Closing the client does not stop a request that
     // is still connecting, so that one is stopped when it is open.
     var gone = false;
+    if (tor != null) {
+      final String token;
+      try {
+        token = tor.isolation();
+      } catch (_) {
+        client.close(force: true);
+        throw const RelayUnavailable();
+      }
+      if (!_token.hasMatch(token)) {
+        client.close(force: true);
+        throw const RelayUnavailable();
+      }
+      // No `DIRECT` here, ever: without Orbot nothing is sent (0019 (T2)).
+      client.findProxy = (_) =>
+          'PROXY $token:$token@${TorProxy.host}:${tor.port}';
+      // The one connection that is made is the one to Orbot. Anything
+      // else is refused here, whatever the line above says.
+      client.connectionFactory = (url, proxyHost, proxyPort) async {
+        if (proxyHost != TorProxy.host || proxyPort != tor.port) {
+          throw const RelayUnavailable();
+        }
+        try {
+          final task = await Socket.startConnect(TorProxy.host, tor.port);
+          return ConnectionTask.fromSocket(
+            task.socket.then(
+              (socket) => socket,
+              onError: (Object error, StackTrace stack) {
+                noProxy = true;
+                Error.throwWithStackTrace(error, stack);
+              },
+            ),
+            task.cancel,
+          );
+        } catch (_) {
+          noProxy = true;
+          rethrow;
+        }
+      };
+    }
     HttpClientRequest? open;
     abort?.then((_) {
       gone = true;
@@ -387,6 +472,11 @@ final class HttpRelayClient implements RelayClient {
       client.close(force: true);
     }).ignore();
     try {
+      // A request without TLS would be handed to the proxy as it is, not
+      // through a tunnel, and Tor's port does not take that.
+      if (tor != null && server.scheme != 'https') {
+        throw const RelayUnavailable();
+      }
       return await () async {
         final request = await client.openUrl(
           method,
@@ -422,7 +512,9 @@ final class HttpRelayClient implements RelayClient {
       rethrow;
     } catch (_) {
       // Socket, TLS, timeout or format errors: the text is dropped here.
-      throw const RelayUnavailable();
+      // A call that was given up is not "no Orbot", though giving up may
+      // have stopped the connection to it.
+      throw noProxy && !gone ? const RelayNoProxy() : const RelayUnavailable();
     } finally {
       client.close(force: true);
     }
@@ -472,6 +564,8 @@ final class HttpRelayClient implements RelayClient {
   }
 
   static const bool _release = bool.fromEnvironment('dart.vm.product');
+
+  static final _token = RegExp(r'^[0-9a-zA-Z]{1,64}$');
 
   static String _hex(Uint8List bytes) =>
       [for (final b in bytes) b.toRadixString(16).padLeft(2, '0')].join();

@@ -161,6 +161,8 @@ final class TransportSettings {
     this.history = defaultHistory,
     this.lockAfter = defaultLockAfter,
     this.incognitoKeyboard = true,
+    this.tor = false,
+    this.torPort = TorProxy.defaultPort,
     this.theme = ThemeChoice.system,
     this.textSize = TextSize.normal,
     this.language = AppLanguage.system,
@@ -197,6 +199,15 @@ final class TransportSettings {
   /// `IME_FLAG_NO_PERSONALIZED_LEARNING`). The keyboard decides whether it
   /// listens.
   final bool incognitoKeyboard;
+
+  /// "Använd Tor (kräver Orbot)" (0019 (T2)): off from the start. When it
+  /// is on, everything to the server goes through the proxy on this phone
+  /// at [torPort], and never another way.
+  final bool tor;
+
+  /// Orbot's port for HTTP CONNECT: 8118 unless the user has changed it
+  /// ([TorProxy.isAllowedPort]).
+  final int torPort;
 
   final ThemeChoice theme;
   final TextSize textSize;
@@ -338,6 +349,8 @@ final class TransportSettings {
     HistoryLength? history,
     LockAfter? lockAfter,
     bool? incognitoKeyboard,
+    bool? tor,
+    int? torPort,
     ThemeChoice? theme,
     TextSize? textSize,
     AppLanguage? language,
@@ -357,6 +370,8 @@ final class TransportSettings {
     history: history ?? this.history,
     lockAfter: lockAfter ?? this.lockAfter,
     incognitoKeyboard: incognitoKeyboard ?? this.incognitoKeyboard,
+    tor: tor ?? this.tor,
+    torPort: torPort ?? this.torPort,
     theme: theme ?? this.theme,
     textSize: textSize ?? this.textSize,
     language: language ?? this.language,
@@ -376,6 +391,8 @@ final class TransportSettings {
     'history': history.stored,
     'lock': '${lockAfter.duration.inMinutes}',
     'incognitoKeyboard': '$incognitoKeyboard',
+    if (tor) 'tor': 'true',
+    if (torPort != TorProxy.defaultPort) 'torPort': '$torPort',
     'theme': theme.name,
     'textSize': textSize.stored,
     'language': language.name,
@@ -413,6 +430,7 @@ final class TransportSettings {
         ? savedSerial
         : 0;
     final changedSeconds = int.tryParse(map['profileChangedAt'] ?? '');
+    final torPort = int.tryParse(map['torPort'] ?? '');
     return TransportSettings(
       server: server != null && HttpRelayClient.isAllowedServer(server)
           ? server
@@ -446,6 +464,12 @@ final class TransportSettings {
         orElse: () => defaultLockAfter,
       ),
       incognitoKeyboard: map['incognitoKeyboard'] != 'false',
+      // Tor stays on unless what was saved is exactly off or nothing: a
+      // broken value must not make the app go directly.
+      tor: map.containsKey('tor') && map['tor'] != 'false',
+      torPort: torPort != null && TorProxy.isAllowedPort(torPort)
+          ? torPort
+          : TorProxy.defaultPort,
       theme: ThemeChoice.values.firstWhere(
         (t) => t.name == map['theme'],
         orElse: () => ThemeChoice.system,
