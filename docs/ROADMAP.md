@@ -132,7 +132,11 @@ godkänner ägaren i varje PR, som listar dem.
     **byggt 2026-12-01**. Att radera en kontakt (F17, G15) ska också ta
     bort kontaktens profilpost: det läggs till i den av de två PR:erna som
     mergas sist;
-  - det egna namnet och när det skickas (0015 (C2));
+  - det egna namnet och när det skickas (0015 (C2)), **byggt
+    2026-12-01**: varje kontakt får det vid en egen slumpad tid inom en
+    timme från ändringen, eller från mötet för en ny kontakt, bara medan
+    appen är öppen. Det som skulle ha gått medan appen var stängd skickas
+    utspritt över den första minuten när den öppnas;
   - "Om dig" under Inställningar och kontaktvyn, med texterna för ägarens
     godkännande.
 - [ ] **F24b – Egen bild** (0015 (A1), (D1)), efter F25a.

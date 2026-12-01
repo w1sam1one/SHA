@@ -5,6 +5,13 @@ Loggen över paket och körningar, flyttad hit ur
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-12-01 – F24a, del 2 (0015 (C2)): det egna namnet sparas i
+  inställningarna med ett löpnummer, och skickas till varje kontakt vid en
+  egen slumpad tid inom en timme från ändringen (från mötet för en ny
+  kontakt), bara medan appen är öppen och aldrig två i samma sekund. Det
+  som skulle ha gått medan appen var stängd skickas utspritt över den
+  första minuten när den öppnas. En blockerad kontakt får inget förrän den
+  avblockeras. Namnet går ännu inte att välja i appen: det kommer i del 3.
 - 2026-12-01 – F24a, del 1 (0015): profilen som ett vanligt
   Olm-meddelande (`{"v":3,"id","t","p":{"n","r"}}`). Mottagaren sparar den i
   en egen valvpost per kontakt, behåller högst löpnummer, och visar den

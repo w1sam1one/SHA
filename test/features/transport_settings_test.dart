@@ -278,6 +278,80 @@ void main() {
     expect(broken.textSize, TextSize.normal);
   });
 
+  // F24a, 0015: the user's own profile.
+  test('the own profile: none from the start, the next number for each '
+      'new name, to every contact again, and the same name changes '
+      'nothing', () {
+    final at = DateTime.utc(2026, 12, 1, 8, 30, 15, 999);
+    const none = TransportSettings();
+    expect(none.profile, isNull);
+    expect(none.toMap().keys.where((k) => k.startsWith('profile')), isEmpty);
+
+    final first = none.withProfileName('  Sara\n ', at);
+    expect(first.profile!.name, 'Sara');
+    expect(first.profile!.serial, 1);
+    expect(first.profileChangedAt, DateTime.utc(2026, 12, 1, 8, 30, 15));
+    final id = 'a' * 64;
+    final sent = first.withProfileSentTo(id);
+    expect(sent.profileSentTo, {id});
+    expect(identical(sent.withProfileName('Sara', at), sent), isTrue);
+
+    final later = at.add(const Duration(days: 1));
+    final second = sent.withProfileName('Sara S', later);
+    expect(second.profile!.serial, 2);
+    expect(second.profileSentTo, isEmpty);
+    expect(
+      second.profileChangedAt,
+      later.subtract(const Duration(milliseconds: 999)),
+    );
+    // No name is a profile too: the contacts learn that it is gone.
+    final gone = second.withProfileName('', later);
+    expect(gone.profile!.name, '');
+    expect(gone.profile!.serial, 3);
+    // Another setting keeps it.
+    expect(sent.copyWith(theme: ThemeChoice.dark).profileSentTo, {id});
+    expect(sent.copyWith(theme: ThemeChoice.dark).profile!.name, 'Sara');
+  });
+
+  test('the own profile is saved and read back, and broken values give '
+      'none', () {
+    final at = DateTime.utc(2026, 12, 1, 8, 30, 15);
+    final id = 'b' * 64;
+    final saved = const TransportSettings()
+        .withProfileName('Sara', at)
+        .withProfileSentTo(id)
+        .toMap();
+    expect(saved['profileName'], 'Sara');
+    expect(saved['profileSerial'], '1');
+    expect(saved['profileSentTo'], id);
+    expect(saved['profileChangedAt'], '${at.millisecondsSinceEpoch ~/ 1000}');
+    final back = TransportSettings.fromMap(saved);
+    expect(back.profile!.name, 'Sara');
+    expect(back.profile!.serial, 1);
+    expect(back.profileSentTo, {id});
+    expect(back.profileChangedAt, at);
+
+    for (final serial in ['', 'ett', '0', '-1', '1000000000']) {
+      final broken = TransportSettings.fromMap({
+        ...saved,
+        'profileSerial': serial,
+      });
+      expect(broken.profile, isNull, reason: serial);
+      expect(broken.profileName, '', reason: serial);
+      expect(broken.profileSentTo, isEmpty, reason: serial);
+      expect(broken.profileChangedAt, isNull, reason: serial);
+    }
+    final odd = TransportSettings.fromMap({
+      ...saved,
+      'profileName': ' Sara\t${'x' * 60}',
+      'profileSentTo': 'inte-en-kontakt,$id',
+      'profileChangedAt': '999999999999999999',
+    });
+    expect(odd.profileName, 'Sara${'x' * 36}');
+    expect(odd.profileSentTo, {id});
+    expect(odd.profileChangedAt, isNull);
+  });
+
   test('the chat theme: standard by default, "Svartvitt" per contact, kept '
       'through the saved map, and nothing but contact IDs is read (F18)', () {
     expect(ChatTheme.values.map(sv.chatTheme), ['Standard', 'Svartvitt']);
