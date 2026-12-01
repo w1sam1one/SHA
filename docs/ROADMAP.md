@@ -149,7 +149,8 @@ godkänner ägaren i varje PR, som listar dem.
   - bilden under "Om dig" och i kontaktvyn, med texterna för ägarens
     godkännande.
 - [ ] **F25b – Samlad hämtning med väntan** i relayn (0016 (B4)), med
-  nginx och `relay/DRIFT.md`. Taken (fråga 7) bekräftar ägaren i PR:en.
+  nginx och `relay/DRIFT.md`, **byggt 2026-12-01**. Taken (fråga 7)
+  bekräftar ägaren i PR:en. nginx-blocket är inte provat.
 - [ ] **F25c – Snabbläget och de nya intervallen** i appen (0016): "Direkt
   (medan appen är öppen)" ersätter 5 s, 10 s och 30 s, egna värden från 1
   minut, och de längre intervallen hämtar varje kontakts brevlådor äldst

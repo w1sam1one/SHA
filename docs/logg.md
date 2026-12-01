@@ -5,6 +5,17 @@ Loggen över paket och körningar, flyttad hit ur
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-12-01 – F25b (0016 (B4)): `POST /v2/fetch` i relayn. Flera
+  brevlådor i ett anrop, med markörer, och svaret hålls i högst 25
+  sekunder tills ett paket kommer. Tak: 256 brevlådor per anrop, 2 000
+  väntande totalt och 50 per klient (nya flaggor), 8 MiB per svar. Över
+  taket och vid avstängning svarar relayn direkt och säger det i svaret,
+  utan `429`. Mätt: 2 000 väntande med 256 brevlådor var tar cirka 67 MiB.
+  Instansen står också i anropet (avvikelse från 0016, se
+  `relay/README.md`). nginx-exemplet och `DRIFT.md` har fått blocket och
+  de höjda gränserna, som inte är provade. Appen använder det inte än
+  (F25c). Granskningen fann att programmet avslutades innan de väntande
+  hann få svar vid avstängning; `run` väntar nu på `Shutdown`.
 - 2026-12-01 – F24b, del 2 (0015 punkt 3 och 6): bilden går i
   profilmeddelandet (fältet `b`, base64) och sparas hos mottagaren i
   kontaktens profilpost. Mottagaren läser bara en bild som appen själv
