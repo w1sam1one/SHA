@@ -80,19 +80,29 @@ final class OlmOutgoing {
   /// The contact's Olm identity key.
   final Uint8List peer;
   final Uint8List packet;
+
+  /// Empty for a message from [OlmService.encryptAll].
   final String text;
 }
 
 /// A message that was read and saved. It stays until [OlmService.markShown]
 /// (0005 (i)).
 final class OlmIncoming {
-  OlmIncoming({required this.id, required this.peer, required this.text});
+  OlmIncoming({
+    required this.id,
+    required this.peer,
+    required this.text,
+    required this.receivedAt,
+  });
 
   final String id;
 
   /// The contact's Olm identity key.
   final Uint8List peer;
   final String text;
+
+  /// When this phone read it, by its own clock (UTC).
+  final DateTime receivedAt;
 }
 
 /// A message kept in the history (0010 (B), F3): its text as it was in the
@@ -275,6 +285,13 @@ abstract interface class OlmService {
   /// [OlmPadding]), and [receive] removes spaces at the end again. Throws
   /// [CryptoException] for more than [OlmPadding.maxBytes] bytes of UTF-8.
   Future<OlmOutgoing> encrypt(List<int> peer, String text);
+
+  /// Encrypts [texts] in order, as [encrypt] does each, but saves every
+  /// packet in a vault entry of its own and the state once (0017): for the
+  /// pieces of a file, which together are too large for the state. At most
+  /// 20 at once. Either all are in the outbox afterwards or none. The text
+  /// is not kept: [OlmOutgoing.text] is empty.
+  Future<List<OlmOutgoing>> encryptAll(List<int> peer, List<String> texts);
 
   /// Messages saved but not yet accepted by the relay.
   Future<List<OlmOutgoing>> outbox();

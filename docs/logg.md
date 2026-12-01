@@ -5,6 +5,11 @@ Loggen över paket och körningar, flyttad hit ur
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-12-01 – F26a, del 2 (0017, "Avsändaren" 4 och "Mottagaren" 2):
+  bitarnas paket och stora mottagna texter ligger i egna valvposter, som
+  skrivs före tillståndet under namn som tillståndet redan har i reserv.
+  En krasch vid någon skrivning lämnar sessionen som den var. Märkt
+  `OGRANSKAT (0017)`. Mutationer bedömda genom läsning, inte körda.
 - 2026-12-01 – F26a, del 1 (0017 (M1), (S1), (H2)): en fil delas i högst
   20 bitar om 48 000 byte, och sätts ihop igen med kontroll av antal,
   storlek och SHA-256. Märkt `OGRANSKAT (0017)` och listat i

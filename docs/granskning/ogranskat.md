@@ -251,8 +251,27 @@ annat ändras. Märkt `OGRANSKAT (G15)`.
   ny primitiv och ingen ny nyckel. Märkt `OGRANSKAT (0017)`.
 - **Var:** `lib/features/chat/pieces.dart` (`Pieces.split`,
   `PiecePayload`, `PieceSet`).
-- **Byggt i del 1:** delning, hopsättning och kontroller. Inget i appen
-  skickar eller tar emot bitar än. Lagringen i egna valvposter är del 2.
+- **Byggt i del 1:** delning, hopsättning och kontroller.
+- **Byggt i del 2, lagringen:** `lib/crypto/src/sha_olm_service.dart`
+  (`encryptAll`, `_keep`, `_reserved`, `_Large`).
+  - Tillståndet håller 20 slumpade valvnamn i reserv, och fyller på dem
+    i varje skrivning. En post skrivs bara under ett namn som det sparade
+    tillståndet redan har i reserven.
+  - **När bitar skickas:** alla krypteras i minnet på samma session, varje
+    paket skrivs i en egen valvpost, och sist sparas tillståndet en gång,
+    med sessionen, utkorgen och namnen. Först då får något paket lämna
+    telefonen.
+  - **När en stor text tas emot** (16 384 tecken eller mer): texten skrivs
+    i en egen valvpost, och sedan sparas tillståndet med sessionen,
+    paketets hash och namnet.
+  - **Efter en krasch mellan skrivningarna** är sessionen och hasharna
+    som förut. Posterna ligger kvar under reservnamn, läses aldrig, och
+    tas bort eller skrivs över vid nästa användning.
+  - **När något tas bort** (skickat, visat, tömd utkorg, raderad kontakt)
+    sparas tillståndet först, med namnet tillbaka i reserven, och posten
+    tas bort efteråt.
+  - Meddelandets id står inuti posten och jämförs när den läses.
+- Inget i appen skickar eller tar emot bitar än. Det är del 3.
 - **Granska:**
   - varje bit fylls med mellanslag till den största hinken innan Olm
     krypterar den (S1), så servern ser antalet bitar men inte den sistas
@@ -269,7 +288,19 @@ annat ändras. Märkt `OGRANSKAT (G15)`.
   - en bit som bryter mot reglerna redan för sig själv (till exempel ett
     nummer utanför antalet, eller fler än 20 bitar) läses inte alls. Den
     förstör inte filen, som i stället förblir ofullständig. 0017,
-    "Mottagaren" 7, säger att allt ska slängas då. Det avgörs i del 2.
+    "Mottagaren" 7, säger att allt ska slängas då. Det avgörs i del 3;
+  - ordningen "posterna först, tillståndet sedan" (0017, fråga 7): efter
+    en krasch finns paket i valvet som är krypterade med nycklar som
+    sessionen sedan använder igen för andra paket. De har aldrig lämnat
+    telefonen och skickas aldrig, men ligger kvar i valvet tills de tas
+    bort, och kan finnas kvar på flashminnet längre;
+  - en mottagen stor text ligger i klartext i en egen valvpost, med
+    valvets nyckel, som historiken (0004 §7). En borttagen post kan finnas
+    kvar på flashminnet;
+  - antalet poster och deras storlek visar för den som kan se appens
+    filer ungefär hur många bitar som väntar;
+  - en post som saknas eller är skadad hoppas över: paketet skickas då
+    inte, och texten visas inte. Appen säger inget om det än.
 
   Frågorna står i `fragor.md`, 18–24.
 

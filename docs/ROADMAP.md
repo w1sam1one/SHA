@@ -124,9 +124,14 @@ PR:erna och att ägaren läser texterna i efterhand (ännu inte i
   märkt `OGRANSKAT (0017)`. Efter F25a.
   - ~~del 1: dela, sätta ihop och kontrollera bitar~~ (byggt 2026-12-01,
     `lib/features/chat/pieces.dart`; inget i appen använder dem än);
-  - del 2: bitarna i egna valvposter, när de skickas och tas emot, med
-    kraschtester, och 72 timmar för ofullständiga filer. Också: vad som
-    händer med en bit som inte går att läsa (0017, "Mottagaren" 7).
+  - ~~del 2: bitarna i egna valvposter, när de skickas och tas emot, med
+    kraschtester~~ (byggt 2026-12-01, `OlmService.encryptAll` och stora
+    texter i `receive`; inget i appen använder dem än);
+  - del 3: appen tar emot bitar utan att visa dem som meddelanden, sätter
+    ihop filen, och tar bort ofullständiga filer efter 72 timmar. Också:
+    vad som händer med en bit som inte går att läsa (0017, "Mottagaren"
+    7), och med en bit vars valvpost saknas eller är skadad (den står då
+    kvar i tillståndet utan att visas eller skickas).
 - [ ] **F26b – Bilder** (0017 (M1)): välja, göra om, skicka och visa.
 - [ ] **F27 – Röstmeddelanden** (0018), med `RECORD_AUDIO`. Efter F26a.
 - [ ] **F28 – Tor via Orbot** (0019 (T2)). .onion-servern efter G2.
