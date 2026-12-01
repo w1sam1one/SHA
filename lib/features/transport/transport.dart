@@ -48,7 +48,30 @@ class TransportSettingsStore extends AsyncNotifier<TransportSettings> {
     await ref.read(cryptoServiceProvider).olm.appSettings(),
   );
 
-  Future<void> save(TransportSettings settings) async {
+  Future<void> _last = Future.value();
+
+  /// Saves run one at a time, in the order they were asked for.
+  Future<void> save(TransportSettings settings) =>
+      _inTurn(() => _write(settings));
+
+  /// Changes the settings as they are when it is this change's turn, so
+  /// that a save made meanwhile is not written over (review of #118: the
+  /// transport notes on its own which contacts have the profile). Nothing
+  /// is saved if [change] gives back what it got.
+  Future<void> change(TransportSettings Function(TransportSettings) to) =>
+      _inTurn(() async {
+        final now = state.value ?? await future;
+        final next = to(now);
+        if (!identical(next, now)) await _write(next);
+      });
+
+  Future<void> _inTurn(Future<void> Function() work) {
+    final done = _last.then((_) => work());
+    _last = done.then((_) {}, onError: (_) {});
+    return done;
+  }
+
+  Future<void> _write(TransportSettings settings) async {
     final olm = ref.read(cryptoServiceProvider).olm;
     await olm.ensureAccount();
     await olm.saveAppSettings(settings.toMap());
@@ -61,6 +84,20 @@ class TransportSettingsStore extends AsyncNotifier<TransportSettings> {
       ref.read(messageStoreProvider.notifier),
     );
   }
+
+  /// Takes everything about the contact [contactId] out of the settings,
+  /// in its turn among the saves. [write] saves the new settings together
+  /// with something else in one write ([Transport.deleteContact]); a save
+  /// that waited before it is in them, and one after it starts from them
+  /// (review of #107).
+  Future<void> removeContact(
+    String contactId,
+    Future<void> Function(Map<String, String> settings) write,
+  ) => _inTurn(() async {
+    final next = (state.value ?? await future).withoutContact(contactId);
+    await write(next.toMap());
+    state = AsyncData(next);
+  });
 
   /// Removes from the history what is older than [length] allows, or all
   /// of it with [HistoryLength.none]. The messages that go from the disk go
@@ -144,11 +181,30 @@ class Transport {
 
   Transport(this._ref) {
     _ref
-      ..listen(transportSettingsProvider, (_, _) {
-        if (_running) _restart();
+      ..listen(transportSettingsProvider, (before, now) {
+        // Not for the note that a contact has got the profile (0015):
+        // that is saved once per contact within the hour, and a new round
+        // each time would cancel the fetches that had not fired yet.
+        if (_running && !_onlyProfileSent(before?.value, now.value)) {
+          _restart();
+        }
+        _quietly(_planProfiles());
       })
-      // Keeps the contact list loaded while the transport exists.
-      ..listen(contactsProvider, (_, _) {});
+      // Keeps the contact list loaded while the transport exists. A new
+      // contact gets the profile too (0015, the owner's answer 6).
+      ..listen(contactsProvider, (_, _) => _quietly(_planProfiles()));
+  }
+
+  static bool _onlyProfileSent(
+    TransportSettings? before,
+    TransportSettings? now,
+  ) {
+    if (before == null || now == null) return false;
+    final (a, b) = (before.toMap(), now.toMap());
+    if (a['profileSentTo'] == b['profileSentTo']) return false;
+    a.remove('profileSentTo');
+    b.remove('profileSentTo');
+    return a.length == b.length && a.entries.every((e) => b[e.key] == e.value);
   }
 
   final Ref _ref;
@@ -194,6 +250,7 @@ class Transport {
       _opening = true;
     }
     _restart();
+    _quietly(_planProfiles());
   }
 
   /// The app is not in front: stop every timer. A request already sent is
@@ -205,6 +262,7 @@ class Transport {
     if (_openingPending > 0) _opening = true;
     _openingPending = 0;
     _cancelTimers();
+    _cancelProfileTimers();
   }
 
   void dispose() => pause();
@@ -227,34 +285,63 @@ class Transport {
     // chosen time keeps, even if a round could not prune.
     final length = (await _ref.read(transportSettingsProvider.future)).history;
     final from = length.oldestKept(_now());
+    // A contact removed after its messages were read here is not put back
+    // in a chat (F17, review of #107).
+    final removed = _ref.read(contactsProvider.notifier).isRemoved;
     for (final h in await olm.history()) {
       if (!length.keeps || (from != null && h.at.isBefore(from))) continue;
-      store.add(await _contactId(h.peer), _messaging.historyMessage(h));
+      final id = await _contactId(h.peer);
+      if (!removed(id)) store.add(id, _messaging.historyMessage(h));
     }
     for (final m in await olm.inbox()) {
       await _addIncoming(await _contactId(m.peer), m);
     }
     for (final o in await olm.outbox()) {
       final message = _messaging.outgoingMessage(o);
-      if (message != null) store.add(await _contactId(o.peer), message);
+      final id = await _contactId(o.peer);
+      if (message != null && !removed(id)) store.add(id, message);
     }
     _restored = true; // only after it worked: a failure is tried again
   }
 
-  /// "Radera alla chattar" (F17): removes the whole history, the messages
-  /// read but not yet shown (as shown and not kept), and what the chats
-  /// show. Kept: what still waits to be sent, which is sent and then kept
-  /// as the history says, and a message that arrives while this runs. The
-  /// contacts and their sessions stay. Only existing calls of the Olm layer
-  /// are used.
+  /// "Radera alla chattar" (F17): removes what waits to be sent (G15), the
+  /// whole history, the messages read but not yet shown (as shown and not
+  /// kept), and what the chats show. Kept: a message that is written or
+  /// arrives while this runs. The contacts and their sessions stay.
   ///
   /// A restore that is running is waited for first, so it cannot add back
-  /// what was read before. The history goes last, after the inbox, so that
-  /// a message the chat keeps while this runs goes too.
+  /// what was read before. A send that is running stops before its next
+  /// packet; the one on its way to the server may still arrive there. The
+  /// history goes last, after the inbox, so that a message the chat keeps
+  /// while this runs goes too.
   Future<void> deleteAllChats() async {
     final olm = _crypto.olm;
     final running = _restoring;
     if (running != null) await running.catchError((_) {});
+    _outboxCleared++;
+    _clearingOutbox++;
+    // A profile that waits goes with the rest of the outbox. The contact
+    // is noted as not having it, so that it is planned and sent again.
+    await _ref.read(contactsProvider.notifier).ready;
+    final contacts = _ref.read(contactsProvider);
+    final profilesLost = <String>{};
+    for (final out in await olm.outbox()) {
+      if (_messaging.profileIn(out.text) == null) continue;
+      final contact = _contactFor(contacts, out.peer);
+      if (contact != null) profilesLost.add(contact.id);
+    }
+    final List<String> cleared;
+    try {
+      cleared = await olm.clearOutbox();
+    } finally {
+      _clearingOutbox--;
+    }
+    final unsent = cleared.toSet();
+    if (profilesLost.isNotEmpty) {
+      await _ref
+          .read(transportSettingsProvider.notifier)
+          .change((s) => s.withProfileNotSentTo(profilesLost));
+    }
     final removed = <String>{};
     for (final m in await olm.inbox()) {
       // A contact's profile that waits is kept, not removed (0015).
@@ -267,9 +354,53 @@ class Transport {
         .read(messageStoreProvider.notifier)
         .removeWhere(
           (m) => m.outgoing
-              ? !m.pending
+              ? !m.pending || unsent.contains(m.savedId)
               : m.savedId == null || removed.contains(m.savedId),
         );
+  }
+
+  /// Counts [deleteAllChats]: a send that started before stops.
+  int _outboxCleared = 0;
+
+  /// Above zero while [deleteAllChats] reads and empties the outbox: no
+  /// profile is put in it meanwhile.
+  int _clearingOutbox = 0;
+
+  /// Removes [contact] (F17, G15): the contact, its sessions, its chat and
+  /// history, what waits to be sent to it, and what the settings keep
+  /// about it, the last in the same write. The contact leaves the list
+  /// first, so nothing more is read from it or sent to it; a packet on its
+  /// way to the server may still arrive there. If removing fails, the
+  /// saved contacts are listed again and the error is passed on.
+  ///
+  /// Nothing is said to the contact, and nothing is removed from the
+  /// server: what waits there is not fetched and goes after 48 hours.
+  Future<void> deleteContact(Contact contact) async {
+    final saved = contact.olm;
+    if (saved == null) return;
+    final running = _restoring;
+    if (running != null) await running.catchError((_) {});
+    final contacts = _ref.read(contactsProvider.notifier);
+    contacts.remove(contact.id);
+    try {
+      // The settings go in the same write, in their turn among the saves.
+      await _ref
+          .read(transportSettingsProvider.notifier)
+          .removeContact(
+            contact.id,
+            (settings) => _crypto.olm.removeContact(
+              saved.identityKey,
+              settings: settings,
+            ),
+          );
+    } catch (_) {
+      try {
+        await contacts.reload();
+      } catch (_) {}
+      rethrow;
+    }
+    _ref.read(messageStoreProvider.notifier).removeChat(contact.id);
+    _ref.read(contactProfilesProvider.notifier).forget(contact.id);
   }
 
   /// Reads the inbox and the outbox again, also after [restoreSaved] has
@@ -292,6 +423,8 @@ class Transport {
   /// the chat has shown it, and is kept in the history then (a-5, the
   /// review of #62).
   Future<void> _addIncoming(String contactId, OlmIncoming m) async {
+    // Removed while the packet was read: its message went with it (F17).
+    if (_ref.read(contactsProvider.notifier).isRemoved(contactId)) return;
     if (await _keepProfile(m)) return;
     final store = _ref.read(messageStoreProvider.notifier);
     final message = _messaging.incomingMessage(m);
@@ -300,6 +433,188 @@ class Transport {
         .forContact(contactId)
         .any((x) => x.id == message.id && x.savedId == m.id);
     if (!sameEntry) await _crypto.olm.markShown(m.id);
+  }
+
+  /// The user's own profile goes to each contact at a random time of its
+  /// own within [profileWindow] from when it was changed, or from the
+  /// meeting for a new contact, and only while the app is open (0015 (C2)
+  /// and the owner's answer 6). So the server never sees one packet to
+  /// every contact within a few seconds. What was due while the app was
+  /// closed is sent when it opens, spread over [profileCatchUp] or more,
+  /// and never two in the same second. While the server does not answer
+  /// no profile is encrypted: otherwise they would all wait in the outbox
+  /// and go in the same moment when it answers again.
+  static const Duration profileWindow = Duration(hours: 1);
+  static const Duration profileCatchUp = Duration(minutes: 1);
+
+  final List<Timer> _profileTimers = [];
+
+  /// When each waiting contact (by [Contact.id]) gets the profile. Kept
+  /// while the app runs, so a new plan moves nothing; drawn again after a
+  /// restart of the app.
+  final Map<String, DateTime> _profileDue = {};
+  int _profileDueSerial = 0;
+  int _profilePlan = 0;
+
+  /// The timers that wait to send the profile, for tests.
+  List<Timer> get profileTimers => List.unmodifiable(_profileTimers);
+
+  void _cancelProfileTimers() {
+    for (final t in _profileTimers) {
+      t.cancel();
+    }
+    _profileTimers.clear();
+  }
+
+  /// Plans a timer for every contact that has not got the profile yet.
+  /// Run again whenever the settings or the contacts change: the times
+  /// already drawn stay.
+  Future<void> _planProfiles() async {
+    final plan = ++_profilePlan;
+    _cancelProfileTimers();
+    if (!_running) return;
+    final settings = await _settingsNow();
+    final profile = settings.profile;
+    if (profile == null || settings.server == null) return;
+    await _ref.read(contactsProvider.notifier).ready;
+    if (!_running || plan != _profilePlan) return;
+    if (_profileDueSerial != profile.serial) {
+      _profileDue.clear();
+      _profileDueSerial = profile.serial;
+    }
+    final waiting = [
+      for (final c in _ref.read(contactsProvider))
+        if (c.olm != null &&
+            !settings.profileSentTo.contains(c.id) &&
+            !settings.isBlocked(c.id))
+          c,
+    ];
+    _profileDue.removeWhere((id, _) => !waiting.any((c) => c.id == id));
+    if (waiting.isEmpty) return;
+    final now = _now();
+    final random = _ref.read(transportRandomProvider);
+    final late = <Contact>[];
+    final seconds = <int>{};
+    final after = <String, int>{};
+    for (final c in waiting) {
+      var due = _profileDue[c.id];
+      if (due == null) {
+        // The hour starts at the change, or at the meeting if that was
+        // later. A clock that was wrong then gives a time outside the
+        // hour ahead: such a time is drawn from now instead.
+        final changed = settings.profileChangedAt ?? now;
+        var from = c.verifiedAt.isAfter(changed) ? c.verifiedAt : changed;
+        if (from.isAfter(now)) from = now;
+        due = from.add(
+          Duration(seconds: random.nextInt(profileWindow.inSeconds)),
+        );
+        _profileDue[c.id] = due;
+      }
+      final wait = due.difference(now).inSeconds;
+      if (wait <= 0) {
+        late.add(c);
+      } else {
+        after[c.id] = _freeSecond(seconds, wait);
+      }
+    }
+    // What is late is spread too: at least two seconds each on average.
+    final catchUp = late.length * 2 > profileCatchUp.inSeconds
+        ? late.length * 2
+        : profileCatchUp.inSeconds;
+    for (final c in late) {
+      final wait = _freeSecond(seconds, 1 + random.nextInt(catchUp));
+      after[c.id] = wait;
+      // Kept like the others, so that the next plan moves nothing.
+      _profileDue[c.id] = now.add(Duration(seconds: wait));
+    }
+    final timer = _ref.read(transportTimerProvider);
+    final serial = profile.serial;
+    for (final MapEntry(key: id, value: wait) in after.entries) {
+      _profileTimers.add(
+        timer(
+          Duration(seconds: wait),
+          () => _quietly(_sendProfileTo(id, serial)),
+        ),
+      );
+    }
+  }
+
+  /// The settings as they are now. Not the provider's future alone: a
+  /// listener runs while the new value is being set, and the future can
+  /// still give the one before (seen in CI for #118).
+  Future<TransportSettings> _settingsNow() async {
+    await null;
+    return _ref.read(transportSettingsProvider).value ??
+        await _ref.read(transportSettingsProvider.future);
+  }
+
+  /// [wanted], or the first second after it that no other profile has.
+  static int _freeSecond(Set<int> taken, int wanted) {
+    var second = wanted;
+    while (!taken.add(second)) {
+      second++;
+    }
+    return second;
+  }
+
+  /// Encrypts the profile for one contact, saves it in the outbox, notes
+  /// that the contact has it, and sends. After a crash before the note is
+  /// saved the contact gets the same profile once more, which changes
+  /// nothing there: the number is the same.
+  Future<void> _sendProfileTo(String contactId, int serial) async {
+    if (!_running) return;
+    final store = _ref.read(transportSettingsProvider.notifier);
+    final settings = await _settingsNow();
+    if (!_running) return;
+    final profile = settings.profile;
+    if (profile == null ||
+        profile.serial != serial ||
+        settings.profileSentTo.contains(contactId) ||
+        settings.isBlocked(contactId)) {
+      return;
+    }
+    final contact = _ref.read(contactsProvider.notifier).byId(contactId);
+    if (contact == null || contact.olm == null) return;
+    if (_profilesMustWait() || _clearingOutbox > 0) {
+      // The timer is spent: the plan gives this contact a new one.
+      _quietly(_planProfiles());
+      return;
+    }
+    final cleared = _outboxCleared;
+    try {
+      await _messaging.sendProfile(contact: contact, profile: profile);
+    } catch (_) {
+      _quietly(_planProfiles());
+      rethrow;
+    }
+    if (cleared != _outboxCleared) {
+      // The outbox was emptied meanwhile, perhaps with this profile in
+      // it: not noted as sent. At worst the contact gets it twice.
+      _quietly(_planProfiles());
+      return;
+    }
+    _profileDue.remove(contactId);
+    // Saving the note makes the plan again, through the settings listener.
+    // Not for a contact removed meanwhile: its id must not come back.
+    final contacts = _ref.read(contactsProvider.notifier);
+    await store.change(
+      (s) =>
+          s.profileSerial == serial &&
+              !s.profileSentTo.contains(contactId) &&
+              !contacts.isRemoved(contactId)
+          ? s.withProfileSentTo(contactId)
+          : s,
+    );
+    if (_running) sendSoon();
+  }
+
+  /// True while a profile put in the outbox now would not go on its own:
+  /// the server did not answer last time or asked the app to wait, or a
+  /// send is on its way and may end that way.
+  bool _profilesMustWait() {
+    if (_isBusy() || _sending != null) return true;
+    final status = _ref.read(serverStatusProvider);
+    return status == ServerStatus.unavailable || status == ServerStatus.busy;
   }
 
   /// If [m] is a contact's profile (0015): keeps it, in a vault entry of
@@ -343,6 +658,8 @@ class Transport {
     final store = _ref.read(messageStoreProvider.notifier);
     final keep = (await _ref.read(transportSettingsProvider.future)).history;
     final full = <String>{};
+    final cleared = _outboxCleared;
+    final removed = _ref.read(contactsProvider.notifier).isRemoved;
     for (final out in await _crypto.olm.outbox()) {
       final contact = _contactFor(contacts, out.peer);
       if (contact == null || full.contains(contact.id)) continue;
@@ -354,6 +671,14 @@ class Transport {
         await _messaging.outgoingMailbox(contact),
         out.packet,
       );
+      // Last, with nothing awaited between this and the request (review of
+      // #107). "Radera alla chattar" emptied the outbox while this was
+      // sending: the rest of what was read from it is not sent (F17, G15).
+      if (cleared != _outboxCleared) {
+        _sendAgain = true; // what was written after it is still sent
+        return;
+      }
+      if (removed(contact.id)) continue;
       final error = await _call(
         () => client.drop(packet.sublist(1, 17), packet),
       );
@@ -404,11 +729,13 @@ class Transport {
   }
 
   /// Fetches one mailbox of [contact] and reads every packet in it. Not
-  /// for a blocked contact (F17).
+  /// for a blocked or a removed contact (F17).
   Future<void> fetch(Contact contact, Uint8List mailbox) async {
     final client = _client();
     final olm = contact.olm;
     if (client == null || olm == null || _isBusy()) return;
+    final removed = _ref.read(contactsProvider.notifier).isRemoved;
+    if (removed(contact.id)) return;
     if ((await _blocked()).contains(contact.id)) return;
     final key = _hexOf(mailbox);
     final after = (await _cursors())[key];
@@ -425,6 +752,10 @@ class Transport {
     // any blocked contact (review of #98).
     if ((await _blocked()).contains(contact.id)) return;
     for (final packet in packets) {
+      // Removed while the fetch was on its way, or between two packets:
+      // nothing more is read, or the packet would save the contact's key
+      // again (F17, G15).
+      if (removed(contact.id)) return;
       try {
         await _receive(contact, olm.identityKey, packet);
       } catch (_) {

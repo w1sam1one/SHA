@@ -60,11 +60,17 @@ Numren följer listan "Kräver granskning av kryptoexpert" sist i 0004.
 15. **Profilen skickas automatiskt,** utan att användaren skriver. Är det
     godtagbart att det första paketet efter ett möte kommer inom en timme
     (0015 (C2)), eller visar det servern för mycket om när två personer
-    möttes?
+    möttes? Det som skulle ha gått medan appen var stängd skickas när den
+    öppnas, utspritt över en minut (eller två sekunder per kontakt om de är
+    fler än 30) och aldrig två i samma sekund. Är en minut för kort? Medan
+    servern inte svarar krypteras ingen profil, så att de inte går i samma
+    ögonblick när den svarar igen.
 16. **Storleken.** Ett paket med bara namn ligger i hinken 256, också med
     det längsta namnet och ett löpnummer på nio siffror, som är det högsta
-    som tas emot (testat, utan marginal: 255 byte). Ett paket med bild (F24b) hamnar i hinken
-    16 384. Ska profilpaketen alltid ligga i samma hink, så att de inte går
+    som tas emot (testat, utan marginal: 255 byte). Ett paket med bild (F24b) hamnar oftast i
+    hinken 16 384, men en liten bild (under cirka 2,9 kB, till exempel en
+    enfärgad) hamnar i 4 096 eller 1 024: storleken visar alltså att det
+    finns en bild och ungefär hur stor. Ska profilpaketen alltid ligga i samma hink, så att de inte går
     att skilja åt?
 17. **Mottagaren avkodar en bild som kontakten har valt** (F24b), med
     Flutters avkodare. Det hör till granskningen av Flutter/Dart-lagret,

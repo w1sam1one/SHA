@@ -1,9 +1,14 @@
+import 'dart:convert';
 import 'dart:math';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sha/features/profile/profile.dart';
 import 'package:sha/features/transport/fetch_plan.dart';
 import 'package:sha/features/transport/transport_settings.dart';
 import 'package:sha/l10n/texts_sv.dart';
+
+import '../support/test_jpeg.dart';
 
 const sv = SvTexts();
 
@@ -306,6 +311,80 @@ void main() {
     );
   });
 
+  // F24a, 0015: the user's own profile.
+  test('the own profile: none from the start, the next number for each '
+      'new name, to every contact again, and the same name changes '
+      'nothing', () {
+    final at = DateTime.utc(2026, 12, 1, 8, 30, 15, 999);
+    const none = TransportSettings();
+    expect(none.profile, isNull);
+    expect(none.toMap().keys.where((k) => k.startsWith('profile')), isEmpty);
+
+    final first = none.withProfileName('  Sara\n ', at);
+    expect(first.profile!.name, 'Sara');
+    expect(first.profile!.serial, 1);
+    expect(first.profileChangedAt, DateTime.utc(2026, 12, 1, 8, 30, 15));
+    final id = 'a' * 64;
+    final sent = first.withProfileSentTo(id);
+    expect(sent.profileSentTo, {id});
+    expect(identical(sent.withProfileName('Sara', at), sent), isTrue);
+
+    final later = at.add(const Duration(days: 1));
+    final second = sent.withProfileName('Sara S', later);
+    expect(second.profile!.serial, 2);
+    expect(second.profileSentTo, isEmpty);
+    expect(
+      second.profileChangedAt,
+      later.subtract(const Duration(milliseconds: 999)),
+    );
+    // No name is a profile too: the contacts learn that it is gone.
+    final gone = second.withProfileName('', later);
+    expect(gone.profile!.name, '');
+    expect(gone.profile!.serial, 3);
+    // Another setting keeps it.
+    expect(sent.copyWith(theme: ThemeChoice.dark).profileSentTo, {id});
+    expect(sent.copyWith(theme: ThemeChoice.dark).profile!.name, 'Sara');
+  });
+
+  test('the own profile is saved and read back, and broken values give '
+      'none', () {
+    final at = DateTime.utc(2026, 12, 1, 8, 30, 15);
+    final id = 'b' * 64;
+    final saved = const TransportSettings()
+        .withProfileName('Sara', at)
+        .withProfileSentTo(id)
+        .toMap();
+    expect(saved['profileName'], 'Sara');
+    expect(saved['profileSerial'], '1');
+    expect(saved['profileSentTo'], id);
+    expect(saved['profileChangedAt'], '${at.millisecondsSinceEpoch ~/ 1000}');
+    final back = TransportSettings.fromMap(saved);
+    expect(back.profile!.name, 'Sara');
+    expect(back.profile!.serial, 1);
+    expect(back.profileSentTo, {id});
+    expect(back.profileChangedAt, at);
+
+    for (final serial in ['', 'ett', '0', '-1', '1000000000']) {
+      final broken = TransportSettings.fromMap({
+        ...saved,
+        'profileSerial': serial,
+      });
+      expect(broken.profile, isNull, reason: serial);
+      expect(broken.profileName, '', reason: serial);
+      expect(broken.profileSentTo, isEmpty, reason: serial);
+      expect(broken.profileChangedAt, isNull, reason: serial);
+    }
+    final odd = TransportSettings.fromMap({
+      ...saved,
+      'profileName': ' Sara\t${'x' * 60}',
+      'profileSentTo': 'inte-en-kontakt,$id',
+      'profileChangedAt': '999999999999999999',
+    });
+    expect(odd.profileName, 'Sara${'x' * 36}');
+    expect(odd.profileSentTo, {id});
+    expect(odd.profileChangedAt, isNull);
+  });
+
   test('the chat theme: standard by default, "Svartvitt" per contact, kept '
       'through the saved map, and nothing but contact IDs is read (F18)', () {
     expect(ChatTheme.values.map(sv.chatTheme), ['Standard', 'Svartvitt']);
@@ -352,5 +431,82 @@ void main() {
       {a},
     );
     expect(const TransportSettings().toMap().containsKey('blocked'), isFalse);
+  });
+
+  // F24b: the user's own picture.
+  test('a new picture gives the next number to every contact again; the '
+      'same picture and a refused one change nothing', () {
+    final at = DateTime.utc(2026, 12, 1, 8, 30, 15);
+    final id = 'b' * 64;
+    final picture = testJpeg(padding: 100);
+    final named = const TransportSettings()
+        .withProfileName('Sara', at)
+        .withProfileSentTo(id);
+    final pictured = named.withProfileImage(picture, at);
+    expect(pictured.profile!.serial, 2);
+    expect(pictured.profile!.image, picture);
+    expect(pictured.profile!.name, 'Sara');
+    expect(pictured.profileSentTo, isEmpty);
+
+    final copy = Uint8List.fromList(picture);
+    expect(pictured.withProfileImage(copy, at), same(pictured));
+    final withExif = testJpeg(extra: jpegSegment(0xE1, [1, 2, 3]));
+    expect(pictured.withProfileImage(withExif, at), same(pictured));
+    expect(named.withProfileImage(null, at), same(named));
+
+    // A new name keeps the picture; taking the picture away is sent too.
+    final renamed = pictured.withProfileName('Sara S', at);
+    expect(renamed.profile!.image, picture);
+    expect(renamed.profile!.serial, 3);
+    final gone = renamed.withProfileSentTo(id).withProfileImage(null, at);
+    expect(gone.profile!.image, isNull);
+    expect(gone.profile!.serial, 4);
+    expect(gone.profileSentTo, isEmpty);
+    // A picture without a name is a profile too.
+    final only = const TransportSettings().withProfileImage(picture, at);
+    expect(only.profile!.serial, 1);
+    expect(only.profile!.name, '');
+    // Another setting keeps it.
+    expect(pictured.copyWith(theme: ThemeChoice.dark).profileImage, picture);
+    // At the highest number nothing changes, as for the name.
+    final last = pictured.copyWith(profileSerial: Profile.maxSerial);
+    expect(last.withProfileImage(null, at), same(last));
+  });
+
+  test('the own picture is saved and read back, and a broken one gives '
+      'none', () {
+    final at = DateTime.utc(2026, 12, 1, 8, 30, 15);
+    final picture = testJpeg(padding: 100);
+    final saved = const TransportSettings()
+        .withProfileName('Sara', at)
+        .withProfileImage(picture, at)
+        .toMap();
+    final back = TransportSettings.fromMap(saved);
+    expect(back.profileImage, picture);
+    expect(back.profile!.serial, 2);
+    expect(back.toMap(), saved);
+
+    for (final broken in [
+      'inte base64 !',
+      base64.encode(testJpeg(extra: jpegSegment(0xE1, [1, 2, 3]))),
+      base64.encode(utf8.encode('inte en bild')),
+    ]) {
+      final read = TransportSettings.fromMap({
+        ...saved,
+        'profileImage': broken,
+      });
+      expect(read.profileImage, isNull);
+      expect(read.profile!.name, 'Sara');
+    }
+    // Without a profile nothing is saved or read.
+    expect(
+      const TransportSettings().toMap().containsKey('profileImage'),
+      isFalse,
+    );
+    expect(
+      TransportSettings.fromMap({'profileImage': saved['profileImage']!})
+          .profileImage,
+      isNull,
+    );
   });
 }

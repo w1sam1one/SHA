@@ -327,7 +327,7 @@ final class SvTexts extends AppTexts {
   @override
   String get settingsPrivacyHint => 'Tangentbordet och app-låset';
   @override
-  String get settingsChatsHint => 'Radera alla chattar och blockera';
+  String get settingsChatsHint => 'Radera chattar och kontakter, blockera';
   @override
   String get settingsAboutHint => 'Version, fingeravtryck och licenser';
 
@@ -515,8 +515,29 @@ final class SvTexts extends AppTexts {
   String get deleteAllConfirmText =>
       'Alla meddelanden i alla chattar tas bort ur appen, också de du inte '
       'har läst. Kontakterna finns kvar. Det går inte att ångra.\n\n'
-      'Meddelanden som inte har skickats än ligger kvar. De skickas som '
-      'vanligt och sparas sedan som du har valt under Historik.';
+      'Det du har skrivit men inte skickat än tas också bort och skickas '
+      'inte.';
+  @override
+  String get deleteContactHeading => 'Radera en kontakt';
+  @override
+  String get deleteContactText =>
+      'Tar bort kontakten, chatten och nycklarna från när ni möttes. För att '
+      'skriva till varandra igen behöver ni mötas och skanna varandras koder '
+      'på nytt.';
+  @override
+  String deleteContact(String name) => 'Radera $name';
+  @override
+  String deleteContactTitle(String name) => 'Radera $name?';
+  @override
+  String deleteContactConfirm(String name) =>
+      'Kontakten, alla meddelanden i chatten och nycklarna från när ni '
+      'möttes tas bort ur appen, också det du har skrivit men inte skickat '
+      'än. Det går inte att ångra.\n\n'
+      'SHA säger inget till $name. Du finns kvar som kontakt hos $name, men '
+      'appen hämtar inte längre det $name skickar. För att skriva till '
+      'varandra igen behöver ni mötas och skanna varandras koder på nytt.';
+  @override
+  String deleteContactDone(String name) => '$name är raderad.';
   @override
   String get deleteAllDone => 'Alla chattar är raderade.';
   @override

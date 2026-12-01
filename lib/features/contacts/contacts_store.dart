@@ -112,7 +112,32 @@ class ContactsStore extends Notifier<List<Contact>> {
     return contact;
   }
 
+  /// Takes the contact off the list, before it is removed from what is
+  /// saved (F17, [Transport.deleteContact]). From now on [isRemoved] says
+  /// so, until the contact is listed again.
+  void remove(String id) {
+    _removed.add(id);
+    state = [
+      for (final c in state)
+        if (c.id != id) c,
+    ];
+  }
+
+  /// Whether [remove] took the contact off the list and nothing has listed
+  /// it since: nothing more is read from it or sent to it.
+  bool isRemoved(String id) => _removed.contains(id);
+
+  final Set<String> _removed = {};
+
+  /// Lists the saved contacts again, after a removal that failed.
+  Future<void> reload() async {
+    for (final c in await ref.read(cryptoServiceProvider).olm.contacts()) {
+      _put(Contact.fromOlm(c));
+    }
+  }
+
   void _put(Contact contact) {
+    _removed.remove(contact.id);
     state = [
       for (final c in state)
         if (c.id != contact.id) c,

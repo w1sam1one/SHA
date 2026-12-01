@@ -5,6 +5,50 @@ Loggen över paket och körningar, flyttad hit ur
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-12-01 – F17, radera en kontakt, tillägg efter F24a: raderingen tar
+  också bort det kontakten har sagt om sig själv (valvposten och det som
+  visas) och anteckningen om att kontakten har fått din profil. "Radera
+  alla chattar" tar med en profil som väntar i utkorgen, och kontakten
+  antecknas då som att den inte har fått den, så att den skickas igen.
+- 2026-12-01 – F25b (0016 (B4)): `POST /v2/fetch` i relayn. Flera
+  brevlådor i ett anrop, med markörer, och svaret hålls i högst 25
+  sekunder tills ett paket kommer. Tak: 256 brevlådor per anrop, 2 000
+  väntande totalt och 50 per klient (nya flaggor), 8 MiB per svar. Över
+  taket och vid avstängning svarar relayn direkt och säger det i svaret,
+  utan `429`. Mätt: 2 000 väntande med 256 brevlådor var tar cirka 67 MiB.
+  Instansen står också i anropet (avvikelse från 0016, se
+  `relay/README.md`). nginx-exemplet och `DRIFT.md` har fått blocket och
+  de höjda gränserna, som inte är provade. Appen använder det inte än
+  (F25c). Granskningen fann att programmet avslutades innan de väntande
+  hann få svar vid avstängning; `run` väntar nu på `Shutdown`.
+- 2026-12-01 – F24b, del 2 (0015 punkt 3 och 6): bilden går i
+  profilmeddelandet (fältet `b`, base64) och sparas hos mottagaren i
+  kontaktens profilpost. Mottagaren läser bara en bild som appen själv
+  skulle skicka (`ProfileImage.check`); annars räknas namnet och numret
+  ändå, utan bild. Den egna bilden ligger bland inställningarna, i
+  tillståndets post. Ingen skärm ännu: del 3. Inga nya anrop i Olm-lagret
+  och ingen ny text i appen.
+- 2026-12-01 – F24b, del 1 (0015 (A1), (D1)): Androids egen bildväljare
+  och omgörningen av den valda bilden i Kotlin (`ProfileImageChannel`),
+  utan nytt beroende och utan ny behörighet: 256 × 256, JPEG, högst
+  11 000 byte, skriven från bildpunkterna så att inget av originalets
+  Exif, XMP eller IPTC följer med. Appen kontrollerar själv den nya filen
+  (`ProfileImage.check`): den går igenom hela filen block för block och
+  tar inte emot Exif, XMP, IPTC, färgprofil, kommentar eller något efter
+  bildens slut. Själva bilddatat och tabellerna kan den inte se in i. Test
+  på emulatorn (bara Android 15, API 35) med en bild som har GPS,
+  orientering 6, XMP och IPTC. Det Androids kodare själv lägger till
+  före bilddatat (till exempel en färgprofil) tas bort i Kotlin
+  (`withoutExtras`), efter att emulatortestet föll utan det. Inget i appen
+  använder bilden än. Manifestkontrollen stoppar
+  nu komponenter från Google Play-tjänster.
+- 2026-12-01 – F24a, del 2 (0015 (C2)): det egna namnet sparas i
+  inställningarna med ett löpnummer, och skickas till varje kontakt vid en
+  egen slumpad tid inom en timme från ändringen (från mötet för en ny
+  kontakt), bara medan appen är öppen och aldrig två i samma sekund. Det
+  som skulle ha gått medan appen var stängd skickas utspritt över den
+  första minuten när den öppnas. En blockerad kontakt får inget förrän den
+  avblockeras. Namnet går ännu inte att välja i appen: det kommer i del 3.
 - 2026-12-01 – F24a, del 1 (0015): profilen som ett vanligt
   Olm-meddelande (`{"v":3,"id","t","p":{"n","r"}}`). Mottagaren sparar den i
   en egen valvpost per kontakt, behåller högst löpnummer, och visar den
@@ -58,6 +102,14 @@ Nyast först. En rad per paket eller körning som ändrar något.
   engelskan slås på i sista delen, när alla texter är flyttade och ägaren
   har godkänt de engelska. Ordvalstestet läser den engelska tabellen med
   den engelska listan över förbjudna ord.
+- 2026-11-30 – F17, radera en kontakt och tömma utkorgen (G15): två nya
+  anrop i Olm-lagret, `removeContact` och `clearOutbox`, märkta
+  `OGRANSKAT (G15)` och listade med frågor i `ogranskat.md`. Ingen ny
+  kryptografi, bara att sparat tas bort. Inställningar › Chattar har fått
+  "Radera en kontakt", och "Radera alla chattar" tar nu också bort det som
+  inte har skickats. En kontakt som raderas medan en hämtning pågår läses
+  inte och sparas inte igen. Nya och ändrade texter står i PR:en för
+  ägarens godkännande.
 - 2026-11-30 – F17 Språk (A), d-7 i F16 (0022): Flutters egna texter är
   på svenska, också på en telefon med ett annat språk
   (`flutter_localizations` ur Flutter 3.47.7, `supportedLocales: [sv]`).

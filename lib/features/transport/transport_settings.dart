@@ -1,3 +1,8 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import '../profile/profile.dart';
+import '../profile/profile_image.dart';
 import 'fetch_plan.dart';
 import 'relay_client.dart';
 
@@ -145,6 +150,11 @@ final class TransportSettings {
     this.language = AppLanguage.system,
     this.monochromeChats = const {},
     this.blockedChats = const {},
+    this.profileName = '',
+    this.profileImage,
+    this.profileSerial = 0,
+    this.profileSentTo = const {},
+    this.profileChangedAt,
   });
 
   static const FetchInterval defaultInterval = FetchInterval.five;
@@ -185,6 +195,81 @@ final class TransportSettings {
 
   bool isBlocked(String contactId) => blockedChats.contains(contactId);
 
+  /// The name the user has chosen for itself (0015), cleaned
+  /// ([Profile.cleanName]). Empty when none is chosen.
+  final String profileName;
+
+  /// The user's own picture (F24b), as [ProfileImage.check] accepts it;
+  /// null when none is chosen. Never changed in place.
+  final Uint8List? profileImage;
+
+  /// Counts up each time the user changes the profile; 0 until the first
+  /// time, and then nothing is sent.
+  final int profileSerial;
+
+  /// The contacts (by [Contact.id]) that the profile with [profileSerial]
+  /// has been encrypted for and put in the outbox.
+  final Set<String> profileSentTo;
+
+  /// When the user last changed the profile, to the second (UTC). The
+  /// hour it is spread over starts here (0015 (C2)).
+  final DateTime? profileChangedAt;
+
+  /// The user's own profile; null until one has been chosen.
+  Profile? get profile => profileSerial == 0
+      ? null
+      : Profile(serial: profileSerial, name: profileName, image: profileImage);
+
+  /// A new name of the user's own: the next number, to every contact
+  /// again. An empty name is sent too, so the contacts learn that it is
+  /// gone. The same name as before changes nothing.
+  TransportSettings withProfileName(String name, DateTime now) {
+    final cleaned = Profile.cleanName(name);
+    if (cleaned == profileName) return this;
+    if (profileSerial >= Profile.maxSerial) return this;
+    return copyWith(
+      profileName: cleaned,
+      profileSerial: profileSerial + 1,
+      profileSentTo: const {},
+      profileChangedAt: _toSecond(now),
+    );
+  }
+
+  /// A new picture of the user's own, or none ([image] null): the next
+  /// number, to every contact again, so that they learn that it is gone
+  /// too. A picture that [ProfileImage.check] refuses changes nothing, and
+  /// neither does the same picture as before.
+  TransportSettings withProfileImage(Uint8List? image, DateTime now) {
+    final checked = image == null ? null : ProfileImage.check(image);
+    if (image != null && checked == null) return this;
+    if (_sameBytes(checked, profileImage)) return this;
+    if (profileSerial >= Profile.maxSerial) return this;
+    return copyWith(
+      profileImage: () => checked,
+      profileSerial: profileSerial + 1,
+      profileSentTo: const {},
+      profileChangedAt: _toSecond(now),
+    );
+  }
+
+  static bool _sameBytes(Uint8List? a, Uint8List? b) {
+    if (a == null || b == null) return a == null && b == null;
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
+  }
+
+  static DateTime _toSecond(DateTime t) => DateTime.fromMillisecondsSinceEpoch(
+    t.millisecondsSinceEpoch ~/ 1000 * 1000,
+    isUtc: true,
+  );
+
+  /// The profile is in the outbox for [contactId].
+  TransportSettings withProfileSentTo(String contactId) =>
+      copyWith(profileSentTo: {...profileSentTo, contactId});
+
   TransportSettings withBlocked(String contactId, bool blocked) => copyWith(
     blockedChats: {
       for (final id in blockedChats)
@@ -192,6 +277,30 @@ final class TransportSettings {
       if (blocked) contactId,
     },
   );
+
+  /// Without anything about the contact (F17, a removed contact): the
+  /// settings keep contacts by ID, which is a hash of the contact's key.
+  TransportSettings withoutContact(String contactId) => copyWith(
+    monochromeChats: {
+      for (final id in monochromeChats)
+        if (id != contactId) id,
+    },
+    blockedChats: {
+      for (final id in blockedChats)
+        if (id != contactId) id,
+    },
+    profileSentTo: {
+      for (final id in profileSentTo)
+        if (id != contactId) id,
+    },
+  );
+
+  /// The contacts with [contactIds] have not got the profile after all:
+  /// it waited in the outbox when the outbox was emptied.
+  TransportSettings withProfileNotSentTo(Set<String> contactIds) =>
+      contactIds.any(profileSentTo.contains)
+      ? copyWith(profileSentTo: profileSentTo.difference(contactIds))
+      : this;
 
   ChatTheme chatTheme(String contactId) => monochromeChats.contains(contactId)
       ? ChatTheme.monochrome
@@ -218,6 +327,13 @@ final class TransportSettings {
     AppLanguage? language,
     Set<String>? monochromeChats,
     Set<String>? blockedChats,
+    String? profileName,
+
+    /// A function, so that the picture can be set to none.
+    Uint8List? Function()? profileImage,
+    int? profileSerial,
+    Set<String>? profileSentTo,
+    DateTime? profileChangedAt,
   }) => TransportSettings(
     server: server ?? this.server,
     interval: interval ?? this.interval,
@@ -230,6 +346,11 @@ final class TransportSettings {
     language: language ?? this.language,
     monochromeChats: monochromeChats ?? this.monochromeChats,
     blockedChats: blockedChats ?? this.blockedChats,
+    profileName: profileName ?? this.profileName,
+    profileImage: profileImage == null ? this.profileImage : profileImage(),
+    profileSerial: profileSerial ?? this.profileSerial,
+    profileSentTo: profileSentTo ?? this.profileSentTo,
+    profileChangedAt: profileChangedAt ?? this.profileChangedAt,
   );
 
   Map<String, String> toMap() => {
@@ -246,6 +367,16 @@ final class TransportSettings {
       'monochromeChats': (monochromeChats.toList()..sort()).join(','),
     if (blockedChats.isNotEmpty)
       'blocked': (blockedChats.toList()..sort()).join(','),
+    if (profileSerial > 0) ...{
+      'profileName': profileName,
+      if (profileImage != null) 'profileImage': base64.encode(profileImage!),
+      'profileSerial': '$profileSerial',
+      if (profileChangedAt != null)
+        'profileChangedAt':
+            '${profileChangedAt!.millisecondsSinceEpoch ~/ 1000}',
+      if (profileSentTo.isNotEmpty)
+        'profileSentTo': (profileSentTo.toList()..sort()).join(','),
+    },
   };
 
   /// Anything unknown or broken falls back to the default. The keyboard
@@ -260,6 +391,12 @@ final class TransportSettings {
         ? null
         : Duration(seconds: customSeconds);
     final lockMinutes = int.tryParse(map['lock'] ?? '');
+    // The user's own profile (0015): a broken number means none is chosen.
+    final savedSerial = int.tryParse(map['profileSerial'] ?? '') ?? 0;
+    final serial = savedSerial > 0 && savedSerial <= Profile.maxSerial
+        ? savedSerial
+        : 0;
+    final changedSeconds = int.tryParse(map['profileChangedAt'] ?? '');
     return TransportSettings(
       server: server != null && HttpRelayClient.isAllowedServer(server)
           ? server
@@ -308,7 +445,37 @@ final class TransportSettings {
         for (final id in (map['blocked'] ?? '').split(','))
           if (_contactId.hasMatch(id)) id,
       },
+      profileName: serial == 0
+          ? ''
+          : Profile.cleanName(map['profileName'] ?? ''),
+      profileImage: serial == 0 ? null : _savedImage(map['profileImage']),
+      profileSerial: serial,
+      profileChangedAt:
+          serial == 0 ||
+              changedSeconds == null ||
+              changedSeconds.abs() > _maxSeconds
+          ? null
+          : DateTime.fromMillisecondsSinceEpoch(
+              changedSeconds * 1000,
+              isUtc: true,
+            ),
+      profileSentTo: {
+        if (serial > 0)
+          for (final id in (map['profileSentTo'] ?? '').split(','))
+            if (_contactId.hasMatch(id)) id,
+      },
     );
+  }
+
+  /// A saved picture that is broken, or not one the app would send, is
+  /// read as none.
+  static Uint8List? _savedImage(String? saved) {
+    if (saved == null) return null;
+    try {
+      return ProfileImage.check(base64.decode(saved));
+    } on FormatException {
+      return null;
+    }
   }
 
   /// A value of its own from [FetchInterval.shortest] to
@@ -320,6 +487,9 @@ final class TransportSettings {
 
   /// A contact's ID: the hex of its identity hash.
   static final RegExp _contactId = RegExp(r'^[0-9a-f]{64}$');
+
+  /// Well inside what DateTime can hold: about the year 5138.
+  static const int _maxSeconds = 100000000000;
 
   /// The address as typed. `https://` is added when there is no scheme.
   static Uri parseServer(String text) {
