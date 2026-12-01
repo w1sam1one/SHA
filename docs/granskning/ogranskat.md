@@ -241,6 +241,38 @@ annat ändras. Märkt `OGRANSKAT (G15)`.
     meddelande, så äldre kopior av bilden kan finnas kvar på flashminnet
     som resten av tillståndet, också efter att bilden har tagits bort.
 
+## 0017 – Bitar för bilder och röst (F26a)
+
+- **Valt:** (M1), (S1) och (H2) i 0017, efter ägarens beslut 2026-11-30:
+  en fil på högst 960 000 byte delas i högst 20 bitar om 48 000 byte.
+  Varje bit är ett vanligt Olm-meddelande på kontaktens session, med
+  texten `{"v":3,"id":…,"t":…,"k":"bild","b":…,"i":…,"n":…,"d":…}`, och
+  den första har också storleken `s` och SHA-256 av hela filen `h`. Ingen
+  ny primitiv och ingen ny nyckel. Märkt `OGRANSKAT (0017)`.
+- **Var:** `lib/features/chat/pieces.dart` (`Pieces.split`,
+  `PiecePayload`, `PieceSet`).
+- **Byggt i del 1:** delning, hopsättning och kontroller. Inget i appen
+  skickar eller tar emot bitar än. Lagringen i egna valvposter är del 2.
+- **Granska:**
+  - varje bit fylls med mellanslag till den största hinken innan Olm
+    krypterar den (S1), så servern ser antalet bitar men inte den sistas
+    storlek. Antalet fylls inte ut (P1), så storleken syns i steg om
+    48 000 byte;
+  - bitar som inte passar ihop (annat antal, annat fil-id, samma nummer
+    med annat innehåll, fel storlek eller fel hash) gör att hela filen
+    slängs, och den visas aldrig;
+  - hashen är en kontrollsumma utan nyckel, inuti det Olm redan skyddar.
+    Den jämförs inte i konstant tid, eftersom den inte är hemlig;
+  - 20 bitar mot Olms 40 sparade nycklar: 41 meddelanden i omvänd ordning
+    går att läsa, av 42 går det första förlorat
+    (`test/crypto/olm_pieces_test.dart`);
+  - en bit som bryter mot reglerna redan för sig själv (till exempel ett
+    nummer utanför antalet, eller fler än 20 bitar) läses inte alls. Den
+    förstör inte filen, som i stället förblir ofullständig. 0017,
+    "Mottagaren" 7, säger att allt ska slängas då. Det avgörs i del 2.
+
+  Frågorna står i `fragor.md`, 18–24.
+
 ## Byggs inte i prototypen, men står i listan sist i 0004
 
 - §4 alternativ C (utfyllnad utanför Olm).

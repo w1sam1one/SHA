@@ -122,6 +122,11 @@ PR:erna och att ägaren läser texterna i efterhand (ännu inte i
   under Inställningar. Efter G2.
 - [ ] **F26a – Bitar och lagring** (0017), gemensamt för bilder och röst,
   märkt `OGRANSKAT (0017)`. Efter F25a.
+  - ~~del 1: dela, sätta ihop och kontrollera bitar~~ (byggt 2026-12-01,
+    `lib/features/chat/pieces.dart`; inget i appen använder dem än);
+  - del 2: bitarna i egna valvposter, när de skickas och tas emot, med
+    kraschtester, och 72 timmar för ofullständiga filer. Också: vad som
+    händer med en bit som inte går att läsa (0017, "Mottagaren" 7).
 - [ ] **F26b – Bilder** (0017 (M1)): välja, göra om, skicka och visa.
 - [ ] **F27 – Röstmeddelanden** (0018), med `RECORD_AUDIO`. Efter F26a.
 - [ ] **F28 – Tor via Orbot** (0019 (T2)). .onion-servern efter G2.

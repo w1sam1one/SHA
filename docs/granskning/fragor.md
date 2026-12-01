@@ -75,3 +75,27 @@ Numren följer listan "Kräver granskning av kryptoexpert" sist i 0004.
 17. **Mottagaren avkodar en bild som kontakten har valt** (F24b), med
     Flutters avkodare. Det hör till granskningen av Flutter/Dart-lagret,
     inte till kryptot, men står här så att den inte glöms.
+
+## Från 0017, bitar för bilder och röst (F26a)
+
+Frågorna står i sin helhet i 0017, "Vad kryptoexperten behöver granska".
+
+18. **Blandade bitar.** Räcker det att bitar med samma fil-id men olika
+    antal, eller olika innehåll för samma nummer, gör att hela filen
+    slängs?
+19. **Saknade bitar.** Antalet, storleken och hashen ligger inuti det
+    krypterade, så en avkortad fil visas aldrig som hel. Räcker 72 timmar
+    innan en ofullständig fil tas bort?
+20. **Återspelning.** Behövs något mer för bitar än för vanliga
+    meddelanden (hashen i 72 timmar, och sedan Olms egna nycklar)?
+21. **Ordningen.** Högst 20 bitar mot Olms 40 sparade nycklar. Räcker
+    marginalen när brevlådorna hämtas i slumpad ordning, eller ska 0004
+    §9 (b) ändras (0016, fråga 10)?
+22. **Storleken.** Servern ser antalet bitar, alltså storleken i steg om
+    48 000 byte. Är (P1) godtagbart, eller behövs (P2) med 5, 10 eller 20
+    bitar?
+23. **Hashen.** Behövs SHA-256 av hela filen (H2) när varje bit redan är
+    skyddad av Olm, och lovar den något den inte håller?
+24. **Två skrivningar.** Bitarna ska sparas i egna valvposter före
+    tillståndet (del 2 av F26a, inte byggd än). Håller argumentet att
+    ingen meddelandenyckel används två gånger, med 0004 §6?
