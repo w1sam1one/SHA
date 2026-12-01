@@ -793,6 +793,7 @@ class Transport {
     List<Uint8List> packets,
     RelayCursor? cursor,
   ) async {
+    final removed = _ref.read(contactsProvider.notifier).isRemoved;
     for (final packet in packets) {
       // Removed while the fetch was on its way, or between two packets:
       // nothing more is read, or the packet would save the contact's key
