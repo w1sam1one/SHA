@@ -167,6 +167,22 @@ final class EnTexts extends AppTexts {
 
   @override
   String get contactMissing => 'The contact does not exist.';
+
+  @override
+  String get contactViewTitle => 'Contact';
+  @override
+  String get contactViewOpen => 'Show the contact';
+  @override
+  String get nameYouGave => 'The name you gave';
+  @override
+  String get ownNameHeading => 'Goes by';
+  @override
+  String ownNameNotChecked(String name) =>
+      '$name chose this. It has not been checked.';
+  @override
+  String get ownImageOnlyHeading => 'Own picture';
+  @override
+  String contactImageLabel(String name) => 'Picture chosen by $name';
   @override
   String get chatThemeTooltip => 'Theme of the chat';
   @override
@@ -320,16 +336,61 @@ final class EnTexts extends AppTexts {
       ? '$host · instantly'
       : '$host · ${describeInterval(every).toLowerCase()}';
   @override
-  String get settingsAppearanceHint => 'Theme and text size';
+  String get settingsAppearanceHint => 'Theme, text size and language';
   @override
   String settingsAppearanceSummary(ThemeChoice theme, TextSize size) =>
-      '${themeChoice(theme)} · text ${textSize(size).toLowerCase()}';
+      '$languageName · theme ${themeChoice(theme).toLowerCase()} · '
+      'text ${textSize(size).toLowerCase()}';
   @override
   String get settingsPrivacyHint => 'The keyboard and the app lock';
   @override
-  String get settingsChatsHint => 'Delete all chats and block';
+  String get settingsChatsHint => 'Delete chats and contacts, block';
   @override
   String get settingsAboutHint => 'Version, fingerprint and licenses';
+
+  @override
+  String get aboutYouTitle => 'About you';
+  @override
+  String get settingsNoOwnName => 'No name';
+  @override
+  String get aboutYouText =>
+      'Your name and your picture are sent encrypted to your contacts. '
+      'The server cannot read them. Both are optional.';
+  @override
+  String get aboutYouWhen =>
+      'A new name or picture is sent to your contacts within about an '
+      'hour while the app is open, otherwise the next time you open it. '
+      'They get it when they open their app. If you remove the name or '
+      'the picture, that is sent too.';
+  @override
+  String get ownNameLabel => 'Your name';
+  @override
+  String get ownNameSaved => 'The name is saved.';
+  @override
+  String get ownImageHeading => 'Your picture';
+  @override
+  String get ownImageNone => 'No picture';
+  @override
+  String get ownImageChoose => 'Choose a picture';
+  @override
+  String get ownImageChange => 'Change picture';
+  @override
+  String get ownImageRemove => 'Remove the picture';
+  @override
+  String get ownImageText =>
+      'The app remakes the picture before it is saved. It gets smaller, '
+      'and location and other information in the picture file do not come '
+      'along.';
+  @override
+  String get ownImageRemoveTitle => 'Remove the picture?';
+  @override
+  String get ownImageRemoveText =>
+      'Your contacts will learn that you have removed the picture. Anyone '
+      'who already has it may have saved it, for example by photographing '
+      'the screen.';
+  @override
+  String get ownImageFailed =>
+      'The picture could not be used. Choose another one.';
 
   @override
   String get serverTitle => 'Server and fetching';
@@ -423,6 +484,31 @@ final class EnTexts extends AppTexts {
   @override
   String get textSizeHeading => 'Text size';
   @override
+  String get languageName => 'English';
+  @override
+  String get languageHeading => 'Language';
+  @override
+  String languageChoice(AppLanguage language) => switch (language) {
+    AppLanguage.system => 'Same as the phone',
+    AppLanguage.sv => 'Svenska',
+    AppLanguage.en => 'English',
+  };
+
+  @override
+  String get lockPromptTitle => 'Unlock SHA';
+  @override
+  String get lockPromptText => "Use the phone's screen lock.";
+  @override
+  String get appError => 'Something went wrong in the app.';
+  @override
+  String licenseFont(String font) => '$font (font)';
+  @override
+  String get licenseRust => 'Rust packages in the encryption library';
+  @override
+  String get licenseAndroid => 'Android libraries';
+  @override
+  String get licenseZxing => 'ZXing (the QR decoding)';
+  @override
   String get textSizeText => "Applies on top of the phone's own text size.";
   @override
   String get textSizeSample => 'This is how large the text in the app is.';
@@ -492,8 +578,29 @@ final class EnTexts extends AppTexts {
   String get deleteAllConfirmText =>
       'All messages in all chats are removed from the app, also those you '
       'have not read. The contacts stay. This cannot be undone.\n\n'
-      'Messages that have not been sent yet stay. They are sent as usual '
-      'and then kept as you have chosen under History.';
+      'What you have written but not sent yet is also removed and is not '
+      'sent.';
+  @override
+  String get deleteContactHeading => 'Delete a contact';
+  @override
+  String get deleteContactText =>
+      'Removes the contact, the chat and the keys from when you met. To '
+      "write to each other again you need to meet and scan each other's "
+      'codes again.';
+  @override
+  String deleteContact(String name) => 'Delete $name';
+  @override
+  String deleteContactTitle(String name) => 'Delete $name?';
+  @override
+  String deleteContactConfirm(String name) =>
+      'The contact, all messages in the chat and the keys from when you met '
+      'are removed from the app, also what you have written but not sent '
+      'yet. This cannot be undone.\n\n'
+      'SHA tells $name nothing. $name still has you as a contact, but the '
+      'app no longer fetches what $name sends. To write to each other again '
+      "you need to meet and scan each other's codes again.";
+  @override
+  String deleteContactDone(String name) => '$name is deleted.';
   @override
   String get deleteAllDone => 'All chats are deleted.';
   @override

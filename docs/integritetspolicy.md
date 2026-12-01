@@ -45,8 +45,18 @@ i serverns minne så länge det kommer anrop från den, även från andra på
 samma nät, och tas bort senast 90 sekunder efter det senaste. Den som
 driver servern och leverantören av den kan ändå se och spara trafiken.
 
+**Ditt eget namn och din egen bild** är frivilliga (Inställningar › Om
+dig). De skickas krypterade till dina kontakter, som ett meddelande, och
+servern kan inte läsa dem. Servern ser att ett paket går till varje kontakt,
+och paketets storlek visar om det finns en bild i det. Appen gör om bilden
+på telefonen innan den sparas, så att platsuppgifter och annan information i
+bildfilen inte följer med. Tar du bort bilden får dina kontakter veta det,
+men den som redan har fått den kan ha sparat den.
+
 **På din telefon** sparas din identitet, dina kontakter (namnet du skriver,
-när ni träffades och kontaktens nycklar), inställningarna, meddelanden som
+när ni träffades, kontaktens nycklar och det namn och den bild kontakten
+själv har valt), ditt eget namn och din egen bild om du har valt dem,
+inställningarna, meddelanden som
 inte har skickats eller visats än, och uppgifter som appen behöver för
 krypteringen. Allt är krypterat med en nyckel som telefonen skyddar, och
 inget säkerhetskopieras. Hur väl nyckeln skyddas beror på telefonen; appen
@@ -95,17 +105,27 @@ it, also from others on the same network, and removed at most 90 seconds
 after the last one. Whoever runs the server, and its provider, can still
 see and save the traffic.
 
+**Your own name and picture** are optional (Settings › About you). They are
+sent encrypted to your contacts, as a message, and the server cannot read
+them. The server sees that a packet goes to each contact, and the size of
+the packet shows whether there is a picture in it. The app remakes the
+picture on the phone before it is saved, so that location and other
+information in the picture file do not come along. If you remove the
+picture, your contacts learn that, but anyone who already has it may have
+saved it.
+
 **On your phone** the app keeps your identity, your contacts (the name you
-type, when you met and the contact's keys), the settings, messages not yet
-sent or shown, and what the app needs for the encryption. All of it is
+type, when you met, the contact's keys and the name and picture the contact
+has chosen for itself), your own name and picture if you have chosen them,
+the settings, messages
+not yet sent or shown, and what the app needs for the encryption. All of it is
 encrypted with a key the phone protects, and none of it is backed up. How
 well the key is protected depends on the phone; the app shows it under
 Technical information. Messages that have been sent or shown are kept for
 as long as you choose under Settings (30 days unless you choose otherwise)
-and are then removed from the app. If you choose "Spara inte" (do not
-keep), they are not saved. If you choose "För alltid" (forever), they are
-kept until you delete them yourself, for example with "Radera alla
-chattar" (delete all chats).
+and are then removed from the app. If you choose "Do not keep", they are
+not saved. If you choose "Forever", they are kept until you delete them
+yourself, for example with "Delete all chats".
 
 **The camera** is used only to scan QR codes, and only while the scanner is
 open. The app reads the picture and does not save it. No sound is recorded.

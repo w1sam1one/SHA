@@ -32,18 +32,34 @@ void main() {
     expect(printed, isEmpty);
   });
 
-  test('a build that throws shows a fixed text, never the error', () {
-    final before = ErrorWidget.builder;
-    addTearDown(() => ErrorWidget.builder = before);
-    dropUncaughtErrors();
-    final widget = ErrorWidget.builder(
-      FlutterErrorDetails(exception: Exception(keyLike)),
-    );
-    expect(widget, isA<ErrorWidget>());
-    final message = (widget as ErrorWidget).message;
-    expect(message, 'Något gick fel i appen.');
-    expect(message, isNot(contains('AAAA')));
-  });
+  // The text is in the app's language (0022 (B2)): here as the phone.
+  for (final (phone, text) in const [
+    (Locale('sv', 'SE'), 'Något gick fel i appen.'),
+    (Locale('en', 'US'), 'Something went wrong in the app.'),
+  ]) {
+    testWidgets('a build that throws shows a fixed text, never the error '
+        '($phone)', (tester) async {
+      tester.platformDispatcher.localesTestValue = [phone];
+      addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+      final before = ErrorWidget.builder;
+      final flutterBefore = FlutterError.onError;
+      final platformBefore = PlatformDispatcher.instance.onError;
+      dropUncaughtErrors();
+      final builder = ErrorWidget.builder;
+      // Only the widget is tried here: what the test engine had is put
+      // back at once, so that a failure in this test is still reported.
+      ErrorWidget.builder = before;
+      FlutterError.onError = flutterBefore;
+      PlatformDispatcher.instance.onError = platformBefore;
+      final widget = builder(
+        FlutterErrorDetails(exception: Exception(keyLike)),
+      );
+      expect(widget, isA<ErrorWidget>());
+      final message = (widget as ErrorWidget).message;
+      expect(message, text);
+      expect(message, isNot(contains('AAAA')));
+    });
+  }
 
   test('main() installs them before anything else', () {
     final main = File('lib/main.dart').readAsStringSync();

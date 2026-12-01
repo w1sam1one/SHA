@@ -98,19 +98,28 @@ riktiga testet: en kontakt som läggs till så är inte verifierad i person.
 | 5c.4 | Skriv ett ovanligt påhittat ord i en chatt med Gboard, med **Inkognitotangentbord** på | Gboard visar inkognitoläge och föreslår inte ordet senare. Notera tangentbordet och om det följer flaggan | |
 | 5c.5 | **Historik › För alltid**, stäng SHA helt och öppna igen | Gamla meddelanden finns kvar | |
 | 5c.6 | **Chattar › Radera alla chattar** › **Radera** | Alla chattar är tomma, kontakterna finns kvar, och ni kan skriva vidare | |
+| 5c.6b | Skriv ett meddelande i flygplansläge, välj **Chattar › Radera alla chattar** › **Radera**, och slå av flygplansläget | Meddelandet är borta och kommer inte fram till den andra telefonen | |
+| 5c.6c | **Chattar › Radera en kontakt** › papperskorgen vid kontakten › **Radera** | Kontakten och chatten är borta, också efter att SHA har stängts och öppnats. Den andra telefonen har kvar kontakten, och det den skickar kommer inte fram. Efter en ny skanning åt båda håll kan ni skriva igen, i en tom chatt | |
 | 5c.7 | **Om SHA** | Versionen är samma som `version:` i `pubspec.yaml`, och fingeravtrycket och licenserna syns | |
 | 5c.7b | **Server och hämtning › Direkt (medan appen är öppen)** på båda telefonerna, sedan **Eget värde** 90 | Med "Direkt" kommer ett meddelande fram inom ett par sekunder medan appen är öppen, och ingenting hämtas när appen ligger i bakgrunden. Eget värde under 60 nekas. Med 90 sekunder kommer ett meddelande fram inom ungefär 90 sekunder | |
 | 5c.8 | **Utseende › Ljust**, sedan **Mörkt**, sedan **Som telefonen** och byt telefonens mörka läge | Appen byter tema direkt. All text går att läsa i båda, också i chatten, på Min QR och i skannern | |
 | 5c.9 | **Utseende › Störst**, öppna en chatt och Inställningar | Texten är större och inget klipps av eller hamnar utanför skärmen | |
 | 5c.10 | Öppna en chatt › paletten överst › **Svartvitt** | Chatten blir svartvit och mörkare, de andra chattarna och resten av appen behåller sitt tema. "Verifierad i person" är fortfarande grön | |
 | 5c.11 | **Chattar › Blockera**, blockera B på A. B skriver till A. Avblockera efter en minut | Medan B är blockerad visar chatten på A att B är blockerad och har inget skrivfält, och inget kommer fram. Efter avblockeringen kommer B:s meddelande fram vid nästa hämtning | |
+| 5c.12 | **Om dig**: skriv ett namn på A och spara. Ha A:s app öppen. Öppna chatten med A på B och tryck på namnet överst | Inom ungefär en timme (oftast tidigare om appen stängs och öppnas) står A:s namn under "Kallar sig" hos B, med texten att det inte är kontrollerat. Överst står namnet B gav A. Listorna och chattens huvud visar fortfarande namnet B gav | |
+| 5c.13 | Ta bort namnet på A och spara. Vänta som i 5c.12 | "Kallar sig" försvinner hos B | |
+| 5c.14 | **Egen bild**: på A, Om dig › Välj bild. Välj ett foto taget med kameran (med plats påslagen), gärna ett stående | Androids egen väljare öppnas utan att appen frågar om behörighet. Bilden visas rund under "Din bild", rättvänd. Är app-låset satt till "Direkt" låses appen när du kommer tillbaka; bilden finns ändå där efter upplåsning | |
+| 5c.15 | Vänta som i 5c.12 och öppna kontaktvyn för A på B | A:s bild visas under "Kallar sig" (eller under "Egen bild" om A inte har något namn), med texten att det inte är kontrollerat. Listorna och chattens huvud visar fortfarande initialerna | |
+| 5c.16 | På A: Ta bort bilden, läs frågan och bekräfta. Vänta som i 5c.12 | Frågan säger att kontakterna får veta det och att bilden kan ha sparats. Bilden försvinner hos B | |
 ## 6. Tillgänglighet (TalkBack)
 
 | # | Gör | Förväntat | Resultat |
 | --- | --- | --- | --- |
-| 6.1 | Slå på TalkBack. Gå igenom Kontakter, Min QR, Skanna, en chatt och Inställningar | Allt läses upp på svenska, och knapparna har namn | |
+| 6.1 | Slå på TalkBack. Gå igenom Kontakter, Min QR, Skanna, en chatt och Inställningar | Allt läses upp på appens språk, och knapparna har namn | |
 | 6.2 | I en chatt | "Verifierad i person" läses upp i rubriken | |
 | 6.3 | Skicka ett meddelande med TalkBack | Det går | |
+| 6.4 | Telefonen på svenska: **Utseende › Språk › English**, gå igenom flikarna och Inställningar, lämna appen tills den låses och lås upp. Välj sedan **Svenska** | Allt byter språk direkt, också rutan från telefonens skärmlås och licenssidan. "Svenska" och "English" heter likadant på båda språken | |
+| 6.5 | Välj **Som telefonen**. Byt telefonens språk till engelska medan appen är öppen, och sedan till ett tredje språk, till exempel finska | Appen blir engelsk, och är engelsk också på det tredje språket | |
 
 ## 7. Farten i valvet (StrongBox)
 

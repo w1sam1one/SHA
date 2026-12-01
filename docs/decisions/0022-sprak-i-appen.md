@@ -2,7 +2,7 @@
 
 Status: **Beslutat av ägaren 2026-11-30** (se "Ägarens beslut" nedan).
 Skrivet 2026-11-30, efter ägarens beställning samma dag (F17, "Språk"; G13 i
-[`docs/ROADMAP.md`](../ROADMAP.md)). Inget är byggt. Underlaget rör inte
+[`docs/ROADMAP.md`](../ROADMAP.md)). (A) och (B2) är byggda 2026-11-30. Underlaget rör inte
 kryptot. Det här är inte juridisk rådgivning.
 
 ## Ägarens beslut (2026-11-30)

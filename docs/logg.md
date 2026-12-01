@@ -27,6 +27,24 @@ Nyast först. En rad per paket eller körning som ändrar något.
   efter en omstart av relayn kunde en gammal markör få varje anrop att
   lämna ut allt igen, ett anrop som avbröts medan det anslöt blev kvar hos
   servern, och en paus medan markörerna lästes stoppade inte anropet.
+- 2026-12-01 – F24b, del 3 (0015 punkt 1 och 7, (B1)): bilden under
+  "Om dig" (välj, byt, ta bort med fråga först) och kontaktens bild i
+  kontaktvyn, under namnet du gav och märkt som inte kontrollerad. En vald
+  bild sparas direkt, också om appen hinner låsas medan väljaren är öppen.
+  Integritetspolicyn, Data safety, Teknisk information och testprotokollet
+  (5c.14–5c.16) nämner nu bilden. Texterna väntar på ägarens godkännande.
+- 2026-12-01 – F24a, del 3 (0015 punkt 1, 7 och 8): "Om dig" under
+  Inställningar med det egna namnet (högst 40 tecken), och kontaktvyn som
+  öppnas från chattens huvud: namnet du gav först, under det vad personen
+  kallar sig, märkt som personens eget val, och sedan "Verifierad i
+  person". Listorna och chattens huvud visar bara namnet du gav.
+  Integritetspolicyn, `data-safety.md` och "Teknisk information" säger vad
+  som skickas och sparas. Texterna väntar på ägarens godkännande.
+- 2026-12-01 – F17, radera en kontakt, tillägg efter F24a: raderingen tar
+  också bort det kontakten har sagt om sig själv (valvposten och det som
+  visas) och anteckningen om att kontakten har fått din profil. "Radera
+  alla chattar" tar med en profil som väntar i utkorgen, och kontakten
+  antecknas då som att den inte har fått den, så att den skickas igen.
 - 2026-12-01 – F25b (0016 (B4)): `POST /v2/fetch` i relayn. Flera
   brevlådor i ett anrop, med markörer, och svaret hålls i högst 25
   sekunder tills ett paket kommer. Tak: 256 brevlådor per anrop, 2 000
@@ -73,6 +91,13 @@ Nyast först. En rad per paket eller körning som ändrar något.
   styrtecken och tecken som vänder textens riktning. Inget skickar en profil
   än, och inget visas: det kommer i del 2 och 3. Lagringen är märkt
   `OGRANSKAT (0004 §7)`, och frågorna 15–17 står i `fragor.md`.
+- 2026-11-30 – F17 Språk (B2), sista delen (0022): valet Språk under
+  Utseende ("Som telefonen", "Svenska", "English"), sparat som de andra
+  inställningarna, och engelskan påslagen. En telefon på ett tredje språk
+  får engelska. Rutan från telefonens skärmlås, licensnamnen och felrutan
+  följer appens språk. Butikstexten säger "Swedish and English" och den
+  engelska integritetspolicyn använder valens engelska namn. Mergas när
+  ägaren har godkänt de engelska texterna.
 - 2026-11-30 – F17 Språk (B2), del 7 (0022): sidan Chattar under
   Inställningar är flyttad till `lib/l10n`. Kvar utanför tabellerna är
   bara rutan från telefonens skärmlås, licensnamnen, felrutan ("Något gick
@@ -112,6 +137,14 @@ Nyast först. En rad per paket eller körning som ändrar något.
   engelskan slås på i sista delen, när alla texter är flyttade och ägaren
   har godkänt de engelska. Ordvalstestet läser den engelska tabellen med
   den engelska listan över förbjudna ord.
+- 2026-11-30 – F17, radera en kontakt och tömma utkorgen (G15): två nya
+  anrop i Olm-lagret, `removeContact` och `clearOutbox`, märkta
+  `OGRANSKAT (G15)` och listade med frågor i `ogranskat.md`. Ingen ny
+  kryptografi, bara att sparat tas bort. Inställningar › Chattar har fått
+  "Radera en kontakt", och "Radera alla chattar" tar nu också bort det som
+  inte har skickats. En kontakt som raderas medan en hämtning pågår läses
+  inte och sparas inte igen. Nya och ändrade texter står i PR:en för
+  ägarens godkännande.
 - 2026-11-30 – F17 Språk (A), d-7 i F16 (0022): Flutters egna texter är
   på svenska, också på en telefon med ett annat språk
   (`flutter_localizations` ur Flutter 3.47.7, `supportedLocales: [sv]`).

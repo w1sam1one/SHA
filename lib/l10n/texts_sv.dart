@@ -168,6 +168,22 @@ final class SvTexts extends AppTexts {
 
   @override
   String get contactMissing => 'Kontakten finns inte.';
+
+  @override
+  String get contactViewTitle => 'Kontakt';
+  @override
+  String get contactViewOpen => 'Visa kontakten';
+  @override
+  String get nameYouGave => 'Namnet du gav';
+  @override
+  String get ownNameHeading => 'Kallar sig';
+  @override
+  String ownNameNotChecked(String name) =>
+      'Det här har $name valt själv. Det är inte kontrollerat.';
+  @override
+  String get ownImageOnlyHeading => 'Egen bild';
+  @override
+  String contactImageLabel(String name) => 'Bild som $name har valt';
   @override
   String get chatThemeTooltip => 'Chattens tema';
   @override
@@ -321,16 +337,60 @@ final class SvTexts extends AppTexts {
       ? '$host · direkt'
       : '$host · ${describeInterval(every).toLowerCase()}';
   @override
-  String get settingsAppearanceHint => 'Tema och textstorlek';
+  String get settingsAppearanceHint => 'Tema, textstorlek och språk';
   @override
   String settingsAppearanceSummary(ThemeChoice theme, TextSize size) =>
-      '${themeChoice(theme)} · text ${textSize(size).toLowerCase()}';
+      '$languageName · tema ${themeChoice(theme).toLowerCase()} · '
+      'text ${textSize(size).toLowerCase()}';
   @override
   String get settingsPrivacyHint => 'Tangentbordet och app-låset';
   @override
-  String get settingsChatsHint => 'Radera alla chattar och blockera';
+  String get settingsChatsHint => 'Radera chattar och kontakter, blockera';
   @override
   String get settingsAboutHint => 'Version, fingeravtryck och licenser';
+
+  @override
+  String get aboutYouTitle => 'Om dig';
+  @override
+  String get settingsNoOwnName => 'Inget namn';
+  @override
+  String get aboutYouText =>
+      'Ditt namn och din bild skickas krypterade till dina kontakter. '
+      'Servern kan inte läsa dem. Båda är frivilliga.';
+  @override
+  String get aboutYouWhen =>
+      'Ett nytt namn eller en ny bild skickas till dina kontakter inom '
+      'ungefär en timme medan appen är öppen, annars nästa gång du öppnar '
+      'den. De får det när de öppnar sin app. Tar du bort namnet eller '
+      'bilden skickas det också.';
+  @override
+  String get ownNameLabel => 'Ditt namn';
+  @override
+  String get ownNameSaved => 'Namnet är sparat.';
+  @override
+  String get ownImageHeading => 'Din bild';
+  @override
+  String get ownImageNone => 'Ingen bild';
+  @override
+  String get ownImageChoose => 'Välj bild';
+  @override
+  String get ownImageChange => 'Byt bild';
+  @override
+  String get ownImageRemove => 'Ta bort bilden';
+  @override
+  String get ownImageText =>
+      'Appen gör om bilden innan den sparas. Den blir mindre, och '
+      'platsuppgifter och annan information i bildfilen följer inte med.';
+  @override
+  String get ownImageRemoveTitle => 'Ta bort bilden?';
+  @override
+  String get ownImageRemoveText =>
+      'Dina kontakter får veta att du har tagit bort bilden. Den som '
+      'redan har fått den kan ha sparat den, till exempel genom att '
+      'fotografera skärmen.';
+  @override
+  String get ownImageFailed =>
+      'Det gick inte att använda bilden. Välj en annan.';
 
   @override
   String get serverTitle => 'Server och hämtning';
@@ -429,6 +489,31 @@ final class SvTexts extends AppTexts {
   @override
   String get textSizeHeading => 'Textstorlek';
   @override
+  String get languageName => 'Svenska';
+  @override
+  String get languageHeading => 'Språk';
+  @override
+  String languageChoice(AppLanguage language) => switch (language) {
+    AppLanguage.system => 'Som telefonen',
+    AppLanguage.sv => 'Svenska',
+    AppLanguage.en => 'English',
+  };
+
+  @override
+  String get lockPromptTitle => 'Lås upp SHA';
+  @override
+  String get lockPromptText => 'Använd telefonens skärmlås.';
+  @override
+  String get appError => 'Något gick fel i appen.';
+  @override
+  String licenseFont(String font) => '$font (typsnitt)';
+  @override
+  String get licenseRust => 'Rust-paket i krypteringsbiblioteket';
+  @override
+  String get licenseAndroid => 'Android-bibliotek';
+  @override
+  String get licenseZxing => 'ZXing (QR-avkodningen)';
+  @override
   String get textSizeText => 'Gäller utöver telefonens egen textstorlek.';
   @override
   String get textSizeSample => 'Så här stor blir texten i appen.';
@@ -500,8 +585,29 @@ final class SvTexts extends AppTexts {
   String get deleteAllConfirmText =>
       'Alla meddelanden i alla chattar tas bort ur appen, också de du inte '
       'har läst. Kontakterna finns kvar. Det går inte att ångra.\n\n'
-      'Meddelanden som inte har skickats än ligger kvar. De skickas som '
-      'vanligt och sparas sedan som du har valt under Historik.';
+      'Det du har skrivit men inte skickat än tas också bort och skickas '
+      'inte.';
+  @override
+  String get deleteContactHeading => 'Radera en kontakt';
+  @override
+  String get deleteContactText =>
+      'Tar bort kontakten, chatten och nycklarna från när ni möttes. För att '
+      'skriva till varandra igen behöver ni mötas och skanna varandras koder '
+      'på nytt.';
+  @override
+  String deleteContact(String name) => 'Radera $name';
+  @override
+  String deleteContactTitle(String name) => 'Radera $name?';
+  @override
+  String deleteContactConfirm(String name) =>
+      'Kontakten, alla meddelanden i chatten och nycklarna från när ni '
+      'möttes tas bort ur appen, också det du har skrivit men inte skickat '
+      'än. Det går inte att ångra.\n\n'
+      'SHA säger inget till $name. Du finns kvar som kontakt hos $name, men '
+      'appen hämtar inte längre det $name skickar. För att skriva till '
+      'varandra igen behöver ni mötas och skanna varandras koder på nytt.';
+  @override
+  String deleteContactDone(String name) => '$name är raderad.';
   @override
   String get deleteAllDone => 'Alla chattar är raderade.';
   @override

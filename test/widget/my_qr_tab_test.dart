@@ -11,6 +11,7 @@ import 'package:sha/features/lock/app_lock.dart';
 
 import '../support/in_memory_vault.dart';
 import '../support/no_screen_lock.dart';
+import '../support/phone_language.dart';
 
 void main() {
   testWidgets('no key before the tab is opened, and a new key each time', (
@@ -24,6 +25,7 @@ void main() {
       return (state['shown']! as Map).length;
     }
 
+    swedishPhone(tester);
     await tester.pumpWidget(
       ProviderScope(
         overrides: [

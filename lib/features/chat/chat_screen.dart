@@ -6,6 +6,7 @@ import '../../l10n/app_texts.dart';
 import '../../ui/avatar.dart';
 import '../../ui/technical_info_sheet.dart';
 import '../../ui/trust_display.dart';
+import '../contacts/contact_screen.dart';
 import '../contacts/contacts_store.dart';
 import '../transport/transport.dart';
 import '../transport/transport_settings.dart';
@@ -143,34 +144,45 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             ],
           ),
         ],
-        title: Row(
-          children: [
-            ContactAvatar(
-              name: contact.name,
-              hash: contact.identity.hash,
-              size: 40,
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+        // The picture and the name open the contact view (0015 item 7).
+        title: Semantics(
+          button: true,
+          hint: texts.contactViewOpen,
+          child: InkWell(
+            onTap: () => ContactScreen.open(context, widget.contactId),
+            child: SizedBox(
+              height: kToolbarHeight,
+              child: Row(
                 children: [
-                  Text(
-                    contact.name,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                    ),
+                  ContactAvatar(
+                    name: contact.name,
+                    hash: contact.identity.hash,
+                    size: 40,
                   ),
-                  VerifiedInPerson(
-                    verifiedAt: contact.verifiedAt,
-                    fontSize: 12.5,
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          contact.name,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        VerifiedInPerson(
+                          verifiedAt: contact.verifiedAt,
+                          fontSize: 12.5,
+                        ),
+                      ],
+                    ),
                   ),
                 ],
               ),
             ),
-          ],
+          ),
         ),
       ),
       body: Column(

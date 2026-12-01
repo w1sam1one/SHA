@@ -5,6 +5,7 @@ import '../../app/theme.dart';
 import '../../l10n/app_texts.dart';
 import '../transport/transport.dart';
 import 'about_page.dart';
+import 'about_you_page.dart';
 import 'appearance_settings_page.dart';
 import 'chats_settings_page.dart';
 import 'history_settings_page.dart';
@@ -29,6 +30,16 @@ class SettingsScreen extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.symmetric(vertical: 8),
         children: [
+          _Entry(
+            icon: Icons.person_outline_rounded,
+            title: t.aboutYouTitle,
+            subtitle: switch (settings?.profileName) {
+              null => '',
+              '' => t.settingsNoOwnName,
+              final name => name,
+            },
+            page: const AboutYouPage(),
+          ),
           _Entry(
             icon: Icons.dns_outlined,
             title: t.serverTitle,

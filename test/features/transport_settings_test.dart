@@ -185,6 +185,7 @@ void main() {
       'incognitoKeyboard': 'true',
       'theme': 'system',
       'textSize': '100',
+      'language': 'system',
     });
     final back = TransportSettings.fromMap(s.toMap());
     expect(back.server, s.server);
@@ -317,6 +318,33 @@ void main() {
     });
     expect(broken.theme, ThemeChoice.system);
     expect(broken.textSize, TextSize.normal);
+  });
+
+  // 0022 (B2), "Hur valet sparas".
+  test('the language: as the phone, Swedish or English, as the phone by '
+      'default, saved and read back, and an unknown value is as the phone', () {
+    expect(const TransportSettings().language, AppLanguage.system);
+    expect(TransportSettings.fromMap(const {}).language, AppLanguage.system);
+    for (final language in AppLanguage.values) {
+      final saved = TransportSettings(language: language).toMap();
+      expect(saved['language'], language.name);
+      expect(TransportSettings.fromMap(saved).language, language);
+    }
+    expect(AppLanguage.values.map((l) => l.name), ['system', 'sv', 'en']);
+    for (final broken in ['', 'fi', 'SV', 'English', 'sv_SE']) {
+      expect(
+        TransportSettings.fromMap({'language': broken}).language,
+        AppLanguage.system,
+        reason: broken,
+      );
+    }
+    // Another setting keeps the language.
+    expect(
+      const TransportSettings(language: AppLanguage.en)
+          .copyWith(theme: ThemeChoice.dark)
+          .language,
+      AppLanguage.en,
+    );
   });
 
   // F24a, 0015: the user's own profile.

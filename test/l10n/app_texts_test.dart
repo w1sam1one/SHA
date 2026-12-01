@@ -203,6 +203,78 @@ void main() {
     );
   });
 
+  // 0022 (B2), "Som telefonen som standard" and the owner's answer to
+  // question 4.
+  test('as the phone: the first of the phone\'s languages that is Swedish '
+      'or English, and English when none is', () {
+    AppTexts on(List<Locale> phone) => AppTexts.forPhone(phone);
+    expect(on(const [Locale('sv', 'SE')]), isA<SvTexts>());
+    expect(on(const [Locale('sv', 'FI')]), isA<SvTexts>());
+    expect(on(const [Locale('en', 'GB')]), isA<EnTexts>());
+    expect(on(const [Locale('fi', 'FI')]), isA<EnTexts>());
+    expect(on(const [Locale('ar')]), isA<EnTexts>());
+    expect(on(const []), isA<EnTexts>());
+    expect(on(const [Locale('ar'), Locale('sv', 'SE')]), isA<SvTexts>());
+    expect(
+      on(const [Locale('fi'), Locale('en'), Locale('sv')]),
+      isA<EnTexts>(),
+    );
+    expect(on(const [Locale('sv'), Locale('en')]), isA<SvTexts>());
+    // The order decides, not which of them names a country (review of
+    // #116).
+    expect(
+      on(const [Locale('fi', 'FI'), Locale('sv', 'SE'), Locale('en')]),
+      isA<SvTexts>(),
+    );
+    expect(
+      on(const [Locale('fi'), Locale('en', 'US'), Locale('sv')]),
+      isA<EnTexts>(),
+    );
+    expect(
+      AppTexts.phoneLocale(const [Locale('sv', 'FI')]),
+      const Locale('sv'),
+    );
+    expect(AppTexts.phoneLocale(const [Locale('nb')]), const Locale('en'));
+  });
+
+  test('"Svenska" and "English" hold whatever the phone has, and each '
+      'language is written in its own language in both tables', () {
+    for (final phone in const [
+      [Locale('sv')],
+      [Locale('en')],
+      [Locale('fi')],
+    ]) {
+      expect(AppTexts.forChoice(AppLanguage.sv, phone), isA<SvTexts>());
+      expect(AppTexts.forChoice(AppLanguage.en, phone), isA<EnTexts>());
+      expect(
+        AppTexts.forChoice(AppLanguage.system, phone).runtimeType,
+        AppTexts.forPhone(phone).runtimeType,
+      );
+    }
+    const sv = SvTexts();
+    const en = EnTexts();
+    expect(AppLanguage.values.map(sv.languageChoice), [
+      'Som telefonen',
+      'Svenska',
+      'English',
+    ]);
+    expect(AppLanguage.values.map(en.languageChoice), [
+      'Same as the phone',
+      'Svenska',
+      'English',
+    ]);
+    expect(sv.languageName, sv.languageChoice(AppLanguage.sv));
+    expect(en.languageName, en.languageChoice(AppLanguage.en));
+    expect(
+      sv.settingsAppearanceSummary(ThemeChoice.system, TextSize.normal),
+      'Svenska · tema som telefonen · text normal',
+    );
+    expect(
+      en.settingsAppearanceSummary(ThemeChoice.dark, TextSize.larger),
+      'English · theme dark · text larger',
+    );
+  });
+
   test('"Teknisk information" has the same shape in both languages: the '
       'same sections with as many points each, and no empty text', () {
     List<int> shape(List<TechnicalSection> sections) => [
@@ -210,7 +282,7 @@ void main() {
     ];
     expect(shape(technicalEn.before), shape(technicalSv.before));
     expect(shape(technicalEn.after), shape(technicalSv.after));
-    expect(shape(technicalSv.before), [3, 2, 4, 6]);
+    expect(shape(technicalSv.before), [3, 3, 4, 6]);
     expect(shape(technicalSv.after), [2, 1]);
     for (final info in [technicalSv, technicalEn]) {
       for (final text in [

@@ -30,6 +30,16 @@ const technicalEn = TechnicalInfo(
         'The verification code is 20 digits worked out with SHA-256 from '
             'your two Olm identity keys. It does not cover the X25519 key '
             'for the mailboxes.',
+        'Under Settings › About you, you can choose a name and a picture '
+            'of your own. The picture is remade on the phone to 256 × 256 '
+            'pixels, without the other details of the picture file. The '
+            'name and the picture are sent as an encrypted message to '
+            'each contact, at a random time of its own within about an '
+            'hour while the app is open, and to a new contact after you '
+            'have met. The server then sees one packet to each contact, '
+            'but not what is in it. '
+            'A contact\'s own name and picture are shown only in the '
+            'contact view and have not been checked.',
       ],
     ),
     TechnicalSection(

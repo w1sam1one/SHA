@@ -123,6 +123,15 @@ class MessageStore extends Notifier<Map<String, List<ChatMessage>>> {
     };
   }
 
+  /// Removes the whole chat with [contactId] (F17, a removed contact).
+  void removeChat(String contactId) {
+    if (!state.containsKey(contactId)) return;
+    state = {
+      for (final MapEntry(:key, :value) in state.entries)
+        if (key != contactId) key: value,
+    };
+  }
+
   /// Changes the message with [id], if there is one.
   void update(
     String contactId,

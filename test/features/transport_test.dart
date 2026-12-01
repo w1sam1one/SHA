@@ -258,64 +258,196 @@ void main() {
     expect(bob.texts, ['ett år']);
   });
 
-  test(
-    '"Radera alla chattar" removes the history, what is read but not '
-    'shown, and the chats; what waits to be sent stays and is sent (F17)',
-    () async {
-      final (alice, bob) = await met();
-      await alice.send('visat');
-      await bob.fetchAll();
-      final sub = bob.container.listen(chatProvider(bob.peer.id), (_, _) {});
-      await pumpEventQueue();
-      sub.close();
-      await bob.send('skickat');
-      // A new start, so no chat is open: the next one stays in the inbox.
-      await bob.restart();
-      await bob.transport.restoreSaved();
-      await alice.send('inte visat');
-      await bob.fetchAll();
-      bob.relay.failDrop = const RelayUnavailable();
-      await bob.send('väntar');
-      expect(bob.texts, ['visat', 'skickat', 'inte visat', 'väntar']);
-      expect(await bob.crypto.olm.history(), hasLength(2));
-      expect(await bob.crypto.olm.inbox(), hasLength(1));
-      expect(await bob.crypto.olm.outbox(), hasLength(1));
+  test('"Radera alla chattar" removes the history, what is read but not '
+      'shown, what waits to be sent, and the chats (F17, G15)', () async {
+    final (alice, bob) = await met();
+    await alice.send('visat');
+    await bob.fetchAll();
+    final sub = bob.container.listen(chatProvider(bob.peer.id), (_, _) {});
+    await pumpEventQueue();
+    sub.close();
+    await bob.send('skickat');
+    // A new start, so no chat is open: the next one stays in the inbox.
+    await bob.restart();
+    await bob.transport.restoreSaved();
+    await alice.send('inte visat');
+    await bob.fetchAll();
+    bob.relay.failDrop = const RelayUnavailable();
+    await bob.send('väntar');
+    expect(bob.texts, ['visat', 'skickat', 'inte visat', 'väntar']);
+    expect(await bob.crypto.olm.history(), hasLength(2));
+    expect(await bob.crypto.olm.inbox(), hasLength(1));
+    expect(await bob.crypto.olm.outbox(), hasLength(1));
 
-      // One that arrives while it runs: in the chat, not in the inbox read.
-      bob.container
-          .read(messageStoreProvider.notifier)
-          .add(
-            bob.peer.id,
-            ChatMessage(
-              id: 'under',
-              outgoing: false,
-              sentAt: DateTime.now().toUtc(),
-              text: 'under raderingen',
-              savedId: 'inte-läst-än',
-              shown: false,
-            ),
-          );
-      await bob.transport.deleteAllChats();
-      expect(bob.texts, ['väntar', 'under raderingen']);
-      bob.container
-          .read(messageStoreProvider.notifier)
-          .removeWhere((m) => m.id == 'under');
-      expect(await bob.crypto.olm.history(), isEmpty);
-      expect(await bob.crypto.olm.inbox(), isEmpty);
-      expect(await bob.crypto.olm.contacts(), hasLength(1));
-      await bob.restart();
-      await bob.transport.restoreSaved();
-      expect(bob.texts, ['väntar']);
+    // One that arrives while it runs: in the chat, not in the inbox read.
+    bob.container
+        .read(messageStoreProvider.notifier)
+        .add(
+          bob.peer.id,
+          ChatMessage(
+            id: 'under',
+            outgoing: false,
+            sentAt: DateTime.now().toUtc(),
+            text: 'under raderingen',
+            savedId: 'inte-läst-än',
+            shown: false,
+          ),
+        );
+    await bob.transport.deleteAllChats();
+    expect(bob.texts, ['under raderingen']);
+    bob.container
+        .read(messageStoreProvider.notifier)
+        .removeWhere((m) => m.id == 'under');
+    expect(await bob.crypto.olm.history(), isEmpty);
+    expect(await bob.crypto.olm.inbox(), isEmpty);
+    expect(await bob.crypto.olm.outbox(), isEmpty);
+    expect(await bob.crypto.olm.contacts(), hasLength(1));
+    await bob.restart();
+    await bob.transport.restoreSaved();
+    expect(bob.texts, isEmpty);
 
-      // The contact and the session stay: both ways still work.
-      await bob.transport.sendPending();
-      await alice.fetchAll();
-      expect(alice.texts.last, 'väntar');
-      await alice.send('efteråt');
-      await bob.fetchAll();
-      expect(bob.texts, ['väntar', 'efteråt']);
-    },
-  );
+    // What waited is not sent. The contact and the session stay: both
+    // ways still work, past the packet that was never sent.
+    final dropped = bob.relay.dropped.length;
+    await bob.transport.sendPending();
+    expect(bob.relay.dropped, hasLength(dropped));
+    await bob.send('nytt');
+    await alice.fetchAll();
+    expect(alice.texts, ['visat', 'skickat', 'inte visat', 'nytt']);
+    await alice.send('efteråt');
+    await bob.fetchAll();
+    expect(bob.texts, ['nytt', 'efteråt']);
+  });
+
+  test('"Radera alla chattar" while the outbox is being sent: the packet on '
+      'its way goes, the rest is not sent, and nothing is kept (F17, '
+      'G15)', () async {
+    final (alice, bob) = await met();
+    for (final text in ['ett', 'två']) {
+      final (_, m) = await bob.messaging.send(contact: bob.peer, text: text);
+      bob.container.read(messageStoreProvider.notifier).add(bob.peer.id, m);
+    }
+    bob.relay.duringDrop = () => bob.transport.deleteAllChats();
+    await bob.transport.sendPending();
+    expect(bob.relay.dropped, hasLength(1));
+    expect(await bob.crypto.olm.outbox(), isEmpty);
+    expect(await bob.crypto.olm.history(), isEmpty);
+    expect(bob.texts, isEmpty);
+    // What is written after it is sent as usual.
+    await bob.send('tre');
+    await alice.fetchAll();
+    expect(alice.texts, ['ett', 'tre']);
+  });
+
+  test('"Radera en kontakt" removes the contact, the chat, the history, '
+      'what waits to be sent and what the settings keep; nothing is sent '
+      'after, and a new meeting starts over (F17, G15)', () async {
+    final (alice, bob) = await met();
+    await alice.send('visat');
+    await bob.fetchAll();
+    final sub = bob.container.listen(chatProvider(bob.peer.id), (_, _) {});
+    await pumpEventQueue();
+    sub.close();
+    bob.relay.failDrop = const RelayUnavailable();
+    await bob.send('väntar');
+    final contact = bob.peer;
+    final store = bob.container.read(transportSettingsProvider.notifier);
+    await store.save(
+      (await bob.container.read(transportSettingsProvider.future))
+          .withBlocked(contact.id, true)
+          .withChatTheme(contact.id, ChatTheme.monochrome),
+    );
+    expect(await bob.crypto.olm.history(), hasLength(1));
+    expect(await bob.crypto.olm.outbox(), hasLength(1));
+    expect(
+      utf8.decode(bob.vault.values['olm.state.v1']!),
+      contains(contact.id),
+    );
+
+    await bob.transport.deleteContact(contact);
+    expect(bob.contacts, isEmpty);
+    expect(await bob.crypto.olm.contacts(), isEmpty);
+    expect(await bob.crypto.olm.outbox(), isEmpty);
+    expect(await bob.crypto.olm.history(), isEmpty);
+    expect(bob.container.read(messageStoreProvider)[contact.id], isNull);
+    final settings = await bob.container.read(transportSettingsProvider.future);
+    expect(settings.blockedChats, isEmpty);
+    expect(settings.monochromeChats, isEmpty);
+    expect(settings.server, bob.server);
+    // Nothing about the contact is left in what is saved: not its key, and
+    // not its ID in the settings.
+    final saved = utf8.decode(bob.vault.values['olm.state.v1']!);
+    expect(saved, isNot(contains(contact.id)));
+    expect(saved, isNot(contains(base64.encode(contact.olm!.identityKey))));
+    expect(bob.vault.values.keys.where((n) => n.startsWith('h.')), isEmpty);
+
+    final dropped = bob.relay.dropped.length;
+    await bob.transport.sendPending();
+    expect(bob.relay.dropped, hasLength(dropped));
+    await bob.restart();
+    await bob.transport.restoreSaved();
+    expect(bob.contacts, isEmpty);
+    expect(bob.container.read(messageStoreProvider)[contact.id], isNull);
+
+    // They meet again: a new contact, an empty chat, not blocked.
+    await exchange(alice, bob);
+    expect(
+      bob.container.read(contactsProvider.notifier).isRemoved(contact.id),
+      isFalse,
+    );
+    await alice.send('igen');
+    await bob.fetchAll();
+    expect(bob.texts, ['igen']);
+    await bob.send('svar');
+    await alice.fetchAll();
+    expect(alice.texts.last, 'svar');
+  });
+
+  test('a contact removed while a fetch is on its way: nothing is read, and '
+      'the contact is not saved again by its packets (F17, G15)', () async {
+    final (alice, bob) = await met();
+    await alice.send('på väg');
+    final contact = bob.peer;
+    final mailboxes = await bob.messaging.inboxMailboxes(contact);
+    bob.relay.duringFetch = () => bob.transport.deleteContact(contact);
+    final fetches = bob.relay.fetches;
+    for (final m in mailboxes) {
+      await bob.transport.fetch(contact, m);
+    }
+    // Only the fetch that was on its way reached the server.
+    expect(bob.relay.fetches, fetches + 1);
+    expect(await bob.crypto.olm.inbox(), isEmpty);
+    expect(bob.container.read(messageStoreProvider)[contact.id], isNull);
+    final saved = jsonDecode(
+      utf8.decode(bob.vault.values['olm.state.v1']!),
+    ) as Map<String, Object?>;
+    expect(saved['contacts'], isEmpty);
+    expect(saved['cursors'] ?? const {}, isEmpty);
+  });
+
+  test('"Radera en kontakt" that cannot be saved: the error is passed on '
+      'and the contact is listed again (F17)', () async {
+    final relay = FakeRelay();
+    final vault = FailingVault();
+    final alice = await App(relay).start();
+    final bob = await App(relay, vault).start();
+    await exchange(alice, bob);
+    final contact = bob.peer;
+    vault.failWrites = true;
+    await expectLater(
+      bob.transport.deleteContact(contact),
+      throwsA(isA<CryptoException>()),
+    );
+    vault.failWrites = false;
+    expect(bob.contacts.map((c) => c.id), [contact.id]);
+    expect(
+      bob.container.read(contactsProvider.notifier).isRemoved(contact.id),
+      isFalse,
+    );
+    await alice.send('kvar');
+    await bob.fetchAll();
+    expect(bob.texts, ['kvar']);
+  });
 
   test(
     'a blocked contact: its mailboxes are not fetched, not even in a '
