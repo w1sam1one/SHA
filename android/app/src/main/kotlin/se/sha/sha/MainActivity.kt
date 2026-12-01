@@ -9,9 +9,11 @@ import io.flutter.plugin.common.MethodChannel
 import se.sha.sha.app.AppSignatureChannel
 import se.sha.sha.keystore.KeystoreChannel
 import se.sha.sha.lock.AppLockChannel
+import se.sha.sha.profile.ProfileImageChannel
 
 class MainActivity : FlutterActivity() {
     private var appLock: AppLockChannel? = null
+    private var profileImage: ProfileImageChannel? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -35,11 +37,18 @@ class MainActivity : FlutterActivity() {
         // The app's own signing certificate for "Teknisk information" (F14).
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, AppSignatureChannel.NAME)
             .setMethodCallHandler(AppSignatureChannel(applicationContext))
+        // The user's own picture (F24b) needs the activity for the chooser.
+        val image = ProfileImageChannel(this)
+        profileImage = image
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, ProfileImageChannel.NAME)
+            .setMethodCallHandler(image)
     }
 
-    // The PIN screen on Android 9-10 answers through this.
+    // The PIN screen on Android 9-10 and the picture chooser answer
+    // through this.
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         if (appLock?.onActivityResult(requestCode, resultCode) == true) return
+        if (profileImage?.onActivityResult(requestCode, resultCode, data) == true) return
         super.onActivityResult(requestCode, resultCode, data)
     }
 }

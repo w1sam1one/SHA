@@ -85,6 +85,13 @@ def application_problems(root):
                 out.append(f"{tag} {name}: exported not set")
             elif exported == "true" and not is_launcher(component):
                 out.append(f"{tag} {name}: exported, but not the launcher")
+    # 0015, "Manifestet": the picture chooser that Google Play services can
+    # add to older phones is asked for with a component of this name. The
+    # app does not ask for it, whatever a package would add.
+    for element in app.iter():
+        name = element.get(ANDROID + "name", "")
+        if name.startswith("com.google.android.gms."):
+            out.append(f"{element.tag} {name}: Google Play services")
     return out
 
 
