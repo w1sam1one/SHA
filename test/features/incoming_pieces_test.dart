@@ -39,6 +39,7 @@ final class Bench {
   final List<ReceivedFile> files = [];
   DateTime now = DateTime.utc(2026, 12, 1, 12);
   bool failShown = false;
+  bool failFile = false;
 
   late final IncomingPieces pieces = IncomingPieces(
     sha256: crypto.sha256,
@@ -47,6 +48,7 @@ final class Bench {
       events.add('shown $id');
     },
     onFile: (file) async {
+      if (failFile) throw const CryptoException('no');
       files.add(file);
       events.add('file ${file.outcome.name} ${file.wholeId}');
     },
@@ -233,21 +235,57 @@ void main() {
     expect(bench.files, hasLength(1), reason: 'not handed over twice');
   });
 
+  test('a whole file that cannot be handed over is not lost: its pieces '
+      'stay, and it is handed over when the inbox is read again', () async {
+    final bench = Bench();
+    final bytes = fileOf(100000);
+    final [a, b, c] = await split(bytes);
+    await bench.take('1', a.encode());
+    await bench.take('2', b.encode());
+    bench.failFile = true;
+    expect(await bench.take('3', c.encode()), isTrue);
+    expect(bench.events, isEmpty, reason: 'no piece left the inbox');
+    // Still failing when the inbox is read again: still nothing lost.
+    for (final (id, piece) in [('1', a), ('2', b), ('3', c)]) {
+      await bench.take(id, piece.encode());
+    }
+    expect(bench.events, isEmpty);
+    bench.failFile = false;
+    for (final (id, piece) in [('1', a), ('2', b), ('3', c)]) {
+      await bench.take(id, piece.encode());
+    }
+    expect(bench.events, ['file whole w', 'shown 1', 'shown 2', 'shown 3']);
+    expect(bench.files.single.bytes, bytes);
+  });
+
   test(
-    'forget and clear drop what waits, without touching the inbox',
+    'a file that is thrown away goes even if nobody could be told',
     () async {
       final bench = Bench();
-      final one = await split(fileOf(60000, 1));
-      await bench.take('1', one[0].encode(), from: 'c');
-      await bench.take('2', one[0].encode(), from: 'd');
-      await bench.pieces.forget('c');
-      expect(bench.pieces.waiting, 1);
-      await bench.pieces.clear();
-      expect(bench.pieces.waiting, 0);
-      expect(bench.events, isEmpty);
-      bench.now = bench.now.add(const Duration(hours: 80));
-      await bench.pieces.expire();
-      expect(bench.events, isEmpty);
+      final [a, _, c] = await split(fileOf(100000));
+      await bench.take('1', a.encode());
+      bench.failFile = true;
+      await bench.take('3', changed(c, (m) => m['i'] = 3));
+      expect(bench.events, ['shown 1', 'shown 3']);
     },
   );
+
+  test('forget drops what waits from a contact, and forgetEntries the '
+      'files with a piece that was taken off the inbox', () async {
+    final bench = Bench();
+    final one = await split(fileOf(60000, 1));
+    final other = await split(fileOf(60000, 2), whole: 'v');
+    await bench.take('1', one[0].encode(), from: 'c');
+    await bench.take('2', one[0].encode(), from: 'd');
+    await bench.take('3', other[0].encode(), from: 'd');
+    await bench.pieces.forget('c');
+    expect(bench.pieces.waiting, 2);
+    await bench.pieces.forgetEntries({'2', 'unknown'});
+    expect(bench.pieces.waiting, 1);
+    expect(bench.events, isEmpty);
+    // The file that was forgotten does not become whole from memory.
+    await bench.take('4', one[1].encode(), from: 'd');
+    expect(bench.files, isEmpty);
+    expect(bench.pieces.waiting, 2);
+  });
 }

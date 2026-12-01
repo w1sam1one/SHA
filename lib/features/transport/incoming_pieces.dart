@@ -70,8 +70,15 @@ final class IncomingPieces {
   final Future<void> Function(String inboxId) markShown;
 
   /// Called once a file has ended, before its pieces leave the inbox: a
-  /// whole file must be saved by the time this returns. After a crash in
-  /// between it is called again for the same file at the next start.
+  /// whole file must be saved by the time this returns.
+  ///
+  /// - After a crash in between it is called again for the same file at
+  ///   the next start, so it must take the same file twice.
+  /// - If it throws for a whole file, the pieces stay in the inbox, and
+  ///   the file is put together and handed over again the next time the
+  ///   inbox is read.
+  /// - It must not wait for anything that waits for this object, such as
+  ///   reading the inbox again.
   final Future<void> Function(ReceivedFile file) onFile;
 
   final DateTime Function() now;
@@ -164,10 +171,11 @@ final class IncomingPieces {
     _ended.removeWhere((key) => key.$1 == contactId);
   });
 
-  /// Forgets everything: the inbox was emptied.
-  Future<void> clear() => _serial(() async {
-    _waiting.clear();
-    _ended.clear();
+  /// Forgets the files that have a piece among [inboxIds]: those entries
+  /// were taken off the inbox by someone else. A piece of such a file that
+  /// is still in the inbox starts the file again when it is next read.
+  Future<void> forgetEntries(Set<String> inboxIds) => _serial(() async {
+    _waiting.removeWhere((_, file) => file.inboxIds.any(inboxIds.contains));
   });
 
   Future<void> _end(
@@ -177,17 +185,25 @@ final class IncomingPieces {
     Uint8List? bytes,
   }) async {
     final file = _waiting.remove(key);
+    try {
+      await onFile(
+        ReceivedFile(
+          contactId: key.$1,
+          wholeId: key.$2,
+          outcome: outcome,
+          kind: file?.kind,
+          sentAt: file?.sentAt,
+          bytes: bytes,
+        ),
+      );
+    } catch (_) {
+      // A whole file that could not be handed over is not lost: its
+      // pieces stay in the inbox, and it is not counted as ended, so the
+      // next reading of the inbox builds it again. For a file that is
+      // thrown away there is nothing to keep.
+      if (outcome == FileOutcome.whole) return;
+    }
     _ended.add(key);
-    await onFile(
-      ReceivedFile(
-        contactId: key.$1,
-        wholeId: key.$2,
-        outcome: outcome,
-        kind: file?.kind,
-        sentAt: file?.sentAt,
-        bytes: bytes,
-      ),
-    );
     for (final id in [...?file?.inboxIds, ?also]) {
       await markShown(id);
     }

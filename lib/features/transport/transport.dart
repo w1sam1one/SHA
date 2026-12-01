@@ -335,8 +335,6 @@ class Transport {
     for (final m in await olm.inbox()) {
       await _addIncoming(await _contactId(m.peer), m);
     }
-    // Files whose pieces have waited too long (0017, "Mottagaren" 6).
-    await _pieces.expire();
     for (final o in await olm.outbox()) {
       final message = _messaging.outgoingMessage(o);
       final id = await _contactId(o.peer);
@@ -391,7 +389,7 @@ class Transport {
       removed.add(m.id);
     }
     // The pieces of files that waited went with the rest of the inbox.
-    await _pieces.clear();
+    await _pieces.forgetEntries(removed);
     await olm.clearHistory();
     _ref
         .read(messageStoreProvider.notifier)
@@ -503,7 +501,8 @@ class Transport {
         .add(
           file.contactId,
           ChatMessage(
-            id: file.wholeId,
+            // Never the ID of a message: the contact chose the file's.
+            id: 'file:${file.wholeId}',
             outgoing: false,
             sentAt: (file.sentAt ?? _now()).toLocal(),
             text: null,
@@ -858,8 +857,10 @@ class Transport {
         rethrow;
       }
     }
-    // Files whose pieces have waited too long (0017, "Mottagaren" 6). A
-    // failure leaves them for the next round.
+    // Files whose pieces have waited too long (0017, "Mottagaren" 6),
+    // only after a mailbox has been read: what waited on the server while
+    // the app was closed has had its chance first. A failure leaves them
+    // for the next round.
     try {
       await _pieces.expire();
     } catch (_) {}

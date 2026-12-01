@@ -868,7 +868,13 @@ final class ShaOlmService implements OlmService {
       ..outbox.removeWhere((o) => names.contains(o.entry))
       ..inbox.removeWhere((m) => names.contains(m.entry))
       ..spare.addAll(names);
-    await _save(next);
+    try {
+      await _save(next);
+    } on CryptoException {
+      // Reading must not fail because of this: the next reading tries
+      // again.
+      return;
+    }
     await _dropLarge(names);
   }
 

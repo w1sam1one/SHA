@@ -10,6 +10,7 @@ Nyast först. En rad per paket eller körning som ändrar något.
   lämnar över den, tar bort ofullständiga filer efter 72 timmar och
   slänger en fil om en bit bryter mot reglerna. En stor text vars valvpost
   saknas tas bort ur korgen. F26a är klart och flyttat till arkivet.
+  Frågorna 25–27 i `fragor.md`.
   Mutationer bedömda genom läsning, inte körda.
 - 2026-12-01 – F26a, del 2 (0017, "Avsändaren" 4 och "Mottagaren" 2):
   bitarnas paket och stora mottagna texter ligger i egna valvposter, som

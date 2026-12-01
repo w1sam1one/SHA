@@ -77,7 +77,7 @@ void main() {
     await alice.sendAll(await alice.pieces(fileOf(100000)));
     await bob.fetchAll();
     expect(bob.messages.single.text, isNull);
-    expect(bob.messages.single.id, 'whole');
+    expect(bob.messages.single.id, 'file:whole');
     expect(bob.messages.single.savedId, isNull);
     expect(await bob.crypto.olm.inbox(), isEmpty);
   });
@@ -120,11 +120,15 @@ void main() {
     await bob.restart();
     final files = bob.noteFiles();
     await bob.transport.restoreSaved();
+    await bob.fetchAll();
     expect(files, isEmpty);
     expect(await bob.crypto.olm.inbox(), hasLength(2));
 
+    // Only once a mailbox has been read: the rest may have waited there.
     bob.now = bob.now.add(const Duration(minutes: 1));
     await bob.transport.reloadSaved();
+    expect(files, isEmpty);
+    await bob.fetchAll();
     expect(files.single.outcome, FileOutcome.expired);
     expect(files.single.bytes, isNull);
     expect(await bob.crypto.olm.inbox(), isEmpty);

@@ -123,8 +123,12 @@ PR:erna och att ägaren läser texterna i efterhand (ännu inte i
 - [ ] **F26b – Bilder** (0017 (M1)): välja, göra om, skicka och visa.
   Bygger på F26a (i arkivet). Kvar därifrån:
   - den som visar filer tar emot dem via `receivedFileHandlerProvider`
-    och sparar en hel fil innan anropet är klart. Tills dess visas en fil
-    som "kunde inte läsas" en gång, och sparas inte;
+    och sparar en hel fil innan anropet är klart. Samma fil kan lämnas
+    över två gånger (efter en krasch), och mottagaren får inte vänta på
+    att inkorgen läses om. Tills dess visas en fil som "kunde inte läsas"
+    en gång, och sparas inte;
+  - ofullständiga filer tas bort efter att en brevlåda har lästs, inte
+    efter hela rundan, och det finns inget tak för det som väntar;
   - texterna för en fil som inte kom fram helt eller inte kunde visas
     (0017, "Texter i appen");
   - avsändaren får inte veta om en bit har försvunnit ur utkorgen för att
