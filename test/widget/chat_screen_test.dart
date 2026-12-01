@@ -378,7 +378,9 @@ void main() {
     expect(picture.width, 252);
     expect(picture.height, closeTo(252 * 900 / 1600, 0.01));
     expect((picture.image as ResizeImage).width, isNotNull);
+    final handle = tester.ensureSemantics();
     expect(find.bySemanticsLabel('Bild'), findsWidgets);
+    handle.dispose();
 
     await tester.tap(find.byType(Image));
     await tester.pumpAndSettle();
