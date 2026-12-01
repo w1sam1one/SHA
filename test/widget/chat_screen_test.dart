@@ -378,9 +378,16 @@ void main() {
     expect(picture.width, 252);
     expect(picture.height, closeTo(252 * 900 / 1600, 0.01));
     expect((picture.image as ResizeImage).width, isNotNull);
-    final handle = tester.ensureSemantics();
-    expect(find.bySemanticsLabel('Bild'), findsWidgets);
-    handle.dispose();
+    // A screen reader is told that it is a picture that can be opened.
+    expect(
+      find.byWidgetPredicate(
+        (w) =>
+            w is Semantics &&
+            w.properties.label == 'Bild' &&
+            w.properties.button == true,
+      ),
+      findsOneWidget,
+    );
 
     await tester.tap(find.byType(Image));
     await tester.pumpAndSettle();
