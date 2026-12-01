@@ -136,6 +136,8 @@ void main() {
   test('what was said about Orbot is taken back when Tor is turned off or '
       'the port is changed, and not by another change (F28)', () async {
     final (alice, _) = await met();
+    // The transport listens to the settings from when it is made.
+    expect(alice.transport, isNotNull);
     final store = alice.container.read(transportSettingsProvider.notifier);
     final first = await alice.container.read(transportSettingsProvider.future);
     await store.save(first.copyWith(tor: true));
