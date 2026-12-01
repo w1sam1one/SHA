@@ -6,6 +6,7 @@ import '../../core/ids.dart';
 import '../../core/providers.dart';
 import '../../crypto/crypto.dart';
 import '../contacts/contacts_store.dart';
+import '../profile/profile.dart';
 import 'message_payload.dart';
 import 'message_store.dart';
 
@@ -41,6 +42,27 @@ class MessagingService {
     final out = await _crypto.olm.encrypt(olm.identityKey, payload.encode());
     return (out, outgoingMessage(out)!);
   }
+
+  /// Encrypts [profile] for [contact] and saves it in the outbox (0015,
+  /// item 3): an ordinary Olm message on the same session, with the same
+  /// padding. Send the packet only after this returns.
+  Future<OlmOutgoing> sendProfile({
+    required Contact contact,
+    required Profile profile,
+  }) async {
+    final olm = contact.olm;
+    if (olm == null) throw const CryptoException('Contact has no session');
+    final payload = ProfilePayload(
+      id: newId(),
+      sentAt: _clock(),
+      profile: profile,
+    );
+    return _crypto.olm.encrypt(olm.identityKey, payload.encode());
+  }
+
+  /// The profile in an Olm message's text; null if it is not one. A
+  /// profile is never shown as a message and never kept in the history.
+  Profile? profileIn(String text) => ProfilePayload.decode(text)?.profile;
 
   /// The message in an outbox entry; null if it is not a payload.
   ChatMessage? outgoingMessage(OlmOutgoing out) {
@@ -85,7 +107,10 @@ class MessagingService {
   /// When the contact wrote [text], an Olm message's text, by the contact's
   /// own clock (the payload's `t`); null if it is not a payload. The Olm
   /// service needs it to remove old sessions (0009 (iv), condition 4).
-  DateTime? writtenAt(String text) => MessagePayload.decode(text)?.sentAt;
+  /// A profile (0015) counts as written by the contact too.
+  DateTime? writtenAt(String text) =>
+      MessagePayload.decode(text)?.sentAt ??
+      ProfilePayload.decode(text)?.sentAt;
 
   /// Today's mailbox for messages to [contact].
   Future<Uint8List> outgoingMailbox(Contact contact) async => _crypto.mailboxId(

@@ -1,0 +1,126 @@
+import 'dart:convert';
+
+/// What a person says about itself (0015): a name of its own choice. The
+/// picture comes in F24b. It is shown only in the contact view, marked as
+/// the person's own choice and never checked, under the name the user gave.
+final class Profile {
+  const Profile({required this.serial, required this.name});
+
+  /// The longest name, in characters (code points).
+  static const int maxNameLength = 40;
+
+  /// The sender's running number: the receiver keeps the highest.
+  final int serial;
+
+  /// Cleaned ([cleanName]). Empty when the person has chosen none.
+  final String name;
+
+  /// [raw] without control characters, line breaks and the characters that
+  /// turn the direction of the text (such as U+202E), without spaces at
+  /// the ends, and at most [maxNameLength] characters (0015, item 9). It
+  /// does not stop letters that look alike in different alphabets.
+  static String cleanName(String raw) {
+    final kept = <int>[];
+    for (final rune in raw.runes) {
+      if (_removed(rune)) continue;
+      kept.add(rune);
+    }
+    final trimmed = String.fromCharCodes(kept).trim();
+    final runes = trimmed.runes;
+    if (runes.length <= maxNameLength) return trimmed;
+    return String.fromCharCodes(runes.take(maxNameLength)).trim();
+  }
+
+  static bool _removed(int rune) =>
+      rune < 0x20 || // C0 controls, with tab and line breaks
+      (rune >= 0x7f && rune <= 0x9f) || // DEL and C1 controls
+      rune == 0x061c || // Arabic letter mark
+      rune == 0x200e || // left-to-right mark
+      rune == 0x200f || // right-to-left mark
+      (rune >= 0x2028 && rune <= 0x202e) || // separators, embeddings, overrides
+      (rune >= 0x2066 && rune <= 0x2069) || // isolates
+      rune == 0xfeff; // byte order mark
+
+  /// The `p` field of a [ProfilePayload].
+  Map<String, Object?> toJson() => {'n': name, 'r': serial};
+
+  /// Null for anything that is not a profile. The name is cleaned here
+  /// too: what a contact sends is never trusted.
+  static Profile? fromJson(Object? value) {
+    if (value is! Map<String, Object?>) return null;
+    final (n, r) = (value['n'], value['r']);
+    if (r is! int || r < 0) return null;
+    if (n != null && n is! String) return null;
+    return Profile(serial: r, name: cleanName((n as String?) ?? ''));
+  }
+
+  /// As kept in the vault (`OlmService.keepContactProfile`).
+  String encode() => jsonEncode(toJson());
+
+  /// Null if [kept] is not a kept profile.
+  static Profile? decode(String kept) {
+    try {
+      return fromJson(jsonDecode(kept));
+    } on FormatException {
+      return null;
+    }
+  }
+}
+
+/// A profile inside an Olm message, before padding (0015, item 3):
+///
+///     {"v":3,"id":…,"t":…,"p":{"n":"Sara","r":7}}
+///
+/// The same `v`, `id` and `t` as a `MessagePayload`, with `p` in place of
+/// the text `m`. It is an ordinary Olm message on the contact's session,
+/// with the same padding: no new cryptography. It is never shown as a
+/// message in the chat.
+final class ProfilePayload {
+  const ProfilePayload({
+    required this.id,
+    required this.sentAt,
+    required this.profile,
+  });
+
+  static const int version = 3;
+
+  /// The largest time DateTime can hold, in microseconds.
+  static const int _maxMicroseconds = 8640000000000000000;
+
+  final String id;
+
+  /// In UTC after [decode].
+  final DateTime sentAt;
+  final Profile profile;
+
+  /// Ends with `}`, so the padding's spaces can be removed again.
+  String encode() => jsonEncode({
+    'v': version,
+    'id': id,
+    't': sentAt.toUtc().microsecondsSinceEpoch,
+    'p': profile.toJson(),
+  });
+
+  /// Null for anything that is not a version 3 profile: also for a
+  /// payload with a text `m`, which is a message.
+  static ProfilePayload? decode(String json) {
+    final Object? value;
+    try {
+      value = jsonDecode(json);
+    } on FormatException {
+      return null;
+    }
+    if (value is! Map<String, Object?>) return null;
+    final (v, id, t) = (value['v'], value['id'], value['t']);
+    if (v != version || id is! String || t is! int) return null;
+    if (value.containsKey('m')) return null;
+    if (t.abs() > _maxMicroseconds) return null;
+    final profile = Profile.fromJson(value['p']);
+    if (profile == null) return null;
+    return ProfilePayload(
+      id: id,
+      sentAt: DateTime.fromMicrosecondsSinceEpoch(t, isUtc: true),
+      profile: profile,
+    );
+  }
+}

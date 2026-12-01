@@ -14,6 +14,7 @@ export 'src/olm_service.dart'
     show
         OlmContact,
         OlmContactBundle,
+        OlmContactProfile,
         OlmFailureCounts,
         OlmHistoryItem,
         OlmIncoming,
