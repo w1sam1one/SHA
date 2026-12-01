@@ -499,10 +499,18 @@ annat ändras. Märkt `OGRANSKAT (G15)`.
     vilket. Appen räknar en signal som kommer medan ett nytt startas
     till det gamla (`VoicePlaying`). Det bygger på ordningen i
     `VoiceChannel.kt`, där det gamla stoppas före svaret;
-  - uppspelningen stoppas när chatten stängs (också när appen låses),
-    när kontakten tas bort och vid "Radera alla chattar". Den stoppas
+  - uppspelningen stoppas när chatten stängs, när kontakten tas bort
+    och vid "Radera alla chattar". När appen låses ligger chatten kvar
+    under låset; då är det `MainActivity.onPause` som stoppar ljudet,
+    när appen lämnar förgrunden. Den stoppas
     **inte** när ett annat samtal eller en annan app vill ha ljudet:
     appen ber inte Android om ljudfokus;
+  - inspelningen tas ur utkastet innan den skickas, så att den aldrig
+    skickas två gånger. Går sändningen inte, är inspelningen borta, och
+    ett fel från appens egen kontroll visas som "Det gick inte att spela
+    in." (samma mönster som för bilder);
+  - om appen går i bakgrunden i samma ögonblick som knappen släpps kan
+    beskedet "Inspelningen avbröts och slängdes." utebli. Inget sparas;
   - ett mottaget röstmeddelande räknas som visat när det syns i chatten,
     inte när det har spelats. Med "Spara inte" lämnar det valvet då och
     går att spela tills appen stängs;

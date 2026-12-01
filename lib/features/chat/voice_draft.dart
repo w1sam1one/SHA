@@ -72,8 +72,13 @@ class VoiceDraft extends Notifier<VoiceDraftState> {
   bool _stopping = false;
   bool _held = false;
 
+  /// Counts [build]: a contact removed while the phone is asked leaves
+  /// nothing to go on with, also when the chat is built again.
+  int _builds = 0;
+
   @override
   VoiceDraftState build() {
+    _builds++;
     // The contact was removed, or the app closes: the microphone is let go.
     ref.onDispose(() {
       final recording = _events != null;
@@ -94,6 +99,7 @@ class VoiceDraft extends Notifier<VoiceDraftState> {
     }
     _starting = true;
     _held = true;
+    final built = _builds;
     // The type is given: read for a field that may be null, it would
     // else be taken to be one that may be null.
     final platform = _platform ??= ref.read<VoiceRecorderPlatform>(
@@ -102,10 +108,11 @@ class VoiceDraft extends Notifier<VoiceDraftState> {
     try {
       if (!await platform.hasPermission()) return false;
       // Let go already, or the contact was removed: nothing is recorded.
-      if (!ref.mounted || !_held) return true;
+      if (!ref.mounted || built != _builds || !_held) return true;
       _events = platform.events.listen(_fromPhone);
       await platform.start();
-      if (!ref.mounted) {
+      if (!ref.mounted || built != _builds) {
+        _quiet();
         platform.cancel().ignore();
         return true;
       }
@@ -113,7 +120,7 @@ class VoiceDraft extends Notifier<VoiceDraftState> {
       if (_events == null) return true;
       if (!_held) {
         _quiet();
-        await platform.cancel();
+        platform.cancel().ignore();
         return true;
       }
       state = const VoiceDraftState(status: VoiceDraftStatus.recording);

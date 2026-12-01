@@ -564,7 +564,19 @@ void main() {
       return gesture;
     }
 
+    // A short press first: the text it shows leaves when the button is
+    // held, and the finger must still be followed.
+    await tester.tap(button);
+    await tester.pump();
+    expect(
+      find.text('Håll in knappen för att spela in ett röstmeddelande.'),
+      findsOneWidget,
+    );
     var gesture = await hold();
+    expect(
+      find.text('Håll in knappen för att spela in ett röstmeddelande.'),
+      findsNothing,
+    );
     expect(phone.calls, ['hasPermission', 'start']);
     expect(find.text('Spelar in … 0:00'), findsOneWidget);
     expect(find.byType(TextField), findsNothing);
@@ -585,6 +597,7 @@ void main() {
     phone.recorded = testClip(200);
     await gesture.up();
     await tester.pumpAndSettle();
+    expect(phone.calls.last, 'stop', reason: 'let go: the microphone is off');
     expect(find.text('Röstmeddelande 0:12'), findsOneWidget);
     expect(button, findsNothing);
     expect(messaging.voices, isEmpty, reason: 'not sent before "Skicka"');
