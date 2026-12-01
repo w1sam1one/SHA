@@ -35,7 +35,9 @@ import java.util.concurrent.Executors
  * and written as a JPEG, with the quality lowered step by step until it is
  * at most 11 000 bytes. Only the new file leaves this class: nothing of
  * the original's metadata (place, camera, time) is copied, because the new
- * file is written from the pixels alone. The original is never saved.
+ * file is written from the pixels alone, and what Android's encoder adds
+ * of its own (such as a colour profile) is left out. The original is never
+ * saved.
  *
  * Errors give a fixed code only, never details of the file.
  */
@@ -205,6 +207,7 @@ class ProfileImageChannel(private val activity: Activity) : MethodChannel.Method
          * that are not a JFIF header, a table or the frame are left out.
          * Android's encoder may add a colour profile (APP2), and other
          * phones may add more. Nothing is changed in the picture data.
+         * A file with anything between the blocks is refused, not mended.
          */
         fun withoutExtras(jpeg: ByteArray): ByteArray {
             fun at(i: Int): Int {
@@ -225,6 +228,8 @@ class ProfileImageChannel(private val activity: Activity) : MethodChannel.Method
                 }
                 val length = (at(i + 2) shl 8) or at(i + 3)
                 if (length < 2 || i + 2 + length > jpeg.size) throw IllegalStateException()
+                // The header, the tables and the frame. The app's own check
+                // (`ProfileImage.check`) decides what is accepted.
                 val kept = marker == 0xE0 || marker == 0xDB || marker == 0xDD ||
                     marker in 0xC0..0xCF
                 if (kept) out.write(jpeg, i, 2 + length)

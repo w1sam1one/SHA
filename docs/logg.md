@@ -21,7 +21,10 @@ Nyast först. En rad per paket eller körning som ändrar något.
   tar inte emot Exif, XMP, IPTC, färgprofil, kommentar eller något efter
   bildens slut. Själva bilddatat och tabellerna kan den inte se in i. Test
   på emulatorn (bara Android 15, API 35) med en bild som har GPS,
-  orientering 6, XMP och IPTC. Inget i appen använder bilden än. Manifestkontrollen stoppar
+  orientering 6, XMP och IPTC. Det Androids kodare själv lägger till
+  före bilddatat (till exempel en färgprofil) tas bort i Kotlin
+  (`withoutExtras`), efter att emulatortestet föll utan det. Inget i appen
+  använder bilden än. Manifestkontrollen stoppar
   nu komponenter från Google Play-tjänster.
 - 2026-12-01 – F24a, del 2 (0015 (C2)): det egna namnet sparas i
   inställningarna med ett löpnummer, och skickas till varje kontakt vid en
