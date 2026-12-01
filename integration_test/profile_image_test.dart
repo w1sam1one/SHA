@@ -8,9 +8,9 @@
 //     flutter test integration_test/profile_image_test.dart -d <emulator>
 import 'dart:convert';
 import 'dart:math';
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:sha/features/profile/profile_image.dart';
@@ -44,6 +44,19 @@ const _green = (30, 180, 30);
 const _blue = (30, 30, 220);
 const _yellow = (230, 220, 40);
 
+/// The blocks of [jpeg] before the picture data, as "mark:length", to
+/// show what the phone wrote when the app's check refuses it.
+String _blocks(Uint8List jpeg) {
+  final out = <String>['${jpeg.length} bytes'];
+  var i = 2;
+  while (i + 4 <= jpeg.length && jpeg[i] == 0xFF && jpeg[i + 1] != 0xDA) {
+    final length = (jpeg[i + 2] << 8) | jpeg[i + 3];
+    out.add('${jpeg[i + 1].toRadixString(16)}:$length');
+    i += 2 + length;
+  }
+  return out.join(' ');
+}
+
 bool _holds(Uint8List bytes, String text) =>
     latin1.decode(bytes).contains(text);
 
@@ -57,6 +70,14 @@ void main() {
     expect(_holds(pngWithText, 'HEMLIG-PLATS'), isTrue);
     // Mutation: the original, not remade, is refused by the app's check.
     expect(ProfileImage.check(jpegWithMetadata), isNull);
+  });
+
+  test('what Android writes is a file the app accepts', () async {
+    // Asked for without the app's own check, so that a refusal says which
+    // blocks the phone wrote.
+    final made = (await const MethodChannel(MethodChannelProfileImage.name)
+        .invokeMethod<Uint8List>('remake', pngWithText))!;
+    expect(ProfileImage.check(made), isNotNull, reason: _blocks(made));
   });
 
   test('a JPEG with Exif, GPS, XMP and IPTC gives a picture without them, '

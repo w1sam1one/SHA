@@ -191,11 +191,44 @@ class ProfileImageChannel(private val activity: Activity) : MethodChannel.Method
                     if (!square.compress(Bitmap.CompressFormat.JPEG, quality, out)) {
                         throw IllegalStateException()
                     }
-                    if (out.size() <= MAX_BYTES) return out.toByteArray()
+                    val bare = withoutExtras(out.toByteArray())
+                    if (bare.size <= MAX_BYTES) return bare
                 }
                 throw IllegalStateException()
             } finally {
                 square.recycle()
+            }
+        }
+
+        /**
+         * [jpeg] with only the picture: the blocks before the picture data
+         * that are not a JFIF header, a table or the frame are left out.
+         * Android's encoder may add a colour profile (APP2), and other
+         * phones may add more. Nothing is changed in the picture data.
+         */
+        fun withoutExtras(jpeg: ByteArray): ByteArray {
+            fun at(i: Int): Int {
+                if (i >= jpeg.size) throw IllegalStateException()
+                return jpeg[i].toInt() and 0xFF
+            }
+            if (at(0) != 0xFF || at(1) != 0xD8) throw IllegalStateException()
+            val out = ByteArrayOutputStream(jpeg.size)
+            out.write(jpeg, 0, 2)
+            var i = 2
+            while (true) {
+                if (at(i) != 0xFF) throw IllegalStateException()
+                val marker = at(i + 1)
+                if (marker == 0xDA) {
+                    // The picture data and the end, as they are.
+                    out.write(jpeg, i, jpeg.size - i)
+                    return out.toByteArray()
+                }
+                val length = (at(i + 2) shl 8) or at(i + 3)
+                if (length < 2 || i + 2 + length > jpeg.size) throw IllegalStateException()
+                val kept = marker == 0xE0 || marker == 0xDB || marker == 0xDD ||
+                    marker in 0xC0..0xCF
+                if (kept) out.write(jpeg, i, 2 + length)
+                i += 2 + length
             }
         }
     }
