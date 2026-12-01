@@ -131,6 +131,7 @@ PR:erna och att ägaren läser texterna i efterhand (ännu inte i
 - **G19 – "Verifierad i person".** Claude förbereder en PR som ändrar
   `CLAUDE.md` ("En kontakt betyder verifierad i person") och 0001 D1 för
   introduktion via en vän (0020, fråga 6). Bara ägaren mergar den.
+  PR:en är förberedd och väntar på ägaren.
 - **G20 – Kryptoexperten granskar 0021**, när ägaren vill gå vidare med
   flytt till ny telefon (mål (G2)).
 - **G21 – Intervallen i `CLAUDE.md` och 0002.** Appen har "Direkt" och

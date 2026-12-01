@@ -25,7 +25,11 @@ vad "klar" betyder står i `docs/ROADMAP.md` under "Klart när" för varje fas.
 Ägarens fasta val (källa inom parentes):
 
 - Android först. Inga telefonnummer, inga konton.
-- En kontakt betyder "verifierad i person" (0001, D1).
+- En kontakt betyder "verifierad i person" (0001, D1). Ett undantag
+  (0020 (F2), byggs först efter G18): en kontakt som en verifierad vän har
+  presenterat. Den är märkt "Introducerad av [namn]", är inte verifierad
+  förrän ni har setts och skannat varandras QR-koder, och får inte
+  presentera andra.
 - Protokoll: Olm via `flutter_vodozemac` (0003).
 - Relay v1: bara lämna och hämta, inga konton, ingen push, ingen FCM. IP
   sparas aldrig på disk eller i loggar. Appen hämtar själv, bara när den är

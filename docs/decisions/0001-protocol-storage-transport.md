@@ -1,6 +1,7 @@
 # 0001 – Protocol, storage and transport: order and library
 
-Status: **D1 Accepted by owner** (2026-11-13). **D2 amended by owner**
+Status: **D1 Accepted by owner** (2026-11-13), amended for introduced
+contacts ([0020](0020-introduktion-via-en-van.md), G19). **D2 amended by owner**
 (2026-11-13): the standalone relay may be built now, see
 [0002](0002-transport-v1.md). **D3 Accepted by owner with conditions**
 (2026-11-13): flutter_vodozemac (Olm), see
@@ -82,6 +83,15 @@ unverified or changed-key state. A new phone or a reset identity is a new key,
 so the people involved must meet again. A future "replace existing contact"
 flow (new in-person scan, explicit warning, old key retired) is needed but is
 not designed here.
+
+*Amended by owner (G19, [0020](0020-introduktion-via-en-van.md) (F2)):* there
+is one state that is not "verified in person": a contact that a verified
+friend has introduced. It is marked "Introducerad av [namn]" and is said
+not to be verified until the two have met and scanned each other's QR
+codes. Only a verified contact can introduce, and an introduced contact
+cannot introduce others. There is still no changed-key state: a new key is
+a new person. Nothing of this is built before the crypto expert has
+reviewed 0020 (G18).
 
 **D2 – Order: protocol → storage → transport.** *(Amended by owner,
 2026-11-13, in [0002](0002-transport-v1.md): the relay server may be built
