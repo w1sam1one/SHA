@@ -185,9 +185,30 @@ void main() {
     final size = _size(made);
     expect(size.width, size.height);
     expect(size.width, lessThanOrEqualTo(ChatImage.maxSide));
-    // How it was made small enough (lower quality only, or a smaller
-    // picture too) depends on the phone's encoder.
-    printOnFailure('${size.width} x ${size.height}, ${made.length} bytes');
+
+    // With a lower limit, which only the tests give, the lowest quality
+    // is not enough: the picture itself is made smaller, still whole.
+    const lower = 100000;
+    final smaller = (await const MethodChannel(MethodChannelProfileImage.name)
+        .invokeMethod<Uint8List>('remakeLarge', {
+          'bytes': png,
+          'maxBytes': lower,
+        }))!;
+    expect(smaller.length, lessThanOrEqualTo(lower));
+    expect(ChatImage.checkMade(smaller), isNotNull, reason: _blocks(smaller));
+    final less = _size(smaller);
+    expect(less.width, less.height);
+    expect(less.width, lessThan(size.width));
+    // Three quarters of the side for each round.
+    expect(less.width, isIn([1200, 900, 675, 506, 379, 284, 213, 159, 119]));
+
+    // The limit can only be lowered.
+    final same = (await const MethodChannel(MethodChannelProfileImage.name)
+        .invokeMethod<Uint8List>('remakeLarge', {
+          'bytes': pngWithText,
+          'maxBytes': 2000000,
+        }))!;
+    expect(ChatImage.checkMade(same), isNotNull);
   });
 
   test(

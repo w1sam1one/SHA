@@ -63,11 +63,16 @@ class ProfileImageChannel(private val activity: Activity) : MethodChannel.Method
     }
 
     private fun remakeGiven(call: MethodCall, result: MethodChannel.Result, shape: Shape) {
-        val bytes = call.arguments as? ByteArray
-        if (bytes == null) {
+        // The bytes, or a map with the bytes and a lower limit for the
+        // file's size ("maxBytes"): the tests use it to reach the step
+        // that makes the picture smaller. It can never raise the limit.
+        val arguments = call.arguments
+        val bytes = arguments as? ByteArray ?: (arguments as? Map<*, *>)?.get("bytes") as? ByteArray
+        val lower = (arguments as? Map<*, *>)?.get("maxBytes") as? Int
+        if (bytes == null || (lower != null && lower < 1)) {
             result.error(UNREADABLE, null, null)
         } else {
-            remakeLater(result, shape) { bytes }
+            remakeLater(result, shape, minOf(lower ?: shape.maxBytes, shape.maxBytes)) { bytes }
         }
     }
 
@@ -118,18 +123,19 @@ class ProfileImageChannel(private val activity: Activity) : MethodChannel.Method
             return true
         }
         val shape = waitingShape
-        remakeLater(result, shape) { read(uri) }
+        remakeLater(result, shape, shape.maxBytes) { read(uri) }
         return true
     }
 
     private fun remakeLater(
         result: MethodChannel.Result,
         shape: Shape,
+        maxBytes: Int,
         bytes: () -> ByteArray,
     ) {
         worker.execute {
             val answer = try {
-                remake(bytes(), shape)
+                remake(bytes(), shape, maxBytes)
             } catch (e: Throwable) {
                 // Also OutOfMemoryError: a picture is never worth a crash.
                 null
@@ -181,7 +187,11 @@ class ProfileImageChannel(private val activity: Activity) : MethodChannel.Method
         private const val BUSY = "busy"
         private const val NO_CHOOSER = "no_chooser"
 
-        fun remake(source: ByteArray, shape: Shape = Shape.PROFILE): ByteArray {
+        fun remake(
+            source: ByteArray,
+            shape: Shape = Shape.PROFILE,
+            maxBytes: Int = shape.maxBytes,
+        ): ByteArray {
             val decoded = ImageDecoder.decodeBitmap(
                 ImageDecoder.createSource(ByteBuffer.wrap(source)),
             ) { decoder, info, _ ->
@@ -211,6 +221,7 @@ class ProfileImageChannel(private val activity: Activity) : MethodChannel.Method
                 var limit = shape.side
                 while (true) {
                     val drawn = draw(decoded, limit, shape.square)
+                    val drawnSide = maxOf(drawn.width, drawn.height)
                     try {
                         for (quality in shape.qualities) {
                             val out = ByteArrayOutputStream()
@@ -218,7 +229,7 @@ class ProfileImageChannel(private val activity: Activity) : MethodChannel.Method
                                 throw IllegalStateException()
                             }
                             val bare = withoutExtras(out.toByteArray())
-                            if (bare.size <= shape.maxBytes) return bare
+                            if (bare.size <= maxBytes) return bare
                         }
                     } finally {
                         drawn.recycle()
@@ -226,7 +237,8 @@ class ProfileImageChannel(private val activity: Activity) : MethodChannel.Method
                     // Still too large at the lowest quality. A square keeps
                     // its size; any other picture is made smaller.
                     if (shape.square) throw IllegalStateException()
-                    limit = limit * 3 / 4
+                    // From the side it had, which may be under the limit.
+                    limit = minOf(limit, drawnSide) * 3 / 4
                     if (limit < MIN_SIDE) throw IllegalStateException()
                 }
             } finally {

@@ -14,8 +14,8 @@ import 'pieces.dart';
 /// any block but those a plain picture needs is refused (`CleanJpeg`):
 /// for a picture this phone made, because the app says that place and
 /// other information in the file do not follow; for a picture from a
-/// contact, so that the decoder is only given what the app's own pictures
-/// hold.
+/// contact, so that the decoder is never given Exif, a colour profile or
+/// other blocks that the app's own pictures do not hold.
 abstract final class ChatImage {
   /// The longest side of a picture this app makes.
   static const int maxSide = 1600;
