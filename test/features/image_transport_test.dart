@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sha/features/chat/chat_controller.dart';
 import 'package:sha/features/chat/chat_files.dart';
 import 'package:sha/features/chat/chat_image.dart';
+import 'package:sha/features/chat/chat_image_draft.dart';
 import 'package:sha/features/chat/message_payload.dart';
 import 'package:sha/features/chat/message_store.dart';
 import 'package:sha/features/chat/pieces.dart';
@@ -462,7 +463,13 @@ void main() {
     await bob.fetchAll();
     final peer = bob.peer;
     final got = bob.messages.single;
+    // What was chosen for the chat goes too (F26b part 3). There is no
+    // chooser in a test, so what is kept here is that it failed.
+    final draft = chatImageDraftProvider(peer.id);
+    await bob.container.read(draft.notifier).choose();
+    expect(bob.container.read(draft).status, ChatImageDraftStatus.failed);
     await bob.transport.deleteContact(peer);
+    expect(bob.container.read(draft).status, ChatImageDraftStatus.idle);
     expect(await bob.crypto.olm.files(), isEmpty);
     expect(await bob.files.bytes(peer, got), isNull);
   });

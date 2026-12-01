@@ -58,7 +58,8 @@ att platsuppgifter och annan information i bildfilen inte följer med. De
 skickas krypterade som meddelanden, i flera paket, och servern kan inte läsa
 dem. Servern ser hur många paket som går, och antalet visar ungefär hur stor
 bilden är. Bilderna sparas på telefonen lika länge som meddelandena. Delar
-av en bild som inte har kommit fram helt sparas i högst 72 timmar. Den som
+av en bild som inte har kommit fram helt tas bort när det har gått 72
+timmar och appen nästa gång hämtar meddelanden. Den som
 har fått en bild kan ha sparat den, till exempel genom att fotografera
 skärmen.
 
@@ -129,7 +130,8 @@ come along. They are sent encrypted as messages, in several packets, and the
 server cannot read them. The server sees how many packets go, and the number
 shows roughly how large the picture is. The pictures are kept on the phone
 for as long as the messages. Parts of a picture that has not arrived in full
-are kept for at most 72 hours. Anyone who has received a picture may have
+are removed once 72 hours have passed and the app next fetches messages.
+Anyone who has received a picture may have
 saved it, for example by photographing the screen.
 
 **On your phone** the app keeps your identity, your contacts (the name you
