@@ -146,8 +146,8 @@ godkänner ägaren i varje PR, som listar dem.
     2026-12-01**;
   - bilden i profilmeddelandet och lagringen hos avsändaren och mottagaren,
     **byggt 2026-12-01**;
-  - bilden under "Om dig" och i kontaktvyn, med texterna för ägarens
-    godkännande.
+  - bilden under "Om dig" och i kontaktvyn, **byggt 2026-12-01**. Väntar
+    på att ägaren godkänner texterna i PR:en.
 - [ ] **F25b – Samlad hämtning med väntan** i relayn (0016 (B4)), med
   nginx och `relay/DRIFT.md`. Taken (fråga 7) bekräftar ägaren i PR:en.
 - [ ] **F25c – Snabbläget och de nya intervallen** i appen (0016): "Direkt

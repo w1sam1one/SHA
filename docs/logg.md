@@ -5,6 +5,12 @@ Loggen över paket och körningar, flyttad hit ur
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-12-01 – F24b, del 3 (0015 punkt 1 och 7, (B1)): bilden under
+  "Om dig" (välj, byt, ta bort med fråga först) och kontaktens bild i
+  kontaktvyn, under namnet du gav och märkt som inte kontrollerad. En vald
+  bild sparas direkt, också om appen hinner låsas medan väljaren är öppen.
+  Integritetspolicyn, Data safety, Teknisk information och testprotokollet
+  (5c.14–5c.16) nämner nu bilden. Texterna väntar på ägarens godkännande.
 - 2026-12-01 – F24b, del 2 (0015 punkt 3 och 6): bilden går i
   profilmeddelandet (fältet `b`, base64) och sparas hos mottagaren i
   kontaktens profilpost. Mottagaren läser bara en bild som appen själv

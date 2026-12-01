@@ -181,6 +181,10 @@ final class SvTexts extends AppTexts {
   String ownNameNotChecked(String name) =>
       'Det här har $name valt själv. Det är inte kontrollerat.';
   @override
+  String get ownImageOnlyHeading => 'Egen bild';
+  @override
+  String contactImageLabel(String name) => 'Bild som $name har valt';
+  @override
   String get chatThemeTooltip => 'Chattens tema';
   @override
   String chatTheme(ChatTheme theme) => switch (theme) {
@@ -348,17 +352,42 @@ final class SvTexts extends AppTexts {
   String get settingsNoOwnName => 'Inget namn';
   @override
   String get aboutYouText =>
-      'Ditt namn skickas krypterat till dina kontakter. Servern kan inte '
-      'läsa det. Det är frivilligt.';
+      'Ditt namn och din bild skickas krypterade till dina kontakter. '
+      'Servern kan inte läsa dem. Båda är frivilliga.';
   @override
   String get aboutYouWhen =>
-      'Ett nytt namn skickas till dina kontakter inom ungefär en timme '
-      'medan appen är öppen, annars nästa gång du öppnar den. De får det '
-      'när de öppnar sin app. Tar du bort namnet skickas det också.';
+      'Ett nytt namn eller en ny bild skickas till dina kontakter inom '
+      'ungefär en timme medan appen är öppen, annars nästa gång du öppnar '
+      'den. De får det när de öppnar sin app. Tar du bort namnet eller '
+      'bilden skickas det också.';
   @override
   String get ownNameLabel => 'Ditt namn';
   @override
   String get ownNameSaved => 'Namnet är sparat.';
+  @override
+  String get ownImageHeading => 'Din bild';
+  @override
+  String get ownImageNone => 'Ingen bild';
+  @override
+  String get ownImageChoose => 'Välj bild';
+  @override
+  String get ownImageChange => 'Byt bild';
+  @override
+  String get ownImageRemove => 'Ta bort bilden';
+  @override
+  String get ownImageText =>
+      'Appen gör om bilden innan den sparas. Den blir mindre, och '
+      'platsuppgifter och annan information i bildfilen följer inte med.';
+  @override
+  String get ownImageRemoveTitle => 'Ta bort bilden?';
+  @override
+  String get ownImageRemoveText =>
+      'Dina kontakter får veta att du har tagit bort bilden. Den som '
+      'redan har fått den kan ha sparat den, till exempel genom att '
+      'fotografera skärmen.';
+  @override
+  String get ownImageFailed =>
+      'Det gick inte att använda bilden. Välj en annan.';
 
   @override
   String get serverTitle => 'Server och hämtning';

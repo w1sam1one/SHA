@@ -15,7 +15,7 @@ Allt nedan är läst i koden, inte provat på en telefon (G3).
 | Data | Vart | Hur | Källa |
 | --- | --- | --- | --- |
 | Krypterade meddelanden (paket) | Den server som användaren skriver in under Inställningar | `https`, bara medan appen är öppen; innehållet är krypterat med Olm från telefon till telefon, och servern kan inte läsa det | `lib/features/transport/relay_client.dart`, `lib/features/transport/transport.dart`, `lib/crypto/src/sha_olm_service.dart` |
-| Användarens eget namn, om det är valt (0015) | Kontakterna, genom samma server | Som ett krypterat meddelande till varje kontakt; servern ser paketet men kan inte läsa det | `lib/features/transport/transport.dart` (`_planProfiles`, `_sendProfileTo`) |
+| Användarens eget namn och egen bild, om de är valda (0015) | Kontakterna, genom samma server | Som ett krypterat meddelande till varje kontakt; servern ser paketet och dess storlek (som visar om en bild är med) men kan inte läsa det. Bilden är omgjord på telefonen (256 × 256, utan Exif, XMP och IPTC) | `lib/features/transport/transport.dart` (`_planProfiles`, `_sendProfileTo`) |
 | Brevlåde-ID (16 byte, byts varje dygn) | Samma server, i adressen | En pseudonym per kontakt, riktning och dygn | `lib/features/chat/messaging_service.dart`, `lib/crypto/src/sha_crypto_service.dart` |
 | Offentliga Olm-nycklar (i klartext i paketet) | Samma server | I de första meddelandena till en kontakt, och efter en ny skanning, tills ett svar har lästs: avsändarens identitetsnyckel (densamma till alla kontakter, och i QR-koden), basnyckeln och mottagarens engångsnyckel; i vanliga meddelanden avsändarens ratchet-nyckel. Så fungerar Olm | `lib/crypto/src/olm_wire_format.dart`, vodozemac 0.11.2 `src/olm/messages/pre_key.rs`, `docs/granskning/hotmodell.md` |
 | IP-adress | Servern ser den, som vid all trafik | Relayns kod sparar den inte på disk eller i loggar. För spamgränsen finns den i RAM så länge det kommer anrop från adressen, även från andra på samma nät, och högst 90 sekunder efter det sista | `relay/README.md`, `relay/ratelimit.go`, 0002 |
@@ -45,8 +45,8 @@ Backup och enhetsöverföring är avstängda (`allowBackup="false"`,
 | Engångsnycklar som har visats i en QR-kod men inte använts | 30 dagar | `lib/crypto/src/sha_olm_service.dart` (`keepUnusedOneTimeKeys`) |
 | Räknare för paket som inte gick att läsa | Tills appen har visat dem | `lib/crypto/src/sha_olm_service.dart` (`clearFailureCounts`) |
 | Kontakter: namnet användaren skriver, när ni möttes, kontaktens offentliga nycklar | Som ovan | `lib/crypto/src/sha_olm_service.dart` |
-| Kontaktens eget namn (0015), i en egen post per kontakt | Tills kontakten skickar ett nytt, eller som identiteten | `lib/crypto/src/sha_olm_service.dart` (`keepContactProfile`) |
-| Användarens eget namn, dess löpnummer och vilka kontakter som har fått det | Som identiteten; skickas krypterat till kontakterna | `lib/features/transport/transport_settings.dart`, `lib/features/transport/transport.dart` (`_planProfiles`) |
+| Kontaktens eget namn och egen bild (0015), i en egen post per kontakt | Tills kontakten skickar ett nytt, eller som identiteten | `lib/crypto/src/sha_olm_service.dart` (`keepContactProfile`) |
+| Användarens eget namn och egen bild (omgjord; originalet sparas aldrig), löpnumret och vilka kontakter som har fått dem | Som identiteten; skickas krypterat till kontakterna | `lib/features/transport/transport_settings.dart`, `lib/features/transport/transport.dart` (`_planProfiles`) |
 | Meddelanden som inte har skickats eller visats | Tills de har skickats eller visats | 0005 (i), `lib/crypto/src/sha_olm_service.dart` |
 | Historiken: skickade och visade meddelanden | Den tid användaren väljer under Inställningar: Spara inte, 7 dagar, 30 dagar (standard), 1 år eller För alltid (tills användaren raderar dem, till exempel med "Radera alla chattar"). Sedan tas de bort ur appen; kopior kan finnas kvar i telefonens minne tills appen avinstalleras | 0010 (B), `lib/crypto/src/sha_olm_service.dart` (`_keepInHistory`, `_pruneHistory`), `lib/features/transport/transport.dart` (`deleteAllChats`) |
 | Serverns adress och hur ofta appen hämtar | Som identiteten | `lib/features/transport/transport_settings.dart` |
@@ -93,8 +93,8 @@ avinstallation allt.
 - **Samlar appen in data?** Meddelandena går via en server men är krypterade
   från telefon till telefon. Google undantar data som är krypterad så att
   bara avsändare och mottagare kan läsa den; **kontrollera** att det gäller
-  här (F9); samma fråga gäller det egna namnet (datatypen "Namn"), som
-  går krypterat till kontakterna. Kontrollera också IP-adressen och brevlåde-ID:n, som når
+  här (F9); samma fråga gäller det egna namnet (datatypen "Namn") och
+  den egna bilden (datatypen "Foton"), som går krypterade till kontakterna. Kontrollera också IP-adressen och brevlåde-ID:n, som når
   servern okrypterade, och om spamgränsens 90 sekunder räknas som tillfällig
   behandling.
 - **Delas data med tredje part?** Inte av appens egen kod. CameraX: se ovan.

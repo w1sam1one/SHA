@@ -180,6 +180,10 @@ final class EnTexts extends AppTexts {
   String ownNameNotChecked(String name) =>
       '$name chose this. It has not been checked.';
   @override
+  String get ownImageOnlyHeading => 'Own picture';
+  @override
+  String contactImageLabel(String name) => 'Picture chosen by $name';
+  @override
   String get chatThemeTooltip => 'Theme of the chat';
   @override
   String chatTheme(ChatTheme theme) => switch (theme) {
@@ -347,17 +351,43 @@ final class EnTexts extends AppTexts {
   String get settingsNoOwnName => 'No name';
   @override
   String get aboutYouText =>
-      'Your name is sent encrypted to your contacts. The server cannot '
-      'read it. It is optional.';
+      'Your name and your picture are sent encrypted to your contacts. '
+      'The server cannot read them. Both are optional.';
   @override
   String get aboutYouWhen =>
-      'A new name is sent to your contacts within about an hour while the '
-      'app is open, otherwise the next time you open it. They get it when '
-      'they open their app. If you remove the name, that is sent too.';
+      'A new name or picture is sent to your contacts within about an '
+      'hour while the app is open, otherwise the next time you open it. '
+      'They get it when they open their app. If you remove the name or '
+      'the picture, that is sent too.';
   @override
   String get ownNameLabel => 'Your name';
   @override
   String get ownNameSaved => 'The name is saved.';
+  @override
+  String get ownImageHeading => 'Your picture';
+  @override
+  String get ownImageNone => 'No picture';
+  @override
+  String get ownImageChoose => 'Choose a picture';
+  @override
+  String get ownImageChange => 'Change picture';
+  @override
+  String get ownImageRemove => 'Remove the picture';
+  @override
+  String get ownImageText =>
+      'The app remakes the picture before it is saved. It gets smaller, '
+      'and location and other information in the picture file do not come '
+      'along.';
+  @override
+  String get ownImageRemoveTitle => 'Remove the picture?';
+  @override
+  String get ownImageRemoveText =>
+      'Your contacts will learn that you have removed the picture. Anyone '
+      'who already has it may have saved it, for example by photographing '
+      'the screen.';
+  @override
+  String get ownImageFailed =>
+      'The picture could not be used. Choose another one.';
 
   @override
   String get serverTitle => 'Server and fetching';

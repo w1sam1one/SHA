@@ -2,14 +2,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/theme.dart';
 import '../../l10n/app_texts.dart';
+import '../profile/own_image.dart';
 import '../profile/profile.dart';
+import '../profile/profile_picture.dart';
 import '../transport/transport.dart';
 import '../transport/transport_settings.dart';
 import 'settings_page.dart';
 
-/// "Om dig" (0015 item 1): the user's own name, which goes encrypted to
-/// the contacts. The picture comes in F24b.
+/// "Om dig" (0015 item 1): the user's own name and picture, which go
+/// encrypted to the contacts.
 class AboutYouPage extends ConsumerWidget {
   const AboutYouPage({super.key});
 
@@ -17,6 +20,9 @@ class AboutYouPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final t = AppTexts.of(context);
     final incognito = ref.watch(incognitoKeyboardProvider);
+    // One change at a time: a name saved while a picture is being saved
+    // would write over it, and the other way round.
+    final picturing = ref.watch(ownImageProvider) == OwnImageState.working;
     return SettingsPage(
       title: t.aboutYouTitle,
       body: (context, current, save, busy) => [
@@ -27,10 +33,12 @@ class AboutYouPage extends ConsumerWidget {
           key: const ValueKey('own-name'),
           current: current,
           save: save,
-          busy: busy,
+          busy: busy || picturing,
           incognito: incognito,
           now: ref.read(transportClockProvider),
         ),
+        SettingsHeading(t.ownImageHeading),
+        _OwnPicture(current: current, busy: busy),
         const SizedBox(height: 12),
         SettingsText(t.aboutYouWhen),
       ],
@@ -106,6 +114,97 @@ class _OwnNameState extends State<_OwnName> {
             child: Text(t.save),
           ),
         ),
+      ],
+    );
+  }
+}
+
+/// The user's own picture, with the buttons that choose and remove it.
+/// Saved at once when chosen ([OwnImage]).
+class _OwnPicture extends ConsumerWidget {
+  const _OwnPicture({required this.current, required this.busy});
+
+  final TransportSettings current;
+
+  /// The name is being saved.
+  final bool busy;
+
+  Future<void> _remove(BuildContext context, WidgetRef ref) async {
+    final t = AppTexts.of(context);
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(t.ownImageRemoveTitle),
+        content: Text(t.ownImageRemoveText),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(t.cancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(t.ownImageRemove),
+          ),
+        ],
+      ),
+    );
+    if (yes == true) await ref.read(ownImageProvider.notifier).remove();
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = AppTexts.of(context);
+    final state = ref.watch(ownImageProvider);
+    final working = busy || state == OwnImageState.working;
+    final image = current.profileImage;
+    final own = ref.read(ownImageProvider.notifier);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(height: 4),
+        if (image == null)
+          Semantics(
+            label: t.ownImageNone,
+            child: CircleAvatar(
+              radius: 48,
+              backgroundColor: context.sha.surfaceHigh,
+              child: Icon(
+                Icons.person_outline,
+                size: 44,
+                color: context.sha.textSecondary,
+              ),
+            ),
+          )
+        else
+          ProfilePicture(bytes: image, label: t.ownImageHeading),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          children: [
+            OutlinedButton(
+              onPressed: working ? null : own.choose,
+              child: Text(image == null ? t.ownImageChoose : t.ownImageChange),
+            ),
+            if (image != null)
+              TextButton(
+                onPressed: working ? null : () => _remove(context, ref),
+                child: Text(t.ownImageRemove),
+              ),
+          ],
+        ),
+        if (state == OwnImageState.failed)
+          Padding(
+            padding: const EdgeInsets.only(top: 4, bottom: 4),
+            child: Semantics(
+              liveRegion: true,
+              child: Text(
+                t.ownImageFailed,
+                style: TextStyle(color: context.sha.danger),
+              ),
+            ),
+          ),
+        const SizedBox(height: 4),
+        SettingsText(t.ownImageText),
       ],
     );
   }

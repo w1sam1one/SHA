@@ -128,6 +128,10 @@ abstract class AppTexts {
 
   /// [name] is the name the user gave the contact.
   String ownNameNotChecked(String name);
+  String get ownImageOnlyHeading;
+
+  /// [name] is the name the user gave the contact.
+  String contactImageLabel(String name);
   String get chatThemeTooltip;
   String chatTheme(ChatTheme theme);
   String get messageHint;
@@ -197,13 +201,22 @@ abstract class AppTexts {
   String get settingsChatsHint;
   String get settingsAboutHint;
 
-  // Om dig (0015): the user's own name.
+  // Om dig (0015): the user's own name and picture.
   String get aboutYouTitle;
   String get settingsNoOwnName;
   String get aboutYouText;
   String get aboutYouWhen;
   String get ownNameLabel;
   String get ownNameSaved;
+  String get ownImageHeading;
+  String get ownImageNone;
+  String get ownImageChoose;
+  String get ownImageChange;
+  String get ownImageRemove;
+  String get ownImageText;
+  String get ownImageRemoveTitle;
+  String get ownImageRemoveText;
+  String get ownImageFailed;
 
   // Server och hämtning.
   String get serverTitle;
