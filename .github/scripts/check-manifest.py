@@ -23,6 +23,9 @@ component with the MAIN/LAUNCHER intent filter may say "true"
 Usage: check-manifest.py MANIFEST.xml [APPLICATION_ID]
 The merged release manifest from Gradle. APPLICATION_ID defaults to the
 manifest's package attribute.
+
+No component or other element in the application may have a name from
+Google Play services (com.google.android.gms.*): 0015, "Manifestet".
 """
 import sys
 import xml.etree.ElementTree as ET

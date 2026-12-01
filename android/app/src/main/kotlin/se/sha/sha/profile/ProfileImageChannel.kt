@@ -1,7 +1,6 @@
 package se.sha.sha.profile
 
 import android.app.Activity
-import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -71,10 +70,8 @@ class ProfileImageChannel(private val activity: Activity) : MethodChannel.Method
                 @Suppress("DEPRECATION") // the activity is a plain FlutterActivity
                 activity.startActivityForResult(intent, REQUEST)
                 return
-            } catch (e: ActivityNotFoundException) {
-                // The next chooser.
-            } catch (e: SecurityException) {
-                // The next chooser.
+            } catch (e: RuntimeException) {
+                // No such chooser, or not allowed: the next one.
             }
         }
         waiting = null
@@ -146,6 +143,7 @@ class ProfileImageChannel(private val activity: Activity) : MethodChannel.Method
         const val SIDE = 256
         const val MAX_BYTES = 11_000
         private val QUALITIES = listOf(90, 80, 70, 60, 50, 40, 30, 20, 10, 5, 1)
+        private const val MAX_PIXELS = 16_000_000L
         private const val MAX_SOURCE = 32 * 1024 * 1024
         private const val REQUEST = 0x5AA2
         private const val UNREADABLE = "unreadable"
@@ -166,6 +164,10 @@ class ProfileImageChannel(private val activity: Activity) : MethodChannel.Method
                 val small = minOf(info.size.width, info.size.height)
                 var sample = 1
                 while (small / (sample * 2) >= SIDE * 2) sample *= 2
+                // A very long picture is read smaller still, so that it
+                // never takes more than about 64 MB.
+                val pixels = info.size.width.toLong() * info.size.height.toLong()
+                while (pixels / (sample.toLong() * sample) > MAX_PIXELS) sample *= 2
                 decoder.setTargetSampleSize(sample)
             }
             val side = minOf(decoded.width, decoded.height)

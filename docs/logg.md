@@ -10,9 +10,11 @@ Nyast först. En rad per paket eller körning som ändrar något.
   utan nytt beroende och utan ny behörighet: 256 × 256, JPEG, högst
   11 000 byte, skriven från bildpunkterna så att inget av originalets
   Exif, XMP eller IPTC följer med. Appen kontrollerar själv den nya filen
-  (`ProfileImage.check`) och tar inte emot en som innehåller annat än
-  bilden. Test på emulatorn med en bild som har GPS, orientering 6, XMP
-  och IPTC. Inget i appen använder bilden än. Manifestkontrollen stoppar
+  (`ProfileImage.check`): den går igenom hela filen block för block och
+  tar inte emot Exif, XMP, IPTC, färgprofil, kommentar eller något efter
+  bildens slut. Själva bilddatat och tabellerna kan den inte se in i. Test
+  på emulatorn (bara Android 15, API 35) med en bild som har GPS,
+  orientering 6, XMP och IPTC. Inget i appen använder bilden än. Manifestkontrollen stoppar
   nu komponenter från Google Play-tjänster.
 - 2026-12-01 – F24a, del 2 (0015 (C2)): det egna namnet sparas i
   inställningarna med ett löpnummer, och skickas till varje kontakt vid en
