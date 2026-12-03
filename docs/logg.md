@@ -10,6 +10,10 @@ Nyast först. En rad per paket eller körning som ändrar något.
   HCE-tjänsten och läsarläget i Kotlin, behörigheten `NFC` och den skyddade
   tjänsten i manifestet och manifestkontrollen. Märkt `OGRANSKAT (0026)`,
   frågorna 50–53. Ingen knapp än.
+- 2026-12-03 – G23: ägaren sa ja till 0025 med alla rekommendationer
+  (K1, `shaid:3`, kopiering utan hemlighet, Debian 13, T0). 0025 är
+  "Accepted by owner". Serverns del av F32 är inskriven i `relay/DRIFT.md`
+  och `relay/README.md` (ej provad, G2). F33 väntar på kryptoexperten.
 - 2026-12-03 – F34, Min QR göms bakom upplåsning (ägarens beställning
   2026-12-03, punkt 2): `QrReveal` och `AppLock.confirm`, fem nya texter.
   Testerna är körda lokalt med Flutter 3.47.7 och i CI. Fingeravtryck,

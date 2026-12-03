@@ -136,10 +136,12 @@ PR:erna och att ägaren läser texterna i efterhand
   - del 2: knappen "Håll ihop telefonerna" efter upplåsningen
     (`AppLock.confirm`), samma ark som vid QR, texterna och testet för två
     telefoner i `docs/testprotokoll.md`.
-- [ ] **F32 – Hybrid-TLS mellan appen och relayn** (0025, del 2), efter
-  G23 och G2: Debian 13 och `ssl_ecdh_curve X25519MLKEM768:X25519` i
-  nginx, skrivet i `relay/README.md` och `relay/DRIFT.md`. I appen enligt ägarens val i 0025;
-  Dart 3.13.5 erbjuder inte X25519MLKEM768 i dag.
+- [ ] **F32 – Hybrid-TLS mellan appen och relayn** (0025, del 2).
+  Serverns del är inskriven i `relay/DRIFT.md` och `relay/README.md`
+  (Debian 13, `ssl_ecdh_curve X25519MLKEM768:X25519`) och provas vid G2.
+  Kvar: testet i CI som märker när Darts klient börjar erbjuda
+  X25519MLKEM768 (T0, ägarens beslut 2026-12-03). Dart 3.13.5 gör det
+  inte i dag.
 - [ ] **F33 – En hemlighet från mötet** (0025, del 1): ett yttre lager
   utanför Olm och QR-formatet `shaid:3`. Byggs först när kryptoexperten
   har godkänt det (G6, ägarens beslut 2026-12-03), märkt
@@ -160,11 +162,10 @@ PR:erna och att ägaren läser texterna i efterhand
 - **G24 – NFC vid mötet. Klar 2026-12-03:** ja till 0026 med alla
   rekommendationer. Kontrollkoden är obligatorisk vid NFC. Kryptoexperten
   får frågorna 50–53 (G6), också om hemligheten i 0025 över NFC.
-- **G23 – Kvantresistens.** Ägaren valde 2026-12-03 en hemlighet från
-  mötet och hybrid-TLS, och beslutar underlaget
-  [0025](decisions/0025-kvantresistens.md) (sex frågor). Kryptoexperten
-  får frågorna 40–49 i `docs/granskning/fragor.md` (G6). Inget av F33
-  byggs före hens svar.
+- **G23 – Kvantresistens. Klar 2026-12-03:** ägaren sa ja till
+  [0025](decisions/0025-kvantresistens.md) med
+  alla rekommendationer. Kryptoexperten får frågorna 40–49 i
+  `docs/granskning/fragor.md` (G6). Inget av F33 byggs före hens svar.
 
 ## Före första utdelning
 
