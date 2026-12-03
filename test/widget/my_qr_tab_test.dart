@@ -12,6 +12,7 @@ import 'package:sha/features/lock/app_lock.dart';
 import '../support/in_memory_vault.dart';
 import '../support/no_screen_lock.dart';
 import '../support/phone_language.dart';
+import '../support/show_my_qr.dart';
 
 void main() {
   testWidgets('no key before the tab is opened, and a new key each time', (
@@ -53,7 +54,11 @@ void main() {
 
     await openQr();
     expect(shown(), 1);
+    expect(find.byType(QrImageView), findsNothing, reason: 'hidden at first');
+    final finger = await holdMyQr(tester);
     expect(find.byType(QrImageView), findsOneWidget);
+    await finger.up();
+    await tester.pump();
 
     await tester.tap(find.text('Kontakter'));
     await tester.pumpAndSettle();

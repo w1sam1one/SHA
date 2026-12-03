@@ -5,6 +5,10 @@ Loggen över paket och körningar, flyttad hit ur
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-12-03 – F31, Min QR göms bakom upplåsning (ägarens beställning
+  2026-12-03, punkt 2): `QrReveal` och `AppLock.confirm`, fem nya texter.
+  Testerna är körda lokalt med Flutter 3.47.7 och i CI. Fingeravtryck,
+  PIN-skärmen och TalkBack är inte provade på en telefon.
 - 2026-12-01 – `CLAUDE.md`, "Ägarens beslut" 4–6: Claude mergar också
   PR:er som skriver in ägarens egna beslut i Målet, Ägarens beslut eller
   Aldrig, och PR:er med nya texter i appen. Inte det som står sist under

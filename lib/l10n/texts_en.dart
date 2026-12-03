@@ -331,6 +331,16 @@ final class EnTexts extends AppTexts {
       'to the person you meet. Your secret keys never leave the phone.';
   @override
   String get myQrScanOther => 'Scan a contact\'s code';
+  @override
+  String get myQrHidden => 'The code is hidden';
+  @override
+  String get myQrUnlockToShow => 'Unlock to show';
+  @override
+  String get myQrHoldToShow => 'Hold to show';
+  @override
+  String get myQrShowForAWhile => 'show the code for 10 seconds';
+  @override
+  String get myQrPromptTitle => 'Show your QR code';
 
   @override
   String get scanTitle => 'Scan contact';

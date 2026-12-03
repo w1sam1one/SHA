@@ -132,20 +132,73 @@ class AppLock extends Notifier<AppLockState> {
   Future<void> unlock() async {
     if (state != AppLockState.locked) return;
     state = AppLockState.unlocking;
-    UnlockResult result;
     // The phone shows these itself, so there is no page to ask.
     final t = AppTexts.current;
-    try {
-      result = await ref
-          .read(appLockPlatformProvider)
-          .unlock(title: t.lockPromptTitle, text: t.lockPromptText);
-    } on Object {
-      result = UnlockResult.cancelled;
-    }
+    final result = await _ask(t.lockPromptTitle, t.lockPromptText);
     if (!ref.mounted) return;
     state = result == UnlockResult.cancelled
         ? AppLockState.locked
         : AppLockState.open;
+  }
+
+  /// The phone's prompt; an error from the phone is "cancelled", and its
+  /// text is not kept.
+  Future<UnlockResult> _ask(String title, String text) async {
+    try {
+      return await ref
+          .read(appLockPlatformProvider)
+          .unlock(title: title, text: text);
+    } on Object {
+      return UnlockResult.cancelled;
+    }
+  }
+
+  /// The prompt from [confirm] while it is shown.
+  Future<UnlockResult>? _confirming;
+
+  /// True when [confirm] was answered "unlocked" while the app was in the
+  /// background: the user has just unlocked, so the return does not lock.
+  bool _unlockedAway = false;
+
+  /// Asks for the phone's lock again while the app is open, before something
+  /// is shown that only the owner of the phone should show: "Min QR" (the
+  /// owner's decision 2026-12-03), and NFC at the meeting later. The same
+  /// prompt as the app lock (fingerprint, face or the phone's PIN), with
+  /// [title] and [text]. No key and no new cryptography: like the app lock,
+  /// it only decides what the screen shows.
+  ///
+  /// "cancelled" if the app is not open, if a prompt is already shown, or
+  /// if the phone answers with an error. "unavailable" means the phone has
+  /// no screen lock; the caller decides what that means.
+  ///
+  /// The prompt's own trip to the background (the PIN screen on Android
+  /// 9–10 is another app's screen) does not lock the app when the answer is
+  /// "unlocked". Any other answer leaves the time in the background counted
+  /// as usual.
+  Future<UnlockResult> confirm({
+    required String title,
+    required String text,
+  }) async {
+    if (state != AppLockState.open || _confirming != null) {
+      return UnlockResult.cancelled;
+    }
+    final asking = _ask(title, text);
+    _confirming = asking;
+    final UnlockResult result;
+    try {
+      result = await asking;
+    } finally {
+      _confirming = null;
+    }
+    if (!ref.mounted) return UnlockResult.cancelled;
+    if (result == UnlockResult.unlocked && state == AppLockState.covered) {
+      _unlockedAway = true;
+    }
+    // Locked while it was asked (it cannot be, but never show then).
+    if (state != AppLockState.open && state != AppLockState.covered) {
+      return UnlockResult.cancelled;
+    }
+    return result;
   }
 
   /// The app went to the background. Only counted while it is open: the
@@ -153,6 +206,7 @@ class AppLock extends Notifier<AppLockState> {
   void hidden() {
     _inFront = false;
     if (state != AppLockState.open) return;
+    _unlockedAway = false;
     state = AppLockState.covered;
     _awayAt = _elapsed();
   }
@@ -164,6 +218,16 @@ class AppLock extends Notifier<AppLockState> {
   Future<void> resumed() async {
     _inFront = true;
     if (state != AppLockState.covered) return;
+    // A prompt from [confirm] is still shown or not yet answered: its answer
+    // comes first.
+    final confirming = _confirming;
+    if (confirming != null) await confirming;
+    if (!ref.mounted || state != AppLockState.covered || !_inFront) return;
+    if (_unlockedAway) {
+      _unlockedAway = false;
+      state = AppLockState.open;
+      return;
+    }
     final since = await _awayAt;
     final now = await _elapsed();
     if (!ref.mounted || state != AppLockState.covered || !_inFront) return;

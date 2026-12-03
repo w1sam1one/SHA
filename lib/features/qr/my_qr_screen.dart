@@ -10,13 +10,15 @@ import '../../core/providers.dart';
 import '../../ui/hash_format.dart';
 import '../onboarding/identity_controller.dart';
 import 'contact_code.dart';
+import 'qr_reveal.dart';
 import 'scan_screen.dart';
 
 /// Shows this device's identity as a QR code for someone to scan in person.
 ///
 /// Every time the screen opens it shows a new one-time key, which is saved
 /// before the code is drawn (0004 §1, §6 and §8). HomeShell makes a new
-/// screen each time the tab is chosen.
+/// screen each time the tab is chosen. The code is hidden until the phone's
+/// lock is given and "Håll in för att visa" is held ([QrReveal]).
 class MyQrScreen extends ConsumerStatefulWidget {
   const MyQrScreen({super.key});
 
@@ -89,10 +91,7 @@ class _MyQrScreenState extends ConsumerState<MyQrScreen> {
                   ),
                 ),
                 const SizedBox(height: 18),
-                Semantics(
-                  label: t.myQrSemantics,
-                  child: ContactQrCode(code: code, error: error),
-                ),
+                QrReveal(code: code, error: error),
                 const SizedBox(height: 18),
                 Text(
                   t.myQrIdentity,

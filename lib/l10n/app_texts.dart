@@ -249,6 +249,14 @@ abstract class AppTexts {
   String get myQrIdentity;
   String get myQrNotSecret;
   String get myQrScanOther;
+  String get myQrHidden;
+  String get myQrUnlockToShow;
+  String get myQrHoldToShow;
+
+  /// What a double tap does with TalkBack; TalkBack says "Dubbeltryck för
+  /// att" before it.
+  String get myQrShowForAWhile;
+  String get myQrPromptTitle;
 
   // Scanning a contact's code.
   String get scanTitle;
