@@ -156,13 +156,17 @@ final class NfcStopped extends NfcOutcome {
 /// never sent again, so that an attempt a relay broke off does not help it
 /// choose its own keys (0026, "Reläattacker").
 final class NfcMeeting implements NfcListener {
-  NfcMeeting({required this.platform, required this.newCode});
+  NfcMeeting({required this.platform, required this.newCode, this.onBroken});
 
   final NfcPlatform platform;
 
   /// Makes a new code: a new one-time key, saved before it is shown
   /// (0004 §1 and §8), as for a new QR display.
   final Future<String> Function() newCode;
+
+  /// An attempt broke off after this phone's code went out: the page says
+  /// "Bytet blev inte klart".
+  final void Function()? onBroken;
 
   final _done = Completer<NfcOutcome>();
 
@@ -180,6 +184,8 @@ final class NfcMeeting implements NfcListener {
   /// Turns NFC on and waits for the outcome. NFC is off when it returns.
   Future<NfcOutcome> run() async {
     final code = await _make();
+    // Closed while the code was made: NFC is never turned on.
+    if (ended) return _done.future;
     _card = NfcCard(code);
     await platform.start(NfcFrame.readerCommands(code), this);
     return _done.future;
@@ -244,6 +250,7 @@ final class NfcMeeting implements NfcListener {
   /// A new code for both roles, after this phone's code went out in an
   /// attempt that did not finish.
   Future<void> _renew() {
+    if (_renewing == null && !ended) onBroken?.call();
     return _renewing ??= () async {
       try {
         _card = null;

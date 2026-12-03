@@ -287,6 +287,19 @@ Det som pågår och är kvar står i `ROADMAP.md`, och loggen i
   `AppLock.confirm` är den upplåsning som NFC vid mötet också ska använda.
   Inget nytt beroende och ingen ny kryptografi. Ej verifierat: allt på en
   riktig telefon (fingeravtryck, PIN-skärmen på Android 9–10, TalkBack).
+- [x] **F31 – NFC vid mötet** ([0026](decisions/0026-nfc-vid-motet.md),
+  ägarens ja 2026-12-03, G24), **byggt 2026-12-03** i två PR:er, märkt
+  `OGRANSKAT (0026)`:
+  - del 1: ramen och mötet i Dart, med en ny kod för varje försök,
+    HCE-tjänsten och läsarläget i Kotlin, behörigheten `NFC` och den
+    skyddade tjänsten i manifestet och manifestkontrollen;
+  - del 2: knappen "Håll ihop telefonerna" med ägarens text under, samma
+    upplåsning som QR-koden (`AppLock.confirm`), sidan med nedräkning,
+    samma ark och kontrollkod som vid QR (`addMetContact`), texterna och
+    testprotokollet (3.5d–3.5i).
+  Ej verifierat: bytet mellan två riktiga telefoner, och hur snabbt de
+  hittar varandra med (A); (D) är inte provat. Frågorna 50–53 går till
+  kryptoexperten (G6).
 
 ### F17, gjorda delpunkter
 

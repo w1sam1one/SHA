@@ -108,7 +108,7 @@ void main() {
       contains('enableIMEPersonalizedLearning: !widget.incognitoKeyboard'),
     );
     expect(
-      File('lib/features/qr/scan_screen.dart').readAsStringSync(),
+      File('lib/features/qr/met_contact.dart').readAsStringSync(),
       contains('incognitoKeyboard: ref.read(incognitoKeyboardProvider)'),
     );
   });

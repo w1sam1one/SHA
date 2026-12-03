@@ -343,6 +343,31 @@ final class SvTexts extends AppTexts {
   String get myQrPromptTitle => 'Visa din QR-kod';
 
   @override
+  String get nfcHoldTogether => 'Håll ihop telefonerna';
+  @override
+  String get nfcOnlyFaceToFace =>
+      'Håll bara ihop telefonen med den du ser framför dig.';
+  @override
+  String get nfcPromptTitle => 'Slå på NFC för mötet';
+  @override
+  String get nfcBackToBack => 'Håll telefonerna rygg mot rygg.';
+  @override
+  String nfcSecondsLeft(int seconds) => 'Stängs av om $seconds s';
+  @override
+  String get nfcNotFound =>
+      'Ingen telefon hittades. Försök igen eller visa QR-koden.';
+  @override
+  String get nfcOff =>
+      'NFC är avstängt. Slå på det i telefonens inställningar, '
+      'eller visa QR-koden.';
+  @override
+  String get nfcSettings => 'Inställningar';
+  @override
+  String get nfcBroken => 'Bytet blev inte klart. Håll ihop telefonerna igen.';
+  @override
+  String get nfcDone => 'Klart. Jämför koden.';
+
+  @override
   String get scanTitle => 'Skanna kontakt';
   @override
   String get torch => 'Ficklampa';
