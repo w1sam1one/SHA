@@ -5,6 +5,11 @@ Loggen över paket och körningar, flyttad hit ur
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-12-03 – G22: ägaren sa ja till 0024 (notiser utan Google) med
+  alla rekommendationer. Besluten står i underlaget, och bygget är
+  paketet F35, efter G2. Inget är byggt. "Målet" i `CLAUDE.md` och 0002
+  har den nya meningen om push (0024, "Målet"). Ägaren sa samma dag att
+  Claude mergar också den ändringen.
 - 2026-12-03 – F32, T0 (0025): `relay/tlsprobe` svarar på `/groups` med
   de grupper klienterna erbjöd, och ett test i
   `test/chain/tls_resumption_test.dart` låser appens grupper till X25519,

@@ -144,8 +144,9 @@ utanför. Frågorna gäller hotmodellen.
 
 Förslaget i [0024](../decisions/0024-notiser-utan-google.md): relayn
 skickar en tom signal genom ägarens egen ntfy-server (UnifiedPush) när ett
-paket kommer, och appen visar bara "Nytt meddelande". Ägaren har inte
-beslutat än (G22). Ingen kryptografi ändras, men metadata.
+paket kommer, och appen visar bara "Nytt meddelande". Ägaren sa ja
+2026-12-03 (G22). Det byggs efter G2, märkt `OGRANSKAT (0024)`. Ingen
+kryptografi ändras, men metadata.
 
 32. **Samma telefon.** Är det godtagbart att servern, för den som slår på
     notiser, ser vilka brevlådor som hör till samma telefon och kan följa

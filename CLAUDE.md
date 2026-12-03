@@ -32,11 +32,13 @@ vad "klar" betyder står i `docs/ROADMAP.md` under "Klart när" för varje fas.
   förrän ni har setts och skannat varandras QR-koder, och får inte
   presentera andra.
 - Protokoll: Olm via `flutter_vodozemac` (0003).
-- Relay v1: bara lämna och hämta, inga konton, ingen push, ingen FCM. IP
-  sparas aldrig på disk eller i loggar. Appen hämtar själv, bara när den är
-  öppen: "Direkt" (ett anrop som väntar hos servern, 0016), eller med 1, 5,
-  15 eller 60 minuter, eller ett eget värde på minst 1 minut (ägarens
-  beslut 2026-11-30). VPN är en rekommendation (0002).
+- Relay v1: bara lämna och hämta, inga konton, ingen FCM. Push bara för
+  den som själv slår på notiser, och bara som en tom signal genom ägarens
+  egen ntfy-server (0024). IP sparas aldrig på disk eller i loggar. Appen
+  hämtar själv, bara när den är öppen: "Direkt" (ett anrop som väntar hos
+  servern, 0016), eller med 1, 5, 15 eller 60 minuter, eller ett eget
+  värde på minst 1 minut (ägarens beslut 2026-11-30). VPN är en
+  rekommendation (0002).
 - Repot är publikt för insyn, men koden är "All rights reserved" och får inte
   kopieras eller delas ut. `LICENSE` byts till AGPL-3.0 före första
   utdelningen av appen (0002, "Licens"; G8). Då blir koden öppen källkod.
