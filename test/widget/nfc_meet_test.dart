@@ -46,7 +46,7 @@ class FakeNfc implements NfcPlatform {
   Future<void> update(List<Uint8List> commands) async {}
 
   @override
-  Future<void> stop() async => stops++;
+  Future<void> stop(NfcListener owner) async => stops++;
 
   @override
   Future<void> openSettings() async => settings++;

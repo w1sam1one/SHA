@@ -193,7 +193,7 @@ class _NfcMeetScreenState extends ConsumerState<NfcMeetScreen> {
         if (!mounted) return;
         Navigator.of(context).pop();
         if (contact != null) _say(messenger, t.scanAdded(contact.name));
-      case NfcStopped(reason: NfcStop.timeout):
+      case NfcStopped(reason: NfcStop.timeout || NfcStop.failed):
         _say(messenger, t.nfcNotFound);
         Navigator.of(context).pop();
       case NfcStopped(reason: NfcStop.background):
