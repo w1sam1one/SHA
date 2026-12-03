@@ -261,6 +261,9 @@ server {
     ssl_certificate     /etc/letsencrypt/live/relay.example.se/fullchain.pem;
     ssl_certificate_key /etc/letsencrypt/live/relay.example.se/privkey.pem;
     ssl_protocols TLSv1.2 TLSv1.3;
+    # Hybrid-TLS mot framtida kvantdatorer, med X25519 kvar för appen i dag
+    # (0025). Kräver nginx byggt mot OpenSSL 3.5 eller senare (Debian 13).
+    ssl_ecdh_curve X25519MLKEM768:X25519;
     # Inga återupptagna TLS-sessioner: en biljett eller ett sessions-ID
     # skulle låta servern koppla ihop två anrop från samma app, även när
     # IP-adressen har bytts. Appen återupptar aldrig
