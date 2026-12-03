@@ -1,19 +1,62 @@
 # 0024 – Notiser utan Google (G22)
 
-Status: **Proposed – owner decides.**
+Status: **Beslutat av ägaren 2026-12-03: (N1), med alla
+rekommendationer** (se "Ägarens beslut" nedan).
 Skrivet 2026-12-01, efter ägarens beställning samma dag. Följer på
 [0023](0023-notiser.md), där ägaren valde (D) vänta och bad om ett eget
-underlag om notiser utan Google. Inget är byggt, och inget byggs förrän
-ägaren har beslutat. Ingen kod och inga beroenden ändras i den här PR:en.
+underlag om notiser utan Google. Inget är byggt. Det byggs först efter
+G2, när relayn kör på en riktig server (paket F35 i
+[`docs/ROADMAP.md`](../ROADMAP.md)).
 
 **Kort:** det går att få notiser utan Google, men servern får då veta mer
 än i dag. Den som driver servern kan se vilka brevlådor som hör till
 samma telefon, följa telefonen från dag till dag, och se telefonens
 IP-adress dygnet runt. Det märks också för kontakterna, när de skriver
 till den telefonen. Det är en fråga för kryptoexperten (G6) och står
-under "Frågor till kryptoexperten" nedan. Förslaget är att besluta nu och
-bygga först efter G2, och att inte dela ut notiserna till någon annan
-förrän kryptoexperten har svarat.
+under "Frågor till kryptoexperten" nedan. Notiserna byggs först efter
+G2, och ingen annan än ägaren får dem förrän kryptoexperten har svarat.
+
+## Ägarens beslut (2026-12-03)
+
+Ägaren skrev i projektet 2026-12-03, kl. 09:54 UTC:
+
+> Ja till 0026, ja till 0025 och ja till 0024, med alla rekommendationer.
+> Jag mergar PR:en som ändrar "Målet" för notiser när du säger till.
+
+Och kl. 09:56 UTC, om vem som mergar:
+
+> Nej du har alltid tillit att merga själv
+
+Svaren på frågorna under "Ägaren beslutar" blir då:
+
+1. **(N1)** UnifiedPush med ntfy på samma VPS som relayn.
+2. **(R1)** Telefonen anmäler sina brevlådor.
+3. **Ja.** Krav 4 i 0004 §3 släpps mot servern för den som slår på
+   notiser. Det står under "Före första utdelning" tills kryptoexperten
+   har svarat på frågorna 32–39.
+4. **3 dygn** framåt, utöver dagens.
+5. **Ja.** Bara notisen "Nytt meddelande", inga val för namn eller text,
+   och ingen hämtning i bakgrunden.
+6. **Ingenting** från SHA på låsskärmen.
+7. **(B1)** egen Kotlin-kod utan nya beroenden. Rekommendationen gäller
+   om standarden går att läsa i original före bygget. Går det inte
+   stannar Claude och frågar ägaren innan något beroende läggs till.
+8. **Ja** till behörigheten `POST_NOTIFICATIONS`.
+9. **Ja** till ntfy som ett eget program på VPS:en, med inställningarna
+   under "Inställningar på servern". Ägaren installerar, och Claude
+   hjälper steg för steg.
+10. **Ja** till meningen i "Målet". Den är inskriven i `CLAUDE.md` och
+    i samma PR som de här besluten, ordagrant som förslaget under
+    rubriken om "Målet" nedan. 0002 har samma ändring, med datum.
+11. **Ja** till texterna i appen.
+12. **Efter G2**, för ägarens egna telefoner, märkt `OGRANSKAT (0024)`.
+
+Inget av detta är byggt eller provat än. Allt under "Ej verifierat"
+gäller fortfarande och provas när det byggs.
+
+Resten av underlaget står kvar som det skrevs 2026-12-01, före beslutet.
+Där det står "förslag", "ägaren beslutar" eller att "Målet" säger "ingen
+push" beskriver texten läget då.
 
 ## Ägarens beställning (2026-12-01)
 
@@ -377,8 +420,8 @@ bara för den som själv slår på notiser, och bara som en tom signal genom
 
 Meningen "bara lämna och hämta" stämmer då inte helt: relayn tar också
 emot anmälningar och gör ett eget anrop till ntfy. Ägaren kan vilja skriva
-det rakare. Ändringen görs i en egen PR. Enligt `CLAUDE.md` är det ägarens
-avsnitt, så den PR:en visas för ägaren innan den mergas.
+det rakare. Ägaren godkände meningen som den står 2026-12-03, och den
+skrevs in i `CLAUDE.md` samma dag.
 
 ## Nya beroenden
 
@@ -481,6 +524,9 @@ i `lib/crypto/`, men metadata ändras. Frågorna står också i
     för sin egen chatt?
 
 ## Ägaren beslutar
+
+Besvarade 2026-12-03, se "Ägarens beslut" överst. Frågorna står kvar som
+de ställdes.
 
 1. **Alternativ:**
    - [ ] (N0) vänta vidare;
