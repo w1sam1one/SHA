@@ -5,6 +5,11 @@ Loggen över paket och körningar, flyttad hit ur
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-12-03 – F31 del 1 (0026, NFC vid mötet): ägarens ja inskrivet i
+  0026 (G24 klar). Ramen och mötet i Dart med en ny kod för varje försök,
+  HCE-tjänsten och läsarläget i Kotlin, behörigheten `NFC` och den skyddade
+  tjänsten i manifestet och manifestkontrollen. Märkt `OGRANSKAT (0026)`,
+  frågorna 50–53. Ingen knapp än.
 - 2026-12-03 – G22: ägaren sa ja till 0024 (notiser utan Google) med
   alla rekommendationer. Besluten står i underlaget, och bygget är
   paketet F35, efter G2. Inget är byggt. "Målet" i `CLAUDE.md` och 0002

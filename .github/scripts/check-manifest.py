@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Checks the merged release manifest (ci.yml, job "app-android").
 
-Decisions 0012 (C1), 0011 (B) and 0018, and README: the app asks only for
-CAMERA, INTERNET, USE_BIOMETRIC (the app lock) and RECORD_AUDIO (voice
-messages, the owner's decision 6 in 0018), and no hardware feature is
+Decisions 0012 (C1), 0011 (B), 0018 and 0026, and README: the app asks only
+for CAMERA, INTERNET, USE_BIOMETRIC (the app lock), RECORD_AUDIO (voice
+messages, the owner's decision 6 in 0018) and NFC (the meeting, 0026), and
+no hardware feature is
 required, so a phone without a camera or a microphone can still install the
 app and show its QR code. Libraries may add permissions and
 features of their own (the camera plugin adds
@@ -19,7 +20,9 @@ usesCleartextTraffic="false" (README, 0002), and the only component other
 apps may start is the launcher activity: every activity, activity-alias,
 service, receiver and provider says exported explicitly, and only a
 component with the MAIN/LAUNCHER intent filter may say "true"
-(helhetsgranskningen 2026-11, f-small).
+(helhetsgranskningen 2026-11, f-small). The one exception is the NFC card
+service of 0026, and only disabled, guarded by BIND_NFC_SERVICE and with
+the HCE action alone.
 
 Usage: check-manifest.py MANIFEST.xml [APPLICATION_ID]
 The merged release manifest from Gradle. APPLICATION_ID defaults to the
@@ -39,7 +42,15 @@ REQUIRED = {
     "android.permission.USE_BIOMETRIC",
     # Voice messages (F27, 0018): asked for at the first recording.
     "android.permission.RECORD_AUDIO",
+    # NFC at the meeting (F31, 0026): a normal permission, no prompt.
+    "android.permission.NFC",
 }
+
+# The one service other apps' code may reach (0026, decision 5): the NFC
+# card at the meeting. Only the phone's NFC service can bind to it
+# (BIND_NFC_SERVICE), and it is disabled until the meeting page turns NFC on.
+NFC_SERVICE = "se.sha.sha.nfc.NfcCardService"
+NFC_ACTION = "android.nfc.cardemulation.action.HOST_APDU_SERVICE"
 
 
 def problems(manifest, application_id=None):
@@ -74,6 +85,20 @@ def is_launcher(component):
     return False
 
 
+def is_nfc_card(component):
+    """Whether the component is the NFC card service, guarded as 0026 says."""
+    if component.tag != "service":
+        return False
+    if component.get(ANDROID + "name") != NFC_SERVICE:
+        return False
+    if component.get(ANDROID + "permission") != "android.permission.BIND_NFC_SERVICE":
+        return False
+    if component.get(ANDROID + "enabled") != "false":
+        return False
+    actions = {a.get(ANDROID + "name") for a in component.iter("action")}
+    return actions == {NFC_ACTION}
+
+
 def application_problems(root):
     out = []
     app = root.find("application")
@@ -89,7 +114,8 @@ def application_problems(root):
             exported = component.get(ANDROID + "exported")
             if exported is None:
                 out.append(f"{tag} {name}: exported not set")
-            elif exported == "true" and not is_launcher(component):
+            elif (exported == "true" and not is_launcher(component)
+                    and not is_nfc_card(component)):
                 out.append(f"{tag} {name}: exported, but not the launcher")
     # 0015, "Manifestet": the picture chooser that Google Play services can
     # add to older phones is asked for with a component of this name. The
@@ -108,10 +134,10 @@ def main(path, application_id=None):
         print(line)
     if not found:
         print(
-            "manifest ok: only CAMERA, INTERNET, USE_BIOMETRIC and "
-            "RECORD_AUDIO, "
+            "manifest ok: only CAMERA, INTERNET, USE_BIOMETRIC, "
+            "RECORD_AUDIO and NFC, "
             "no required feature, no backup, no cleartext, "
-            "only the launcher exported"
+            "only the launcher and the guarded NFC card exported"
         )
     return 1 if found else 0
 

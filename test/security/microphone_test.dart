@@ -173,7 +173,12 @@ void main() {
   test('a recording is thrown away when the app is no longer in front '
       '(0018 (B1))', () {
     final activity = File(mainActivity).readAsStringSync();
-    expect(onPause(activity), ['voice?.discard()', 'super.onPause()']);
+    // NFC at the meeting is turned off there too (0026).
+    expect(onPause(activity), [
+      'voice?.discard()',
+      'nfc?.onPause()',
+      'super.onPause()',
+    ]);
     // And none is started while the app is not in front.
     expect(activity, contains('voice?.inFront = true'));
     // Mutation: without the call the check fails.

@@ -33,8 +33,8 @@ pröva är märkt **ej verifierat**.
     att ändra filen.
 - **Behörigheter.**
   - Appens eget manifest (`android/app/src/main/AndroidManifest.xml`) begär
-    bara `CAMERA`, `INTERNET`, `USE_BIOMETRIC` (app-låset, 0011 (B)) och
-    `RECORD_AUDIO` (röstmeddelanden, 0018).
+    bara `CAMERA`, `INTERNET`, `USE_BIOMETRIC` (app-låset, 0011 (B)),
+    `RECORD_AUDIO` (röstmeddelanden, 0018) och `NFC` (mötet, 0026).
     Kameran tas via `camera` (CameraX), och
     koden läses av `zxing2` i ren Dart (0012 (C1)). `camera` lägger till
     `WRITE_EXTERNAL_STORAGE` (och `READ_EXTERNAL_STORAGE`
@@ -48,7 +48,7 @@ pröva är märkt **ej verifierat**.
   - **Det färdiga release-manifestet** kontrolleras i CI. Emulatorjobbet
     slår ihop det med `processReleaseMainManifest`, utan att bygga en
     release-APK. Steget faller om manifestet begär något annat än `CAMERA`,
-    `INTERNET`, `USE_BIOMETRIC`, `RECORD_AUDIO` och appens egen
+    `INTERNET`, `USE_BIOMETRIC`, `RECORD_AUDIO`, `NFC` och appens egen
     `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`,
     eller kräver någon hårdvara (`.github/scripts/check-manifest.py`). Hur
     ditt eget release-bygge slår ihop manifestet är **ej verifierat**.
@@ -60,7 +60,7 @@ pröva är märkt **ej verifierat**.
     ```
     Eller öppna APK-filen i Android Studio (Build › Analyze APK) och läs
     manifestet.
-  - Allt utöver `CAMERA`, `INTERNET`, `USE_BIOMETRIC` och `RECORD_AUDIO` ska stå i
+  - Allt utöver `CAMERA`, `INTERNET`, `USE_BIOMETRIC`, `RECORD_AUDIO` och `NFC` ska stå i
     `docs/data-safety.md` och integritetspolicyn. En post som slutar på
     `.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` kommer från androidx.core
     (`androidx.core:core:1.13.1` i CI:s sammanslagningsrapport) och är

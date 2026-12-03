@@ -94,6 +94,13 @@ slängs inspelningen. Ljudet sparas aldrig okrypterat: det görs om i
 telefonens minne, sparas krypterat lika länge som meddelandena och skickas
 krypterat till kontakten.
 
+**NFC** används bara när du trycker på "Håll ihop telefonerna" vid ett
+möte och har låst upp. Det är på högst 60 sekunder, bara medan sidan är
+öppen, och stängs av direkt efter bytet. Det som skickas är samma
+offentliga nycklar som i QR-koden. Den som är inom någon meter, eller
+längre bort med specialutrustning, kan uppfatta dem, men kan inte läsa
+dina meddelanden.
+
 **Ingen analys, inga annonser och inga kraschrapporter** i appens egen kod.
 QR-koden läses av appen själv och skickas inte vidare.
 

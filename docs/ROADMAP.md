@@ -128,9 +128,13 @@ PR:erna och att ägaren läser texterna i efterhand
   har godkänt 0020.
 - [ ] **F30 – Flytt till ny telefon** (0021), efter G20. Bara underlag nu.
 - [ ] **F31 – NFC vid mötet** ([0026](decisions/0026-nfc-vid-motet.md)),
-  efter G24 och efter att QR-koden har gömts bakom upplåsning (ägarens
-  beställning 2026-12-03, punkt 2). Byggs märkt `OGRANSKAT (0026)` och
-  läggs i kryptoexpertens lista.
+  ägaren sa ja 2026-12-03 (G24). Byggs i två delar, märkt
+  `OGRANSKAT (0026)`, med frågorna 50–53 i `fragor.md`:
+  - del 1: ramen och mötet i Dart, HCE-tjänsten och läsarläget i Kotlin,
+    manifestet och manifestkontrollen. Ingen knapp än;
+  - del 2: knappen "Håll ihop telefonerna" efter upplåsningen
+    (`AppLock.confirm`), samma ark som vid QR, texterna och testet för två
+    telefoner i `docs/testprotokoll.md`.
 - [ ] **F32 – Hybrid-TLS mellan appen och relayn** (0025, del 2).
   Serverns del är inskriven i `relay/DRIFT.md` och `relay/README.md`
   (Debian 13, `ssl_ecdh_curve X25519MLKEM768:X25519`) och provas vid G2.
@@ -160,9 +164,9 @@ PR:erna och att ägaren läser texterna i efterhand
   med alla rekommendationer. "Målet" i `CLAUDE.md` och 0002 har den nya
   meningen om push. Kryptoexperten får frågorna 32–39 i
   `docs/granskning/fragor.md` (G6).
-- **G24 – NFC vid mötet.** Ägaren beslutar 0026 (sex punkter), bland annat
-  om kontrollkoden ska vara obligatorisk vid NFC. Kryptoexperten får
-  frågorna i 0026 (G6), också om hemligheten i 0025 över NFC.
+- **G24 – NFC vid mötet. Klar 2026-12-03:** ja till 0026 med alla
+  rekommendationer. Kontrollkoden är obligatorisk vid NFC. Kryptoexperten
+  får frågorna 50–53 (G6), också om hemligheten i 0025 över NFC.
 - **G23 – Kvantresistens. Klar 2026-12-03:** ägaren sa ja till
   [0025](decisions/0025-kvantresistens.md) med
   alla rekommendationer. Kryptoexperten får frågorna 40–49 i
@@ -201,6 +205,9 @@ någon annan än ägaren (0003, 0004 §13):
   - **0017** – bitarna för bilder och röst (F26a), märkta
     `OGRANSKAT (0017)` och listade i `ogranskat.md` och `fragor.md`, och
     frågan om utfyllnad av antalet bitar.
+  - **0026** – NFC vid mötet (F31), märkt `OGRANSKAT (0026)`: att
+    kontrollkoden räcker mot en mellanhand över NFC, och en ny kod för
+    varje försök (`ogranskat.md`, "0026", frågorna 50–53).
 - Snabbläget i 0016 (F25c) släpper krav 4 i 0004 §3 mot servern: servern
   ser vilka brevlådor som hör ihop. Kryptoexperten tar ställning (0016,
   fråga 9), också till ordningen äldst först (fråga 10).

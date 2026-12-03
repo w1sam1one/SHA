@@ -1,9 +1,8 @@
 # 0026 – NFC vid mötet (G24)
 
-Status: **Proposed – owner decides.**
-Skrivet 2026-12-03, efter ägarens beställning samma dag. Inget är byggt,
-och inget byggs förrän ägaren har beslutat. Ingen kod och inga beroenden
-ändras i den här PR:en. När det byggs märks koden `OGRANSKAT (0026)` och
+Status: **Accepted – ägaren beslutade 2026-12-03**, med alla
+rekommendationer (se "Ägarens beslut 2026-12-03" sist).
+Skrivet 2026-12-03, efter ägarens beställning samma dag. Koden märks `OGRANSKAT (0026)` och
 står i kryptoexpertens lista (`docs/granskning/ogranskat.md` och
 `fragor.md`, frågorna från nummer 50) och i `docs/ROADMAP.md` under "Före
 första utdelning", enligt "Ägarens beslut" 1 i `CLAUDE.md`.
@@ -178,6 +177,10 @@ skrivs parallellt som 0025 och är inte mergat när det här skrivs.
 - **"Klart"-steget** finns för att båda ska veta att bytet gick hela
   vägen. Bryts kontakten innan, visar ingen av dem arket, och de håller
   ihop telefonerna igen inom de 60 sekunderna.
+  - **Byggt (granskningen av F31 del 1):** kortet visar arket så fort
+    `DONE` kommer, även om dess ok aldrig når läsaren. Bryts kontakten
+    just då visar bara kortets telefon arket. Kontrollkoden avslöjar det
+    (den andra visar ingen kod), och de gör om mötet.
 - **En ny kod för varje försök**, med en ny engångsnyckel, som en ny
   QR-visning. Bryts ett byte, eller läser någon annan telefonen, görs en
   ny kod innan nästa försök. Annars kan en angripare se båda
@@ -392,8 +395,7 @@ finns ingen hemlighet som kan läcka.
 
 ## Frågor till kryptoexperten (G6)
 
-Läggs i `docs/granskning/fragor.md` som nummer 50–53 när det byggs
-(0025 tar 40–49).
+Står i `docs/granskning/fragor.md` som nummer 50–53 (0025 tar 40–49).
 
 50. **Kontrollkoden vid NFC.** En mellanhand som reläar kan se båda
    telefonernas nycklar innan hon väljer sina egna, och behöver då nära
@@ -426,7 +428,8 @@ Läggs i `docs/granskning/fragor.md` som nummer 50–53 när det byggs
   `BIND_NFC_SERVICE`. Ändrar inte `permissions:` i något arbetsflöde.
 - `lib/features/qr/`: knappen, sidan och samma ark som i dag. Ingen ändring
   i `ContactCode` eller `CryptoService`.
-- Tester: ramen (APDU) i Dart och Kotlin, att NFC stängs av efter byte,
+- Tester: ramen (APDU) i Dart (Kotlin bär bara bytes och kontrolleras i
+  källkoden, `test/security/nfc_test.dart`), att NFC stängs av efter byte,
   efter 60 s och i bakgrunden, att tjänsten svarar `6A82` utan aktivt möte,
   och att arket visas först efter "klart". Varje ny regel får en mutation.
 - Ett test för två telefoner i `docs/testprotokoll.md`. Bytet mellan två
@@ -452,3 +455,20 @@ plattformen. Upplåsningen finns redan (applåset).
    `BIND_NFC_SERVICE`) och behörigheten `NFC`, och manifestkontrollen
    ändras för det. Rekommendation: ja.
 6. **Texterna** ovan, som ägaren läser i efterhand. Rekommendation: ja.
+
+## Ägarens beslut 2026-12-03
+
+> Ja till 0026, ja till 0025 och ja till 0024, med alla rekommendationer.
+
+(Ägaren i projektet, 2026-12-03.) Det betyder punkt för punkt:
+
+1. NFC vid mötet byggs som paket F31, efter den gömda QR-koden, som är
+   klar (#145, `AppLock.confirm`).
+2. (A): telefonerna turas om på slump; (D) provas på två telefoner, och
+   (B) är reserven om det är för långsamt.
+3. Kontrollkoden är obligatorisk vid NFC, som vid QR.
+4. NFC bär det som QR-koden bär i dag. Hemligheten i 0025 över NFC väntar
+   på kryptoexperten (fråga 52).
+5. Behörigheten `NFC` och en exporterad tjänst skyddad med
+   `BIND_NFC_SERVICE`; manifestkontrollen ändras för just den.
+6. Texterna ovan, som ägaren läser i efterhand.
