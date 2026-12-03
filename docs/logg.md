@@ -10,6 +10,16 @@ Nyast först. En rad per paket eller körning som ändrar något.
   paketet F35, efter G2. Inget är byggt. "Målet" i `CLAUDE.md` och 0002
   har den nya meningen om push (0024, "Målet"). Ägaren sa samma dag att
   Claude mergar också den ändringen.
+- 2026-12-03 – F32, T0 (0025): `relay/tlsprobe` svarar på `/groups` med
+  de grupper klienterna erbjöd, och ett test i
+  `test/chain/tls_resumption_test.dart` låser appens grupper till X25519,
+  P-256 och P-384. Faller när Dart börjar erbjuda X25519MLKEM768. Kört
+  här: Go-testerna (med en mutation) och samma anrop med Dart SDK 3.13.5
+  på Linux. Flutter-testet körs bara i CI. Inte på en telefon.
+- 2026-12-03 – G23: ägaren sa ja till 0025 med alla rekommendationer
+  (K1, `shaid:3`, kopiering utan hemlighet, Debian 13, T0). 0025 är
+  "Accepted by owner". Serverns del av F32 är inskriven i `relay/DRIFT.md`
+  och `relay/README.md` (ej provad, G2). F33 väntar på kryptoexperten.
 - 2026-12-03 – F34, Min QR göms bakom upplåsning (ägarens beställning
   2026-12-03, punkt 2): `QrReveal` och `AppLock.confirm`, fem nya texter.
   Testerna är körda lokalt med Flutter 3.47.7 och i CI. Fingeravtryck,

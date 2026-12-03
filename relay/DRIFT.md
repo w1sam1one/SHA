@@ -7,8 +7,11 @@ Att sätta upp den första gången står i
 Claude hyr ingen server och hanterar inga lösenord eller nycklar
 (`CLAUDE.md`, "Aldrig"): stegen görs av ägaren.
 
-Inget här är provat på en riktig server (G2). Kommandona gäller Debian 13
-eller Ubuntu 24.04 och är **ej verifierade** där. Kommandona på servern körs
+Inget här är provat på en riktig server (G2). Kommandona gäller **Debian
+13** och är **ej verifierade** där. Välj Debian 13 och inte Ubuntu 24.04:
+Ubuntu 24.04 har OpenSSL 3.0, som inte klarar hybrid-TLS (X25519MLKEM768,
+ägarens beslut 2026-12-03 i
+[0025](../docs/decisions/0025-kvantresistens.md)). Kommandona på servern körs
 som root: skriv `sudo -i` först när du har loggat in som din vanliga
 användare.
 
@@ -44,8 +47,8 @@ användare.
    Står det `no`: `apt install systemd-timesyncd` och
    `timedatectl set-ntp true` (minimala avbildningar kan sakna tjänsten).
 6. **Loggar som kan innehålla IP-adresser:** SSH loggar inloggningar med
-   adress i journald (`journalctl -u ssh`), och på Ubuntu 24.04, och på
-   leverantörers Debian-avbildningar som har rsyslog, även i
+   adress i journald (`journalctl -u ssh`), och på leverantörers
+   avbildningar som har rsyslog även i
    `/var/log/auth.log` (kontrollera med `ls /var/log/auth.log
    /var/log/syslog`). Där finns din egen adress, men också adresser från
    okända som försöker logga in. De som använder appen syns inte där.
@@ -211,6 +214,14 @@ Kontrollera med `getent hosts relay.example.se` från din dator.
 4. Lägg nu in blocket för port 443 från `relay/README.md` (med din domän) i
    `/etc/nginx/sites-enabled/relay.conf`, och kör
    `nginx -t && systemctl reload nginx`.
+   Kontrollera sedan att hybrid-TLS fungerar (0025):
+   ```sh
+   openssl version
+   openssl s_client -groups X25519MLKEM768 -tls1_3 -connect relay.example.se:443 </dev/null 2>&1 | grep -i group
+   ```
+   `openssl version` ska vara 3.5 eller senare, och den andra raden ska
+   nämna X25519MLKEM768. Klagar `nginx -t` på `ssl_ecdh_curve`, är nginx
+   byggt mot en äldre OpenSSL: säg till innan du tar bort raden. Ej provat.
 5. Förnyelsen: certbot lägger själv in en timer. Låt certbot ladda om nginx
    efter en förnyelse, och prova med brandväggen som den är:
    ```sh
@@ -532,12 +543,15 @@ per sekund:
   är öppna samtidigt, och nätkortets och brandväggens arbete i kärnan
   syns inte i relayns CPU-tid. Med MTU 1 500 kan det bli något fler
   segment.
-- **Klienten är Go, inte appen.** dart:io (BoringSSL) kan skicka en annan
-  hälsning, använda X25519MLKEM768 (cirka 2 300 byte mer, mätt, och 1–30 % mer
-  CPU i relayn, räknat körning för körning från mätta medianer). Det är
-  inte kontrollerat. Att den inte återupptar sessioner med biljetter är
-  prövat (`test/chain/tls_resumption_test.dart`, dart:io på datorn, inte
-  på en telefon).
+- **Klienten är Go, inte appen.** dart:io (BoringSSL) skickar en annan
+  hälsning än Go. Den erbjuder i dag bara X25519, P-256 och P-384, inte
+  X25519MLKEM768 (provat 2026-12-03 med Dart 3.13.5, 0025, och låst i
+  `test/chain/tls_resumption_test.dart`). Appen kostar alltså som
+  `empty/tls-newconn`, tills Dart erbjuder X25519MLKEM768: då blir det
+  cirka 2 300 byte mer (mätt) och 1–30 % mer CPU i relayn (räknat körning
+  för körning från mätta medianer). Att den inte återupptar sessioner med
+  biljetter är prövat i samma testfil (dart:io på datorn, inte på en
+  telefon).
 - **Certifikatet:** en riktig kedja är större än testets.
 - **Andra program** körde på maskinen under mätningen (se "Maskinen").
 - **Lasten är inte jämn:** många som öppnar appen på morgonen ger toppar.

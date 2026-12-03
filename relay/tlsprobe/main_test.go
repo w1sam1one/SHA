@@ -79,3 +79,62 @@ func TestProbeWithoutResumption(t *testing.T) {
 		t.Fatalf("stats = %q, want %q", got, want)
 	}
 }
+
+// getWith makes one request on a new connection with the given key-exchange
+// groups, as a client that offers only those would.
+func getWith(t *testing.T, p *probe, groups []tls.CurveID, path string) string {
+	t.Helper()
+	roots := x509.NewCertPool()
+	if !roots.AppendCertsFromPEM(p.certPEM) {
+		t.Fatal("bad certificate")
+	}
+	tr := &http.Transport{
+		TLSClientConfig:   &tls.Config{RootCAs: roots, CurvePreferences: groups},
+		DisableKeepAlives: true,
+	}
+	defer tr.CloseIdleConnections()
+	resp, err := (&http.Client{Transport: tr}).Get(fmt.Sprintf("https://localhost:%d%s", p.port, path))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	body, err := io.ReadAll(resp.Body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(body)
+}
+
+// /groups lists the key-exchange groups that clients offered, in the order
+// the first client offered them, for the app's test of hybrid TLS (0025,
+// T0). The probe must report what the client really sends, or the app's
+// test would pass whatever the app does.
+func TestProbeReportsOfferedGroups(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		groups []tls.CurveID
+		want   string
+	}{
+		{"classical", []tls.CurveID{tls.X25519, tls.CurveP256, tls.CurveP384}, "groups=X25519,CurveP256,CurveP384"},
+		{"hybrid", []tls.CurveID{tls.X25519MLKEM768, tls.X25519}, "groups=X25519MLKEM768,X25519"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			p := startProbe(t, false)
+			getWith(t, p, tc.groups, mailbox)
+			if got := getWith(t, p, tc.groups, "/groups"); got != tc.want {
+				t.Fatalf("groups = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
+
+// A second client with other groups adds only the new ones, after the first
+// client's, so the app's test sees every group any request offered.
+func TestProbeGroupsAcrossClients(t *testing.T) {
+	p := startProbe(t, false)
+	getWith(t, p, []tls.CurveID{tls.X25519}, mailbox)
+	getWith(t, p, []tls.CurveID{tls.X25519MLKEM768, tls.X25519}, mailbox)
+	if got, want := getWith(t, p, []tls.CurveID{tls.X25519}, "/groups"), "groups=X25519,X25519MLKEM768"; got != want {
+		t.Fatalf("groups = %q, want %q", got, want)
+	}
+}
