@@ -139,12 +139,11 @@ PR:erna och att ägaren läser texterna i efterhand
   utanför Olm och QR-formatet `shaid:3`. Byggs först när kryptoexperten
   har godkänt det (G6, ägarens beslut 2026-12-03), märkt
   `OGRANSKAT (0025)`.
-
 - [ ] **F35 – Notiser utan Google** (0024 (N1), (R1), (B1)), efter G2.
   UnifiedPush med ntfy på samma VPS som relayn, och bara notisen "Nytt
-  meddelande". Byggs för ägarens egna
-  telefoner, märkt `OGRANSKAT (0024)`. Inga nya beroenden: går standarden
-  inte att läsa i original stannar Claude och frågar.
+  meddelande". Byggs för ägarens egna telefoner, märkt
+  `OGRANSKAT (0024)`. Inga nya beroenden: går standarden inte att läsa i
+  original stannar Claude och frågar.
 
 ### Grindar (bara ägaren)
 

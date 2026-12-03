@@ -18,12 +18,12 @@ G2, och ingen annan än ägaren får dem förrän kryptoexperten har svarat.
 
 ## Ägarens beslut (2026-12-03)
 
-Ägaren skrev i projektet 2026-12-03:
+Ägaren skrev i projektet 2026-12-03, kl. 09:54 UTC:
 
 > Ja till 0026, ja till 0025 och ja till 0024, med alla rekommendationer.
 > Jag mergar PR:en som ändrar "Målet" för notiser när du säger till.
 
-Och en minut senare, om vem som mergar:
+Och kl. 09:56 UTC, om vem som mergar:
 
 > Nej du har alltid tillit att merga själv
 
@@ -46,13 +46,17 @@ Svaren på frågorna under "Ägaren beslutar" blir då:
    under "Inställningar på servern". Ägaren installerar, och Claude
    hjälper steg för steg.
 10. **Ja** till meningen i "Målet". Den är inskriven i `CLAUDE.md` och
-    i 0002 i samma PR som de här besluten, ordagrant som förslaget
-    under rubriken om "Målet" nedan.
+    i samma PR som de här besluten, ordagrant som förslaget under
+    rubriken om "Målet" nedan. 0002 har samma ändring, med datum.
 11. **Ja** till texterna i appen.
 12. **Efter G2**, för ägarens egna telefoner, märkt `OGRANSKAT (0024)`.
 
 Inget av detta är byggt eller provat än. Allt under "Ej verifierat"
 gäller fortfarande och provas när det byggs.
+
+Resten av underlaget står kvar som det skrevs 2026-12-01, före beslutet.
+Där det står "förslag", "ägaren beslutar" eller att "Målet" säger "ingen
+push" beskriver texten läget då.
 
 ## Ägarens beställning (2026-12-01)
 
