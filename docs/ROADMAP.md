@@ -130,7 +130,7 @@ PR:erna och att ägaren läser texterna i efterhand
 - [ ] **F30 – Flytt till ny telefon** (0021), efter G20. Bara underlag nu.
 - [ ] **F32 – Hybrid-TLS mellan appen och relayn** (0025, del 2), efter
   G23 och G2: Debian 13 och `ssl_ecdh_curve X25519MLKEM768:X25519` i
-  nginx, skrivet i `relay/DRIFT.md`. I appen enligt ägarens val i 0025;
+  nginx, skrivet i `relay/README.md` och `relay/DRIFT.md`. I appen enligt ägarens val i 0025;
   Dart 3.13.5 erbjuder inte X25519MLKEM768 i dag.
 - [ ] **F33 – En hemlighet från mötet** (0025, del 1): ett yttre lager
   utanför Olm och QR-formatet `shaid:3`. Byggs först när kryptoexperten

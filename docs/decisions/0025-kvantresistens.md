@@ -17,7 +17,7 @@ kod, inga tester och inga beroenden ändras i den här PR:en.
   har godkänt den (ägarens beslut).
 - **(7) Hybrid-TLS (X25519MLKEM768) mellan appen och relayn.** Servern
   klarar det gratis om den kör Debian 13 (OpenSSL 3.5). Appen klarar det
-  inte i dag: Dart:s egen TLS erbjuder bara X25519, P-256 och P-384
+  inte i dag: Darts egen TLS erbjuder bara X25519, P-256 och P-384
   (provat i den här sessionen, se "Fakta"). Det går bara med en annan
   HTTP-klient i appen, alltså ett nytt beroende, eller genom att vänta på
   Dart. Ingen ny kryptografi i appen.
@@ -60,7 +60,7 @@ tråd). Hur NFC påverkar hemligheten står under "NFC" nedan.
 
 ### Kört i den här sessionen (2026-12-03, molnmiljön, inte på en telefon)
 
-- **Dart:s TLS-klient.** Dart SDK 3.13.5 (samma Dart som Flutter 3.47.7 i
+- **Darts TLS-klient.** Dart SDK 3.13.5 (samma Dart som Flutter 3.47.7 i
   CI, enligt Flutters releaselista; arkivets SHA-256 kontrollerat) på Linux
   x64. `HttpClient` med en `SecurityContext` mot en liten Go-server som
   skriver ut klientens hälsning:
@@ -180,8 +180,16 @@ till kryptoexperten. Det är en ny sammansättning av granskade delar
   och inspelad trafik faller Olm ändå. Lagret ger alltså ingen forward
   secrecy. Att byta nyckeln steg för steg vore en egen ratchet och ingår
   inte (fråga 45).
-- **Den som driver servern** ser samma metadata som i dag: brevlåde-ID,
-  tider och storlekar. Lagret skyddar bara innehållet.
+- **Den som driver servern** ser brevlåde-ID, tider och storlekar som i
+  dag. En sak blir bättre: Olm-typen och avsändarens identitetsnyckel i de
+  första meddelandena (typ 0, 0004 §4) hamnar under det yttre lagret, så
+  servern ser dem inte längre direkt, bara på storleken. Utan hemligheten
+  gäller det inte, så det är inte ett löfte för kontakter utan lagret.
+- **Två som skannar samma visning.** Skannar både B och Eva samma visade
+  kod, får båda samma `s_A`, och Eva kan öppna det yttre lagret i
+  riktningen B → A. "En ny hemlighet per visning" skyddar bara om varje
+  visning skannas av en person. Att koden bara syns medan man håller in
+  (ägarens punkt 2, egen tråd) hjälper.
 
 ## Förslaget
 
@@ -218,8 +226,12 @@ nyckel A → B = HKDF-SHA256(
 - **B tar emot** och vet inte säkert vilken av sina visade koder A
   skannade. B provar sina sparade, ännu obundna hemligheter, en i taget.
   Den som fungerar binds till kontakten A, och resten ligger kvar för
-  andra möten. Det blir högst lika många försök som sparade
-  engångsnycklar, i praktiken några få.
+  andra möten. Det blir högst lika många försök som sparade, obundna
+  hemligheter. Vid vanlig användning är det några få, men taket är detsamma
+  som för engångsnycklarna: upp till 5 000, städade efter 30 dagar (0004
+  §8). Förslaget är ett eget, lägre tak, till exempel de 20 senaste
+  visningarna, så att ett paket som inte går att öppna inte kostar tusentals
+  försök (fråga 46).
 - **Den som mött båda** (ägarens krav): Eva som träffade A förra veckan
   såg en annan `s_A` än den B såg. Hon kan inte räkna fram nyckeln mellan
   A och B. ✓
@@ -248,8 +260,13 @@ Fråga 41 till kryptoexperten.
 - **Olm-typen** flyttas in under det yttre lagret. Servern ser den då
   inte direkt, men den syns fortfarande på storleken (0004 §4).
 - **28 byte mer per paket** (12 nonce + 16 tagg). Utfyllnaden i 0004 §4
-  sker inuti Olm som i dag, så alla paket växer lika mycket. Relayns tak
-  på 65 581 byte räcker (0004, "Utgångsläge").
+  sker inuti Olm som i dag, så alla paket växer lika mycket. **Relayns
+  tak måste höjas:** i dag är det 65 712 byte, precis det största paketet
+  i version 3 (`relay/limits.go`, 0004 §5). Version 4 blir som störst
+  65 740 byte. `maxPacketSize` i relayn, `client_max_body_size` och
+  `client_body_buffer_size` i nginx (`relay/README.md`) och relayns test
+  för gränsen (65 740 tas emot, 65 741 avvisas) ändras i samma PR som
+  version 4.
 - **Slumpad nonce på 12 byte** med samma nyckel: AES-GCM tål ungefär 2³²
   meddelanden per nyckel med slumpade nonces. En kontakt skickar långt
   färre. Fråga 44.
@@ -293,11 +310,15 @@ Fråga 41 till kryptoexperten.
 - **Hemligheten är det enda hemliga i koden.** I dag innehåller koden
   bara offentliga nycklar ("inget hemligt", 0004 §1, och meningen om den
   offentliga nyckeln i butikstexterna och integritetspolicyn, godkänd
-  2026-11-30). Med `shaid:3` blir det fel. Två följder:
+  2026-11-30). Med `shaid:3` blir det fel. Tre följder:
   - **"Kopiera koden"** och **"Ange kod manuellt"** i debug-bygget
     (testprotokollet 3.6) lägger hemligheten i urklipp. Förslag: debug-
     bygget visar `shaid:3` utan hemligheten när den kopieras, och en sådan
     kontakt får inget yttre lager.
+  - **Butikstexterna och integritetspolicyn** säger att QR-koden bara har
+    en offentlig nyckel (`docs/butikstexter.md`, `docs/integritetspolicy.md`).
+    Den meningen ändras, liksom det om vad servern ser i typ 0 (se "Vad
+    lagret inte klarar").
   - **Texterna** om QR-koden ses över (texter i appen, butikstexter och
     integritetspolicy) när det byggs. Ägaren läser dem i efterhand
     (`CLAUDE.md`, beslut 5).
@@ -321,9 +342,16 @@ I dag är det bara ägaren som har appen, med kontakter i formatet
     adresseringsnyckeln är samma som förut, sparar appen hemligheten och
     skickar från då bara version 4. I dag ger det "redan kontakt"
     (`scan_screen.dart:92`), så den delen ändras.
-  - **Ingen nedgradering:** när en kontakt har en hemlighet godtar appen
-    bara version 4 från den. Ett paket i version 3 från den kontakten
-    kastas, så att en angripare inte kan ta bort lagret.
+  - **Ingen nedgradering:** varje kontakt har två hemligheter, den
+    andras (som man skickar med) och den egna (som man tar emot med). Den
+    egna binds till kontakten först när ett paket i version 4 från den
+    har gått att öppna. Från då godtar appen bara version 4 från den
+    kontakten och kastar version 3. Innan dess tas version 3 emot som i
+    dag, annars försvinner meddelanden från den som ännu inte har skannat
+    den nya koden.
+  - En angripare på nätet kan inte göra om ett paket i version 4 till
+    version 3 utan nyckeln. Regeln skyddar mest mot att en kontakt, eller
+    en äldre app, fortsätter att skicka utan lagret.
 - **(K2) Ta bort dem,** och be båda mötas igen.
   - Enklast i koden, men alla gamla chattar försvinner.
 - **(K3) Skicka en ny hemlighet inuti Olm.** Rekommenderas inte: den som
@@ -342,8 +370,9 @@ appen inte är utdelad.
   läsa"). Det skulle kräva ett ändrat bibliotek.
 - **ML-KEM i QR-koden** (en kvantsäker offentlig nyckel i stället för en
   hemlighet). Den som fotograferar koden skulle då inte få något hemligt.
-  Men en ML-KEM-768-nyckel är 1 184 byte, alltså en QR-kod på cirka 1 600
-  tecken, och det finns inget granskat ML-KEM i appen i dag (`cryptography`
+  Men en ML-KEM-768-nyckel är 1 184 byte, alltså cirka 1 600 tecken. Det
+  ryms inte i någon QR-kod med felkorrigering H (största, version 40, tar
+  1 273 byte), och det finns inget granskat ML-KEM i appen i dag (`cryptography`
   2.9.0 har det inte, ej kontrollerat i detalj). Det vore ett nytt
   beroende och ett nytt protokoll. Nämns som fråga 47.
 - **Ett annat protokoll än Olm** med kvantsäker nyckelutväxling (till
@@ -357,8 +386,9 @@ NFC vid mötet har ett eget underlag (0026). Det som gäller hemligheten:
 - **NFC bär exakt samma text som QR-koden.** Med `shaid:3` innehåller den
   hemligheten.
 - **Avlyssning.** NFC-trafik kan fångas på längre avstånd än de få
-  centimeter som behövs för att läsa, enligt 0026 upp till några meter
-  med en särskild antenn. Den som lyssnar får båda telefonernas
+  centimeter som behövs för att läsa, med en särskild antenn upp till
+  några meter (uppgiften kommer från underlaget om NFC, 0026, som skrivs i
+  en annan tråd, och är inte kontrollerad här). Den som lyssnar får båda telefonernas
   hemligheter, alltså båda riktningarna. Med QR måste den som vill ha
   hemligheten se skärmen, med NFC räcker det att vara i närheten med rätt
   utrustning och att ingen märker något. Mot den personen ger lagret då
@@ -392,7 +422,8 @@ Samma frågor står i `docs/granskning/fragor.md` (40–49).
     exempel några siffror ur en hash av den, eller räcker det att det
     första meddelandet inte går att öppna?
 43. **HKDF och associerad data.** Är `info` = etikett ‖ båda
-    Olm-identitetsnycklarna, med tomt salt, rätt? Räcker version ‖
+    Olm-identitetsnycklarna, med tomt salt, rätt? Ska
+    adresseringsnycklarna också ingå? Räcker version ‖
     brevlåde-ID som associerad data, och löser det frågan om huvudet i
     0004 §5?
 44. **Nonce.** Slumpad nonce på 12 byte med en statisk nyckel per
@@ -403,9 +434,10 @@ Samma frågor står i `docs/granskning/fragor.md` (40–49).
     tid? Ett sätt att byta den steg för steg vore en egen ratchet och är
     inte föreslaget.
 46. **Prova flera hemligheter.** Mottagaren provar sina obundna
-    hemligheter i tur. AES-GCM binder inte nyckeln, så ett paket kan i
-    teorin gå att öppna med flera nycklar. Är det ett problem här, där
-    angriparen inte vet nycklarna, eller behövs en nyckelbindning?
+    hemligheter i tur och ordning, högst ett tak (förslag: 20). AES-GCM
+    binder inte nyckeln, så ett paket kan i teorin gå att öppna med flera
+    nycklar. Är det ett problem här, där angriparen inte vet nycklarna,
+    eller behövs en nyckelbindning? Är taket rimligt?
 47. **ML-KEM i stället.** Är en ML-KEM-nyckel i QR-koden (eller utbytt
     vid mötet på annat sätt) värd den större koden och ett nytt bibliotek,
     eftersom den skyddar också mot den som fotograferar?
@@ -443,17 +475,16 @@ inte kryptoexperten, men ett nytt beroende i appen kräver ägarens beslut
 
 - **Debian 13**, inte Ubuntu 24.04. Debian 13 har OpenSSL 3.5, Ubuntu
   24.04 har 3.0.13, som inte kan X25519MLKEM768.
-- **I nginx**, i `relay.conf` (förslag till `relay/DRIFT.md`, avsnitt 3):
+- **I nginx**, i blocket för relayn i `relay/README.md` (som DRIFT.md
+  avsnitt 3 hänvisar till), en rad till:
 
   ```nginx
-  ssl_protocols TLSv1.3;
   ssl_ecdh_curve X25519MLKEM768:X25519;
   ```
 
-  X25519 står kvar, så att appen fungerar som i dag. `ssl_protocols
-  TLSv1.3` ändrar ingenting för appen, som redan använder TLS 1.3
-  (provat ovan och i `test/chain/tls_resumption_test.dart`), men ska
-  kontrolleras mot DRIFT.md innan det skrivs in.
+  X25519 står kvar, så att appen fungerar som i dag. Blocket har i dag
+  `ssl_protocols TLSv1.2 TLSv1.3;`. Att ta bort TLS 1.2 är ett eget val,
+  utanför ägarens beställning, och föreslås inte här.
 - **Prova på servern:**
 
   ```sh
@@ -469,7 +500,7 @@ inte kryptoexperten, men ett nytt beroende i appen kräver ägarens beslut
 
 ## Appen
 
-Dart:s egen TLS kan inte (se "Fakta"). Alternativen:
+Darts egen TLS kan inte (se "Fakta"). Alternativen:
 
 - **(T0) Vänta på Dart** (rekommenderas nu).
   - Servern är redo från G2, och appen får det utan ändring den dag Dart
@@ -516,11 +547,13 @@ sessioner, och skriver resultatet här.
   `contact_code.dart` (`shaid:3`, 200 tecken), kontakterna och valvet
   (hemligheten per kontakt och per visad engångsnyckel), skanningen
   (uppgradering av en befintlig kontakt), testprotokollet (avsnitt 3),
-  0004 §1 och §5, `docs/granskning/ogranskat.md`, och texterna om
+  0004 §1 och §5, `docs/granskning/ogranskat.md`, relayns tak
+  (`relay/limits.go`, `relay/README.md` och testet för gränsen), och texterna om
   QR-koden. Tester först: samma nyckel på båda sidor, olika per riktning,
   ny hemlighet per visning, version 3 kastas från en kontakt med
-  hemlighet, fel hemlighet ger inget klartext, och en mutation per regel.
-- **(7), vid G2:** `relay/DRIFT.md` (Debian 13, raden i nginx, provet).
+  hemlighet, fel hemlighet ger ingen klartext, och en mutation per regel.
+- **(7), vid G2:** `relay/README.md` (raden i nginx) och `relay/DRIFT.md`
+  (Debian 13, provet).
   Med (T0): testet av klientens grupper.
 
 ## Ägaren beslutar

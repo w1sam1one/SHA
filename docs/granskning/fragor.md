@@ -201,7 +201,8 @@ byggs före kryptoexpertens svar.
     exempel några siffror ur en hash av den, eller räcker det att det
     första meddelandet inte går att öppna?
 43. **HKDF och associerad data.** Är `info` = etikett ‖ båda
-    Olm-identitetsnycklarna, med tomt salt, rätt? Räcker version ‖
+    Olm-identitetsnycklarna, med tomt salt, rätt? Ska
+    adresseringsnycklarna också ingå? Räcker version ‖
     brevlåde-ID som associerad data, och löser det frågan om huvudet i
     0004 §5?
 44. **Nonce.** Slumpad nonce på 12 byte med en statisk nyckel per
@@ -212,9 +213,10 @@ byggs före kryptoexpertens svar.
     tid? Ett sätt att byta den steg för steg vore en egen ratchet och är
     inte föreslaget.
 46. **Prova flera hemligheter.** Mottagaren provar sina obundna
-    hemligheter i tur. AES-GCM binder inte nyckeln, så ett paket kan i
-    teorin gå att öppna med flera nycklar. Är det ett problem här, där
-    angriparen inte vet nycklarna, eller behövs en nyckelbindning?
+    hemligheter i tur och ordning, högst ett tak (förslag: 20). AES-GCM
+    binder inte nyckeln, så ett paket kan i teorin gå att öppna med flera
+    nycklar. Är det ett problem här, där angriparen inte vet nycklarna,
+    eller behövs en nyckelbindning? Är taket rimligt?
 47. **ML-KEM i stället.** Är en ML-KEM-nyckel i QR-koden (eller utbytt
     vid mötet på annat sätt) värd den större koden och ett nytt bibliotek,
     eftersom den skyddar också mot den som fotograferar?
