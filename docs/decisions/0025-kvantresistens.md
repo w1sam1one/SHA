@@ -381,28 +381,34 @@ appen inte är utdelad.
 
 ## NFC
 
-NFC vid mötet har ett eget underlag (0026). Det som gäller hemligheten:
+NFC vid mötet har ett eget underlag,
+[0026](0026-nfc-vid-motet.md), med ett avsnitt om hemligheten ("Hur det
+påverkar hemligheten i 0025"). Kort:
 
 - **NFC bär exakt samma text som QR-koden.** Med `shaid:3` innehåller den
   hemligheten.
-- **Avlyssning.** NFC-trafik kan fångas på längre avstånd än de få
-  centimeter som behövs för att läsa, med en särskild antenn upp till
-  några meter (uppgiften kommer från underlaget om NFC, 0026, som skrivs i
-  en annan tråd, och är inte kontrollerad här). Den som lyssnar får båda telefonernas
-  hemligheter, alltså båda riktningarna. Med QR måste den som vill ha
-  hemligheten se skärmen, med NFC räcker det att vara i närheten med rätt
-  utrustning och att ingen märker något. Mot den personen ger lagret då
-  inget skydd, och Olm är det enda skyddet, som i dag.
+- **Avlyssning.** NFC-trafik kan fångas längre bort än de få centimeter
+  som behövs för att läsa: 20–90 cm uppmätt för kortets svar, och 1–6,5 m
+  med egna antenner (0026, "Avlyssning", ej provat). Den som lyssnar får
+  båda koderna, alltså båda riktningarnas hemlighet. Med QR måste den som
+  vill ha hemligheten se skärmen; med NFC räcker en antenn i närheten,
+  och ingen märker något. Mot den personen ger lagret inget skydd, och Olm
+  är det enda skyddet, som i dag.
 - **Reläattack.** Någon för NFC-trafiken vidare mellan två telefoner som
   inte står bredvid varandra. Hemligheten passerar då genom angriparen.
-  Byts en nyckel märks det på kontrollkoden (20 siffror), om den jämförs.
-  Byts bara hemligheten märks det inte på kontrollkoden: meddelandena
-  kommer inte fram, eller angriparen kan öppna det yttre lagret men inte
-  Olm.
+  Byts en Olm-nyckel märks det på kontrollkoden (20 siffror), om den
+  jämförs. Byts bara hemligheten märks det inte på kontrollkoden:
+  meddelandena kommer inte fram, eller angriparen kan öppna det yttre
+  lagret men inte Olm.
 - **Slutsatsen:** med NFC är hemligheten bara så hemlig som "ingen
-  lyssnade inom några meter". Lagret tappar inte sitt skydd mot den som
-  bara spelar in internettrafik, men mot den som var på plats skyddar
-  det mindre än med QR. Det står som fråga 48 till kryptoexperten.
+  lyssnade inom några meter". Lagret skyddar fortfarande mot den som bara
+  spelar in internettrafik, men mot den som var på plats skyddar det
+  mindre än med QR.
+- **Vad 0026 föreslår:** bygg NFC nu med det QR-koden bär i dag, där inget
+  är hemligt. När 0025 är byggt väljs (a) NFC bär hemligheten, (b) NFC bär
+  den aldrig, eller (c) kryptoexperten avgör om ML-KEM ska användas i
+  stället. 0026 påpekar att ML-KEM ryms i ett NFC-byte, fast inte i en
+  QR-kod (se "Varför inte något annat"). Fråga 48 nedan.
 
 ## Frågor till kryptoexperten
 

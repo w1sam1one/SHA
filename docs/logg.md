@@ -12,6 +12,10 @@ Nyast först. En rad per paket eller körning som ändrar något.
   kryptoexperten i `fragor.md`, och paketen F32 och F33. Kört: Dart SDK
   3.13.5 (Flutter 3.47.7) på Linux erbjuder bara X25519, P-256 och P-384.
   Inget är byggt; inget provat på telefon eller server.
+- 2026-12-03 – Underlag 0026, NFC vid mötet (G24, "Proposed – owner
+  decides"): samma text som QR-koden över HCE och läsarläge, bara på i
+  högst 60 s efter upplåsning, förslag att kontrollkoden förblir obligatorisk, avlyssning,
+  reläattacker och hemligheten i 0025. Inget byggt.
 - 2026-12-01 – `CLAUDE.md`, "Ägarens beslut" 4–6: Claude mergar också
   PR:er som skriver in ägarens egna beslut i Målet, Ägarens beslut eller
   Aldrig, och PR:er med nya texter i appen. Inte det som står sist under
