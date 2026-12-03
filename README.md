@@ -131,8 +131,8 @@ Texten fylls ut till fem fasta storlekar innan Olm krypterar den. Detaljer i
 - `allowBackup="false"` och `data_extraction_rules.xml` – ingen moln-backup
   eller enhetsöverföring.
 - `FLAG_SECURE` – inga skärmdumpar eller förhandsvisning i "senaste appar".
-- Release-bygget begär `CAMERA`, `INTERNET`, `USE_BIOMETRIC` och
-  `RECORD_AUDIO`, inget annat i appens eget manifest.
+- Release-bygget begär `CAMERA`, `INTERNET`, `USE_BIOMETRIC`,
+  `RECORD_AUDIO` och `NFC`, inget annat i appens eget manifest.
   - `CAMERA` behövs bara för att skanna QR-koder.
   - `INTERNET` behövs bara för servern som du själv ställer in under
     Inställningar (P6, 0002). Appen lämnar och hämtar krypterade paket där,
@@ -146,6 +146,10 @@ Texten fylls ut till fem fasta storlekar innan Olm krypterar den. Detaljer i
   - `RECORD_AUDIO` behövs bara för röstmeddelanden (F27, 0018). Android
     frågar första gången du spelar in. Ljudet görs om i minnet och sparas
     och skickas bara krypterat. Skannern spelar inte in något ljud.
+  - `NFC` behövs bara för "Håll ihop telefonerna" vid mötet (F31, 0026).
+    NFC är på först efter telefonens lås, bara medan sidan är öppen, och av
+    efter ett byte eller 60 sekunder. Det som skickas är samma offentliga
+    text som i QR-koden. Android frågar inget om den behörigheten.
 - Typsnitten (Manrope, JetBrains Mono, SIL OFL) är inbäddade i `assets/fonts/`,
   så appen hämtar inga typsnitt från nätet.
 

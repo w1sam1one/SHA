@@ -9,6 +9,7 @@ import io.flutter.plugin.common.MethodChannel
 import se.sha.sha.app.AppSignatureChannel
 import se.sha.sha.keystore.KeystoreChannel
 import se.sha.sha.lock.AppLockChannel
+import se.sha.sha.nfc.NfcChannel
 import se.sha.sha.profile.ProfileImageChannel
 import se.sha.sha.voice.VoiceChannel
 
@@ -16,6 +17,7 @@ class MainActivity : FlutterActivity() {
     private var appLock: AppLockChannel? = null
     private var profileImage: ProfileImageChannel? = null
     private var voice: VoiceChannel? = null
+    private var nfc: NfcChannel? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -49,6 +51,13 @@ class MainActivity : FlutterActivity() {
         val recorder = VoiceChannel(this, voiceChannel)
         voice = recorder
         voiceChannel.setMethodCallHandler(recorder)
+        // NFC at the meeting (0026) needs the activity for reader mode. It
+        // is never on from an earlier run.
+        NfcChannel.disableService(applicationContext)
+        val nfcChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, NfcChannel.NAME)
+        val meeting = NfcChannel(this, nfcChannel)
+        nfc = meeting
+        nfcChannel.setMethodCallHandler(meeting)
     }
 
     override fun onResume() {
@@ -58,8 +67,10 @@ class MainActivity : FlutterActivity() {
 
     // A recording is thrown away when the app is no longer in front
     // (0018 (B1)).
+    // NFC is turned off too (0026): only on while the page is in front.
     override fun onPause() {
         voice?.discard()
+        nfc?.onPause()
         super.onPause()
     }
 

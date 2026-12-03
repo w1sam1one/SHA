@@ -15,6 +15,14 @@
          is encoded in memory and is saved and sent only encrypted. The QR
          scanner records no sound (enableAudio: false in qr_camera.dart). -->
     <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+    <!-- Only for NFC at the meeting (F31, 0026): on only after the phone's
+         lock is given, while the meeting page is in front, and off after an
+         exchange or 60 seconds. It carries the same public text as the QR
+         code. A normal permission: Android asks nothing. -->
+    <uses-permission android:name="android.permission.NFC"/>
+    <!-- A phone without NFC can still install the app, and uses QR. -->
+    <uses-feature android:name="android.hardware.nfc" android:required="false"/>
+    <uses-feature android:name="android.hardware.nfc.hce" android:required="false"/>
     <!-- A phone without a microphone can still install the app. -->
     <uses-feature android:name="android.hardware.microphone" android:required="false"/>
     <uses-feature android:name="android.hardware.camera" android:required="false"/>
@@ -72,6 +80,24 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <!-- NFC at the meeting (F31, 0026): this phone as a card (HCE).
+             Disabled here; NfcChannel.kt enables it only while the meeting
+             page has NFC on, and disables it again when the app starts.
+             Exported because the phone's NFC service binds to it, and only
+             that service can (BIND_NFC_SERVICE). requireDeviceUnlock is in
+             res/xml/nfc_card_service.xml (test/security/nfc_test.dart). -->
+        <service
+            android:name="se.sha.sha.nfc.NfcCardService"
+            android:enabled="false"
+            android:exported="true"
+            android:permission="android.permission.BIND_NFC_SERVICE">
+            <intent-filter>
+                <action android:name="android.nfc.cardemulation.action.HOST_APDU_SERVICE"/>
+            </intent-filter>
+            <meta-data
+                android:name="android.nfc.cardemulation.host_apdu_service"
+                android:resource="@xml/nfc_card_service"/>
+        </service>
         <!-- androidx.profileinstaller (pulled in by AndroidX) adds an exported
              receiver that installs baseline profiles when a developer sends
              a broadcast with adb. The app needs no such profile, and the only

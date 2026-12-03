@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- NFC at the meeting (F31, 0026): SHA's own AID in the proprietary range
+     (first nibble F), "SHA" and version 1, the same as NfcFrame.aid in
+     lib/features/qr/nfc_protocol.dart. The service answers only on an
+     unlocked phone with the screen on (test/security/nfc_test.dart). -->
+<host-apdu-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/nfc_service"
+    android:requireDeviceUnlock="true">
+    <aid-group android:description="@string/nfc_service" android:category="other">
+        <aid-filter android:name="F053484101"/>
+    </aid-group>
+</host-apdu-service>

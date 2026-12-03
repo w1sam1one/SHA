@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Shown by Android in its list of NFC services (0026). -->
+    <string name="nfc_service">SHA – möte</string>
+</resources>

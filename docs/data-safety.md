@@ -81,6 +81,12 @@ avinstallation allt.
   till exempel fingeravtryck, PIN-kod eller mönster; appen får bara veta ja
   eller nej, och
   inget sparas (`android/app/src/main/kotlin/se/sha/sha/lock/AppLockChannel.kt`).
+- `NFC` (0026): bara för "Håll ihop telefonerna" vid mötet. På först
+  efter telefonens lås, bara medan sidan är öppen och appen syns, och av
+  efter ett byte eller 60 sekunder. Det som skickas är samma offentliga
+  text som QR-koden; inget sparas om den andra förrän användaren har
+  bekräftat kontrollkoden
+  (`android/app/src/main/kotlin/se/sha/sha/nfc/`, `lib/features/qr/nfc_meeting.dart`).
 - `INTERNET`: i appens egen kod bara för servern
   (`android/app/src/main/AndroidManifest.xml`). Behörigheten gäller hela
   appen, även biblioteken (se CameraX och media3 ovan).
@@ -88,7 +94,7 @@ avinstallation allt.
   `READ_EXTERNAL_STORAGE` och `ACCESS_NETWORK_STATE`) tas bort ur
   manifestet. Kamerapluginen lägger också till `RECORD_AUDIO`, som appen
   nu begär själv. CI kontrollerar att release-manifestet bara begär `CAMERA`,
-  `INTERNET`, `USE_BIOMETRIC`, `RECORD_AUDIO` och androidx.core:s interna
+  `INTERNET`, `USE_BIOMETRIC`, `RECORD_AUDIO`, `NFC` och androidx.core:s interna
   `io.github.w1sam1one.sha.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`
   (`.github/scripts/check-manifest.py`, `docs/release.md`, punkt 0).
 

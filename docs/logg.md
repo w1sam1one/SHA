@@ -5,6 +5,11 @@ Loggen över paket och körningar, flyttad hit ur
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-12-03 – F31 del 1 (0026, NFC vid mötet): ägarens ja inskrivet i
+  0026 (G24 klar). Ramen och mötet i Dart med en ny kod för varje försök,
+  HCE-tjänsten och läsarläget i Kotlin, behörigheten `NFC` och den skyddade
+  tjänsten i manifestet och manifestkontrollen. Märkt `OGRANSKAT (0026)`,
+  frågorna 50–53. Ingen knapp än.
 - 2026-12-03 – F34, Min QR göms bakom upplåsning (ägarens beställning
   2026-12-03, punkt 2): `QrReveal` och `AppLock.confirm`, fem nya texter.
   Testerna är körda lokalt med Flutter 3.47.7 och i CI. Fingeravtryck,

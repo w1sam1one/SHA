@@ -225,3 +225,25 @@ byggs före kryptoexpertens svar.
     appen säga något om det?
 49. **Lagringen.** Hemligheten ligger i samma valv som Olm-tillståndet
     (0005). Räcker det, eller ska den skyddas på annat sätt?
+
+## Från 0026, NFC vid mötet (F31)
+
+Byggt märkt `OGRANSKAT (0026)`: `lib/features/qr/nfc_protocol.dart`,
+`lib/features/qr/nfc_meeting.dart` och `android/.../nfc/`. Det som skickas
+är samma offentliga text som QR-koden, och kontrollkoden jämförs som vid
+QR. Se `ogranskat.md`, "0026".
+
+50. **Kontrollkoden vid NFC.** En mellanhand som reläar kan se båda
+    telefonernas nycklar innan hon väljer sina egna, och behöver då nära
+    2^33 försök för att få samma 20 siffror. Räcker det med en ny kod för
+    varje försök och en tidsgräns på 60 s, eller behövs något mer? Svaret
+    ska vara ett granskat sätt; underlaget föreslår inget eget.
+51. **Adresseringsnyckeln.** Kontrollkoden omfattar den inte (0004 §3).
+    En mellanhand över NFC kan byta bara adresseringsnyckeln utan att
+    koden ändras. Väger det tyngre med NFC än med QR?
+52. **Hemligheten i 0025 över NFC.** Ska NFC bära samma hemlighet som
+    QR-koden (a), aldrig bära den (b), eller ska 0025 byta hemligheten på
+    ett sätt som inte kan avlyssnas (c)? Se 0026, "Hur det påverkar
+    hemligheten i 0025".
+53. **Spår vid mötet.** Är det godtagbart att den som avlyssnar NFC ser
+    vilka två identitetsnycklar som möttes, när och var?

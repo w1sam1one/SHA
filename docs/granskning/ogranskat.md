@@ -562,6 +562,32 @@ annat ändras. Märkt `OGRANSKAT (G15)`.
     Orbot, och hur lång tid ett anrop tar. Testerna kör mot en låtsad
     proxy i Dart.
 
+## 0026 – NFC vid mötet (F31)
+
+- **Valt (ägaren 2026-12-03):** samma text som QR-koden byts över NFC, åt
+  båda håll i en beröring: den ena telefonen läser (läsarläge), den andra
+  svarar som kort (HCE). Tre kommandon: `SELECT` med SHAs AID, `EXCHANGE`
+  med läsarens kod (kortet svarar med sin), och `DONE`. Först efter `DONE`
+  visar båda samma ark som vid QR, och kontrollkoden är obligatorisk.
+  - En ny kod (ny engångsnyckel) för varje försök: har telefonens kod gått
+    ut i ett försök som inte blev klart, skickas den aldrig igen.
+  - NFC är på bara efter upplåsning, medan sidan syns, och av efter bytet,
+    efter 60 s eller när appen går till bakgrunden. Tjänsten är avstängd i
+    manifestet och svarar "finns inte" (`6A82`) utan ett öppet möte.
+  - Ingen kryptografi i Kotlin, bara bytes.
+- **Var:**
+  - `lib/features/qr/nfc_protocol.dart` (ramen, `NfcCard`)
+  - `lib/features/qr/nfc_meeting.dart` (`NfcMeeting`, ny kod per försök)
+  - `android/app/src/main/kotlin/se/sha/sha/nfc/NfcChannel.kt`,
+    `NfcCardService.kt`, `res/xml/nfc_card_service.xml`
+  - testerna `test/features/nfc_meeting_test.dart` och
+    `test/security/nfc_test.dart`
+- **Granska:** frågorna 50–53 i `fragor.md`: om 20 siffror räcker när en
+  mellanhand kan se båda nycklarna först, adresseringsnyckeln, hemligheten
+  i 0025 över NFC, och spåren vid mötet.
+- **Ej verifierat:** bytet mellan två riktiga telefoner (CI kan inte prova
+  NFC).
+
 ## Byggs inte i prototypen, men står i listan sist i 0004
 
 - §4 alternativ C (utfyllnad utanför Olm).
