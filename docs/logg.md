@@ -5,6 +5,10 @@ Loggen över paket och körningar, flyttad hit ur
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-12-03 – F31 del 2 (0026): knappen "Håll ihop telefonerna" på Min
+  QR efter telefonens lås, sidan med nedräkning, samma ark och kontrollkod
+  som vid QR, texterna och testprotokollet 3.5d–3.5i. F31 klart och i
+  arkivet; bytet mellan riktiga telefoner är ej verifierat.
 - 2026-12-03 – F31 del 1 (0026, NFC vid mötet): ägarens ja inskrivet i
   0026 (G24 klar). Ramen och mötet i Dart med en ny kod för varje försök,
   HCE-tjänsten och läsarläget i Kotlin, behörigheten `NFC` och den skyddade

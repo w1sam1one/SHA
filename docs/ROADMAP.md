@@ -127,14 +127,6 @@ PR:erna och att ägaren läser texterna i efterhand
   fynden från granskningen. Ägaren mergar PR:en först när kryptoexperten
   har godkänt 0020.
 - [ ] **F30 – Flytt till ny telefon** (0021), efter G20. Bara underlag nu.
-- [ ] **F31 – NFC vid mötet** ([0026](decisions/0026-nfc-vid-motet.md)),
-  ägaren sa ja 2026-12-03 (G24). Byggs i två delar, märkt
-  `OGRANSKAT (0026)`, med frågorna 50–53 i `fragor.md`:
-  - del 1: ramen och mötet i Dart, HCE-tjänsten och läsarläget i Kotlin,
-    manifestet och manifestkontrollen. Ingen knapp än;
-  - del 2: knappen "Håll ihop telefonerna" efter upplåsningen
-    (`AppLock.confirm`), samma ark som vid QR, texterna och testet för två
-    telefoner i `docs/testprotokoll.md`.
 - [ ] **F32 – Hybrid-TLS mellan appen och relayn** (0025, del 2).
   Serverns del är inskriven i `relay/DRIFT.md` och `relay/README.md`
   (Debian 13, `ssl_ecdh_curve X25519MLKEM768:X25519`) och provas vid G2.

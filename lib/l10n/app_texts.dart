@@ -258,6 +258,18 @@ abstract class AppTexts {
   String get myQrShowForAWhile;
   String get myQrPromptTitle;
 
+  // NFC at the meeting (F31, 0026).
+  String get nfcHoldTogether;
+  String get nfcOnlyFaceToFace;
+  String get nfcPromptTitle;
+  String get nfcBackToBack;
+  String nfcSecondsLeft(int seconds);
+  String get nfcNotFound;
+  String get nfcOff;
+  String get nfcSettings;
+  String get nfcBroken;
+  String get nfcDone;
+
   // Scanning a contact's code.
   String get scanTitle;
   String get torch;

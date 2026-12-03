@@ -44,6 +44,12 @@ på telefonen; gör det sist.**
 | 3.5 | Öppna **Min QR**, gå till en annan flik och tillbaka, och jämför koderna | Koden är ny varje gång (en ny engångsnyckel). Ett nytt tryck på fliken som redan är vald ger ingen ny kod | |
 | 3.5b | **Min QR**: tryck **Lås upp för att visa** och lås upp. Håll in **Håll in för att visa**, släpp, och byt till en annan app och tillbaka | Koden syns inte före upplåsningen, syns bara medan du håller in och göms direkt när du släpper. Efter bytet av app måste du låsa upp igen | |
 | 3.5c | Med TalkBack på: **Min QR**, lås upp och dubbeltryck på **Håll in för att visa** | Koden syns i 10 sekunder och göms sedan | |
+| 3.5d | Båda har NFC påslaget. A och B: **Min QR** › **Håll ihop telefonerna**, lås upp, och håll telefonerna rygg mot rygg | Inom några sekunder visar båda arket med **samma** 20 siffror som vid QR. Lägg till båda. Skriv hur lång tid det tog | |
+| 3.5e | Som 3.5d, men dra isär telefonerna direkt när de har hittat varandra | "Bytet blev inte klart. Håll ihop telefonerna igen." Håll ihop igen: bytet går, med en ny kod | |
+| 3.5f | **Håll ihop telefonerna** och vänta 60 sekunder utan att hålla ihop | Sidan stängs: "Ingen telefon hittades. Försök igen eller visa QR-koden." | |
+| 3.5g | **Håll ihop telefonerna**, och byt till en annan app eller släck skärmen | Sidan stängs. Ett nytt tryck kräver upplåsning igen | |
+| 3.5h | Stäng av NFC i telefonens inställningar och tryck **Håll ihop telefonerna** | "NFC är avstängt …" med **Inställningar**, och ingen upplåsning | |
+| 3.5i | Med appen stängd, eller på **Kontakter**: håll ihop telefonerna | Inget händer i SHA (NFC är av) | |
 | 3.6 | Debug-bygget: **Min QR** › kopiera koden, sedan **Skanna** › **Ange kod manuellt (debug)** på samma telefon (en telefon kan inte skanna sin egen skärm) | "Det där är din egen kod." | |
 | 3.7 | Tycker du att texten "Kontrollera att …s telefon visar exakt samma 20 siffror" går att följa? | Båda telefonerna kan inte visa koden samtidigt (granskningen av P8). Skriv vad du tycker | |
 | 3.8 | B (som inte har någon adress än): öppna kontakten A | "Ingen server är inställd än …" visas | |

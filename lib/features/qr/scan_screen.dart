@@ -1,17 +1,10 @@
 import 'package:flutter/foundation.dart' show kDebugMode;
-import 'package:flutter/services.dart' show Uint8List;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/theme.dart';
-import '../../core/providers.dart';
-import '../../crypto/crypto.dart';
 import '../../l10n/app_texts.dart';
-import '../contacts/contacts_store.dart';
-import '../onboarding/identity_controller.dart';
-import '../transport/transport.dart';
-import 'add_contact_sheet.dart';
-import 'contact_code.dart';
+import 'met_contact.dart';
 import 'my_qr_screen.dart';
 import 'qr_camera.dart';
 
@@ -57,82 +50,13 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
     final t = AppTexts.of(context);
     setState(() => _busy = true);
     try {
-      final crypto = ref.read(cryptoServiceProvider);
-      final ScannedCode scanned;
-      try {
-        scanned = ContactCode.parse(raw);
-      } on ContactCodeException catch (e) {
-        _showError(t.contactCodeProblem(e.problem));
-        return;
-      }
-      final Uint8List ownOlmKey;
-      final Contact? existing;
-      try {
-        ownOlmKey = await crypto.olm.ensureAccount();
-        if (_sameKey(scanned.bundle.identityKey, ownOlmKey) ||
-            scanned.addressingKey == ref.read(ownIdentityProvider)) {
-          _showError(t.scanOwnCode);
-          return;
-        }
-        existing = await ref
-            .read(contactsProvider.notifier)
-            .byIdWhenReady(
-              _hex(await crypto.sha256(scanned.bundle.identityKey)),
-            );
-        if (existing != null) {
-          // The addressing key must be the saved one, as in addContact:
-          // otherwise the code is not this contact's.
-          if (existing.identity != scanned.addressingKey) {
-            _showError(t.scanMismatch(existing.name));
-            return;
-          }
-          // A new scan starts a new session, which is sent on at once
-          // (0006 (b)). The same QR display gives none (0004 §2).
-          await crypto.olm.startSession(scanned.bundle);
-          _showError(t.scanAlreadyContact(existing.name));
-          return;
-        }
-        // Derive once to reject invalid (e.g. low-order) addressing keys
-        // before the user is asked to trust them; destroyed straight away.
-        crypto.forget(await crypto.conversationKeys(scanned.addressingKey));
-      } on CryptoException catch (e) {
-        _showError(
-          e.kind == CryptoErrorKind.invalidInput
-              ? t.scanInvalidKey
-              : t.describeError(e),
-        );
-        return;
-      } catch (e) {
-        // Anything else, e.g. a saved contact that cannot be read: the user
-        // is told, not left with nothing (review of #85).
-        _showError(t.describeError(e));
-        return;
-      }
-      final code = await crypto.olm.verificationCode(
-        scanned.bundle.identityKey,
-      );
-      if (!mounted) return;
-      final accepted = await showAddContactSheet(
+      final contact = await addMetContact(
         context,
-        peer: scanned.addressingKey,
-        verificationCode: code,
-        incognitoKeyboard: ref.read(incognitoKeyboardProvider),
+        ref,
+        raw,
+        showError: _showError,
       );
-      if (accepted == null || !mounted) return;
-      final Contact contact;
-      try {
-        contact = await ref
-            .read(contactsProvider.notifier)
-            .addScanned(
-              bundle: scanned.bundle,
-              addressingKey: scanned.addressingKey,
-              name: accepted.name,
-              metAt: accepted.verifiedAt,
-            );
-      } on CryptoException catch (e) {
-        _showError(t.describeError(e));
-        return;
-      }
+      if (contact == null) return;
       if (!mounted) return;
       final messenger = ScaffoldMessenger.of(context);
       final screenReader = MediaQuery.accessibleNavigationOf(context);
@@ -329,14 +253,3 @@ class _ScanFrame extends StatelessWidget {
     );
   }
 }
-
-bool _sameKey(List<int> a, List<int> b) {
-  if (a.length != b.length) return false;
-  for (var i = 0; i < a.length; i++) {
-    if (a[i] != b[i]) return false;
-  }
-  return true;
-}
-
-String _hex(List<int> bytes) =>
-    bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();

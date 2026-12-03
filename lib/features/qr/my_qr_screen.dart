@@ -10,6 +10,7 @@ import '../../core/providers.dart';
 import '../../ui/hash_format.dart';
 import '../onboarding/identity_controller.dart';
 import 'contact_code.dart';
+import 'nfc_meet_screen.dart';
 import 'qr_reveal.dart';
 import 'scan_screen.dart';
 
@@ -138,6 +139,8 @@ class _MyQrScreenState extends ConsumerState<MyQrScreen> {
               ],
             ),
           ),
+          // NFC at the meeting (F31, 0026), when the phone has it.
+          const NfcMeetButton(),
           const SizedBox(height: 16),
           FilledButton.tonalIcon(
             style: FilledButton.styleFrom(

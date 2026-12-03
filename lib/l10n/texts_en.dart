@@ -343,6 +343,32 @@ final class EnTexts extends AppTexts {
   String get myQrPromptTitle => 'Show your QR code';
 
   @override
+  String get nfcHoldTogether => 'Hold the phones together';
+  @override
+  String get nfcOnlyFaceToFace =>
+      'Only hold your phone to the phone of the person in front of you.';
+  @override
+  String get nfcPromptTitle => 'Turn on NFC for the meeting';
+  @override
+  String get nfcBackToBack => 'Hold the phones back to back.';
+  @override
+  String nfcSecondsLeft(int seconds) => 'Turns off in $seconds s';
+  @override
+  String get nfcNotFound =>
+      'No phone was found. Try again or show the QR code.';
+  @override
+  String get nfcOff =>
+      "NFC is off. Turn it on in the phone's settings, "
+      'or show the QR code.';
+  @override
+  String get nfcSettings => 'Settings';
+  @override
+  String get nfcBroken =>
+      'The exchange did not finish. Hold the phones together again.';
+  @override
+  String get nfcDone => 'Done. Compare the code.';
+
+  @override
   String get scanTitle => 'Scan contact';
   @override
   String get torch => 'Flashlight';
