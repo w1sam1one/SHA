@@ -128,6 +128,18 @@ PR:erna och att ägaren läser texterna i efterhand
   fynden från granskningen. Ägaren mergar PR:en först när kryptoexperten
   har godkänt 0020.
 - [ ] **F30 – Flytt till ny telefon** (0021), efter G20. Bara underlag nu.
+- [ ] **F31 – NFC vid mötet** ([0026](decisions/0026-nfc-vid-motet.md)),
+  efter G24 och efter att QR-koden har gömts bakom upplåsning (ägarens
+  beställning 2026-12-03, punkt 2). Byggs märkt `OGRANSKAT (0026)` och
+  läggs i kryptoexpertens lista.
+- [ ] **F32 – Hybrid-TLS mellan appen och relayn** (0025, del 2), efter
+  G23 och G2: Debian 13 och `ssl_ecdh_curve X25519MLKEM768:X25519` i
+  nginx, skrivet i `relay/README.md` och `relay/DRIFT.md`. I appen enligt ägarens val i 0025;
+  Dart 3.13.5 erbjuder inte X25519MLKEM768 i dag.
+- [ ] **F33 – En hemlighet från mötet** (0025, del 1): ett yttre lager
+  utanför Olm och QR-formatet `shaid:3`. Byggs först när kryptoexperten
+  har godkänt det (G6, ägarens beslut 2026-12-03), märkt
+  `OGRANSKAT (0025)`.
 
 ### Grindar (bara ägaren)
 
@@ -141,6 +153,14 @@ PR:erna och att ägaren läser texterna i efterhand
   Förslaget släpper krav 4 i 0004 §3 mot servern för den som slår på
   notiser, och ändrar "ingen push" i "Målet". Kryptoexperten får frågorna
   32–39 i `docs/granskning/fragor.md` (G6).
+- **G24 – NFC vid mötet.** Ägaren beslutar 0026 (sex punkter), bland annat
+  om kontrollkoden ska vara obligatorisk vid NFC. Kryptoexperten får
+  frågorna i 0026 (G6), också om hemligheten i 0025 över NFC.
+- **G23 – Kvantresistens.** Ägaren valde 2026-12-03 en hemlighet från
+  mötet och hybrid-TLS, och beslutar underlaget
+  [0025](decisions/0025-kvantresistens.md) (sex frågor). Kryptoexperten
+  får frågorna 40–49 i `docs/granskning/fragor.md` (G6). Inget av F33
+  byggs före hens svar.
 
 ## Före första utdelning
 
@@ -276,4 +296,4 @@ och på hemsidan, och APK:ns SHA-256 i releasen och på hemsidan (0014,
 - Tor via en .onion-server (0019 (O0), eget underlag efter G2), och flera
   relays. Tor via Orbot är byggt (F28).
 - Gruppchattar.
-- Ett kvantsäkert lager (frågan till kryptoexperten i 0003).
+- Ett kvantsäkert lager: underlaget är 0025 (G23, F32 och F33).

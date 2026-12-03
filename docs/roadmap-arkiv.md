@@ -278,7 +278,7 @@ Det som pågår och är kvar står i `ROADMAP.md`, och loggen i
   Ej verifierat: allt med riktig Orbot och Tor (testprotokollet 5d,
   G3). Frågorna 29–31 i `docs/granskning/fragor.md` går till
   kryptoexperten (G6). .onion-servern får ett eget underlag efter G2.
-- [x] **F31 – Min QR göms bakom upplåsning** (ägarens beställning
+- [x] **F34 – Min QR göms bakom upplåsning** (ägarens beställning
   2026-12-03, punkt 2), **byggt 2026-12-03**. Koden syns inte förrän
   telefonens lås är givet (samma fråga som app-låset, 0011: fingeravtryck
   eller ansikte, telefonens PIN som reserv). Sedan bara medan "Håll in för

@@ -273,6 +273,8 @@ Bara beskrivning, ingen kod.
 
 ## Öppen fråga för kryptoexpert (implementera inte)
 
+Ett förslag finns sedan 2026-12-03 i [0025](0025-kvantresistens.md).
+
 Kan en slumpmässig gemensam hemlighet, utbytt i QR-koden vid det fysiska
 mötet, användas i ett **yttre AEAD-lager ovanpå Olm**? Syftet vore att
 skydda mot inspelning nu och avkryptering med kvantdator senare.
