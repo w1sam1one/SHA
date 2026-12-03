@@ -181,6 +181,21 @@ void main() {
     expect(nfc.starts, 2);
   });
 
+  testWidgets('an outcome while the page closes does not close Min QR too', (
+    tester,
+  ) async {
+    final (lock, nfc) = await pumpButton(tester);
+    await tapAndUnlock(tester, lock);
+    final listener = nfc.listener!;
+    await tester.tap(find.text('Avbryt'));
+    await tester.pump();
+    expect(nfc.stops, greaterThan(0), reason: 'NFC off at once');
+    listener.onStopped(NfcStop.timeout);
+    await tester.pumpAndSettle();
+    expect(backToBack, findsNothing);
+    expect(button, findsOneWidget, reason: 'the page under it is still there');
+  });
+
   testWidgets('a broken attempt says so and keeps NFC on', (tester) async {
     final (lock, nfc) = await pumpButton(tester);
     await tapAndUnlock(tester, lock);

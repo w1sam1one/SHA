@@ -32,6 +32,9 @@ final nfcCodeMakerProvider = Provider<Future<String> Function()>(
     final olm = ref.read(cryptoServiceProvider).olm;
     await olm.ensureAccount();
     final bundle = await olm.publishBundle();
+    // The same public code as QR, nothing more (0026, decision 4): when
+    // shaid:3 (0025) is built, its secret must not go over NFC until the
+    // crypto expert has answered question 52.
     return ContactCode.encode(bundle, ref.read(ownIdentityProvider));
   },
 );
@@ -174,7 +177,8 @@ class _NfcMeetScreenState extends ConsumerState<NfcMeetScreen> {
       return;
     }
     _tick?.cancel();
-    if (!mounted) return;
+    // Closing already (Avbryt or back): nothing more, and no second pop.
+    if (!mounted || _closing) return;
     switch (outcome) {
       case NfcExchanged(:final code):
         unawaited(
@@ -190,15 +194,28 @@ class _NfcMeetScreenState extends ConsumerState<NfcMeetScreen> {
           code,
           showError: (message) => _say(messenger, message),
         );
-        if (!mounted) return;
-        Navigator.of(context).pop();
+        if (!mounted || _closing) return;
+        _close();
         if (contact != null) _say(messenger, t.scanAdded(contact.name));
-      case NfcStopped(reason: NfcStop.timeout || NfcStop.failed):
+      case NfcStopped(reason: NfcStop.timeout):
         _say(messenger, t.nfcNotFound);
-        Navigator.of(context).pop();
+        _close();
+      case NfcStopped(reason: NfcStop.failed):
+        _say(messenger, t.describeError(StateError('nfc')));
+        _close();
       case NfcStopped(reason: NfcStop.background):
-        Navigator.of(context).pop();
+        _close();
     }
+  }
+
+  /// The page is closing: NFC off at once, not only when it is gone.
+  bool _closing = false;
+
+  void _close() {
+    if (_closing) return;
+    _closing = true;
+    unawaited(_meeting.cancel());
+    if (mounted) Navigator.of(context).pop();
   }
 
   static void _say(ScaffoldMessengerState messenger, String message) {
@@ -210,39 +227,51 @@ class _NfcMeetScreenState extends ConsumerState<NfcMeetScreen> {
   @override
   Widget build(BuildContext context) {
     final t = AppTexts.of(context);
-    return Scaffold(
-      appBar: AppBar(title: Text(t.nfcHoldTogether)),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(24, 32, 24, 24),
-        children: [
-          Icon(Icons.nfc_rounded, size: 96, color: context.sha.primary),
-          const SizedBox(height: 24),
-          Text(
-            _broken ? t.nfcBroken : t.nfcBackToBack,
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
-          ),
-          const SizedBox(height: 12),
-          Text(
-            t.nfcOnlyFaceToFace,
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 15, color: context.sha.textSecondary),
-          ),
-          const SizedBox(height: 24),
-          Text(
-            t.nfcSecondsLeft(_left),
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontFamily: ShaFonts.mono,
-              color: context.sha.textSecondary,
+    return PopScope(
+      // Back: NFC off at once, and no second pop from the outcome.
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop || _closing) return;
+        _closing = true;
+        unawaited(_meeting.cancel());
+      },
+      child: Scaffold(
+        appBar: AppBar(title: Text(t.nfcHoldTogether)),
+        body: ListView(
+          padding: const EdgeInsets.fromLTRB(24, 32, 24, 24),
+          children: [
+            Icon(Icons.nfc_rounded, size: 96, color: context.sha.primary),
+            const SizedBox(height: 24),
+            // Read out by TalkBack when it changes ("Bytet blev inte klart").
+            Semantics(
+              liveRegion: true,
+              child: Text(
+                _broken ? t.nfcBroken : t.nfcBackToBack,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
             ),
-          ),
-          const SizedBox(height: 32),
-          OutlinedButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: Text(t.cancel),
-          ),
-        ],
+            const SizedBox(height: 12),
+            Text(
+              t.nfcOnlyFaceToFace,
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 15, color: context.sha.textSecondary),
+            ),
+            const SizedBox(height: 24),
+            Text(
+              t.nfcSecondsLeft(_left),
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontFamily: ShaFonts.mono,
+                color: context.sha.textSecondary,
+              ),
+            ),
+            const SizedBox(height: 32),
+            OutlinedButton(onPressed: _close, child: Text(t.cancel)),
+          ],
+        ),
       ),
     );
   }
