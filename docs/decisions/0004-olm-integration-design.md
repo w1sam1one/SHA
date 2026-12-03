@@ -1095,4 +1095,6 @@ Det här lägger 0004 till:
    hanteras. I prototypen sparas hela tillståndet som en enda valvpost
    (0005).
 9. **Ett yttre AEAD-lager med en hemlighet från QR-koden** (öppen fråga i
-   0003): fortfarande öppen.
+   0003): fortfarande öppen. Förslag i
+   [0025](0025-kvantresistens.md), frågorna 40–49 i
+   `docs/granskning/fragor.md`.
