@@ -12,6 +12,8 @@
 // Runs dart:io on this computer, not on Android: the same BoringSSL code in
 // the Dart runtime, but not measured on a phone.
 //
+// The last test pins the key-exchange groups the app offers (0025, T0).
+//
 // Needs build/relay/tlsprobe (tool/build_relay.sh, or SHA_TLSPROBE_BIN).
 import 'dart:async';
 import 'dart:convert';
@@ -82,4 +84,30 @@ void main() {
       expect(stats, endsWith(name));
     });
   }
+
+  // 0025 (T0, owner's decision 2026-12-03): the app waits for Dart to offer
+  // hybrid TLS (X25519MLKEM768) instead of taking a new HTTP library. This
+  // test pins the key-exchange groups that the app's client offers today,
+  // so that the Flutter upgrade that changes them fails here. Then update
+  // the list below, F32 in docs/ROADMAP.md and 0025 ("Fakta"), and check
+  // that the relay (nginx, relay/README.md) picks X25519MLKEM768.
+  test('the app offers the key-exchange groups known in 0025', () async {
+    final (_, port, pem) = await startProbe([]);
+    final context = SecurityContext(withTrustedRoots: false)
+      ..setTrustedCertificatesBytes(utf8.encode(pem));
+    final server = Uri.parse('https://localhost:$port');
+    final client = HttpRelayClient(
+      server,
+      newClient: () => HttpClient(context: context),
+    );
+    expect(await client.fetch(Uint8List(16)), isEmpty);
+
+    final http = HttpClient(context: context);
+    addTearDown(() => http.close(force: true));
+    final response = await (await http.getUrl(server.replace(path: '/groups')))
+        .close();
+    final groups = await response.transform(utf8.decoder).join();
+    // Dart 3.13.5 (Flutter 3.47.7): no X25519MLKEM768 yet.
+    expect(groups, 'groups=X25519,CurveP256,CurveP384');
+  });
 }

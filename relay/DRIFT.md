@@ -47,8 +47,8 @@ användare.
    Står det `no`: `apt install systemd-timesyncd` och
    `timedatectl set-ntp true` (minimala avbildningar kan sakna tjänsten).
 6. **Loggar som kan innehålla IP-adresser:** SSH loggar inloggningar med
-   adress i journald (`journalctl -u ssh`), och på Ubuntu 24.04, och på
-   leverantörers Debian-avbildningar som har rsyslog, även i
+   adress i journald (`journalctl -u ssh`), och på leverantörers
+   avbildningar som har rsyslog även i
    `/var/log/auth.log` (kontrollera med `ls /var/log/auth.log
    /var/log/syslog`). Där finns din egen adress, men också adresser från
    okända som försöker logga in. De som använder appen syns inte där.
@@ -543,12 +543,15 @@ per sekund:
   är öppna samtidigt, och nätkortets och brandväggens arbete i kärnan
   syns inte i relayns CPU-tid. Med MTU 1 500 kan det bli något fler
   segment.
-- **Klienten är Go, inte appen.** dart:io (BoringSSL) kan skicka en annan
-  hälsning, använda X25519MLKEM768 (cirka 2 300 byte mer, mätt, och 1–30 % mer
-  CPU i relayn, räknat körning för körning från mätta medianer). Det är
-  inte kontrollerat. Att den inte återupptar sessioner med biljetter är
-  prövat (`test/chain/tls_resumption_test.dart`, dart:io på datorn, inte
-  på en telefon).
+- **Klienten är Go, inte appen.** dart:io (BoringSSL) skickar en annan
+  hälsning än Go. Den erbjuder i dag bara X25519, P-256 och P-384, inte
+  X25519MLKEM768 (provat 2026-12-03 med Dart 3.13.5, 0025, och låst i
+  `test/chain/tls_resumption_test.dart`). Appen kostar alltså som
+  `empty/tls-newconn`, tills Dart erbjuder X25519MLKEM768: då blir det
+  cirka 2 300 byte mer (mätt) och 1–30 % mer CPU i relayn (räknat körning
+  för körning från mätta medianer). Att den inte återupptar sessioner med
+  biljetter är prövat i samma testfil (dart:io på datorn, inte på en
+  telefon).
 - **Certifikatet:** en riktig kedja är större än testets.
 - **Andra program** körde på maskinen under mätningen (se "Maskinen").
 - **Lasten är inte jämn:** många som öppnar appen på morgonen ger toppar.
