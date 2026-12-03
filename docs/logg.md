@@ -5,6 +5,10 @@ Loggen över paket och körningar, flyttad hit ur
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-12-03 – G22: ägaren sa ja till 0024 (notiser utan Google) med
+  alla rekommendationer. Besluten står i underlaget, och bygget är
+  paketet F35, efter G2. Inget är byggt. Meningen om push i "Målet"
+  ligger i en egen PR som ägaren mergar.
 - 2026-12-03 – F34, Min QR göms bakom upplåsning (ägarens beställning
   2026-12-03, punkt 2): `QrReveal` och `AppLock.confirm`, fem nya texter.
   Testerna är körda lokalt med Flutter 3.47.7 och i CI. Fingeravtryck,

@@ -116,10 +116,9 @@ PR:erna och att ägaren läser texterna i efterhand
 ### Paket
 
 - [ ] **F17 – Inställningar.** Kvar:
-  - Notiser: väntar (0023 (D)). Underlaget om notiser utan Google är
-    skrivet ([0024](decisions/0024-notiser-utan-google.md), UnifiedPush
-    med ntfy på samma VPS) och väntar på ägaren (G22). Inget byggs före
-    beslutet, och förslaget är att bygga först efter G2;
+  - Notiser: beslutade 2026-12-03
+    ([0024](decisions/0024-notiser-utan-google.md), G22) och byggs i F35,
+    efter G2;
   - med flit inte: läskvitton, "skriver…", "senast online" och
     länkförhandsvisningar.
 - [ ] **F20 – Inbyggd serveradress i release-bygget**, som går att ändra
@@ -141,6 +140,13 @@ PR:erna och att ägaren läser texterna i efterhand
   har godkänt det (G6, ägarens beslut 2026-12-03), märkt
   `OGRANSKAT (0025)`.
 
+- [ ] **F35 – Notiser utan Google** (0024 (N1), (R1), (B1)), efter G2
+  och efter att "Målet" i `CLAUDE.md` har fått den nya meningen om push
+  (ägaren mergar den PR:en). UnifiedPush med ntfy på samma VPS som
+  relayn, och bara notisen "Nytt meddelande". Byggs för ägarens egna
+  telefoner, märkt `OGRANSKAT (0024)`. Inga nya beroenden: går standarden
+  inte att läsa i original stannar Claude och frågar.
+
 ### Grindar (bara ägaren)
 
 - **G18 – Kryptoexperten granskar 0020.** Inget av F29 byggs före den.
@@ -149,10 +155,10 @@ PR:erna och att ägaren läser texterna i efterhand
 - **G20 – Kryptoexperten granskar 0021**, när ägaren vill gå vidare med
   flytt till ny telefon (mål (G2)).
 - **G21 – Intervallen i `CLAUDE.md` och 0002. Klar 2026-12-01** (#126).
-- **G22 – Notiser utan Google.** Ägaren beslutar 0024 (tolv frågor).
-  Förslaget släpper krav 4 i 0004 §3 mot servern för den som slår på
-  notiser, och ändrar "ingen push" i "Målet". Kryptoexperten får frågorna
-  32–39 i `docs/granskning/fragor.md` (G6).
+- **G22 – Notiser utan Google. Klar 2026-12-03.** Ägaren sa ja till 0024
+  med alla rekommendationer. Kvar för ägaren: merga PR:en som ändrar
+  "ingen push" i "Målet". Kryptoexperten får frågorna 32–39 i
+  `docs/granskning/fragor.md` (G6).
 - **G24 – NFC vid mötet.** Ägaren beslutar 0026 (sex punkter), bland annat
   om kontrollkoden ska vara obligatorisk vid NFC. Kryptoexperten får
   frågorna i 0026 (G6), också om hemligheten i 0025 över NFC.
@@ -198,6 +204,10 @@ någon annan än ägaren (0003, 0004 §13):
 - Snabbläget i 0016 (F25c) släpper krav 4 i 0004 §3 mot servern: servern
   ser vilka brevlådor som hör ihop. Kryptoexperten tar ställning (0016,
   fråga 9), också till ordningen äldst först (fråga 10).
+- Om F35 är byggd: notiserna (0024) släpper krav 4 i 0004 §3 mot servern
+  för den som slår på dem, och servern ser telefonens IP-adress dygnet
+  runt. Kryptoexperten har svarat på frågorna 32–39 i `fragor.md`. Före
+  det får ingen annan än ägaren notiser.
 - Om F29 är byggd: introduktion via en vän (0020) är granskad (G18).
 - Raderingsregeln för gamla sessioner (0004 §2, F2) är granskad av
   kryptoexperten (G6). Den är byggd enligt (iv) i 0009 och märkt
