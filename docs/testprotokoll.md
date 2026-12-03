@@ -42,6 +42,8 @@ på telefonen; gör det sist.**
 | 3.3 | A: **Skanna**. B: **Min QR**. Skanna B:s kod | A visar **samma** 20 siffror som i 3.1 | |
 | 3.4 | A: skriv "B" › **Ja, lägg till** | B finns bland A:s kontakter | |
 | 3.5 | Öppna **Min QR**, gå till en annan flik och tillbaka, och jämför koderna | Koden är ny varje gång (en ny engångsnyckel). Ett nytt tryck på fliken som redan är vald ger ingen ny kod | |
+| 3.5b | **Min QR**: tryck **Lås upp för att visa** och lås upp. Håll in **Håll in för att visa**, släpp, och byt till en annan app och tillbaka | Koden syns inte före upplåsningen, syns bara medan du håller in och göms direkt när du släpper. Efter bytet av app måste du låsa upp igen | |
+| 3.5c | Med TalkBack på: **Min QR**, lås upp och dubbeltryck på **Håll in för att visa** | Koden syns i 10 sekunder och göms sedan | |
 | 3.6 | Debug-bygget: **Min QR** › kopiera koden, sedan **Skanna** › **Ange kod manuellt (debug)** på samma telefon (en telefon kan inte skanna sin egen skärm) | "Det där är din egen kod." | |
 | 3.7 | Tycker du att texten "Kontrollera att …s telefon visar exakt samma 20 siffror" går att följa? | Båda telefonerna kan inte visa koden samtidigt (granskningen av P8). Skriv vad du tycker | |
 | 3.8 | B (som inte har någon adress än): öppna kontakten A | "Ingen server är inställd än …" visas | |

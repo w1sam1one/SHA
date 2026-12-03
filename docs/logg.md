@@ -5,6 +5,10 @@ Loggen över paket och körningar, flyttad hit ur
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-12-03 – F34, Min QR göms bakom upplåsning (ägarens beställning
+  2026-12-03, punkt 2): `QrReveal` och `AppLock.confirm`, fem nya texter.
+  Testerna är körda lokalt med Flutter 3.47.7 och i CI. Fingeravtryck,
+  PIN-skärmen och TalkBack är inte provade på en telefon.
 - 2026-12-03 – Underlag 0025, kvantresistens (G23, "Proposed – owner
   decides"): (2) en hemlighet från mötet, ny vid varje visning, som ett
   yttre lager utanför Olm med QR-formatet `shaid:3`, och (7) hybrid-TLS

@@ -331,6 +331,16 @@ final class SvTexts extends AppTexts {
       'nycklar lämnar aldrig telefonen.';
   @override
   String get myQrScanOther => 'Skanna en kontakts kod';
+  @override
+  String get myQrHidden => 'Koden är dold';
+  @override
+  String get myQrUnlockToShow => 'Lås upp för att visa';
+  @override
+  String get myQrHoldToShow => 'Håll in för att visa';
+  @override
+  String get myQrShowForAWhile => 'visa koden i 10 sekunder';
+  @override
+  String get myQrPromptTitle => 'Visa din QR-kod';
 
   @override
   String get scanTitle => 'Skanna kontakt';

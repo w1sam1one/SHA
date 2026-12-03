@@ -19,6 +19,7 @@ import 'package:sha/l10n/texts_sv.dart';
 import '../support/in_memory_vault.dart';
 import '../support/no_screen_lock.dart';
 import '../support/phone_language.dart';
+import '../support/show_my_qr.dart';
 
 final class _Settings extends TransportSettingsStore {
   _Settings(this.initial);
@@ -213,10 +214,12 @@ void main() {
       () => Future<void>.delayed(const Duration(milliseconds: 100)),
     );
     await tester.pumpAndSettle();
+    final finger = await holdMyQr(tester);
     final qr = tester.widget<QrImageView>(find.byType(QrImageView));
     expect(qr.backgroundColor, ShaColors.light.qrBackground);
     expect(qr.eyeStyle.color, ShaColors.light.qrForeground);
     expect(qr.dataModuleStyle.color, ShaColors.light.qrForeground);
+    await finger.up();
   });
 
   test('the scanner is always dark: its text lies on the camera (review of '

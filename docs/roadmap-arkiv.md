@@ -278,6 +278,15 @@ Det som pågår och är kvar står i `ROADMAP.md`, och loggen i
   Ej verifierat: allt med riktig Orbot och Tor (testprotokollet 5d,
   G3). Frågorna 29–31 i `docs/granskning/fragor.md` går till
   kryptoexperten (G6). .onion-servern får ett eget underlag efter G2.
+- [x] **F34 – Min QR göms bakom upplåsning** (ägarens beställning
+  2026-12-03, punkt 2), **byggt 2026-12-03**. Koden syns inte förrän
+  telefonens lås är givet (samma fråga som app-låset, 0011: fingeravtryck
+  eller ansikte, telefonens PIN som reserv). Sedan bara medan "Håll in för
+  att visa" hålls in. Den göms när appen lämnar förgrunden och låses igen i
+  bakgrunden. Med TalkBack visar ett dubbeltryck koden i 10 sekunder.
+  `AppLock.confirm` är den upplåsning som NFC vid mötet också ska använda.
+  Inget nytt beroende och ingen ny kryptografi. Ej verifierat: allt på en
+  riktig telefon (fingeravtryck, PIN-skärmen på Android 9–10, TalkBack).
 
 ### F17, gjorda delpunkter
 
