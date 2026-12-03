@@ -55,6 +55,8 @@ class NfcChannel(
 
         private const val TRANSCEIVE_TIMEOUT_MS = 2_000
 
+        private const val PREFER_AGAIN_MS = 300L
+
         private val ERROR = byteArrayOf(0x6F, 0x00)
 
         /** The meeting that has NFC on, read by [NfcCardService]. */
@@ -154,6 +156,18 @@ class NfcChannel(
         cardUntil = 0L
         active = this
         setService(activity, true)
+        preferService()
+        // Once more a little later: Android may not have registered the
+        // service yet when it was just enabled (not verified on a phone).
+        main.postDelayed(prefer, PREFER_AGAIN_MS)
+        main.postDelayed(timeout, TIMEOUT_MS)
+        main.postDelayed(toggle, Random.nextLong(READER_MIN_MS, READER_MAX_MS + 1))
+    }
+
+    private val prefer = Runnable { if (active === this) preferService() }
+
+    private fun preferService() {
+        val nfc = adapter ?: return
         try {
             CardEmulation.getInstance(nfc).setPreferredService(
                 activity,
@@ -163,8 +177,6 @@ class NfcChannel(
             // Not yet registered, or another app's: the AID still reaches
             // this service unless another app has the same one.
         }
-        main.postDelayed(timeout, TIMEOUT_MS)
-        main.postDelayed(toggle, Random.nextLong(READER_MIN_MS, READER_MAX_MS + 1))
     }
 
     /** Off, and tells the app why if [reason] is given. */
@@ -174,6 +186,7 @@ class NfcChannel(
         commands = emptyList()
         main.removeCallbacks(timeout)
         main.removeCallbacks(toggle)
+        main.removeCallbacks(prefer)
         reader(false)
         adapter?.let {
             try {
@@ -215,9 +228,11 @@ class NfcChannel(
     /** On the reader's own thread: sends the commands in order. */
     private fun read(tag: Tag) {
         if (active !== this) return
+        val list = commands
+        // Empty while a new code is made: nothing is sent.
+        if (list.isEmpty()) return
         val iso = IsoDep.get(tag) ?: return
         reading = true
-        val list = commands
         val responses = ArrayList<ByteArray>()
         var sent = 0
         try {
@@ -227,6 +242,10 @@ class NfcChannel(
                 // Counted before it goes out: a command that may have
                 // reached the card counts as sent.
                 sent++
+                // From EXCHANGE on, this phone's code has gone out: never
+                // send it again, until the app gives new commands (0026,
+                // a new code for each attempt).
+                if (sent >= 2) commands = emptyList()
                 val response = iso.transceive(command)
                 responses.add(response)
                 if (!endsOk(response)) break
@@ -262,6 +281,9 @@ class NfcChannel(
             object : MethodChannel.Result {
                 override fun success(result: Any?) {
                     val answer = result as? Map<*, *>
+                    // The card's code has gone out: the reader must not send
+                    // it either, until the app gives new commands (0026).
+                    if (answer?.get("spent") == true) commands = emptyList()
                     service.sendResponseApdu(answer?.get("response") as? ByteArray ?: ERROR)
                     // The exchange went all the way: off at once (0026).
                     if (answer?.get("done") == true) stop(null)

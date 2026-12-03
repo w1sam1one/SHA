@@ -574,7 +574,12 @@ annat ändras. Märkt `OGRANSKAT (G15)`.
   - NFC är på bara efter upplåsning, medan sidan syns, och av efter bytet,
     efter 60 s eller när appen går till bakgrunden. Tjänsten är avstängd i
     manifestet och svarar "finns inte" (`6A82`) utan ett öppet möte.
-  - Ingen kryptografi i Kotlin, bara bytes.
+  - Ingen kryptografi i Kotlin, bara bytes. Kotlin tömmer sina kommandon
+    så fort telefonens kod har gått ut, som läsare eller som kort, så
+    att den inte kan skickas igen innan appen har gjort en ny.
+  - Kortet visar arket när `DONE` kommer, även om dess ok inte når
+    läsaren. Då visar bara den ena telefonen arket, och kontrollkoden
+    kan inte jämföras.
 - **Var:**
   - `lib/features/qr/nfc_protocol.dart` (ramen, `NfcCard`)
   - `lib/features/qr/nfc_meeting.dart` (`NfcMeeting`, ny kod per försök)

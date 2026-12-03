@@ -19,7 +19,12 @@ class NfcCardService : HostApduService() {
     }
 
     override fun processCommandApdu(commandApdu: ByteArray, extras: Bundle?): ByteArray? {
-        val meeting = NfcChannel.active ?: return NOT_ACTIVE
+        val meeting = NfcChannel.active
+        if (meeting == null) {
+            // Left on, for example by a crash: off now.
+            NfcChannel.disableService(applicationContext)
+            return NOT_ACTIVE
+        }
         // Answered later with sendResponseApdu, when the app has answered.
         meeting.onCommand(commandApdu, this)
         return null

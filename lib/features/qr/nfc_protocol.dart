@@ -106,13 +106,17 @@ abstract final class NfcFrame {
 
 /// The card's answer to one command.
 final class NfcCardAnswer {
-  const NfcCardAnswer(this.response, {this.peerCode});
+  const NfcCardAnswer(this.response, {this.peerCode, this.spent = false});
 
   final Uint8List response;
 
   /// The reader's code, set only on the answer to `DONE`: the exchange went
   /// all the way, and NFC is turned off after this answer.
   final String? peerCode;
+
+  /// The card's code has gone out with this answer or before it: the
+  /// Kotlin side then stops sending it as a reader too.
+  final bool spent;
 
   bool get finished => peerCode != null;
 }
@@ -161,22 +165,30 @@ final class NfcCard {
           return _answer(NfcFrame.wrongOrder);
         }
         _step = _CardStep.finished;
-        return NfcCardAnswer(Uint8List.fromList(NfcFrame.ok), peerCode: _peer);
+        return NfcCardAnswer(
+          Uint8List.fromList(NfcFrame.ok),
+          peerCode: _peer,
+          spent: true,
+        );
       default:
         return _answer(NfcFrame.unknownCommand);
     }
   }
 
-  static NfcCardAnswer _answer(List<int> bytes) =>
-      NfcCardAnswer(Uint8List.fromList(bytes));
+  NfcCardAnswer _answer(List<int> bytes) =>
+      NfcCardAnswer(Uint8List.fromList(bytes), spent: spent);
 
-  static bool _isSelect(Uint8List apdu) =>
-      apdu.length >= 5 + NfcFrame.aid.length &&
-      apdu[0] == 0x00 &&
-      apdu[1] == NfcFrame._insSelect &&
-      apdu[2] == 0x04 &&
-      apdu[4] == NfcFrame.aid.length &&
-      NfcFrame._equal(apdu.sublist(5, 5 + NfcFrame.aid.length), NfcFrame.aid);
+  /// `00 A4 04 00 Lc <AID> [Le]`, with exactly SHA's AID.
+  static bool _isSelect(Uint8List apdu) {
+    final n = NfcFrame.aid.length;
+    if (apdu.length != 5 + n && apdu.length != 6 + n) return false;
+    return apdu[0] == 0x00 &&
+        apdu[1] == NfcFrame._insSelect &&
+        apdu[2] == 0x04 &&
+        apdu[3] == 0x00 &&
+        apdu[4] == n &&
+        NfcFrame._equal(apdu.sublist(5, 5 + n), NfcFrame.aid);
+  }
 
   /// `80 10 00 00 Lc <Lc bytes> [Le]`.
   static String? _exchangeBody(Uint8List apdu) {
