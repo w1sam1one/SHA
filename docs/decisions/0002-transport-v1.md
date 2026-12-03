@@ -30,6 +30,10 @@ nu enligt 0004 och [`docs/ROADMAP.md`](../ROADMAP.md).*
 
 - Servern har bara två funktioner: **lämna** ett paket och **hämta** paket.
 - Inga konton, ingen inloggning, inga pushnotiser och ingen FCM.
+  **Ändrat av ägaren 2026-12-03** (`CLAUDE.md` "Målet",
+  [0024](0024-notiser-utan-google.md)): push bara för den som själv slår
+  på notiser, och bara som en tom signal genom ägarens egen ntfy-server.
+  Fortfarande ingen FCM. Inte byggt än (F35, efter G2).
 - Appen ska senare hämta själv, bara medan den är öppen, med ett fast val
   av intervall: 1, 5, 15 eller 60 minuter. **Ändrat av ägaren 2026-11-30**
   (`CLAUDE.md` "Målet", #89): 5, 10 eller 30 sekunder, 1, 5, 15 eller 60

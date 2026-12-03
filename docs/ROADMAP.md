@@ -140,10 +140,9 @@ PR:erna och att ägaren läser texterna i efterhand
   har godkänt det (G6, ägarens beslut 2026-12-03), märkt
   `OGRANSKAT (0025)`.
 
-- [ ] **F35 – Notiser utan Google** (0024 (N1), (R1), (B1)), efter G2
-  och efter att "Målet" i `CLAUDE.md` har fått den nya meningen om push
-  (ägaren mergar den PR:en). UnifiedPush med ntfy på samma VPS som
-  relayn, och bara notisen "Nytt meddelande". Byggs för ägarens egna
+- [ ] **F35 – Notiser utan Google** (0024 (N1), (R1), (B1)), efter G2.
+  UnifiedPush med ntfy på samma VPS som relayn, och bara notisen "Nytt
+  meddelande". Byggs för ägarens egna
   telefoner, märkt `OGRANSKAT (0024)`. Inga nya beroenden: går standarden
   inte att läsa i original stannar Claude och frågar.
 
@@ -156,8 +155,8 @@ PR:erna och att ägaren läser texterna i efterhand
   flytt till ny telefon (mål (G2)).
 - **G21 – Intervallen i `CLAUDE.md` och 0002. Klar 2026-12-01** (#126).
 - **G22 – Notiser utan Google. Klar 2026-12-03.** Ägaren sa ja till 0024
-  med alla rekommendationer. Kvar för ägaren: merga PR:en som ändrar
-  "ingen push" i "Målet". Kryptoexperten får frågorna 32–39 i
+  med alla rekommendationer. "Målet" i `CLAUDE.md` och 0002 har den nya
+  meningen om push. Kryptoexperten får frågorna 32–39 i
   `docs/granskning/fragor.md` (G6).
 - **G24 – NFC vid mötet.** Ägaren beslutar 0026 (sex punkter), bland annat
   om kontrollkoden ska vara obligatorisk vid NFC. Kryptoexperten får

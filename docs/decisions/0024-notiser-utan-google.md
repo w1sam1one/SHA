@@ -23,6 +23,10 @@ G2, och ingen annan än ägaren får dem förrän kryptoexperten har svarat.
 > Ja till 0026, ja till 0025 och ja till 0024, med alla rekommendationer.
 > Jag mergar PR:en som ändrar "Målet" för notiser när du säger till.
 
+Och en minut senare, om vem som mergar:
+
+> Nej du har alltid tillit att merga själv
+
 Svaren på frågorna under "Ägaren beslutar" blir då:
 
 1. **(N1)** UnifiedPush med ntfy på samma VPS som relayn.
@@ -41,7 +45,9 @@ Svaren på frågorna under "Ägaren beslutar" blir då:
 9. **Ja** till ntfy som ett eget program på VPS:en, med inställningarna
    under "Inställningar på servern". Ägaren installerar, och Claude
    hjälper steg för steg.
-10. **Ja** till meningen i "Målet". Ägaren mergar själv den PR:en.
+10. **Ja** till meningen i "Målet". Den är inskriven i `CLAUDE.md` och
+    i 0002 i samma PR som de här besluten, ordagrant som förslaget
+    under rubriken om "Målet" nedan.
 11. **Ja** till texterna i appen.
 12. **Efter G2**, för ägarens egna telefoner, märkt `OGRANSKAT (0024)`.
 
@@ -410,8 +416,8 @@ bara för den som själv slår på notiser, och bara som en tom signal genom
 
 Meningen "bara lämna och hämta" stämmer då inte helt: relayn tar också
 emot anmälningar och gör ett eget anrop till ntfy. Ägaren kan vilja skriva
-det rakare. Ändringen görs i en egen PR. Enligt `CLAUDE.md` är det ägarens
-avsnitt, så den PR:en visas för ägaren innan den mergas.
+det rakare. Ägaren godkände meningen som den står 2026-12-03, och den
+skrevs in i `CLAUDE.md` samma dag.
 
 ## Nya beroenden
 
