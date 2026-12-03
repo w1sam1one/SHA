@@ -566,7 +566,8 @@ annat ändras. Märkt `OGRANSKAT (G15)`.
 
 - §4 alternativ C (utfyllnad utanför Olm).
 - §7 (a): en egen nyckel per konversation för historiken (se ovan).
-- Ett yttre AEAD-lager med en hemlighet från QR-koden (0003).
+- Ett yttre AEAD-lager med en hemlighet från QR-koden (0003). Förslaget
+  står i 0025, del 1, och frågorna 40–49 i `fragor.md`.
 
 ## Annat som granskaren bör känna till
 

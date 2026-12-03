@@ -178,3 +178,50 @@ beslutat än (G22). Ingen kryptografi ändras, men metadata.
     adresser per brevlåda, ingen ersätter en annan, avanmälan kräver
     adressen), och är det godtagbart att en kontakt kan fylla platserna
     för sin egen chatt?
+
+## Från 0025, en hemlighet från mötet (inte byggt)
+
+Förslaget i [0025](../decisions/0025-kvantresistens.md), del 1: varje
+visning av QR-koden får 32 nya slumpbyte, och paketen får ett yttre
+AES-256-GCM-lager utanför Olm, med en nyckel per riktning från
+mottagarens hemlighet. Ägaren valde det 2026-12-03 (G23) och bad att inget
+byggs före kryptoexpertens svar.
+
+40. **Lagret som helhet.** Är ett yttre AES-256-GCM-lager med en nyckel
+    från en hemlighet som bara bytts vid mötet rätt sätt att skydda mot
+    "spara nu, avkryptera senare", ovanpå Olm? Försämrar det något av det
+    Olm ger?
+41. **Per riktning eller gemensam.** Förslaget använder mottagarens
+    hemlighet för varje riktning, så att mötet kan ske i valfri ordning.
+    Är det godtagbart att den som fotograferade bara den ena koden kan
+    öppna det yttre lagret i den riktningen? Är en gemensam nyckel av båda
+    hemligheterna värd att mötet måste ske i en bestämd ordning?
+42. **Kontrollkoden och fel hemlighet.** Kontrollkoden täcker inte
+    hemligheten. Behövs en kontroll av att båda har samma hemlighet, till
+    exempel några siffror ur en hash av den, eller räcker det att det
+    första meddelandet inte går att öppna?
+43. **HKDF och associerad data.** Är `info` = etikett ‖ båda
+    Olm-identitetsnycklarna, med tomt salt, rätt? Ska
+    adresseringsnycklarna också ingå? Räcker version ‖
+    brevlåde-ID som associerad data, och löser det frågan om huvudet i
+    0004 §5?
+44. **Nonce.** Slumpad nonce på 12 byte med en statisk nyckel per
+    riktning. Räcker det, eller ska nyckeln bytas efter ett visst antal
+    meddelanden (och hur, utan en egen ratchet)?
+45. **Forward secrecy.** Lagret har ingen. Är det godtagbart, eller ska
+    hemligheten bytas, till exempel vid varje nytt möte eller efter en
+    tid? Ett sätt att byta den steg för steg vore en egen ratchet och är
+    inte föreslaget.
+46. **Prova flera hemligheter.** Mottagaren provar sina obundna
+    hemligheter i tur och ordning, högst ett tak (förslag: 20). AES-GCM
+    binder inte nyckeln, så ett paket kan i teorin gå att öppna med flera
+    nycklar. Är det ett problem här, där angriparen inte vet nycklarna,
+    eller behövs en nyckelbindning? Är taket rimligt?
+47. **ML-KEM i stället.** Är en ML-KEM-nyckel i QR-koden (eller utbytt
+    vid mötet på annat sätt) värd den större koden och ett nytt bibliotek,
+    eftersom den skyddar också mot den som fotograferar?
+48. **NFC.** Med NFC (0026) kan hemligheten avlyssnas på några meters
+    håll. Är lagret då fortfarande värt att ha för NFC-möten, och ska
+    appen säga något om det?
+49. **Lagringen.** Hemligheten ligger i samma valv som Olm-tillståndet
+    (0005). Räcker det, eller ska den skyddas på annat sätt?

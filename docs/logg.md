@@ -5,6 +5,13 @@ Loggen över paket och körningar, flyttad hit ur
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-12-03 – Underlag 0025, kvantresistens (G23, "Proposed – owner
+  decides"): (2) en hemlighet från mötet, ny vid varje visning, som ett
+  yttre lager utanför Olm med QR-formatet `shaid:3`, och (7) hybrid-TLS
+  X25519MLKEM768 mellan appen och relayn. Frågorna 40–49 till
+  kryptoexperten i `fragor.md`, och paketen F32 och F33. Kört: Dart SDK
+  3.13.5 (Flutter 3.47.7) på Linux erbjuder bara X25519, P-256 och P-384.
+  Inget är byggt; inget provat på telefon eller server.
 - 2026-12-03 – Underlag 0026, NFC vid mötet (G24, "Proposed – owner
   decides"): samma text som QR-koden över HCE och läsarläge, bara på i
   högst 60 s efter upplåsning, förslag att kontrollkoden förblir obligatorisk, avlyssning,
