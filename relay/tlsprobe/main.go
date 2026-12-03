@@ -8,7 +8,9 @@
 //
 // Output on stdout: "port <n>", the certificate as PEM, then "ready".
 // GET /stats answers "requests=<n> resumed=<n> versions=<list>", counting
-// only /v1/mailbox/ requests.
+// only /v1/mailbox/ requests. GET /groups answers "groups=<list>": the
+// key-exchange groups that clients offered in their TLS hello, in the order
+// the first one offered them (0025, T0: is X25519MLKEM768 among them?).
 package main
 
 import (
@@ -25,6 +27,7 @@ import (
 	"math/big"
 	"net"
 	"net/http"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -52,6 +55,7 @@ type probe struct {
 	requests int
 	resumed  int
 	versions map[string]bool
+	groups   []string
 }
 
 func start(tls12 bool) (*probe, error) {
@@ -59,10 +63,15 @@ func start(tls12 bool) (*probe, error) {
 	if err != nil {
 		return nil, err
 	}
+	p := &probe{versions: map[string]bool{}}
 	cfg := &tls.Config{
 		Certificates: []tls.Certificate{cert},
 		MinVersion:   tls.VersionTLS12,
 		// Session tickets stay on (Go's default), as on a real server.
+		GetConfigForClient: func(hello *tls.ClientHelloInfo) (*tls.Config, error) {
+			p.offered(hello.SupportedCurves)
+			return nil, nil
+		},
 	}
 	if tls12 {
 		cfg.MaxVersion = tls.VersionTLS12
@@ -71,15 +80,13 @@ func start(tls12 bool) (*probe, error) {
 	if err != nil {
 		return nil, err
 	}
-	p := &probe{
-		port:     ln.Addr().(*net.TCPAddr).Port,
-		certPEM:  certPEM,
-		ln:       ln,
-		versions: map[string]bool{},
-	}
+	p.port = ln.Addr().(*net.TCPAddr).Port
+	p.certPEM = certPEM
+	p.ln = ln
 	mux := http.NewServeMux()
 	mux.HandleFunc("/v1/mailbox/", p.mailbox)
 	mux.HandleFunc("/stats", p.stats)
+	mux.HandleFunc("/groups", p.groupList)
 	p.srv = &http.Server{Handler: mux, ReadHeaderTimeout: 10 * time.Second}
 	return p, nil
 }
@@ -115,6 +122,24 @@ func (p *probe) stats(w http.ResponseWriter, _ *http.Request) {
 	sort.Strings(names)
 	fmt.Fprintf(w, "requests=%d resumed=%d versions=%s",
 		p.requests, p.resumed, strings.Join(names, ","))
+}
+
+// offered adds the groups of one TLS hello that are not listed yet.
+func (p *probe) offered(curves []tls.CurveID) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	for _, c := range curves {
+		name := c.String()
+		if !slices.Contains(p.groups, name) {
+			p.groups = append(p.groups, name)
+		}
+	}
+}
+
+func (p *probe) groupList(w http.ResponseWriter, _ *http.Request) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	fmt.Fprintf(w, "groups=%s", strings.Join(p.groups, ","))
 }
 
 // selfSigned makes a P-256 certificate for localhost, valid for one hour.
