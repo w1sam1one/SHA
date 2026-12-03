@@ -177,6 +177,10 @@ skrivs parallellt som 0025 och är inte mergat när det här skrivs.
 - **"Klart"-steget** finns för att båda ska veta att bytet gick hela
   vägen. Bryts kontakten innan, visar ingen av dem arket, och de håller
   ihop telefonerna igen inom de 60 sekunderna.
+  - **Byggt (granskningen av F31 del 1):** kortet visar arket så fort
+    `DONE` kommer, även om dess ok aldrig når läsaren. Bryts kontakten
+    just då visar bara kortets telefon arket. Kontrollkoden avslöjar det
+    (den andra visar ingen kod), och de gör om mötet.
 - **En ny kod för varje försök**, med en ny engångsnyckel, som en ny
   QR-visning. Bryts ett byte, eller läser någon annan telefonen, görs en
   ny kod innan nästa försök. Annars kan en angripare se båda
@@ -424,7 +428,8 @@ Står i `docs/granskning/fragor.md` som nummer 50–53 (0025 tar 40–49).
   `BIND_NFC_SERVICE`. Ändrar inte `permissions:` i något arbetsflöde.
 - `lib/features/qr/`: knappen, sidan och samma ark som i dag. Ingen ändring
   i `ContactCode` eller `CryptoService`.
-- Tester: ramen (APDU) i Dart och Kotlin, att NFC stängs av efter byte,
+- Tester: ramen (APDU) i Dart (Kotlin bär bara bytes och kontrolleras i
+  källkoden, `test/security/nfc_test.dart`), att NFC stängs av efter byte,
   efter 60 s och i bakgrunden, att tjänsten svarar `6A82` utan aktivt möte,
   och att arket visas först efter "klart". Varje ny regel får en mutation.
 - Ett test för två telefoner i `docs/testprotokoll.md`. Bytet mellan två

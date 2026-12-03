@@ -22,6 +22,9 @@ enum NfcStop {
 
   /// The app left the front, or the screen was turned off.
   background,
+
+  /// A new code could not be made.
+  failed,
 }
 
 /// What the Kotlin side tells the app (`NfcChannel.kt`).
@@ -52,8 +55,9 @@ abstract interface class NfcPlatform {
   /// New commands for the next attempt, with the same deadline.
   Future<void> update(List<Uint8List> commands);
 
-  /// Turns everything off. Safe to call when already off.
-  Future<void> stop();
+  /// Turns everything off, if [owner] is the meeting that has it on. Safe to
+  /// call when already off.
+  Future<void> stop(NfcListener owner);
 
   /// Opens the phone's NFC settings.
   Future<void> openSettings();
@@ -92,7 +96,9 @@ final class MethodChannelNfc implements NfcPlatform {
       _channel.invokeMethod<void>('update', {'commands': commands});
 
   @override
-  Future<void> stop() async {
+  Future<void> stop(NfcListener owner) async {
+    // An older meeting does not turn off a newer one.
+    if (_listener != owner) return;
     _listener = null;
     await _channel.invokeMethod<void>('stop');
   }
@@ -111,7 +117,13 @@ final class MethodChannelNfc implements NfcPlatform {
     switch (call.method) {
       case 'command':
         final answer = await listener.onCommand(call.arguments as Uint8List);
-        return {'response': answer.response, 'done': answer.finished};
+        // The Kotlin side turns NFC off itself after this answer.
+        if (answer.finished) _listener = null;
+        return {
+          'response': answer.response,
+          'done': answer.finished,
+          'spent': answer.spent,
+        };
       case 'cardLost':
         listener.onCardLost();
       case 'read':
@@ -196,7 +208,7 @@ final class NfcMeeting implements NfcListener {
     if (!_done.isCompleted) {
       _done.complete(const NfcStopped(NfcStop.background));
     }
-    await platform.stop();
+    await platform.stop(this);
   }
 
   Future<String> _make() {
@@ -220,6 +232,7 @@ final class NfcMeeting implements NfcListener {
 
   @override
   void onCardLost() {
+    if (ended) return;
     final card = _card;
     if (card != null && card.spent && !card.finished) unawaited(_renew());
   }
@@ -244,7 +257,7 @@ final class NfcMeeting implements NfcListener {
   Future<void> _finish(String peer) async {
     if (_done.isCompleted) return;
     _done.complete(NfcExchanged(peer));
-    await platform.stop();
+    await platform.stop(this);
   }
 
   /// A new code for both roles, after this phone's code went out in an
@@ -258,6 +271,12 @@ final class NfcMeeting implements NfcListener {
         if (ended) return;
         _card = NfcCard(code);
         await platform.update(NfcFrame.readerCommands(code));
+      } catch (_) {
+        // No new code: the old one must not go out again, so NFC is off.
+        if (!_done.isCompleted) {
+          _done.complete(const NfcStopped(NfcStop.failed));
+        }
+        await platform.stop(this);
       } finally {
         _renewing = null;
       }

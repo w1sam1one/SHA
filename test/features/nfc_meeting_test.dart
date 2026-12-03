@@ -12,6 +12,24 @@ void main() {
   String code(int n) => 'shaid:2:${'A' * 127}$n';
 
   group('NfcFrame', () {
+    test('the answer says when the card\'s code has gone out', () {
+      final card = NfcCard(code(1));
+      expect(card.respond(NfcFrame.select()).spent, isFalse);
+      expect(card.respond(NfcFrame.exchange(code(2))).spent, isTrue);
+      expect(card.respond(NfcFrame.done()).spent, isTrue);
+      // Refused commands after that still say so.
+      expect(card.respond(NfcFrame.select()).spent, isTrue);
+    });
+
+    test('SELECT must be exact: P2 and length', () {
+      final card = NfcCard(code(1));
+      final p2 = NfcFrame.select()..[3] = 0x0C;
+      expect(card.respond(p2).response, NfcFrame.unknownCommand);
+      final longer = Uint8List.fromList([...NfcFrame.select(), 0x00]);
+      expect(card.respond(longer).response, NfcFrame.unknownCommand);
+      expect(card.respond(NfcFrame.select()).response, [1, 0x90, 0x00]);
+    });
+
     test('a whole exchange gives each side the other\'s code', () {
       final card = NfcCard(code(1));
       final commands = NfcFrame.readerCommands(code(2));
@@ -130,6 +148,52 @@ void main() {
   });
 
   group('NfcMeeting', () {
+    test('if no new code can be made, NFC is turned off', () async {
+      var calls = 0;
+      final platform = _FakeNfc();
+      final meeting = NfcMeeting(
+        platform: platform,
+        newCode: () async {
+          if (calls++ > 0) throw StateError('no account');
+          return 'shaid:2:${'A' * 128}';
+        },
+      );
+      final r = meeting.run();
+      await pumpEventQueue();
+      await meeting.onCommand(NfcFrame.select());
+      await meeting.onCommand(NfcFrame.exchange(code(9)));
+      meeting.onCardLost();
+      expect(((await r) as NfcStopped).reason, NfcStop.failed);
+      expect(platform.stops, 1);
+    });
+
+    test('a late "card lost" after the end makes no new code', () async {
+      final b = _Phone('B');
+      final r = b.meeting.run();
+      await pumpEventQueue();
+      await b.meeting.onCommand(NfcFrame.select());
+      await b.meeting.onCommand(NfcFrame.exchange(code(9)));
+      b.meeting.onStopped(NfcStop.timeout);
+      await r;
+      b.meeting.onCardLost();
+      await pumpEventQueue();
+      expect(b.meeting.codesMade, 1);
+    });
+
+    test('closed while the first code is made: NFC never turns on', () async {
+      final made = Completer<String>();
+      final platform = _FakeNfc();
+      final meeting = NfcMeeting(
+        platform: platform,
+        newCode: () => made.future,
+      );
+      final r = meeting.run();
+      await meeting.cancel();
+      made.complete('shaid:2:${'A' * 128}');
+      expect(((await r) as NfcStopped).reason, NfcStop.background);
+      expect(platform.starts, 0);
+    });
+
     test(
       'an exchange ends the meeting on both phones with the other\'s code',
       () async {
@@ -228,12 +292,14 @@ class _FakeNfc implements NfcPlatform {
   List<Uint8List> commands = [];
   NfcListener? listener;
   int stops = 0;
+  int starts = 0;
 
   @override
   Future<NfcState> state() async => NfcState.on;
 
   @override
   Future<void> start(List<Uint8List> commands, NfcListener listener) async {
+    starts++;
     this.commands = commands;
     this.listener = listener;
   }
@@ -243,7 +309,7 @@ class _FakeNfc implements NfcPlatform {
       this.commands = commands;
 
   @override
-  Future<void> stop() async => stops++;
+  Future<void> stop(NfcListener owner) async => stops++;
 
   @override
   Future<void> openSettings() async {}

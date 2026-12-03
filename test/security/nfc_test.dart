@@ -93,8 +93,38 @@ void main() {
 
   test('the card service answers "not here" with no meeting open', () {
     final service = _noKotlinComments(_read(_service));
-    expect(service, contains('NfcChannel.active ?: return NOT_ACTIVE'));
+    expect(service, contains('val meeting = NfcChannel.active'));
+    expect(service, contains('return NOT_ACTIVE'));
     expect(NfcFrame.notActive, [0x6A, 0x82]);
+  });
+
+  test('a spent code is never sent again by the Kotlin side (0026)', () {
+    final channel = _noKotlinComments(_read(_channel));
+    // As a reader: from EXCHANGE on, and nothing is sent with no commands.
+    expect(channel, contains('if (sent >= 2) commands = emptyList()'));
+    expect(channel, contains('if (list.isEmpty()) return'));
+    expect(
+      channel.indexOf('if (sent >= 2) commands = emptyList()'),
+      lessThan(channel.indexOf('iso.transceive(command)')),
+    );
+    // As a card: when the app says its code has gone out.
+    expect(
+      channel,
+      contains('if (answer?.get("spent") == true) commands = emptyList()'),
+    );
+  });
+
+  test('as a card, NFC is off after the answer to DONE has gone out', () {
+    final channel = _noKotlinComments(_read(_channel));
+    final send = channel.indexOf('service.sendResponseApdu(answer?.get');
+    final stop = channel.indexOf('if (answer?.get("done") == true) stop(null)');
+    expect(send, greaterThan(0));
+    expect(stop, greaterThan(send));
+  });
+
+  test('a service left on answers "not here" and turns itself off', () {
+    final service = _noKotlinComments(_read(_service));
+    expect(service, contains('NfcChannel.disableService(applicationContext)'));
   });
 
   test('only bytes in the Kotlin side: no cryptography there', () {
