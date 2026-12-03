@@ -1,10 +1,35 @@
 # 0025 – Skydd mot framtida kvantdatorer (G23)
 
-Status: **Proposed – owner decides.**
+Status: **Accepted by owner, 2026-12-03.** Del 1 byggs först när
+kryptoexperten har godkänt den (G6).
 Skrivet 2026-12-03, efter ägarens beslut samma dag. Följer upp den öppna
 frågan i [0003](0003-protocol-library.md) ("Öppen fråga för kryptoexpert")
 och punkt 9 i listan sist i [0004](0004-olm-integration-design.md). Ingen
 kod, inga tester och inga beroenden ändras i den här PR:en.
+
+## Beslut
+
+Beslutat av ägaren 2026-12-03, i projektets chatt:
+
+> Ja till 0026, ja till 0025 och ja till 0024, med alla rekommendationer.
+
+Det betyder, punkt för punkt under "Ägaren beslutar" längst ned:
+
+1. **(2):** ja. Förslaget med hemlighet per visning, nyckel per riktning
+   och paket version 4 går till kryptoexperten. Inget av det byggs före
+   hens svar (F33).
+2. **Befintliga kontakter:** (K1), de behålls utan lagret och uppgraderas
+   vid nästa möte.
+3. **QR-koden:** `shaid:3` med 179 tecken, om den går att läsa på två
+   telefoner.
+4. **Debug-bygget:** "Kopiera koden" lämnar hemligheten utanför.
+5. **(7) servern:** Debian 13 och raden i nginx. Inskrivet i
+   `relay/DRIFT.md` och `relay/README.md` 2026-12-03 (F32).
+6. **(7) appen:** (T0), vänta på Dart, med ett test i CI som märker när
+   Darts klient börjar erbjuda X25519MLKEM768 (F32).
+
+Resten av dokumentet är underlaget som beslutet bygger på. Därifrån är
+bara status och det här avsnittet ändrade.
 
 **Kort:**
 
