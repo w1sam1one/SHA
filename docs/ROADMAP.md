@@ -131,9 +131,10 @@ PR:erna och att ägaren läser texterna i efterhand
 - [ ] **F32 – Hybrid-TLS mellan appen och relayn** (0025, del 2).
   Serverns del är inskriven i `relay/DRIFT.md` och `relay/README.md`
   (Debian 13, `ssl_ecdh_curve X25519MLKEM768:X25519`) och provas vid G2.
-  Kvar: testet i CI som märker när Darts klient börjar erbjuda
-  X25519MLKEM768 (T0, ägarens beslut 2026-12-03). Dart 3.13.5 gör det
-  inte i dag.
+  Appens del är T0 (ägarens beslut 2026-12-03): Dart 3.13.5 erbjuder inte
+  X25519MLKEM768, och `test/chain/tls_resumption_test.dart` låser vilka
+  grupper appen erbjuder, så att en uppgradering som ändrar dem syns i CI.
+  Kvar: provet på servern vid G2. Sedan flyttas F32 till arkivet.
 - [ ] **F33 – En hemlighet från mötet** (0025, del 1): ett yttre lager
   utanför Olm och QR-formatet `shaid:3`. Byggs först när kryptoexperten
   har godkänt det (G6, ägarens beslut 2026-12-03), märkt
