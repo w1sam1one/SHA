@@ -29,6 +29,8 @@ nummerordning.
     lagret (K1) och introducerade kontakter (0020) bara har Olm tills de
     ses?
 
+## Frågorna i nummerordning (0004 och framåt)
+
 1. **Brevlåde-ID** (§3 (A)): räcker en statisk X25519-nyckel bredvid Olm,
    eller ska kontrollkoden omfatta adresseringsnycklarna? **Viktig fråga**
    (ägaren 2026-11-29, efter helhetsgranskningen d-A2): i dag märks en

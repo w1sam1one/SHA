@@ -319,4 +319,5 @@ och på hemsidan, och APK:ns SHA-256 i releasen och på hemsidan (0014,
   relays. Tor via Orbot är byggt (F28).
 - Gruppchattar.
 - Hybrid-TLS i appen, när Dart erbjuder X25519MLKEM768 (0025 del 2, F32
-  (T0)). Mötets nyckel (F33) ligger i fas 2b sedan 2026-12-07 (0027).
+  (T0)), om det inte har kommit före släppet. Mötets nyckel (F33) står
+  först i fas 2b sedan 2026-12-07 (0027).

@@ -372,7 +372,7 @@ I dag är det bara ägaren som har appen, med kontakter i formatet
   (rekommenderas).
   - De fortsätter att skicka och ta emot version 3, som i dag.
   - Under kontakten står en kort rad. Texten föreslås i 0027
-    ("Befintliga kontakter"): "Skanna igen för fullt skydd"
+    ("Befintliga kontakter"): "Skanna igen för fullt skydd".
   - Skannar man en befintlig kontakts `shaid:3`-kod, och Olm- och
     adresseringsnyckeln är samma som förut, sparar appen hemligheten och
     skickar från då bara version 4. I dag ger det "redan kontakt"

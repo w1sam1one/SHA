@@ -60,9 +60,12 @@ byggt och granskat."
 | --- | --- | --- | --- |
 | Inspelad trafik, i dag | håller | håller | nej |
 | Inspelad trafik och en kvantdator senare | håller (symmetriskt) | faller | **nej** |
-| Ett foto av QR-koden, eller avlyssnat NFC-byte | faller i den riktningen | håller | nej |
-| Foto och en kvantdator senare | faller | faller | ja, i den riktningen |
+| Ett foto av den ena QR-koden | faller i den riktningen | håller | nej |
+| Ett avlyssnat NFC-byte | faller åt båda hållen | håller | nej |
+| Foto, inspelad trafik och en kvantdator senare | faller i den riktningen | faller | ja, i den riktningen |
+| Avlyssnat NFC-byte, inspelad trafik och en kvantdator senare | faller åt båda hållen | faller | ja, åt båda hållen |
 | Telefonens upplåsta valv | faller | faller för det som finns kvar i telefonen | det som finns i telefonen, som i dag |
+| Upplåst valv, inspelad trafik och en kvantdator senare | faller, också för gamla paket | faller | ja, allt inspelat |
 
 - **Symmetriskt.** Det yttre låset är bara HKDF-SHA256 och AES-256-GCM med
   en nyckel som aldrig har gått över nätet. Det allmänt kända läget är att
@@ -72,15 +75,17 @@ byggt och granskat."
   54.
 - **Den som såg mötet.** Hemligheten är bara så hemlig som QR-koden eller
   NFC-bytet (0025 "Vad lagret inte klarar", 0026 "Avlyssning"). Mot den
-  som fotograferade eller avlyssnade är Olm det enda låset, som i dag.
-  Sekretessen beror då inte *bara* på asymmetrisk kryptering: angriparen
-  måste både ha varit där och knäcka Olm.
+  som fotograferade eller avlyssnade är Olm det enda låset, som i dag,
+  och då beror sekretessen mot den personen på asymmetrisk kryptering.
+  Ett foto ger bara den ena riktningen, ett avlyssnat NFC-byte båda.
 - **En stulen telefon.** Valvet innehåller både hemligheten och
   Olm-tillståndet. Två lås hjälper inte mot den som har ett upplåst valv,
-  och lagret ger ingen forward secrecy (0025, fråga 45).
+  och lagret ger ingen forward secrecy (0025, fråga 45): med valvet,
+  inspelad trafik och en kvantdator går allt inspelat att läsa.
 - **Metadata.** Låsen skyddar innehållet. Vad servern ser står i 0025
   ("Vad lagret inte klarar"): brevlåde-ID, tider och storlekar som i dag,
-  men inte Olm-typen och avsändarens identitetsnyckel i typ 0.
+  men Olm-typen och avsändarens identitetsnyckel i typ 0 inte längre
+  direkt, bara på storleken.
 
 ## Alternativet B: bara nyckeln från mötet, Olm tas bort
 
@@ -149,10 +154,13 @@ egna hemligheten är bunden till kontakten, 0025).
   - en: **"Scan again for full protection"**, och "You added each other
     before this protection existed. Meet and scan each other's QR codes
     again to give your messages two locks."
-- **När bara ena hållet är klart** (man har skannat den andras nya kod,
-  men inget paket med två lås har kommit tillbaka): samma rubrik, med
-  texten "Be den andra skanna din QR-kod också." / "Ask them to scan your
-  QR code too."
+- **När bara ena hållet är klart** visas samma rubrik med en annan text:
+  - jag har skannat den andras nya kod, men inget paket med två lås har
+    kommit tillbaka: "Be den andra skanna din QR-kod också." / "Ask them
+    to scan your QR code too."
+  - ett paket med två lås har kommit, men jag har inte skannat den andras
+    nya kod: "Skanna den andras QR-kod också." / "Scan their QR code
+    too."
 - **När båda hållen är klara** försvinner raden. Ingen ny ikon eller nytt
   märke: två lås är det vanliga.
 - **I chatten:** ingenting. Raden i kontaktvyn räcker.
@@ -166,13 +174,16 @@ egna hemligheten är bunden till kontakten, 0025).
   granskat (ägarens punkt 7).
 
 Texterna byggs i F33, efter G6. Ägaren godkänner dem i den här PR:en.
+"Fullt skydd" kan läsas som ett löfte. Det betyder här bara "två lås",
+och skyddar inte mot den som såg mötet eller har telefonen (se ovan).
 
 ## Introducerade kontakter (0020, F29)
 
 En kontakt som en vän har presenterat (0020) har inte mötts och har ingen
 hemlighet från mötet. Den får bara Olm, och dess sekretess beror då på
 asymmetrisk kryptering. Förslag: den behandlas som en kontakt utan två lås
-och visar samma rad som ovan när ni ses, utöver "Introducerad av [namn]"
+och visar samma rad som ovan tills ni ses och skannar varandras koder,
+utöver "Introducerad av [namn]"
 (den är redan inte verifierad förrän ni har mötts). Att skicka en
 hemlighet genom vännen vore samma sak som (K3) i 0025, och skyddar inte
 mot en kvantdator. **Öppen fråga till ägaren, före F29** (efter G18):
