@@ -62,8 +62,8 @@ användas (0002, "Formuleringar i appen").
 - **Den som filmade QR-koden eller avlyssnade NFC-bytet och senare har en
   kvantdator** kan läsa det mötets meddelanden (ägaren 2026-12-07 kväll,
   [0027](../decisions/0027-tva-las.md)): hen har mötets hemlighet och kan
-  knäcka Olm. Ett foto ger den ena riktningen, ett avlyssnat NFC-byte
-  båda. Skyddet mot kvantdatorer vilar bara på symmetriska nycklar från
+  knäcka Olm. Ett foto av en kod ger den ena riktningen, en film av båda
+  skärmarna eller ett avlyssnat NFC-byte båda. Skyddet mot kvantdatorer vilar bara på symmetriska nycklar från
   mötet, och inget kvantsäkert asymmetriskt nyckelutbyte planeras.
 - **Introducerade kontakter** (0020) har bara Olm tills ni har mötts.
 

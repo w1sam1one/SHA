@@ -11,10 +11,12 @@ från mötet är huvudlåset, och Olm ligger kvar innanför." Förslaget i del 1
 (hemligheten, nyckeln per riktning, paket version 4, `shaid:3`, K1) är
 oförändrat. Det som står nedan om "ett extra lager" ska läsas så. Hur
 appen visar kontakter utan två lås (K1) står i 0027.
+
 **Ändrat 2026-12-07 kväll (0027):** skyddet mot kvantdatorer vilar bara på
 symmetriska nycklar från mötet. ML-KEM (fråga 47, "Varför inte något
 annat") planeras inte, varken i stället eller som ett tredje lås. Del 2
 (hybrid-TLS) är oförändrad.
+
 Skrivet 2026-12-03, efter ägarens beslut samma dag. Följer upp den öppna
 frågan i [0003](0003-protocol-library.md) ("Öppen fråga för kryptoexpert")
 och punkt 9 i listan sist i [0004](0004-olm-integration-design.md). Ingen
@@ -490,6 +492,9 @@ Samma frågor står i `docs/granskning/fragor.md` (40–49).
 47. **ML-KEM i stället.** Är en ML-KEM-nyckel i QR-koden (eller utbytt
     vid mötet på annat sätt) värd den större koden och ett nytt bibliotek,
     eftersom den skyddar också mot den som fotograferar?
+    *Stängd (ägaren 2026-12-07 kväll, 0027): skyddet mot kvantdatorer
+    vilar bara på symmetriska nycklar från mötet, och inget ML-KEM
+    planeras. Står kvar för historiken; kryptoexperten behöver inte svara.*
 48. **NFC.** Med NFC (0026) kan hemligheten avlyssnas på några meters
     håll. Är lagret då fortfarande värt att ha för NFC-möten, och ska
     appen säga något om det?

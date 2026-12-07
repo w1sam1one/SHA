@@ -148,9 +148,8 @@ Vad angriparen får ut av det:
   det yttre låset med den riktiga, märks det inte på kontrollkoden. Då
   står Olm ensamt mot henne, som mot den som avlyssnar NFC (0026,
   "Avlyssning"). Utan omläggning kommer meddelandena inte fram.
-- **Engångsnyckeln:** gör att det första meddelandet inte går att öppna,
-  eller ger mellanhanden en del av Olms första steg. Hur mycket det betyder
-  avgör kryptoexperten.
+- **Engångsnyckeln:** gör att det första meddelandet inte går att öppna.
+  Om det kan betyda mer avgör kryptoexperten.
 
 ### Förslaget, enkelt
 

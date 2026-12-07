@@ -261,9 +261,9 @@ byggs före kryptoexpertens svar. Sedan 2026-12-07 är lagret huvudlåset
 47. **ML-KEM i stället.** Är en ML-KEM-nyckel i QR-koden (eller utbytt
     vid mötet på annat sätt) värd den större koden och ett nytt bibliotek,
     eftersom den skyddar också mot den som fotograferar?
-    *Ägaren 2026-12-07 kväll (0027): inget ML-KEM planeras, bara
-    symmetriska nycklar från mötet. Svarar kryptoexperten att det behövs,
-    kommer frågan tillbaka till ägaren.*
+    *Stängd (ägaren 2026-12-07 kväll, 0027): skyddet mot kvantdatorer
+    vilar bara på symmetriska nycklar från mötet, och inget ML-KEM
+    planeras. Står kvar för historiken; kryptoexperten behöver inte svara.*
 48. **NFC.** Med NFC (0026) kan hemligheten avlyssnas på några meters
     håll. Är lagret då fortfarande värt att ha för NFC-möten, och ska
     appen säga något om det?

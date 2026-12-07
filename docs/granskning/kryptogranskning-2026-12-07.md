@@ -37,5 +37,6 @@ bedömda i den här PR:en.
 
 Läst 2026-12-07, inte kört på en telefon: "Min QR" erbjuder alltid
 kameran, och NFC startar bara efter att användaren har tryckt på "Håll
-ihop telefonerna" och gett telefonens lås. Detaljerna står i 0026,
+ihop telefonerna" och, om telefonen har ett skärmlås, gett telefonens
+lås. Detaljerna står i 0026,
 "Ägarens beslut 2026-12-07 (kväll)", punkt 3.

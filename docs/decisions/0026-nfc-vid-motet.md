@@ -392,6 +392,8 @@ Alternativ för NFC när 0025 är byggt:
   och 1,1 KB åt andra (ej provat här), och Google anger cirka 1 KB per
   300 ms. Det är inte ett förslag från det här underlaget, bara en fråga
   till kryptoexperten. Underlaget hittar inte på något eget.
+  *Stängt 2026-12-07 kväll (0027): inget ML-KEM planeras, bara
+  symmetriska nycklar från mötet.*
 
 **Ägaren valde (a) 2026-12-07** (se sist, och [0027](0027-tva-las.md)).
 
@@ -413,7 +415,9 @@ Står i `docs/granskning/fragor.md` som nummer 50–53 (0025 tar 40–49).
    mellanhand över NFC kan byta bara adresseringsnyckeln utan att koden
    ändras. Väger det tyngre med NFC än med QR?
 52. **Hemligheten i 0025 över NFC.** Ägaren valde (a) 2026-12-07. Är det
-   godtagbart, när hemligheten är huvudlåset (0027)?
+   godtagbart, när hemligheten är huvudlåset (0027)? Ägaren godtar
+   risken (2026-12-07 kväll, se sist), och frågan gäller om den är
+   godtagbar.
 53. **Spår vid mötet.** Är det godtagbart att den som avlyssnar NFC ser
    vilka två identitetsnycklar som möttes, när och var?
 
@@ -539,7 +543,8 @@ Det betyder:
      `platform.start` (`lib/features/qr/nfc_meeting.dart`). `NfcMeeting`
      skapas bara när sidan `NfcMeetScreen` öppnas, och den öppnas bara av
      `NfcMeetScreen.open`, som bara anropas av knappen "Håll ihop
-     telefonerna" och först efter telefonens lås
+     telefonerna" och först efter telefonens lås, om telefonen har ett
+     skärmlås (utan skärmlås finns inget att fråga med, som för QR-koden)
      (`lib/features/qr/nfc_meet_screen.dart`).
    - På Android-sidan är kortet av i manifestet (`android:enabled="false"`),
      och `MainActivity` stänger av det varje gång appen startar. Det slås

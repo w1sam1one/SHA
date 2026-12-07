@@ -209,7 +209,7 @@ står kvar, och går till kryptoexperten (fråga 48 och 52).
 ## Frågor till kryptoexperten
 
 Samma frågor står först i `docs/granskning/fragor.md`. Kryptoexperten
-börjar med dem, och sedan 0025 del 1 (40–49) och 52.
+börjar med dem, och sedan 0025 del 1 (40–49), 52 och 57–59 (0028).
 
 54. **De två låsen tillsammans.** Ett yttre AES-256-GCM-lager med en
     nyckel från mötet, runt ett oförändrat Olm-meddelande. Uppfyller det
@@ -303,12 +303,11 @@ Det betyder för underlagen:
 1. **Två lås, som ovan.** Inget ändras i förslaget: det yttre låset är
    symmetriskt (AES-256-GCM med en nyckel från mötets hemlighet), och Olm
    ligger kvar innanför.
-2. **Inget tredje lås.** Ingen fråga om ett kvantsäkert nyckelutbyte som
-   tredje lås går till kryptoexperten. Fråga 47 (ML-KEM *i stället för*
-   hemligheten, från 0025) står kvar i `fragor.md`, med en rad om det här
-   beslutet: inget ML-KEM planeras, och svarar kryptoexperten att det
-   behövs kommer frågan tillbaka till ägaren. Detsamma gäller alternativ
-   (c) i 0026 ("Hur det påverkar hemligheten i 0025").
+2. **Inget tredje lås, och inget ML-KEM i stället.** Ingen fråga om ett
+   kvantsäkert nyckelutbyte som tredje lås går till kryptoexperten.
+   Fråga 47 (ML-KEM *i stället för* hemligheten, från 0025) och
+   alternativ (c) i 0026 ("Hur det påverkar hemligheten i 0025") är
+   stängda av samma beslut. De står kvar för historiken.
 3. **Hybrid-TLS (0025 del 2, F32) och signeringen av APK:n** ändras inte.
    De står kvar under "Det som fortfarande är asymmetriskt" ovan.
 4. **Hotmodellen** får den kvarstående risken: den som har filmat
