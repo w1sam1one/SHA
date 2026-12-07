@@ -33,7 +33,7 @@ vad "klar" betyder står i `docs/ROADMAP.md` under "Klart när" för varje fas.
   presentera andra.
 - Protokoll: Olm via `flutter_vodozemac` (0003), innanför ett lager med
   nyckeln från mötet (0025, 0027). Sekretessen får aldrig bero på
-  asymmetrisk kryptering.
+  asymmetrisk kryptering för kontakter som har mötts.
 - Relay v1: bara lämna och hämta, inga konton, ingen FCM. Push bara för
   den som själv slår på notiser, och bara som en tom signal genom ägarens
   egen ntfy-server (0024). IP sparas aldrig på disk eller i loggar. Appen
