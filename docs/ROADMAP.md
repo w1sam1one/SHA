@@ -119,8 +119,8 @@ PR:erna och att ägaren läser texterna i efterhand
   [0027](decisions/0027-tva-las.md)). **Först** av paketen som väntar på
   G6, före notiser och andra funktioner (ägarens beslut 2026-12-07). Ett
   yttre lås med nyckeln från mötet runt Olm, QR-formatet `shaid:3`, samma
-  hemlighet över NFC (0026), och raden "Skanna igen för fullt skydd" för
-  kontakter från före lagret (K1). Byggs först när kryptoexperten har
+  hemlighet över NFC (0026), och raden "Saknar mötesnyckel" för
+  kontakter från före lagret (K1) och introducerade kontakter (0020). Byggs först när kryptoexperten har
   godkänt 0025 och 0027 (G6), märkt `OGRANSKAT (0025)`. Butikstexterna och
   integritetspolicyn lovar inget nytt förrän lagret är byggt och granskat.
 - [ ] **F17 – Inställningar.** Kvar:

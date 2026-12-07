@@ -5,6 +5,12 @@ Loggen över paket och körningar, flyttad hit ur
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-12-07 – G25, ägarens svar på kvällen: raden i kontaktvyn blir
+  "Saknar mötesnyckel. Skanna varandras QR-koder nästa gång ni ses.",
+  också för introducerade kontakter, som bara har Olm tills ni ses.
+  Kravet att låsen är granskade och byggda före utdelning står kvar.
+  Ägarens idé om en ny hemlighet genom vännen är fråga 9 i 0020 och 56 i
+  `fragor.md`. Ingen kod.
 - 2026-12-07 – G25: ägaren valde (A) två lås. Nytt underlag 0027
   ("Accepted by owner"): nyckeln från mötet (0025 del 1) är SHA:s
   huvudlås runt Olm, och sekretessen får aldrig bero på asymmetrisk

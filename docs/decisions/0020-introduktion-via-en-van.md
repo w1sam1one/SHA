@@ -233,6 +233,18 @@ vidare.
    exempel 8 byte av SHA-256), så att N:s app hittar F utan att fråga? Den
    som fotograferar koden får då en uppgift som pekar på F och går att
    följa. Förslaget är att låta bli.
+9. **Mötesnyckeln genom vännen** (ägarens idé, 2026-12-07, efter
+   [0027](0027-tva-las.md)). En introducerad kontakt har ingen nyckel från
+   mötet och har bara Olm tills A och N ses (ägarens beslut 2026-12-07,
+   se 0027).
+   Ägarens idé: F skapar en ny hemlighet och skickar den till både A och N
+   genom kanalerna A–F och F–N, som redan har mötesnyckeln (två lås). Kan
+   A och N då använda den som yttre lås tills de ses, så att sekretessen
+   inte heller här beror bara på asymmetrisk kryptering? F känner
+   hemligheten, men kan redan läsa det A och N skriver genom att ljuga
+   (tabellen ovan). Det hjälper bara om både A–F och F–N har två lås. Om
+   det går: hur ska det göras med granskade delar, utan egen kryptografi?
+   Står också som fråga 56 i `docs/granskning/fragor.md`.
 
 ## Vad servern ser och lär sig
 
@@ -273,6 +285,9 @@ vidare.
   stället för märket "Verifierad i person".
 - **I chatten:** "Ni har inte skannat varandras QR-koder. Träffas och
   skanna dem för att verifiera kontakten."
+- **I kontaktvyn, tills ni ses** (ägarens text 2026-12-07,
+  [0027](0027-tva-las.md)): "Saknar mötesnyckel. Skanna varandras
+  QR-koder nästa gång ni ses."
 - **Efter skanningen:** "Verifierad i person" som i dag.
 - **De nya meningarna om hur man blir kontakter:** "Kontakter läggs till när
   ni skannar varandras QR-koder, eller när en vän presenterar er. En
