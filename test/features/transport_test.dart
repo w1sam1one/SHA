@@ -40,6 +40,26 @@ void main() {
     expect(alice.texts, ['Hej Bob', 'Hej Alice']);
   });
 
+  // Kryptogranskningen 2026-12-07, fynd 9: the padding inside Olm is spaces
+  // at the end, and OlmPadding.unpad removes every space at the end. The
+  // user's own spaces must not go with them: the text is inside JSON
+  // (MessagePayload), which ends with "}".
+  test('the user\'s own spaces and line breaks at the ends come through Olm '
+      'and its padding unchanged', () async {
+    final (alice, bob) = await met();
+    const texts = ['slut  ', '  början', 'rad\n', ' \n ', 'a  b ', ' '];
+    for (final text in texts) {
+      await alice.send(text);
+    }
+    await bob.fetchAll();
+    expect(bob.texts, texts);
+    expect(alice.texts, texts, reason: 'the sender\'s own copy too');
+    // And the other way, in a session that has had a reply (Olm type 1).
+    await bob.send('svar   ');
+    await alice.fetchAll();
+    expect(alice.texts.last, 'svar   ');
+  });
+
   test(
     'the same packet fetched again gives one message and no failure',
     () async {

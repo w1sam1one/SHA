@@ -34,6 +34,21 @@ void main() {
     expect(read.text, 'slut  ');
   });
 
+  // Kryptogranskningen 2026-12-07, fynd 9: unpad removes every space at
+  // the end of what Olm gives back. The user's own are inside the JSON
+  // string, before the closing "}", so they stay.
+  test('spaces and line breaks at the ends of the text stay through pad and '
+      'unpad', () {
+    for (final text in ['slut  ', '  början', 'rad\n', ' \n ', ' ', '']) {
+      final payload = MessagePayload(id: 'x', sentAt: sentAt, text: text);
+      final json = payload.encode();
+      expect(json, endsWith('}'));
+      final back = OlmPadding.unpad(OlmPadding.pad(json));
+      expect(back, json, reason: 'only the padding is removed');
+      expect(MessagePayload.decode(back)!.text, text);
+    }
+  });
+
   test('the largest time DateTime can hold is read', () {
     final json = jsonEncode({
       'v': 3,

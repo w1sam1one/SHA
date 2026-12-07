@@ -45,8 +45,33 @@ tabellen. Ingen kod ändrades.
 | --- | --- | --- | --- |
 | 7 | Valvet utan ny upplåsning | Ingen ändring nu. En fråga till kryptoexperten. | [fragor.md](fragor.md), fråga 60; 0011, steg 2 |
 | 8 | Klassisk TLS i appen | Ingen åtgärd. | 0025 del 2 (T0, F32) |
-| 9 | Mellanslag som försvinner i `olm_padding` (`unpad`) | Ja, rätta nu, med tester först. | En egen PR (se `docs/logg.md`) |
+| 9 | Mellanslag som försvinner i `olm_padding` (`unpad`) | Ja, rätta nu, med tester först. | "Fynd 9: vad testerna visade" nedan |
 | 10 | RSA-signering av APK:n | Behåll RSA-4096 (G9). En plan för APK Signature Scheme v3.2. | [release.md](../release.md), punkt 1 och "Senare: kvantsäker signering" |
+
+## Fynd 9: vad testerna visade
+
+Testerna skrevs först och kördes 2026-12-07 på datorn, med riktig Olm.
+De gick igenom utan att någon kod ändrades:
+
+- **Utfyllnaden tar inte bort användarens mellanslag.** Texten ligger
+  alltid inuti JSON (`{"v":3,…,"m":"slut  "}`), som slutar med `}`.
+  `unpad` tar bara bort mellanslagen efter `}`. Sex texter med mellanslag
+  och radbrytningar i början och slutet kom fram oförändrade genom Olm,
+  åt båda håll (`test/features/transport_test.dart`,
+  `test/features/message_payload_test.dart`). Två mutationer (texten
+  klipps i `encode` respektive `decode`) fäller båda testerna.
+- **Det är chatten som tar bort dem.** `ChatController.send` klipper
+  mellanslag och radbrytningar i början och slutet innan texten
+  krypteras (`text.trim()`, `lib/features/chat/chat_controller.dart`).
+  Mellanslag inne i texten är kvar. Det är nu låst i ett test
+  (`test/features/chat_controller_test.dart`).
+- **Det som är sant i fyndet:** `unpad` kan inte skilja utfyllnaden från
+  mellanslag i slutet av en text som inte är JSON. Appen skickar aldrig en
+  sådan text. Det står nu i kommentarerna i `olm_padding.dart` och
+  `olm_service.dart`.
+- **Inte ändrat:** att göra `unpad` exakt kräver ett nytt format inuti Olm
+  och påverkar hur meddelanden läses. Enligt ägarens ord stannar arbetet
+  där. Om chatten ska sluta klippa texten är ägarens val.
 
 ## Kontrollerat i koden för fynd 4
 
