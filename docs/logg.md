@@ -5,6 +5,14 @@ Loggen över paket och körningar, flyttad hit ur
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-12-07 – Ägarens svar på den oberoende kryptogranskningen samma
+  dag (`docs/granskning/kryptogranskning-2026-12-07.md`). Nytt underlag
+  0028: ja till commitment vid NFC (inget Bluetooth) och till brevlådor
+  från mötets hemlighet, båda i F33 efter G6; kontrollkoden över hela
+  koden väntar på ägaren (G26). 0026: ägaren godtar risken med NFC, och
+  användaren väljer kamera eller NFC vid varje möte (läst i koden). 0027:
+  bara symmetriska nycklar mot kvantdatorer, inget tredje lås. Frågorna
+  57–59 och hotmodellen. Ingen kod.
 - 2026-12-07 – G25, ägarens svar på kvällen: raden i kontaktvyn blir
   "Saknar mötesnyckel. Skanna varandras QR-koder nästa gång ni ses.",
   också för introducerade kontakter, som bara har Olm tills ni ses.

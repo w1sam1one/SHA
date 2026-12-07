@@ -7,6 +7,11 @@ Skrivet 2026-12-07, efter ägarens beslut samma dag. Bygger på
 vilken roll lagret har. Ingen kod, inga tester och inga beroenden ändras i
 den här PR:en.
 
+**Ändrat 2026-12-07 kväll:** ägaren valde att skyddet mot kvantdatorer bara
+ska vila på symmetriska nycklar från mötet, utan ett kvantsäkert
+asymmetriskt nyckelutbyte som tredje lås (se "Ägarens beslut 2026-12-07
+(kväll): bara symmetriska nycklar" sist).
+
 ## Ägarens beslut (2026-12-07)
 
 Ägaren i projektet, 2026-12-07:
@@ -263,3 +268,52 @@ Det betyder:
    låsen granskade och F33 byggt innan appen delas ut.
 3. Introducerade kontakter har bara Olm tills ni ses. Idén om vännens nya
    hemlighet är fråga 9 i 0020 och fråga 56 i `fragor.md`.
+
+## Ägarens beslut 2026-12-07 (kväll): bara symmetriska nycklar
+
+Efter den oberoende kryptogranskningen samma kväll
+([`docs/granskning/kryptogranskning-2026-12-07.md`](../granskning/kryptogranskning-2026-12-07.md),
+fynd 1) jämfördes två lås med ett kvantsäkert asymmetriskt nyckelutbyte
+(ML-KEM, PQXDH, SPQR) som ett tredje lås. Ägaren i projektet, 2026-12-07
+kl. 21:53, ordagrant:
+
+> det låter som säkrast så kör vi på den symmetrisk nycklar bara
+
+Ägaren skrev samma kväll vad det betyder, ordagrant:
+
+> Svaret gäller alternativ A i jämförelsen: två lås (0027), där
+> hemligheten från mötet är symmetrisk. Det betyder:
+> - Mot kvantdatorer skyddas innehållet mellan kontakter som har mötts
+>   bara med symmetriska nycklar från mötet. Inget kvantsäkert asymmetriskt
+>   nyckelutbyte (ML-KEM, PQXDH, SPQR) planeras som tredje lås. Ta inte med
+>   den frågan till kryptoexperten, eller ta bort den om den redan är
+>   skriven. Skriv i stället beslutet i 0027.
+> - Olm finns kvar innanför, som 0027 och Målet i CLAUDE.md säger. Olm ger
+>   skydd framåt i tiden om en telefon stjäls, och en egen symmetrisk
+>   ratchet i stället vore att hitta på kryptografi.
+> - Beslutet gäller meddelandenas innehåll. Det ändrar inte hybrid-TLS
+>   till servern (0025 del 2) eller signeringen av APK:n, som inte kan
+>   göras med symmetriska nycklar.
+> - Kvarstående risk i hotmodellen: den som har filmat QR-koden eller
+>   avlyssnat NFC-bytet och senare har en kvantdator kan läsa det mötets
+>   meddelanden. Introducerade kontakter har bara Olm tills de har mötts.
+
+Det betyder för underlagen:
+
+1. **Två lås, som ovan.** Inget ändras i förslaget: det yttre låset är
+   symmetriskt (AES-256-GCM med en nyckel från mötets hemlighet), och Olm
+   ligger kvar innanför.
+2. **Inget tredje lås.** Ingen fråga om ett kvantsäkert nyckelutbyte som
+   tredje lås går till kryptoexperten. Fråga 47 (ML-KEM *i stället för*
+   hemligheten, från 0025) står kvar i `fragor.md`, med en rad om det här
+   beslutet: inget ML-KEM planeras, och svarar kryptoexperten att det
+   behövs kommer frågan tillbaka till ägaren. Detsamma gäller alternativ
+   (c) i 0026 ("Hur det påverkar hemligheten i 0025").
+3. **Hybrid-TLS (0025 del 2, F32) och signeringen av APK:n** ändras inte.
+   De står kvar under "Det som fortfarande är asymmetriskt" ovan.
+4. **Hotmodellen** får den kvarstående risken: den som har filmat
+   QR-koden eller avlyssnat NFC-bytet och senare har en kvantdator kan
+   läsa det mötets meddelanden. Introducerade kontakter har bara Olm tills
+   ni har mötts.
+5. **`CLAUDE.md` ändras inte.** "Målet" säger redan att sekretessen aldrig
+   får bero på asymmetrisk kryptering för kontakter som har mötts.

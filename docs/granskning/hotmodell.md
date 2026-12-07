@@ -40,6 +40,33 @@ användas (0002, "Formuleringar i appen").
 | **Den som får tag i signeringsnyckeln** (0014 §2) | Signera en ändrad app som Android installerar som uppdatering över den riktiga, med samma fingeravtryck som det publicerade, så att också kontrollen med `apksigner` går igenom | Lägga den på ägarens GitHub eller hemsida utan att också ha kontot. Skyddet är att nyckeln bara finns hos ägaren, aldrig i repot eller CI: `.gitignore` tar nyckelfiler och `key.properties`, `test/security/no_keys_test.dart` kontrollerar att inga ligger i repot, och release-bygget sker på ägarens dator (0014 §2, `CLAUDE.md` "Aldrig"). **Förlorad nyckel:** ingen uppdatering kan längre installeras över den gamla appen; användarna måste avinstallera och installera om, och Google säger att paketet då inte går att registrera (0014, "Registrering"; verifieringen från 2027) |
 | **Den som tar över ägarens GitHub-konto eller repot** (0014 §1, §3) | Lägga upp en release med en ändrad APK; ändra README, SECURITY.md, hemsidan (om den ligger på GitHub Pages) och versionsfilen, så att en ny användare får fel app och fel fingeravtryck att jämföra med, och så att uppdateringskontrollen säger att en ny version finns (länken i appen är fast och går till hemsidan, 0014 §3); ändra koden på `main` eller flytta taggen, så att ägarens nästa release bygger in ändringen med den riktiga signaturen | Själv signera en uppdatering: nyckeln finns inte på GitHub, så den som redan har appen är skyddad av certifikatet tills ägaren bygger från ändrad kod. Därför måste ägaren läsa diffen sedan förra releasen innan en release byggs; det steget saknas i `docs/release.md` i dag (F16). Kontots skydd (tvåfaktor, skyddade grenar) är ägarens sak; inget i repot kontrollerar det |
 
+## Godtagna risker (ägaren 2026-12-07)
+
+Ägarens svar på den oberoende kryptogranskningen 2026-12-07
+([`kryptogranskning-2026-12-07.md`](kryptogranskning-2026-12-07.md)).
+
+- **NFC vid mötet kan avlyssnas** (fynd 4, [0026](../decisions/0026-nfc-vid-motet.md),
+  "Ägarens beslut 2026-12-07 (kväll)"). Den som har en antenn inom några
+  meter under bytet får båda telefonernas koder. Med `shaid:3` (F33) är
+  det båda riktningarnas hemlighet, och då är Olm det enda låset mot den
+  personen. Ägaren godtar risken. Användaren väljer kamera eller NFC vid
+  varje möte: "Min QR" visar alltid QR-koden och kameran, och NFC startar
+  bara när användaren trycker på "Håll ihop telefonerna". När F33 byggs
+  säger texten under knappen att kameran är säkrast. Kryptoexperten
+  svarar på om risken är godtagbar (fråga 52).
+- **Servern ser Olm-typen och avsändarens identitetsnyckel i de första
+  meddelandena** (fynd 6, #90, och raden "Den som driver servern" ovan).
+  Ingen åtgärd: med två lås (0027) beror innehållets sekretess inte på
+  det, och när F33 är byggt ligger det under det yttre låset för
+  kontakter som har mötts.
+- **Den som filmade QR-koden eller avlyssnade NFC-bytet och senare har en
+  kvantdator** kan läsa det mötets meddelanden (ägaren 2026-12-07 kväll,
+  [0027](../decisions/0027-tva-las.md)): hen har mötets hemlighet och kan
+  knäcka Olm. Ett foto ger den ena riktningen, ett avlyssnat NFC-byte
+  båda. Skyddet mot kvantdatorer vilar bara på symmetriska nycklar från
+  mötet, och inget kvantsäkert asymmetriskt nyckelutbyte planeras.
+- **Introducerade kontakter** (0020) har bara Olm tills ni har mötts.
+
 ## Utanför modellen i den här fasen
 
 - En telefon med root, eller med skadlig kod som läser minnet.
@@ -47,4 +74,5 @@ användas (0002, "Formuleringar i appen").
   ihop (0002, fråga a; 0004 §9).
 - Att leverantören av servern loggar (0002, fråga b).
 - Säkerhetskopior.
-- Ett yttre lager med en hemlighet från QR-koden (0003, öppen fråga).
+- Två lås, ett yttre lager med nyckeln från mötet (0027): beslutat men
+  inte byggt (F33, efter G6).
