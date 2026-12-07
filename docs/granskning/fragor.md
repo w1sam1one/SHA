@@ -12,7 +12,8 @@ kryptoexperten har godkänt 0025 och 0027.
 
 **Ordningen:** först 54–56 nedan, sedan 40–49 (0025 del 1, hur låset är
 byggt), sedan 48 och 52 (hemligheten över NFC), sedan 57–59 (mötet och
-kontrollkoden, 0028), och sist resten i nummerordning.
+kontrollkoden, 0028), och sist resten i nummerordning (60, valvet, står
+sist).
 
 **Bara symmetriska nycklar** (ägaren 2026-12-07 kväll, 0027): skyddet mot
 kvantdatorer vilar bara på nyckeln från mötet. Inget kvantsäkert
@@ -318,3 +319,19 @@ kryptoexpertens svar (G6). Underlaget föreslår ingen egen konstruktion.
     2026-12-07; följer upp 1 och 45). Hur ska hemligheten blandas in med
     granskade delar (HKDF-SHA256, HMAC-SHA256), och hur hittar mottagaren
     brevlådan innan hemligheten är bunden?
+
+## Från granskningen 2026-12-07, valvet (fynd 7)
+
+Ägaren 2026-12-07: ingen ändring nu, men en fråga till kryptoexperten.
+Bakgrunden står i [0011](../decisions/0011-app-las.md), steg 2, som också
+väntar på G6.
+
+60. **Ny upplåsning för pickle-nyckeln.** I dag kräver valvets nyckel i
+    Android Keystore inte att användaren nyligen har låst upp telefonen.
+    App-låset döljer bara skärmen (hotmodellen, "Den som har telefonen i
+    handen, upplåst"). Bör nyckeln som skyddar pickle-nyckeln kräva ny
+    upplåsning (`setUserAuthenticationParameters` med en tidsgräns),
+    vägt mot hämtning i bakgrunden? Appen skriver till valvet vid varje
+    sändning och mottagning, så när tiden har gått ut kan den inte ta
+    emot något förrän användaren låser upp igen, till exempel efter en
+    notis (0024).

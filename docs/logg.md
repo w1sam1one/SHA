@@ -5,6 +5,11 @@ Loggen över paket och körningar, flyttad hit ur
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-12-07 – Ägarens svar på fynd 7, 8 och 10 i kryptogranskningen:
+  fråga 60 till kryptoexperten (ny upplåsning för pickle-nyckeln), ingen
+  åtgärd för klassisk TLS (T0), och RSA-4096 i `docs/release.md` med en
+  plan för APK Signature Scheme v3.2 (hybrid med ML-DSA). Fynd 9 tas i
+  en egen PR. Ingen kod.
 - 2026-12-07 – G26: ägaren valde (P2) i 0028, kontrollkoden räknas på
   hela koden från båda telefonerna. Byggs i F33 efter G6, med
   kryptoexpertens konstruktion (fråga 58). Ingen kod.
