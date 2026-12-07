@@ -21,17 +21,32 @@ tabellen. Ingen kod ändrades.
 | 5 | Låg | Brevlådorna räknas från den statiska adresseringsnyckeln (`sha_crypto_service.dart:165-180`). En stulen nyckel avslöjar alla brevlådor bakåt och framåt. Förslag: blanda in mötets hemlighet. | Ja. Byggs med två lås i F33, efter G6. | [0028](../decisions/0028-motet-och-kontrollkoden.md), punkt 5; fråga 59 |
 | 6 | Låg | Relayn ser Olm-typen och identitetsnyckeln i de första meddelandena (#90). Förslag: ingen åtgärd, eftersom 0027 gör innehållet oberoende av det. | Ja, ingen åtgärd. | [hotmodell.md](hotmodell.md) |
 
-## Fynd 7–10: inget svar än
+## Fynd 7–10 och ägarens svar
 
-Ingick inte i ägarens svar. De står här så att de inte glöms, och är inte
-bedömda i den här PR:en.
+Ägaren i projektet, 2026-12-07 kl. 22:24, ordagrant:
 
-| # | Fynd | Redan i repot |
-| --- | --- | --- |
-| 7 | Valvet utan ny upplåsning | 0011, steg 2; hotmodellen ("Den som har telefonen i handen, upplåst") |
-| 8 | Klassisk TLS i appen | 0025 del 2 (T0, F32) |
-| 9 | Mellanslag som försvinner i `olm_padding` (`unpad`) | `lib/crypto/src/olm_padding.dart`, `ogranskat.md` (0004 §4) |
-| 10 | RSA-signering av APK:n | 0014 (G9); 0027, "Det som fortfarande är asymmetriskt" |
+> Ägarens svar på fynd 7–10 i granskningen från 2026-12-07:
+> - 9: Ja, rätta nu. unpad i olm_padding.dart tar bort användarens egna
+>   mellanslag i slutet. Rätta det som en bugg med tester först, utan att
+>   ändra säkerheten. Kräver rättningen ett nytt paketformat eller
+>   påverkar den gamla meddelanden, stanna och fråga.
+> - 7: Ingen ändring nu. Lägg en fråga till kryptoexperten i fragor.md:
+>   bör picklenyckeln kräva ny upplåsning
+>   (setUserAuthenticationParameters med tidsgräns), vägt mot hämtning i
+>   bakgrunden?
+> - 8: Ingen åtgärd. Står redan som T0 och 0025 del 2.
+> - 10: Behåll RSA-4096 (G9). Skriv i docs/release.md en plan för APK
+>   Signature Scheme v3.2 (hybrid med ML-DSA) när Android 17 och apksigner
+>   stöder det.
+>
+> Följ CLAUDE.md och merga själv om reglerna tillåter det.
+
+| # | Fynd | Ägarens svar | Står i |
+| --- | --- | --- | --- |
+| 7 | Valvet utan ny upplåsning | Ingen ändring nu. En fråga till kryptoexperten. | [fragor.md](fragor.md), fråga 60; 0011, steg 2 |
+| 8 | Klassisk TLS i appen | Ingen åtgärd. | 0025 del 2 (T0, F32) |
+| 9 | Mellanslag som försvinner i `olm_padding` (`unpad`) | Ja, rätta nu, med tester först. | En egen PR (se `docs/logg.md`) |
+| 10 | RSA-signering av APK:n | Behåll RSA-4096 (G9). En plan för APK Signature Scheme v3.2. | [release.md](../release.md), punkt 1 och "Senare: kvantsäker signering" |
 
 ## Kontrollerat i koden för fynd 4
 

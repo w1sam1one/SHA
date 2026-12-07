@@ -337,3 +337,6 @@ och på hemsidan, och APK:ns SHA-256 i releasen och på hemsidan (0014,
 - Hybrid-TLS i appen, när Dart erbjuder X25519MLKEM768 (0025 del 2, F32
   (T0)), om det inte har kommit före släppet. Mötets nyckel (F33) står
   först i fas 2b sedan 2026-12-07 (0027).
+- Kvantsäker signering av APK:n (APK Signature Scheme v3.2, hybrid med
+  ML-DSA), när Android 17 och `apksigner` stöder det. Planen står i
+  `docs/release.md`; ett eget beslutsunderlag först.

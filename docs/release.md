@@ -77,12 +77,18 @@ version måste signeras med den, annars installerar telefonerna den inte som
 en uppdatering. Försvinner den måste alla användare avinstallera och
 förlorar sin identitet och sina kontakter (0014, "Signeringsnyckeln").
 
-Kommandot är det från Flutters guide (docs.flutter.dev/deployment/android):
+Kommandot är det från Flutters guide (docs.flutter.dev/deployment/android),
+med 4096 i stället för 2048:
 
 ```sh
 keytool -genkey -v -keystore ~/upload-keystore.jks -keyalg RSA \
-        -keysize 2048 -validity 10000 -alias upload
+        -keysize 4096 -validity 10000 -alias upload
 ```
+
+- **RSA-4096** (ägaren 2026-12-07). Flutters guide skriver 2048. 4096 gör
+  signeringen lite långsammare och ändrar inget annat (**ej verifierat**
+  här). En kvantdator kan i framtiden förfalska en RSA-signatur oavsett
+  längd; planen för det står under "Senare: kvantsäker signering".
 
 - Namnet `upload` och filnamnet är kvar från Play-planen, så att
   `key.properties` fungerar som förut. De spelar ingen roll för
@@ -271,6 +277,65 @@ också hemsidan och releasen. `test/security/wording_test.dart` kontrollerar app
 egna texter, och `test/security/store_texts_test.dart` butikstexterna i
 [`docs/butikstexter.md`](butikstexter.md): förbjudna ord, längder och
 inget löfte om öppen källkod före G8, men inte om innehållet stämmer.
+
+## Senare: kvantsäker signering (APK Signature Scheme v3.2)
+
+Ägaren 2026-12-07, om fynd 10 i den oberoende kryptogranskningen
+([`granskning/kryptogranskning-2026-12-07.md`](granskning/kryptogranskning-2026-12-07.md)):
+
+> 10: Behåll RSA-4096 (G9). Skriv i docs/release.md en plan för APK
+> Signature Scheme v3.2 (hybrid med ML-DSA) när Android 17 och apksigner
+> stöder det.
+
+**Nu, för version 1.0:** RSA-4096 enligt punkt 1. Inget mer. Signaturen
+visar att appen kommer från ägaren. Den låser inte meddelandena (0027,
+"Det som fortfarande är asymmetriskt"), men en förfalskad uppdatering
+kan läsa det som finns i telefonen (hotmodellen, "Den som får tag i
+signeringsnyckeln").
+
+**Vad v3.2 är** (läst 2026-12-07 på
+source.android.com/docs/security/features/apksigning/v3-2):
+
+- En hybrid: varje APK signeras med **både** en klassisk nyckel (RSA eller
+  ECDSA) och en kvantsäker (ML-DSA-65 eller ML-DSA-87).
+- Telefonen kontrollerar den från **Android 17** (API 37). Äldre Android
+  hoppar över v3.2-blocket och använder de äldre schemana, så APK:n måste
+  fortfarande ha ett v3.0- eller v3.1-block signerat med dagens nyckel.
+- Det räknas som ett **nyckelbyte**: de två hybridnycklarna ska vara nya,
+  inte dagens nyckel, och läggs till i appens signeringshistorik. Dagens
+  nyckel ska i början behålla rätten att gå tillbaka (`ROLLBACK`).
+- **Ej verifierat:** vilken version av `apksigner` (Android SDK
+  `build-tools`) som kan skriva v3.2 och med vilka flaggor (sidan säger
+  det inte), om Flutters bygge kan göra det eller om APK:n måste signeras
+  för hand, och vilket fingeravtryck `apksigner verify --print-certs` och
+  appens "Teknisk information" (F14) då visar.
+
+**Planen, i ordning.** Bara ägaren gör stegen med nycklar (`CLAUDE.md`,
+"Aldrig").
+
+1. **Vänta** tills Android 17 finns på vanliga telefoner och `apksigner`
+   i `build-tools` har v3.2 dokumenterat. Läs då sidan ovan och
+   `apksigner`s dokumentation igen.
+2. **Ett eget beslutsunderlag först** (`docs/decisions/`, "Proposed –
+   owner decides"). Ett nyckelbyte är svårt att ångra (hur `ROLLBACK`
+   fungerar i praktiken är ej verifierat), och det kan ändra
+   fingeravtrycken som användarna jämför med
+   (README, SECURITY.md, hemsidan, releasen, F14 och
+   `test/release/fingerprint_test.dart`). Underlaget ska svara på det som
+   är ej verifierat ovan.
+3. **Två nya nycklar** på ägarens dator: en klassisk och en ML-DSA.
+   Samma skydd och säkerhetskopior som i punkt 1 (0014), nu för tre
+   nycklar. Dagens RSA-nyckel behövs fortfarande för äldre telefoner.
+4. **Prova först** på egna telefoner: en med Android 17 eller senare och
+   en äldre. Uppdateringen ska gå att installera över den gamla appen på
+   båda, och kontakterna ska finnas kvar.
+5. **Publicera** de nya fingeravtrycken på samma ställen som i dag, innan
+   den första hybridsignerade versionen släpps.
+
+Fram till dess: skyddet mot en vanlig förfalskning är att nyckeln bara
+finns hos ägaren och att fingeravtrycket är publicerat på flera ställen
+(0014 §2). Mot en kvantdator som räknar fram nyckeln ur certifikatet
+finns inget skydd före v3.2.
 
 ## Om Google Play blir aktuellt
 
