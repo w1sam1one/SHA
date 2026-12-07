@@ -54,4 +54,25 @@ void main() {
     expect(relay.dropped, hasLength(1), reason: 'sent right away');
     expect(await alice.crypto.olm.outbox(), isEmpty);
   });
+
+  // Kryptogranskningen 2026-12-07, fynd 9. Where the user's spaces at the
+  // end go: the chat removes them (and line breaks) at both ends before
+  // the text is encrypted. The padding does not (transport_test.dart).
+  test('the chat sends the text without spaces and line breaks at the ends; '
+      'those inside stay', () async {
+    final relay = FakeRelay();
+    final alice = await App(relay).start();
+    final bob = await App(relay).start();
+    await exchange(alice, bob);
+    final id = alice.peer.id;
+    final sub = alice.container.listen(chatProvider(id), (_, _) {});
+    addTearDown(sub.close);
+    final controller = alice.container.read(chatProvider(id).notifier);
+    await controller.send('  hej  du \n');
+    await controller.send('   \n');
+    await pumpEventQueue();
+    expect(alice.texts, ['hej  du'], reason: 'nothing sent for only spaces');
+    await bob.fetchAll();
+    expect(bob.texts, ['hej  du']);
+  });
 }

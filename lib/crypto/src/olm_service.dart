@@ -335,7 +335,9 @@ abstract interface class OlmService {
   /// this returns.
   ///
   /// The text is padded with spaces to a fixed size first (0004 §4 (A),
-  /// [OlmPadding]), and [receive] removes spaces at the end again. Throws
+  /// [OlmPadding]), and [receive] removes spaces at the end again. So
+  /// [text] must be JSON, where spaces after the value mean nothing: a bare
+  /// text that ends with spaces would come back without them. Throws
   /// [CryptoException] for more than [OlmPadding.maxBytes] bytes of UTF-8.
   Future<OlmOutgoing> encrypt(List<int> peer, String text);
 
