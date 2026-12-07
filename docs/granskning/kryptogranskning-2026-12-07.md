@@ -7,7 +7,7 @@ G6: kryptoexperten har inte granskat något, och alla frågor nedan går
 till hen.
 
 Fynd 1–6 besvarades av ägaren i projektet 2026-12-07 kl. 21:47, med ett
-tillägg om fynd 1 kl. 21:53. Svaren är inskrivna i underlagen som står i
+tillägg om fynd 1 kl. 21:53. Fynd 3 avgjordes kl. 22:17 (G26, (P2)). Svaren är inskrivna i underlagen som står i
 tabellen. Ingen kod ändrades.
 
 ## Fynden och svaren

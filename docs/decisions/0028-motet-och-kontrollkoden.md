@@ -189,7 +189,7 @@ igen senare. Därför:
   i kontaktvyn ändras av den nya koden. Meddelandena påverkas inte:
   kontrollkoden är bara till för att jämföra vid mötet.
 - **Nästa gång ni ses** skannar ni varandras nya koder (`shaid:3`, K1 i
-  0025). Förslaget är att appen då visar arket med kontrollkoden i den nya
+  0025). Med (P2) visar appen då arket med kontrollkoden i den nya
   versionen, och att ni jämför den som vid ett första möte. Då täcker den
   också hemligheten och adresseringsnyckeln.
 - **Båda måste ha samma version av appen.** Den nya kontrollkoden byggs
@@ -261,7 +261,8 @@ Står i `docs/granskning/fragor.md` som nummer 57–59.
     publicerat och granskat protokoll ska bytet följa, så att ingen av
     telefonerna ser den andras kod innan den har bundit sig till sin egen?
     Räcker det då med 20 siffror? Behöver QR något motsvarande?
-58. **Kontrollkoden över hela koden** (fynd 3, förslag (P2) ovan). Hur ska
+58. **Kontrollkoden över hela koden** (fynd 3, (P2) ovan, ägarens ja
+    2026-12-07, G26). Hur ska
     identitetsnyckel, engångsnyckel, adresseringsnyckel och en hash av
     mötets hemlighet från båda telefonerna sättas ihop? Är det säkert att
     20 siffror ur en hash av hemligheten syns? Hur vet telefonen vilken
@@ -276,7 +277,7 @@ Står i `docs/granskning/fragor.md` som nummer 57–59.
 - `lib/features/qr/nfc_protocol.dart`, `nfc_meeting.dart`: stegen för
   commitment, enligt kryptoexpertens schema. Tester och mutationer för att
   en kod som inte stämmer med kuvertet avvisas.
-- Om ägaren väljer (P2): `verificationCode` i
+- (P2): `verificationCode` i
   `lib/crypto/src/sha_olm_service.dart` och `CryptoService` med hela
   koden, ny etikett, och arket vid uppgraderingen av en befintlig kontakt
   (`met_contact.dart`). Märkt `OGRANSKAT (0028)`.
@@ -284,7 +285,7 @@ Står i `docs/granskning/fragor.md` som nummer 57–59.
   hemlighet. Märkt `OGRANSKAT (0028)`.
 - `docs/granskning/ogranskat.md`, `hotmodell.md` och `testprotokoll.md`.
 
-## Ägaren beslutar
+## Ägaren beslutar (alla beslutade 2026-12-07)
 
 1. **Punkt 2 och 5:** beslutade 2026-12-07 (se ovan).
 2. **Punkt 3 (G26):** (P1) som i dag, eller (P2) kontrollkoden över hela

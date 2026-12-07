@@ -127,7 +127,7 @@ PR:erna och att ägaren läser texterna i efterhand
   ([0028](decisions/0028-motet-och-kontrollkoden.md)), också efter G6:
   - commitment vid NFC, med kryptoexpertens schema (fynd 2, fråga 57);
   - brevlådorna räknas också från mötets hemlighet (fynd 5, fråga 59);
-  - kontrollkoden över hela koden, (P2) (fynd 3, G26, fråga 58);
+  - kontrollkoden över hela koden (P2) (fynd 3, G26, fråga 58);
   - texten under "Håll ihop telefonerna" säger att kameran är säkrast och
     att NFC kan avlyssnas på nära håll (0026, fynd 4), med ett test att
     "Min QR" alltid erbjuder kameran.
