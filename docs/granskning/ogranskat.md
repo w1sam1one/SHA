@@ -5,6 +5,25 @@ Varje punkt är byggd med det rekommenderade alternativet i 0004, eller med
 `OGRANSKAT (0009)` i koden (`CLAUDE.md`, "Ägarens beslut", och 0009). Nedan: vad
 som är valt, var det finns, och vad granskaren ska ta ställning till.
 
+## Börja här: två lås (0027 och 0025 del 1, inte byggt)
+
+Inget av det här finns i koden än, och därför har det ingen
+`OGRANSKAT`-märkning. Men kryptoexperten ska börja här, före punkterna
+nedan: ägaren beslutade 2026-12-07 ([0027](../decisions/0027-tva-las.md),
+G25) att sekretessen aldrig får bero på asymmetrisk kryptering, och
+lagret byggs först när kryptoexperten har godkänt det (F33).
+
+- **Valt (ägaren):** (A) två lås. Ett yttre AES-256-GCM-lager med en
+  nyckel per riktning från hemligheten i QR-koden (HKDF-SHA256, paket
+  version 4, `shaid:3`), runt ett oförändrat Olm-meddelande. Hemligheten
+  byts också över NFC (0026, (a)). Kontakter från före lagret har bara Olm
+  tills de ses igen (K1).
+- **Var:** förslaget står i [0025](../decisions/0025-kvantresistens.md),
+  del 1, och rollen som huvudlås i 0027.
+- **Granska, i den här ordningen:** frågorna 54–55 i `fragor.md` (låsen
+  tillsammans, och det som fortfarande är asymmetriskt), sedan 40–49 (hur
+  låset är byggt), sedan 48 och 52 (NFC). Därefter punkterna nedan.
+
 ## §1 – Kontrollkoden på Olm-nycklarna
 
 - **Valt:** appens befintliga funktion (fyra grupper om fem siffror ur
@@ -598,7 +617,8 @@ annat ändras. Märkt `OGRANSKAT (G15)`.
 - §4 alternativ C (utfyllnad utanför Olm).
 - §7 (a): en egen nyckel per konversation för historiken (se ovan).
 - Ett yttre AEAD-lager med en hemlighet från QR-koden (0003). Förslaget
-  står i 0025, del 1, och frågorna 40–49 i `fragor.md`.
+  står i 0025, del 1, och frågorna 40–49 i `fragor.md`. Sedan 2026-12-07
+  är det SHA:s huvudlås (0027, se "Börja här" överst).
 
 ## Annat som granskaren bör känna till
 

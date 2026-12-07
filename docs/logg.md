@@ -5,6 +5,14 @@ Loggen över paket och körningar, flyttad hit ur
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-12-07 – G25: ägaren valde (A) två lås. Nytt underlag 0027
+  ("Accepted by owner"): nyckeln från mötet (0025 del 1) är SHA:s
+  huvudlås runt Olm, och sekretessen får aldrig bero på asymmetrisk
+  kryptering. 0025 och 0026 uppdaterade (NFC bär hemligheten när del 1
+  byggs), F33 först bland paketen som väntar på G6, och kryptoexperten
+  börjar med frågorna 54–55. Förslag på texten "Skanna igen för fullt
+  skydd" för kontakter från före lagret (K1). Ingen kod; butikstexterna
+  och integritetspolicyn är oförändrade.
 - 2026-12-03 – F31 del 2 (0026): knappen "Håll ihop telefonerna" på Min
   QR efter telefonens lås, sidan med nedräkning, samma ark och kontrollkod
   som vid QR, texterna och testprotokollet 3.5d–3.5i. F31 klart och i

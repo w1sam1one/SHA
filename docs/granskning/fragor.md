@@ -2,6 +2,33 @@
 
 Numren följer listan "Kräver granskning av kryptoexpert" sist i 0004.
 
+## Börja här: två lås (0027, inte byggt)
+
+Ägaren beslutade 2026-12-07 ([0027](../decisions/0027-tva-las.md), G25)
+att SHA:s meddelanden aldrig får bero på asymmetrisk kryptering för sin
+sekretess. Nyckeln från mötet (0025 del 1) blir huvudlåset, ett yttre
+AES-256-GCM-lager, och Olm ligger kvar innanför. Inget av det byggs förrän
+kryptoexperten har godkänt 0025 och 0027.
+
+**Ordningen:** först 54–55 nedan, sedan 40–49 (0025 del 1, hur låset är
+byggt), sedan 48 och 52 (hemligheten över NFC), och sist resten i
+nummerordning.
+
+54. **De två låsen tillsammans.** Ett yttre AES-256-GCM-lager med en
+    nyckel från mötet, runt ett oförändrat Olm-meddelande. Uppfyller det
+    ägarens krav att sekretessen aldrig får bero bara på asymmetrisk
+    kryptering, mot den som spelar in trafiken i dag och har en kvantdator
+    senare? Är nycklarna i de två lagren oberoende nog, och kan det yttre
+    lagret försvaga något av det Olm ger (eller tvärtom)? Är ordningen
+    rätt, med det symmetriska lagret ytterst? Räcker AES-256 och
+    HKDF-SHA256 mot en kvantdator?
+55. **Det som fortfarande är asymmetriskt.** Är listan i 0027 (Olm,
+    APK-signeringen, TLS, Tor, adresseringsnyckeln, kontrollkoden)
+    komplett, och stämmer det att inget av det kan öppna det yttre låset
+    eller visa innehållet? Är det godtagbart att kontakter från före
+    lagret (K1) och introducerade kontakter (0020) bara har Olm tills de
+    ses?
+
 1. **Brevlåde-ID** (§3 (A)): räcker en statisk X25519-nyckel bredvid Olm,
    eller ska kontrollkoden omfatta adresseringsnycklarna? **Viktig fråga**
    (ägaren 2026-11-29, efter helhetsgranskningen d-A2): i dag märks en
@@ -186,7 +213,8 @@ Förslaget i [0025](../decisions/0025-kvantresistens.md), del 1: varje
 visning av QR-koden får 32 nya slumpbyte, och paketen får ett yttre
 AES-256-GCM-lager utanför Olm, med en nyckel per riktning från
 mottagarens hemlighet. Ägaren valde det 2026-12-03 (G23) och bad att inget
-byggs före kryptoexpertens svar.
+byggs före kryptoexpertens svar. Sedan 2026-12-07 är lagret huvudlåset
+(0027), och de här frågorna kommer direkt efter 54–55.
 
 40. **Lagret som helhet.** Är ett yttre AES-256-GCM-lager med en nyckel
     från en hemlighet som bara bytts vid mötet rätt sätt att skydda mot
@@ -242,9 +270,12 @@ QR. Se `ogranskat.md`, "0026".
 51. **Adresseringsnyckeln.** Kontrollkoden omfattar den inte (0004 §3).
     En mellanhand över NFC kan byta bara adresseringsnyckeln utan att
     koden ändras. Väger det tyngre med NFC än med QR?
-52. **Hemligheten i 0025 över NFC.** Ska NFC bära samma hemlighet som
-    QR-koden (a), aldrig bära den (b), eller ska 0025 byta hemligheten på
-    ett sätt som inte kan avlyssnas (c)? Se 0026, "Hur det påverkar
-    hemligheten i 0025".
+52. **Hemligheten i 0025 över NFC.** Ägaren valde 2026-12-07 (a): NFC
+    bär samma hemlighet som QR-koden (0026, "Ägarens beslut
+    2026-12-07"). Är det godtagbart, när hemligheten är huvudlåset och
+    NFC kan avlyssnas på några meters håll? Alternativen var att NFC
+    aldrig bär den (b), eller att 0025 byter hemligheten på ett sätt som
+    inte kan avlyssnas (c). Se 0026, "Hur det påverkar hemligheten i
+    0025".
 53. **Spår vid mötet.** Är det godtagbart att den som avlyssnar NFC ser
     vilka två identitetsnycklar som möttes, när och var?
