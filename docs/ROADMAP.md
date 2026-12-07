@@ -127,7 +127,7 @@ PR:erna och att ägaren läser texterna i efterhand
   ([0028](decisions/0028-motet-och-kontrollkoden.md)), också efter G6:
   - commitment vid NFC, med kryptoexpertens schema (fynd 2, fråga 57);
   - brevlådorna räknas också från mötets hemlighet (fynd 5, fråga 59);
-  - kontrollkoden över hela koden, om ägaren väljer (P2) (fynd 3, G26);
+  - kontrollkoden över hela koden, (P2) (fynd 3, G26, fråga 58);
   - texten under "Håll ihop telefonerna" säger att kameran är säkrast och
     att NFC kan avlyssnas på nära håll (0026, fynd 4), med ett test att
     "Min QR" alltid erbjuder kameran.
@@ -183,8 +183,8 @@ PR:erna och att ägaren läser texterna i efterhand
   som ägaren mergar.
   2026-12-07 kväll: bara symmetriska nycklar mot kvantdatorer, inget
   tredje lås.
-- **G26 – Kontrollkoden över hela koden** (0028 punkt 3, fynd 3): (P1)
-  som i dag eller (P2) hela koden från båda telefonerna. Ägaren bestämmer.
+- **G26 – Kontrollkoden över hela koden. Klar 2026-12-07:** ägaren valde
+  (P2) i 0028, hela koden från båda telefonerna. Byggs i F33 efter G6.
 
 ## Före första utdelning
 
@@ -233,8 +233,8 @@ någon annan än ägaren (0003, 0004 §13):
   (frågorna 54–55 och 40–49), och F33 är byggt. Annars beror sekretessen
   på asymmetrisk kryptering, mot ägarens beslut 2026-12-07.
 - **Mötet** (0028, granskningen 2026-12-07): commitment vid NFC och
-  brevlådorna från mötets hemlighet är byggda i F33 med kryptoexpertens
-  svar (frågorna 57 och 59), och ägaren har bestämt G26 (fråga 58).
+  brevlådorna från mötets hemlighet och kontrollkoden över hela koden
+  (G26) är byggda i F33 med kryptoexpertens svar (frågorna 57–59).
   Kryptoexperten har svarat på om risken med NFC är godtagbar (fråga 52).
 - Om F29 är byggd: introduktion via en vän (0020) är granskad (G18).
 - Raderingsregeln för gamla sessioner (0004 §2, F2) är granskad av

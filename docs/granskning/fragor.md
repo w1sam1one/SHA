@@ -308,8 +308,8 @@ kryptoexpertens svar (G6). Underlaget föreslår ingen egen konstruktion.
     50). Vilket publicerat och granskat protokoll ska bytet följa, så att
     ingen av telefonerna ser den andras kod innan den har bundit sig till
     sin egen? Räcker det då med 20 siffror? Behöver QR något motsvarande?
-58. **Kontrollkoden över hela koden** (fynd 3, förslag (P2) i 0028, som
-    ägaren inte har bestämt; följer upp 1, 42 och 51). Hur ska
+58. **Kontrollkoden över hela koden** (fynd 3, (P2) i 0028, ägarens ja
+    2026-12-07, G26; följer upp 1, 42 och 51). Hur ska
     identitetsnyckel, engångsnyckel, adresseringsnyckel och en hash av
     mötets hemlighet från båda telefonerna sättas ihop? Är det säkert att
     20 siffror ur en hash av hemligheten syns? Hur vet telefonen vilken

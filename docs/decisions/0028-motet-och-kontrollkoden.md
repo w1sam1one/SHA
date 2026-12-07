@@ -1,12 +1,9 @@
 # 0028 – Mötet och kontrollkoden (granskningen 2026-12-07)
 
-Status: **delvis beslutat.**
-
-- Punkt 2 (commitment vid NFC) och punkt 5 (brevlådorna från mötets
-  hemlighet): **Accepted by owner, 2026-12-07.** Inget av det byggs förrän
-  kryptoexperten har svarat (G6), som 0025 och 0027.
-- Punkt 3 (kontrollkoden över hela koden): **Proposed – owner decides**
-  (G26).
+Status: **Accepted by owner, 2026-12-07.** Punkt 2 och 5 samma kväll,
+punkt 3 ((P2), G26) senare samma kväll (se "Ägarens beslut om punkt 3"
+sist). Inget av det byggs förrän kryptoexperten har svarat (G6), som 0025
+och 0027.
 
 Skrivet 2026-12-07, efter ägarens svar samma kväll på den oberoende
 kryptogranskningen ([`docs/granskning/kryptogranskning-2026-12-07.md`](../granskning/kryptogranskning-2026-12-07.md)).
@@ -23,9 +20,9 @@ och [0027](0027-tva-las.md). Ingen kod, inga tester och inga beroenden
   andras. Då kan en mellanhand inte se båda koderna innan hon väljer sina
   egna. Vilket publicerat och granskat protokoll som används väljer
   kryptoexperten. Inget Bluetooth.
-- **Punkt 3, ägaren bestämmer:** kontrollkoden räknas i dag bara på de två
-  identitetsnycklarna. Förslaget är att räkna den på hela koden från båda
-  telefonerna. Befintliga kontakter påverkas inte förrän ni ses igen.
+- **Punkt 3, ja till (P2):** kontrollkoden räknas i dag bara på de två
+  identitetsnycklarna. Den ska räknas på hela koden från båda telefonerna.
+  Befintliga kontakter påverkas inte förrän ni ses igen.
 - **Punkt 5, ja:** brevlådorna räknas också från mötets hemlighet, som är
   ny vid varje möte. Byggs med två lås i F33, efter G6.
 
@@ -121,7 +118,7 @@ ungefär 2^66 att träffa samma kontrollkod. 20 siffror räcker då.
   någon annan kan visa upp den andras kontrollkod. Det skyddar inget
   protokoll mot. Därför säger texten "den du ser framför dig".
 
-## Punkt 3: kontrollkoden över hela koden (ägaren bestämmer, G26)
+## Punkt 3: kontrollkoden över hela koden (beslutat (P2), G26)
 
 ### Problemet (fynd 3, medel)
 
@@ -292,7 +289,33 @@ Står i `docs/granskning/fragor.md` som nummer 57–59.
 1. **Punkt 2 och 5:** beslutade 2026-12-07 (se ovan).
 2. **Punkt 3 (G26):** (P1) som i dag, eller (P2) kontrollkoden över hela
    koden från båda telefonerna, byggd i F33 efter G6. Rekommendation:
-   (P2).
+   (P2). Beslutat (P2), se nästa avsnitt.
+
+## Ägarens beslut om punkt 3 (2026-12-07 kväll, G26)
+
+Ägaren valde på ett beslutskort i projektets tråd, 2026-12-07 kl. 22:17
+(svensk tid). Kortets fråga och det valda alternativet, ordagrant:
+
+> Ska kontrollkoden räknas på hela QR-koden från båda telefonerna (G26)?
+>
+> **Ja, hela koden (P2)**: Byggs i F33 efter G6, med kryptoexpertens
+> konstruktion. Ett utbytt adresseringsnyckel eller hemlighet syns då på
+> de 20 siffrorna.
+
+Det betyder:
+
+1. **(P2)** enligt "Förslaget, enkelt" ovan: de 20 siffrorna räknas på
+   identitetsnyckel, engångsnyckel, adresseringsnyckel och, med
+   `shaid:3`, en hash av mötets hemlighet, från båda telefonerna.
+2. **Byggs i F33, efter G6,** med kryptoexpertens konstruktion (fråga
+   58). Underlaget föreslår ingen egen. Säger kryptoexperten nej, kommer
+   frågan tillbaka till ägaren.
+3. **Befintliga kontakter** som under "Befintliga kontakter när
+   kontrollkoden byter version": inget ändras förrän ni ses igen, och då
+   jämför ni den nya koden.
+4. **Ej verifierat:** frågan om vilken av sina egna koder den andra
+   skannade vid QR ("Det som måste lösas") provas på två telefoner när
+   det byggs.
 
 ## Källor
 

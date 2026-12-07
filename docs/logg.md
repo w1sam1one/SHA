@@ -5,6 +5,9 @@ Loggen över paket och körningar, flyttad hit ur
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-12-07 – G26: ägaren valde (P2) i 0028, kontrollkoden räknas på
+  hela koden från båda telefonerna. Byggs i F33 efter G6, med
+  kryptoexpertens konstruktion (fråga 58). Ingen kod.
 - 2026-12-07 – Ägarens svar på den oberoende kryptogranskningen samma
   dag (`docs/granskning/kryptogranskning-2026-12-07.md`). Nytt underlag
   0028: ja till commitment vid NFC (inget Bluetooth) och till brevlådor
