@@ -77,7 +77,8 @@ version måste signeras med den, annars installerar telefonerna den inte som
 en uppdatering. Försvinner den måste alla användare avinstallera och
 förlorar sin identitet och sina kontakter (0014, "Signeringsnyckeln").
 
-Kommandot är det från Flutters guide (docs.flutter.dev/deployment/android):
+Kommandot är det från Flutters guide (docs.flutter.dev/deployment/android),
+med 4096 i stället för 2048:
 
 ```sh
 keytool -genkey -v -keystore ~/upload-keystore.jks -keyalg RSA \
@@ -287,8 +288,10 @@ inget löfte om öppen källkod före G8, men inte om innehållet stämmer.
 > stöder det.
 
 **Nu, för version 1.0:** RSA-4096 enligt punkt 1. Inget mer. Signaturen
-skyddar att appen kommer från ägaren, inte innehållet i meddelandena
-(0027, "Det som fortfarande är asymmetriskt").
+visar att appen kommer från ägaren. Den låser inte meddelandena (0027,
+"Det som fortfarande är asymmetriskt"), men en förfalskad uppdatering
+kan läsa det som finns i telefonen (hotmodellen, "Den som får tag i
+signeringsnyckeln").
 
 **Vad v3.2 är** (läst 2026-12-07 på
 source.android.com/docs/security/features/apksigning/v3-2):
@@ -314,8 +317,9 @@ source.android.com/docs/security/features/apksigning/v3-2):
    i `build-tools` har v3.2 dokumenterat. Läs då sidan ovan och
    `apksigner`s dokumentation igen.
 2. **Ett eget beslutsunderlag först** (`docs/decisions/`, "Proposed –
-   owner decides"). Ett nyckelbyte går inte att ångra för dem som har
-   uppdaterat, och det ändrar fingeravtrycken som användarna jämför med
+   owner decides"). Ett nyckelbyte är svårt att ångra (hur `ROLLBACK`
+   fungerar i praktiken är ej verifierat), och det kan ändra
+   fingeravtrycken som användarna jämför med
    (README, SECURITY.md, hemsidan, releasen, F14 och
    `test/release/fingerprint_test.dart`). Underlaget ska svara på det som
    är ej verifierat ovan.
@@ -328,9 +332,10 @@ source.android.com/docs/security/features/apksigning/v3-2):
 5. **Publicera** de nya fingeravtrycken på samma ställen som i dag, innan
    den första hybridsignerade versionen släpps.
 
-Fram till dess: skyddet mot en förfalskad signatur är att nyckeln bara
+Fram till dess: skyddet mot en vanlig förfalskning är att nyckeln bara
 finns hos ägaren och att fingeravtrycket är publicerat på flera ställen
-(0014 §2).
+(0014 §2). Mot en kvantdator som räknar fram nyckeln ur certifikatet
+finns inget skydd före v3.2.
 
 ## Om Google Play blir aktuellt
 

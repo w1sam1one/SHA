@@ -327,11 +327,14 @@ Bakgrunden står i [0011](../decisions/0011-app-las.md), steg 2, som också
 väntar på G6.
 
 60. **Ny upplåsning för pickle-nyckeln.** I dag kräver valvets nyckel i
-    Android Keystore inte att användaren nyligen har låst upp telefonen.
-    App-låset döljer bara skärmen (hotmodellen, "Den som har telefonen i
-    handen, upplåst"). Bör nyckeln som skyddar pickle-nyckeln kräva ny
-    upplåsning (`setUserAuthenticationParameters` med en tidsgräns),
-    vägt mot hämtning i bakgrunden? Appen skriver till valvet vid varje
-    sändning och mottagning, så när tiden har gått ut kan den inte ta
-    emot något förrän användaren låser upp igen, till exempel efter en
-    notis (0024).
+    Android Keystore att telefonen är upplåst
+    (`setUnlockedDeviceRequired`), men inte att användaren nyligen har
+    låst upp på nytt. App-låset döljer bara skärmen (hotmodellen, "Den
+    som har telefonen i handen, upplåst"). Bör nyckeln som skyddar
+    pickle-nyckeln kräva ny upplåsning
+    (`setUserAuthenticationParameters` med en tidsgräns), vägt mot
+    hämtning i bakgrunden? SHA hämtar i dag bara när appen är öppen
+    (0002, 0024 punkt 5). Appen skriver till valvet vid varje sändning
+    och mottagning, så med en tidsgräns måste den fråga igen när tiden
+    går ut medan den är öppen (0011), och en hämtning i bakgrunden
+    senare ((N4) i 0024, inte vald) skulle inte gå utan upplåsning.

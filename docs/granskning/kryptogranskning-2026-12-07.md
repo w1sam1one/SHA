@@ -38,6 +38,8 @@ tabellen. Ingen kod ändrades.
 > - 10: Behåll RSA-4096 (G9). Skriv i docs/release.md en plan för APK
 >   Signature Scheme v3.2 (hybrid med ML-DSA) när Android 17 och apksigner
 >   stöder det.
+>
+> Följ CLAUDE.md och merga själv om reglerna tillåter det.
 
 | # | Fynd | Ägarens svar | Står i |
 | --- | --- | --- | --- |
