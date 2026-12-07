@@ -23,6 +23,7 @@ lagret byggs först när kryptoexperten har godkänt det (F33).
 - **Granska, i den här ordningen:** frågorna 54–55 i `fragor.md` (låsen
   tillsammans, och det som fortfarande är asymmetriskt), sedan 40–49 (hur
   låset är byggt), sedan 48 och 52 (NFC). Därefter punkterna nedan.
+  Fråga 56 (mötesnyckeln genom en vän) hör till 0020 och G18.
 
 ## §1 – Kontrollkoden på Olm-nycklarna
 

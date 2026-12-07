@@ -144,51 +144,55 @@ alltså när appen har den andras hemlighet (man har skannat den andras nya
 kod) och ett paket med två lås från kontakten har gått att öppna (den
 egna hemligheten är bunden till kontakten, 0025).
 
-**Förslag på hur appen visar det** (ägaren godkänner texten i PR:en):
+**Så visar appen det** (ägaren 2026-12-07 kväll, se "Ägarens svar
+2026-12-07 kväll" nedan):
 
 - **I kontaktvyn**, för en kontakt utan två lås, en kort rad med en
-  informationsikon:
-  - sv: **"Skanna igen för fullt skydd"**
-  - under, mindre: "Ni lade till varandra innan det här skyddet fanns. Ses
-    och skanna varandras QR-koder igen, så får era meddelanden två lås."
-  - en: **"Scan again for full protection"**, och "You added each other
-    before this protection existed. Meet and scan each other's QR codes
-    again to give your messages two locks."
-- **När bara ena hållet är klart** visas samma rubrik med en annan text:
-  - jag har skannat den andras nya kod, men inget paket med två lås har
-    kommit tillbaka: "Be den andra skanna din QR-kod också." / "Ask them
-    to scan your QR code too."
-  - ett paket med två lås har kommit, men jag har inte skannat den andras
-    nya kod: "Skanna den andras QR-kod också." / "Scan their QR code
-    too."
+  informationsikon. Ägarens text:
+  - sv: **"Saknar mötesnyckel. Skanna varandras QR-koder nästa gång ni
+    ses."**
+  - en (förslag, samma innebörd): "No meeting key. Scan each other's QR
+    codes next time you meet."
+- **Samma rad för introducerade kontakter** (0020), utöver "Introducerad
+  av [namn]" (se nästa avsnitt).
+- **Raden syns tills båda hållen är klara**, också när bara det ena är
+  det. Ingen egen text för halvvägs: ni ska ändå skanna varandras koder.
 - **När båda hållen är klara** försvinner raden. Ingen ny ikon eller nytt
   märke: två lås är det vanliga.
 - **I chatten:** ingenting. Raden i kontaktvyn räcker.
 - **Under "Teknisk information"** (där algoritmnamn får stå, 0022 (B2)),
-  en rad: "Meddelanden till en kontakt som ni har skannat har två lås. Det
-  yttre är AES-256-GCM med en nyckel från hemligheten i QR-koden, som
-  aldrig skickas över nätet. Det inre är Olm. Kontakter som lades till
-  före det här har bara Olm tills ni skannar igen."
+  en rad (förslag): "Meddelanden till en kontakt som ni har skannat har
+  två lås. Det yttre är AES-256-GCM med en nyckel från hemligheten i
+  QR-koden, som aldrig skickas över nätet. Det inre är Olm. En kontakt som
+  saknar mötesnyckel har bara Olm tills ni skannar varandras koder."
 - **Inga ord om kvantdatorer** i appens vanliga texter, och inga nya löften
   i butikstexterna eller integritetspolicyn förrän lagret är byggt och
   granskat (ägarens punkt 7).
 
-Texterna byggs i F33, efter G6. Ägaren godkänner dem i den här PR:en.
-"Fullt skydd" kan läsas som ett löfte. Det betyder här bara "två lås",
-och skyddar inte mot den som såg mötet eller har telefonen (se ovan).
+Texterna byggs i F33, efter G6.
 
 ## Introducerade kontakter (0020, F29)
 
 En kontakt som en vän har presenterat (0020) har inte mötts och har ingen
-hemlighet från mötet. Den får bara Olm, och dess sekretess beror då på
-asymmetrisk kryptering. Förslag: den behandlas som en kontakt utan två lås
-och visar samma rad som ovan tills ni ses och skannar varandras koder,
-utöver "Introducerad av [namn]"
-(den är redan inte verifierad förrän ni har mötts). Att skicka en
-hemlighet genom vännen vore samma sak som (K3) i 0025, och skyddar inte
-mot en kvantdator. **Öppen fråga till ägaren, före F29** (efter G18):
-godtas att introducerade kontakter bara har Olm tills ni ses, eller ska
-F29 vänta eller strykas? Det påverkar inget som byggs nu.
+hemlighet från mötet. **Ägaren 2026-12-07 kväll:** "Ja, introducerade
+kontakter får bara Olm tills ni ses." Den visar raden "Saknar mötesnyckel"
+ovan, utöver "Introducerad av [namn]", tills ni ses och skannar varandras
+koder. Det är därför `CLAUDE.md` ("Målet") säger att sekretessen aldrig
+får bero på asymmetrisk kryptering *för kontakter som har mötts*.
+
+**Ägarens idé, en fråga till kryptoexperten** (0020, fråga 9, och
+`fragor.md`, fråga 56): vännen F skapar en ny hemlighet och skickar den
+till både A och N genom kanalerna A–F och F–N, som redan har mötesnyckeln.
+Det skiljer sig från (K3) i 0025: där gick hemligheten bara inuti Olm,
+här går den under två lås. Det är inte ett förslag på hur, och inget av
+det byggs utan kryptoexpertens svar. Att tänka på:
+
+- F känner hemligheten, men F kan redan läsa det A och N skriver genom att
+  ljuga vid presentationen (0020, "Vad som kan gå fel").
+- Det hjälper bara om både A–F och F–N har två lås. Saknar någon av dem
+  mötesnyckeln, saknar också presentationen den.
+- Den som såg A:s och F:s möte, eller F:s och N:s, får del av det som
+  skyddar hemligheten.
 
 ## NFC (0026)
 
@@ -217,12 +221,15 @@ börjar med dem, och sedan 0025 del 1 (40–49) och 52.
     lagret (K1) och introducerade kontakter (0020) bara har Olm tills de
     ses?
 
+56. **Mötesnyckeln genom en vän** (ägarens idé 2026-12-07, se
+    "Introducerade kontakter" ovan och 0020, fråga 9).
+
 ## Det här skulle ändras (när det byggs)
 
 Samma som i 0025 ("Det här skulle ändras", (2)), plus:
 
-- Kontaktvyn: raden "Skanna igen för fullt skydd" och dess två lägen,
-  med tester för när den syns och försvinner.
+- Kontaktvyn: raden "Saknar mötesnyckel. Skanna varandras QR-koder nästa
+  gång ni ses.", med tester för när den syns och försvinner.
 - "Teknisk information" (`lib/l10n/technical_sv.dart` och
   `technical_en.dart`): raden ovan.
 - `docs/granskning/hotmodell.md`: två lås, och vad som fortfarande är
@@ -234,3 +241,25 @@ Samma som i 0025 ("Det här skulle ändras", (2)), plus:
 - 0003 ("Öppen fråga för kryptoexpert"), 0004, 0020, 0025 och 0026, lästa
   i repot 2026-12-07 (`main` efter #150).
 - Inget läst på nätet för det här underlaget.
+
+## Ägarens svar 2026-12-07 kväll
+
+Ägaren i projektet, 2026-12-07 kväll, på de tre frågorna i PR #151:
+
+> 1. Byt texten till: "Saknar mötesnyckel. Skanna varandras QR-koder
+>    nästa gång ni ses." Visa den också för introducerade kontakter.
+> 2. Ja, rätt tolkat.
+> 3. Ja, introducerade kontakter får bara Olm tills ni ses. Ändra raden
+>    i PR 152 till: "Sekretessen får aldrig bero på asymmetrisk
+>    kryptering för kontakter som har mötts." Lägg in idén i 0020 som en
+>    fråga till kryptoexperten: vännen skapar en ny hemlighet och skickar
+>    den till båda genom kanalerna som redan har mötesnyckeln.
+
+Det betyder:
+
+1. Texten ovan, under "Befintliga kontakter (K1)", ersätter förslaget
+   "Skanna igen för fullt skydd".
+2. Under "Före första utdelning" i `docs/ROADMAP.md` står kravet kvar:
+   låsen granskade och F33 byggt innan appen delas ut.
+3. Introducerade kontakter har bara Olm tills ni ses. Idén om vännens nya
+   hemlighet är fråga 9 i 0020 och fråga 56 i `fragor.md`.

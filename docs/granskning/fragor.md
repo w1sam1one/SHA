@@ -10,7 +10,7 @@ sekretess. Nyckeln från mötet (0025 del 1) blir huvudlåset, ett yttre
 AES-256-GCM-lager, och Olm ligger kvar innanför. Inget av det byggs förrän
 kryptoexperten har godkänt 0025 och 0027.
 
-**Ordningen:** först 54–55 nedan, sedan 40–49 (0025 del 1, hur låset är
+**Ordningen:** först 54–56 nedan, sedan 40–49 (0025 del 1, hur låset är
 byggt), sedan 48 och 52 (hemligheten över NFC), och sist resten i
 nummerordning.
 
@@ -28,6 +28,12 @@ nummerordning.
     eller visa innehållet? Är det godtagbart att kontakter från före
     lagret (K1) och introducerade kontakter (0020) bara har Olm tills de
     ses?
+56. **Mötesnyckeln genom en vän** (0020, fråga 9). Ägaren beslutade
+    2026-12-07 att introducerade kontakter bara har Olm tills de ses.
+    Ägarens idé: vännen skapar en ny hemlighet och skickar den till båda
+    genom kanalerna som redan har mötesnyckeln (två lås), så att också en
+    introducerad kontakt får ett yttre lås. Går det, och i så fall hur med
+    granskade delar? Inget byggs före svaret (G18).
 
 ## Frågorna i nummerordning (0004 och framåt)
 
