@@ -9,8 +9,8 @@ Nyast först. En rad per paket eller körning som ändrar något.
   med riktig Olm. Utfyllnaden tar inte bort användarens mellanslag i
   slutet, eftersom texten ligger inuti JSON. Det är chatten som klipper
   texten innan den skickas. Tre nya tester och tydligare kommentarer;
-  inget i kryptot eller paketformatet ändrat. Att göra `unpad` exakt
-  kräver ett nytt format och väntar på ägaren.
+  inget i kryptot eller paketformatet ändrat. Ägaren valde att chatten
+  klipper texten som i dag, och `unpad` ändras inte.
 - 2026-12-07 – Ägarens svar på fynd 7, 8 och 10 i kryptogranskningen:
   fråga 60 till kryptoexperten (ny upplåsning för pickle-nyckeln), ingen
   åtgärd för klassisk TLS (T0), och RSA-4096 i `docs/release.md` med en

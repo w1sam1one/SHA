@@ -56,9 +56,11 @@ De gick igenom utan att någon kod ändrades:
 - **Utfyllnaden tar inte bort användarens mellanslag.** Texten ligger
   alltid inuti JSON (`{"v":3,…,"m":"slut  "}`), som slutar med `}`.
   `unpad` tar bara bort mellanslagen efter `}`. Sex texter med mellanslag
-  och radbrytningar i början och slutet kom fram oförändrade genom Olm,
-  åt båda håll (`test/features/transport_test.dart`,
-  `test/features/message_payload_test.dart`). Två mutationer (texten
+  och radbrytningar i början och slutet kom fram oförändrade genom Olm
+  åt ena hållet, och en åt andra hållet
+  (`test/features/transport_test.dart`). Samma texter går oförändrade
+  genom `pad` och `unpad` utan Olm
+  (`test/features/message_payload_test.dart`). Två mutationer (texten
   klipps i `encode` respektive `decode`) fäller båda testerna.
 - **Det är chatten som tar bort dem.** `ChatController.send` klipper
   mellanslag och radbrytningar i början och slutet innan texten
@@ -71,7 +73,13 @@ De gick igenom utan att någon kod ändrades:
   `olm_service.dart`.
 - **Inte ändrat:** att göra `unpad` exakt kräver ett nytt format inuti Olm
   och påverkar hur meddelanden läses. Enligt ägarens ord stannar arbetet
-  där. Om chatten ska sluta klippa texten är ägarens val.
+  där.
+- **Ägarens val** (beslutskort i projektets tråd, 2026-12-07 kl. 22:37).
+  Frågan: "Ska chatten sluta ta bort mellanslag i slutet av det du
+  skriver?" Valt: "Nej, behåll som i dag" ("Chatten klipper mellanslag
+  och radbrytningar i början och slutet innan den skickar, som de flesta
+  chattappar. Inget mer ändras."). `unpad` och paketformatet ändras
+  alltså inte.
 
 ## Kontrollerat i koden för fynd 4
 

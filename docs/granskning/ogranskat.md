@@ -57,8 +57,9 @@ lagret byggs först när kryptoexperten har godkänt det (F33).
 - **Valt (A):** texten fylls ut med mellanslag till exakt B − 1 byte UTF-8
   innanför Olm, så att chiffertexten blir exakt B.
 - **Var:**
-  - `lib/crypto/src/olm_padding.dart:18`, `:27`, `:37`
-  - `lib/crypto/src/sha_olm_service.dart:289` (`encrypt`), `:355` (`receive`)
+  - `lib/crypto/src/olm_padding.dart:24`, `:33`, `:44`
+  - `lib/crypto/src/sha_olm_service.dart:344` (`encrypt`), `:408`
+    (`encryptAll`), `:789` och `:827` (`receive`)
 - **Storleken visar ändå** hinken, typ 0 (allt före det första svaret, cirka
   106 byte större) och kedjeindex (1 byte till vid 128 och vid 16 384).
   Mätt med riktiga Olm-meddelanden (`test/crypto/olm_sizes_test.dart`).
