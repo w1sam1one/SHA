@@ -76,4 +76,37 @@ void main() {
       );
     }
   });
+
+  // Kodgranskningen 2026-12-07, fynd 2: a custom interval may be up to a
+  // day (transport_settings.dart). With few mailboxes each slot was over
+  // 2^32 microseconds, `Random.nextInt` threw, and the app stopped
+  // fetching while it was open.
+  test('a day with few mailboxes plans a round, every time inside it', () {
+    final random = Random(5);
+    for (final (mailboxes, interval) in [
+      (1, const Duration(hours: 24)),
+      (3, const Duration(hours: 4)),
+      (3, const Duration(hours: 24)),
+      (18, const Duration(hours: 24)),
+    ]) {
+      final items = List.generate(mailboxes, (i) => i);
+      final round = planRound(items, interval, random);
+      expect(round.length, interval, reason: '$mailboxes, $interval');
+      expect(round.requests, hasLength(mailboxes));
+      for (final r in round.requests) {
+        expect(r.at, greaterThanOrEqualTo(Duration.zero));
+        expect(r.at, lessThan(round.length));
+      }
+    }
+  });
+
+  test('a long slot is still spread over the whole slot', () {
+    // Not stuck at its start: the times use the whole day.
+    final random = Random(6);
+    final late = [
+      for (var i = 0; i < 50; i++)
+        planRound([0], const Duration(hours: 24), random).requests.single.at,
+    ].where((at) => at > const Duration(hours: 12));
+    expect(late, isNotEmpty);
+  });
 }

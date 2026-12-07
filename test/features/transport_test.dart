@@ -906,6 +906,47 @@ void main() {
     }
   });
 
+  // Kodgranskningen 2026-12-07, fynd 2: one contact and four hours. The
+  // opening round was fetched, then nothing while the app was open.
+  test('a value of its own of four hours with one contact: the round after '
+      'the opening one fetches every mailbox too', () async {
+    final (alice, bob) = await met();
+    await bob.container
+        .read(transportSettingsProvider.notifier)
+        .save(
+          TransportSettings(
+            server: bob.server,
+            interval: FetchInterval.custom,
+            customInterval: const Duration(hours: 4),
+          ),
+        );
+    bob.transport.resume();
+    await pumpEventQueue();
+    expect(bob.timers.where((t) => t.isActive), hasLength(4));
+    final opening = bob.timers.last;
+    expect(opening.after, Transport.openingWindow);
+    for (final t in bob.timers.take(3)) {
+      t.fire();
+    }
+    await pumpEventQueue();
+    await alice.send('efter öppningen');
+    opening.fire();
+    await pumpEventQueue();
+    final round = [
+      for (final t in bob.timers)
+        if (t.isActive) t,
+    ];
+    expect(round, hasLength(4), reason: 'three mailboxes and the next round');
+    expect(round.last.after, const Duration(hours: 4));
+    for (final t in round.take(3)) {
+      expect(t.after, lessThan(const Duration(hours: 4)));
+      t.fire();
+    }
+    await pumpEventQueue();
+    expect(bob.texts, ['efter öppningen']);
+    bob.transport.pause();
+  });
+
   test(
     'a message dropped late on day D is still fetched on day D + 2, '
     "within the relay's 48 hours (helhetsgranskningen 2026-11, b-A1)",
@@ -1662,6 +1703,40 @@ void main() {
       active(bob).single.fire();
       await pumpEventQueue();
       expect(bob.texts, ['går inte att spara']);
+      bob.transport.pause();
+    });
+
+    // Kodgranskningen 2026-12-07, fynd 1: the relay answers 400 to a call
+    // that names a mailbox twice, and then nothing was fetched for anyone.
+    // A new contact with a known addressing key is refused now
+    // (olm_contacts_test.dart), but a list saved before that may hold one.
+    test('two contacts with the same addressing key: each mailbox is asked '
+        'for once', () async {
+      final (_, bob) = await met();
+      final alice = bob.peer;
+      bob.container
+          .read(contactsProvider.notifier)
+          .add(
+            Contact(
+              identity: alice.identity,
+              name: 'Adam',
+              verifiedAt: bob.now,
+              olm: OlmContact(
+                id: 'ad' * 32,
+                identityKey: Uint8List(32)..fillRange(0, 32, 0xad),
+                addressingKey: alice.identity.publicKey,
+                name: 'Adam',
+                metAt: bob.now,
+              ),
+            ),
+          );
+      expect(bob.contacts, hasLength(2));
+      await fast(bob);
+      bob.transport.resume();
+      await pumpEventQueue();
+      final asked = [for (final a in bob.relay.manyAsks.single) hex(a.mailbox)];
+      expect(asked, hasLength(3));
+      expect(asked.toSet(), hasLength(asked.length));
       bob.transport.pause();
     });
 

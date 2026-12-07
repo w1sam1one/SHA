@@ -385,6 +385,10 @@ final class SvTexts extends AppTexts {
   String scanAlreadyContact(String name) =>
       '$name finns redan bland dina kontakter.';
   @override
+  String scanAddressTaken(String name) =>
+      'Koden har samma adress som $name och kan inte läggas till. '
+      'Skanna din kontakts egen kod när ni ses.';
+  @override
   String get scanInvalidKey => 'Koden innehåller en ogiltig nyckel.';
   @override
   String scanAdded(String name) => '$name är tillagd.';

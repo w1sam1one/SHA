@@ -338,3 +338,13 @@ väntar på G6.
     och mottagning, så med en tidsgräns måste den fråga igen när tiden
     går ut medan den är öppen (0011), och en hämtning i bakgrunden
     senare ((N4) i 0024, inte vald) skulle inte gå utan upplåsning.
+
+## Från kodgranskningen 2026-12-07 (fynd 1)
+
+61. **En adressnyckel per kontakt.** Brevlådorna räknas ur
+    adressnyckeln, och den står i QR-koden. Appen nekar nu en ny kontakt
+    vars adressnyckel en annan kontakt redan har (`_startSession` i
+    `lib/crypto/src/sha_olm_service.dart` och `met_contact.dart`). Det är
+    ingen ny kryptografi, men regeln ligger i Olm-lagret. Räcker den, eller
+    ska adressnyckeln bindas till Olm-nyckeln på annat sätt (jämför (P2) i
+    0028)?

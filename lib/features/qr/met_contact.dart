@@ -57,6 +57,15 @@ Future<Contact?> addMetContact(
       showError(t.scanAlreadyContact(existing.name));
       return null;
     }
+    // Another contact's addressing key gives that contact's mailboxes: the
+    // Olm layer refuses it too, but the user is told who has it
+    // (kodgranskningen 2026-12-07, fynd 1).
+    for (final other in ref.read(contactsProvider)) {
+      if (other.identity == scanned.addressingKey) {
+        showError(t.scanAddressTaken(other.name));
+        return null;
+      }
+    }
     // Derive once to reject invalid (e.g. low-order) addressing keys
     // before the user is asked to trust them; destroyed straight away.
     crypto.forget(await crypto.conversationKeys(scanned.addressingKey));

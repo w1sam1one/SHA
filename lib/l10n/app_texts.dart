@@ -278,6 +278,7 @@ abstract class AppTexts {
   String get scanOwnCode;
   String scanMismatch(String name);
   String scanAlreadyContact(String name);
+  String scanAddressTaken(String name);
   String get scanInvalidKey;
   String scanAdded(String name);
   String get scanShowMyQr;
