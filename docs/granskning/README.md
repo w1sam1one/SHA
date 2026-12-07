@@ -19,6 +19,7 @@ har flyttat sedan dess.
 | [fragor.md](fragor.md) | Öppna frågor till kryptoexperten |
 | [flutter-och-bygget.md](flutter-och-bygget.md) | Underlaget för granskningen av Flutter/Dart-lagret och bygget |
 | [helhetsgranskning-2026-11.md](helhetsgranskning-2026-11.md) | Helhetsgranskningen av repot 2026-11 före G2 och G3: fynd, rättelser, det som väntar på ägaren |
+| [kryptogranskning-2026-12-07.md](kryptogranskning-2026-12-07.md) | Den oberoende kryptogranskningen 2026-12-07: de tio fynden och ägarens svar |
 
 **Så används paketet:** granskaren läser hotmodellen, sedan
 `ogranskat.md` punkt för punkt mot koden, och svarar på `fragor.md`.

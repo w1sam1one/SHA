@@ -4,6 +4,9 @@ Status: **Accepted – ägaren beslutade 2026-12-03**, med alla
 rekommendationer (se "Ägarens beslut 2026-12-03" sist). Punkt 4 avgjord
 2026-12-07 (se "Ägarens beslut 2026-12-07" sist): NFC bär hemligheten
 från mötet, som QR-koden, när 0025 del 1 byggs.
+Punkt 4 i granskningen 2026-12-07 (se "Ägarens beslut 2026-12-07
+(kväll)" sist): ägaren godtar risken med NFC, och användaren väljer kamera
+eller NFC vid varje möte.
 Skrivet 2026-12-03, efter ägarens beställning samma dag. Koden märks `OGRANSKAT (0026)` och
 står i kryptoexpertens lista (`docs/granskning/ogranskat.md` och
 `fragor.md`, frågorna från nummer 50) och i `docs/ROADMAP.md` under "Före
@@ -389,6 +392,8 @@ Alternativ för NFC när 0025 är byggt:
   och 1,1 KB åt andra (ej provat här), och Google anger cirka 1 KB per
   300 ms. Det är inte ett förslag från det här underlaget, bara en fråga
   till kryptoexperten. Underlaget hittar inte på något eget.
+  *Stängt 2026-12-07 kväll (0027): inget ML-KEM planeras, bara
+  symmetriska nycklar från mötet.*
 
 **Ägaren valde (a) 2026-12-07** (se sist, och [0027](0027-tva-las.md)).
 
@@ -410,7 +415,9 @@ Står i `docs/granskning/fragor.md` som nummer 50–53 (0025 tar 40–49).
    mellanhand över NFC kan byta bara adresseringsnyckeln utan att koden
    ändras. Väger det tyngre med NFC än med QR?
 52. **Hemligheten i 0025 över NFC.** Ägaren valde (a) 2026-12-07. Är det
-   godtagbart, när hemligheten är huvudlåset (0027)?
+   godtagbart, när hemligheten är huvudlåset (0027)? Ägaren godtar
+   risken (2026-12-07 kväll, se sist), och frågan gäller om den är
+   godtagbar.
 53. **Spår vid mötet.** Är det godtagbart att den som avlyssnar NFC ser
    vilka två identitetsnycklar som möttes, när och var?
 
@@ -496,3 +503,67 @@ lås, [0027](0027-tva-las.md).) Det betyder:
 - Fråga 52 till kryptoexperten gäller nu om (a) är godtagbart, inte vilket
   alternativ som ska väljas. Säger kryptoexperten nej, kommer frågan
   tillbaka till ägaren.
+
+## Ägarens beslut 2026-12-07 (kväll)
+
+Svar på fynd 4 i den oberoende kryptogranskningen
+([`docs/granskning/kryptogranskning-2026-12-07.md`](../granskning/kryptogranskning-2026-12-07.md)):
+mötets hemlighet över NFC kan avlyssnas, alternativ (a) ovan. Ägaren i
+projektet, 2026-12-07 kl. 21:47, ordagrant:
+
+> 4: Jag accepterar riskerna med NFC men den valet ska utföras av
+> användaren om de vill använda NFC eller Camera.
+
+Ägaren skrev samma kväll hur det ska tolkas, ordagrant:
+
+> 4. Ägaren godtar risken med NFC, och användaren väljer kamera eller NFC
+>    vid varje möte. Kontrollera i koden att "Min QR" alltid erbjuder
+>    kameran och att NFC aldrig startar utan att användaren trycker på
+>    "Håll ihop telefonerna". När shaid:3 byggs (F33) ska texten under
+>    knappen säga att kameran är säkrast och att NFC kan avlyssnas på nära
+>    håll. Fråga 52 till kryptoexperten gäller nu om risken är godtagbar.
+
+Det betyder:
+
+1. **Ägaren godtar risken** att NFC-bytet kan avlyssnas på nära håll, och
+   att den som avlyssnar då får båda riktningarnas hemlighet (se
+   "Avlyssning" och "Hur det påverkar hemligheten i 0025"). (a) står
+   kvar.
+2. **Användaren väljer kamera eller NFC vid varje möte.** Ingen
+   inställning, och inget val som appen gör åt användaren.
+3. **Kontrollerat i koden** 2026-12-07 (`main` efter #153, läst, inte kört
+   på en telefon):
+   - "Min QR" (`lib/features/qr/my_qr_screen.dart`) bygger alltid
+     QR-koden (`QrReveal`) och knappen "Skanna" till kameran
+     (`ScanScreen.open`), oavsett NFC. Knappen "Håll ihop telefonerna"
+     (`NfcMeetButton`) läggs till mellan dem bara om telefonen har NFC.
+     Kameran finns också från kontaktlistan
+     (`lib/features/contacts/contacts_screen.dart`).
+   - NFC startar bara på ett ställe: `NfcMeeting.run` anropar
+     `platform.start` (`lib/features/qr/nfc_meeting.dart`). `NfcMeeting`
+     skapas bara när sidan `NfcMeetScreen` öppnas, och den öppnas bara av
+     `NfcMeetScreen.open`, som bara anropas av knappen "Håll ihop
+     telefonerna" och först efter telefonens lås, om telefonen har ett
+     skärmlås (utan skärmlås finns inget att fråga med, som för QR-koden)
+     (`lib/features/qr/nfc_meet_screen.dart`).
+   - På Android-sidan är kortet av i manifestet (`android:enabled="false"`),
+     och `MainActivity` stänger av det varje gång appen startar. Det slås
+     på bara av "start" från knappens sida (`NfcChannel.kt`).
+   - Test som redan körs i CI: `test/widget/nfc_meet_test.dart` ("NFC is
+     not turned on without the phone's lock", ingen start när NFC är av i
+     telefonen) och `test/security/nfc_test.dart` (tjänsten av i
+     manifestet). Inget test visar i dag hela "Min QR" med NFC på och
+     kontrollerar att kameran finns kvar. Ett sådant test läggs till när
+     texten under knappen ändras i F33.
+   - Telefonens eget NFC-chip styrs inte av appen. Det är på eller av i
+     telefonens inställningar, som för alla appar.
+4. **Texten under knappen när `shaid:3` byggs (F33).** Den ska säga att
+   kameran är säkrast och att NFC kan avlyssnas på nära håll. Förslag,
+   som ägaren läser i efterhand (`CLAUDE.md`, beslut 5):
+   - sv: "Håll bara ihop telefonen med den du ser framför dig. Kameran är
+     säkrast: NFC kan avlyssnas på nära håll."
+   - en: "Only hold your phone to the phone of the person in front of you.
+     The camera is safest: NFC can be overheard at close range."
+   Fram till F33 bär NFC inget hemligt, och texten är som i dag.
+5. **Fråga 52 till kryptoexperten** gäller nu om risken är godtagbar.
+   Säger kryptoexperten nej, kommer frågan tillbaka till ägaren.

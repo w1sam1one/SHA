@@ -11,8 +11,12 @@ AES-256-GCM-lager, och Olm ligger kvar innanför. Inget av det byggs förrän
 kryptoexperten har godkänt 0025 och 0027.
 
 **Ordningen:** först 54–56 nedan, sedan 40–49 (0025 del 1, hur låset är
-byggt), sedan 48 och 52 (hemligheten över NFC), och sist resten i
-nummerordning.
+byggt), sedan 48 och 52 (hemligheten över NFC), sedan 57–59 (mötet och
+kontrollkoden, 0028), och sist resten i nummerordning.
+
+**Bara symmetriska nycklar** (ägaren 2026-12-07 kväll, 0027): skyddet mot
+kvantdatorer vilar bara på nyckeln från mötet. Inget kvantsäkert
+asymmetriskt nyckelutbyte (ML-KEM, PQXDH, SPQR) planeras som tredje lås.
 
 54. **De två låsen tillsammans.** Ett yttre AES-256-GCM-lager med en
     nyckel från mötet, runt ett oförändrat Olm-meddelande. Uppfyller det
@@ -257,6 +261,9 @@ byggs före kryptoexpertens svar. Sedan 2026-12-07 är lagret huvudlåset
 47. **ML-KEM i stället.** Är en ML-KEM-nyckel i QR-koden (eller utbytt
     vid mötet på annat sätt) värd den större koden och ett nytt bibliotek,
     eftersom den skyddar också mot den som fotograferar?
+    *Stängd (ägaren 2026-12-07 kväll, 0027): skyddet mot kvantdatorer
+    vilar bara på symmetriska nycklar från mötet, och inget ML-KEM
+    planeras. Står kvar för historiken; kryptoexperten behöver inte svara.*
 48. **NFC.** Med NFC (0026) kan hemligheten avlyssnas på några meters
     håll. Är lagret då fortfarande värt att ha för NFC-möten, och ska
     appen säga något om det?
@@ -284,6 +291,30 @@ QR. Se `ogranskat.md`, "0026".
     NFC kan avlyssnas på några meters håll? Alternativen var att NFC
     aldrig bär den (b), eller att 0025 byter hemligheten på ett sätt som
     inte kan avlyssnas (c). Se 0026, "Hur det påverkar hemligheten i
-    0025".
+    0025". *Ägaren 2026-12-07 kväll (0026, "Ägarens beslut 2026-12-07
+    (kväll)"): risken godtas, och användaren väljer kamera eller NFC vid
+    varje möte. Frågan gäller nu om risken är godtagbar.*
 53. **Spår vid mötet.** Är det godtagbart att den som avlyssnar NFC ser
     vilka två identitetsnycklar som möttes, när och var?
+
+## Från 0028, mötet och kontrollkoden (granskningen 2026-12-07, inte byggt)
+
+Svar på fynd 2, 3 och 5 i den oberoende granskningen
+([`kryptogranskning-2026-12-07.md`](kryptogranskning-2026-12-07.md),
+[0028](../decisions/0028-motet-och-kontrollkoden.md)). Inget byggs före
+kryptoexpertens svar (G6). Underlaget föreslår ingen egen konstruktion.
+
+57. **Commitment vid NFC** (fynd 2, ägarens ja 2026-12-07; följer upp
+    50). Vilket publicerat och granskat protokoll ska bytet följa, så att
+    ingen av telefonerna ser den andras kod innan den har bundit sig till
+    sin egen? Räcker det då med 20 siffror? Behöver QR något motsvarande?
+58. **Kontrollkoden över hela koden** (fynd 3, förslag (P2) i 0028, som
+    ägaren inte har bestämt; följer upp 1, 42 och 51). Hur ska
+    identitetsnyckel, engångsnyckel, adresseringsnyckel och en hash av
+    mötets hemlighet från båda telefonerna sättas ihop? Är det säkert att
+    20 siffror ur en hash av hemligheten syns? Hur vet telefonen vilken
+    av sina egna koder den andra skannade vid QR?
+59. **Brevlådorna från mötets hemlighet** (fynd 5, ägarens ja
+    2026-12-07; följer upp 1 och 45). Hur ska hemligheten blandas in med
+    granskade delar (HKDF-SHA256, HMAC-SHA256), och hur hittar mottagaren
+    brevlådan innan hemligheten är bunden?
