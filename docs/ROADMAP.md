@@ -115,6 +115,14 @@ PR:erna och att ägaren läser texterna i efterhand
 
 ### Paket
 
+- [ ] **F33 – Mötets nyckel, två lås** (0025 del 1 och
+  [0027](decisions/0027-tva-las.md)). **Först** av paketen som väntar på
+  G6, före notiser och andra funktioner (ägarens beslut 2026-12-07). Ett
+  yttre lås med nyckeln från mötet runt Olm, QR-formatet `shaid:3`, samma
+  hemlighet över NFC (0026), och raden "Skanna igen för fullt skydd" för
+  kontakter från före lagret (K1). Byggs först när kryptoexperten har
+  godkänt 0025 och 0027 (G6), märkt `OGRANSKAT (0025)`. Butikstexterna och
+  integritetspolicyn lovar inget nytt förrän lagret är byggt och granskat.
 - [ ] **F17 – Inställningar.** Kvar:
   - Notiser: beslutade 2026-12-03
     ([0024](decisions/0024-notiser-utan-google.md), G22) och byggs i F35,
@@ -134,10 +142,6 @@ PR:erna och att ägaren läser texterna i efterhand
   X25519MLKEM768, och `test/chain/tls_resumption_test.dart` låser vilka
   grupper appen erbjuder, så att en uppgradering som ändrar dem syns i CI.
   Kvar: provet på servern vid G2. Sedan flyttas F32 till arkivet.
-- [ ] **F33 – En hemlighet från mötet** (0025, del 1): ett yttre lager
-  utanför Olm och QR-formatet `shaid:3`. Byggs först när kryptoexperten
-  har godkänt det (G6, ägarens beslut 2026-12-03), märkt
-  `OGRANSKAT (0025)`.
 - [ ] **F35 – Notiser utan Google** (0024 (N1), (R1), (B1)), efter G2.
   UnifiedPush med ntfy på samma VPS som relayn, och bara notisen "Nytt
   meddelande". Byggs för ägarens egna telefoner, märkt
@@ -163,6 +167,12 @@ PR:erna och att ägaren läser texterna i efterhand
   [0025](decisions/0025-kvantresistens.md) med
   alla rekommendationer. Kryptoexperten får frågorna 40–49 i
   `docs/granskning/fragor.md` (G6). Inget av F33 byggs före hens svar.
+- **G25 – Två lås. Klar 2026-12-07:** ägaren valde (A) i
+  [0027](decisions/0027-tva-las.md): sekretessen får aldrig bero på
+  asymmetrisk kryptering, och nyckeln från mötet är huvudlåset runt Olm.
+  Kryptoexperten börjar med frågorna 54–55 i `docs/granskning/fragor.md`
+  (G6). Raden om protokollet i `CLAUDE.md` ("Målet") ändras i en egen PR
+  som ägaren mergar.
 
 ## Före första utdelning
 
@@ -207,6 +217,9 @@ någon annan än ägaren (0003, 0004 §13):
   för den som slår på dem, och servern ser telefonens IP-adress dygnet
   runt. Kryptoexperten har svarat på frågorna 32–39 i `fragor.md`. Före
   det får ingen annan än ägaren notiser.
+- **Två lås** (0027): kryptoexperten har godkänt 0025 del 1 och 0027
+  (frågorna 54–55 och 40–49), och F33 är byggt. Annars beror sekretessen
+  på asymmetrisk kryptering, mot ägarens beslut 2026-12-07.
 - Om F29 är byggd: introduktion via en vän (0020) är granskad (G18).
 - Raderingsregeln för gamla sessioner (0004 §2, F2) är granskad av
   kryptoexperten (G6). Den är byggd enligt (iv) i 0009 och märkt
@@ -305,4 +318,6 @@ och på hemsidan, och APK:ns SHA-256 i releasen och på hemsidan (0014,
 - Tor via en .onion-server (0019 (O0), eget underlag efter G2), och flera
   relays. Tor via Orbot är byggt (F28).
 - Gruppchattar.
-- Ett kvantsäkert lager: underlaget är 0025 (G23, F32 och F33).
+- Hybrid-TLS i appen, när Dart erbjuder X25519MLKEM768 (0025 del 2, F32
+  (T0)), om det inte har kommit före släppet. Mötets nyckel (F33) står
+  först i fas 2b sedan 2026-12-07 (0027).

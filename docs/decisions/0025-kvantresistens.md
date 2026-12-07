@@ -1,7 +1,16 @@
 # 0025 – Skydd mot framtida kvantdatorer (G23)
 
 Status: **Accepted by owner, 2026-12-03.** Del 1 byggs först när
-kryptoexperten har godkänt den (G6).
+kryptoexperten har godkänt den och [0027](0027-tva-las.md) (G6).
+
+**Ändrat 2026-12-07 ([0027](0027-tva-las.md), G25):** del 1 är inte
+längre ett extra lager utan **SHA:s huvudlås**, för alla kontakter som har
+mötts. Ägaren 2026-12-07: "SHA:s meddelanden ska aldrig vara beroende av
+asymmetrisk kryptering för sin sekretess. Jag väljer A: två lås. Nyckeln
+från mötet är huvudlåset, och Olm ligger kvar innanför." Förslaget i del 1
+(hemligheten, nyckeln per riktning, paket version 4, `shaid:3`, K1) är
+oförändrat. Det som står nedan om "ett extra lager" ska läsas så. Hur
+appen visar kontakter utan två lås (K1) står i 0027.
 Skrivet 2026-12-03, efter ägarens beslut samma dag. Följer upp den öppna
 frågan i [0003](0003-protocol-library.md) ("Öppen fråga för kryptoexpert")
 och punkt 9 i listan sist i [0004](0004-olm-integration-design.md). Ingen
@@ -29,7 +38,8 @@ Det betyder, punkt för punkt under "Ägaren beslutar" längst ned:
    Darts klient börjar erbjuda X25519MLKEM768 (F32).
 
 Resten av dokumentet är underlaget som beslutet bygger på. Därifrån är
-bara status och det här avsnittet ändrade.
+bara status och det här avsnittet ändrade, och 2026-12-07 (0027) raden om
+texten under (K1) och ägarens val för NFC under "NFC".
 
 **Kort:**
 
@@ -361,8 +371,8 @@ I dag är det bara ägaren som har appen, med kontakter i formatet
 - **(K1) Behåll dem utan lagret, och uppgradera vid nästa möte**
   (rekommenderas).
   - De fortsätter att skicka och ta emot version 3, som i dag.
-  - Under kontakten står en kort rad, till exempel "Utan extra skydd. Ses
-    och skanna varandras koder igen för att slå på det."
+  - Under kontakten står en kort rad. Texten föreslås i 0027
+    ("Befintliga kontakter"): "Skanna igen för fullt skydd".
   - Skannar man en befintlig kontakts `shaid:3`-kod, och Olm- och
     adresseringsnyckeln är samma som förut, sparar appen hemligheten och
     skickar från då bara version 4. I dag ger det "redan kontakt"
@@ -434,6 +444,9 @@ påverkar hemligheten i 0025"). Kort:
   den aldrig, eller (c) kryptoexperten avgör om ML-KEM ska användas i
   stället. 0026 påpekar att ML-KEM ryms i ett NFC-byte, fast inte i en
   QR-kod (se "Varför inte något annat"). Fråga 48 nedan.
+- **Ägaren valde (a) 2026-12-07 (0027):** hemligheten byts över NFC på
+  samma sätt som i QR-koden när del 1 byggs. Risken ovan går till
+  kryptoexperten (fråga 48 och 52).
 
 ## Frågor till kryptoexperten
 

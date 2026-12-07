@@ -1,7 +1,9 @@
 # 0026 – NFC vid mötet (G24)
 
 Status: **Accepted – ägaren beslutade 2026-12-03**, med alla
-rekommendationer (se "Ägarens beslut 2026-12-03" sist).
+rekommendationer (se "Ägarens beslut 2026-12-03" sist). Punkt 4 avgjord
+2026-12-07 (se "Ägarens beslut 2026-12-07" sist): NFC bär hemligheten
+från mötet, som QR-koden, när 0025 del 1 byggs.
 Skrivet 2026-12-03, efter ägarens beställning samma dag. Koden märks `OGRANSKAT (0026)` och
 står i kryptoexpertens lista (`docs/granskning/ogranskat.md` och
 `fragor.md`, frågorna från nummer 50) och i `docs/ROADMAP.md` under "Före
@@ -388,7 +390,9 @@ Alternativ för NFC när 0025 är byggt:
   300 ms. Det är inte ett förslag från det här underlaget, bara en fråga
   till kryptoexperten. Underlaget hittar inte på något eget.
 
-**Rekommendation:** bygg NFC nu med det som QR-koden bär i dag, där
+**Ägaren valde (a) 2026-12-07** (se sist, och [0027](0027-tva-las.md)).
+
+**Rekommendation (2026-12-03):** bygg NFC nu med det som QR-koden bär i dag, där
 ingenting är hemligt. När 0025 är beslutat följer NFC det, och frågan
 (a)–(c) går till kryptoexperten (G6) tillsammans med 0025. Fram till dess
 finns ingen hemlighet som kan läcka.
@@ -405,7 +409,8 @@ Står i `docs/granskning/fragor.md` som nummer 50–53 (0025 tar 40–49).
 51. **Adresseringsnyckeln.** Kontrollkoden omfattar den inte (0004 §3). En
    mellanhand över NFC kan byta bara adresseringsnyckeln utan att koden
    ändras. Väger det tyngre med NFC än med QR?
-52. **Hemligheten i 0025 över NFC.** Vilket av (a), (b) och (c) ovan?
+52. **Hemligheten i 0025 över NFC.** Ägaren valde (a) 2026-12-07. Är det
+   godtagbart, när hemligheten är huvudlåset (0027)?
 53. **Spår vid mötet.** Är det godtagbart att den som avlyssnar NFC ser
    vilka två identitetsnycklar som möttes, när och var?
 
@@ -472,3 +477,22 @@ plattformen. Upplåsningen finns redan (applåset).
 5. Behörigheten `NFC` och en exporterad tjänst skyddad med
    `BIND_NFC_SERVICE`; manifestkontrollen ändras för just den.
 6. Texterna ovan, som ägaren läser i efterhand.
+
+## Ägarens beslut 2026-12-07
+
+> 4. NFC (0026): hemligheten från mötet ska bytas över NFC på samma sätt
+>    som i QR-koden när del 1 byggs. Skriv in det i 0026.
+
+(Ägaren i projektet, 2026-12-07, i samma meddelande som beslutet om två
+lås, [0027](0027-tva-las.md).) Det betyder:
+
+- Alternativ (a) under "Hur det påverkar hemligheten i 0025": NFC bär
+  exakt samma text som QR-koden, alltså `shaid:3` med hemligheten, när
+  0025 del 1 (F33) byggs. Inget ändras i NFC före det.
+- Hemligheten från mötet är nu SHA:s huvudlås (0027). Den som avlyssnar
+  ett NFC-byte får båda riktningarnas hemlighet, och då är Olm det enda
+  låset mot den personen (se "Avlyssning"). Risken står i hotmodellen och
+  appens texter när det byggs.
+- Fråga 52 till kryptoexperten gäller nu om (a) är godtagbart, inte vilket
+  alternativ som ska väljas. Säger kryptoexperten nej, kommer frågan
+  tillbaka till ägaren.

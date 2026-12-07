@@ -274,6 +274,8 @@ Bara beskrivning, ingen kod.
 ## Öppen fråga för kryptoexpert (implementera inte)
 
 Ett förslag finns sedan 2026-12-03 i [0025](0025-kvantresistens.md).
+Ägaren beslutade 2026-12-07 att lagret blir SHA:s huvudlås runt Olm
+([0027](0027-tva-las.md)); det byggs först efter kryptoexperten.
 
 Kan en slumpmässig gemensam hemlighet, utbytt i QR-koden vid det fysiska
 mötet, användas i ett **yttre AEAD-lager ovanpå Olm**? Syftet vore att

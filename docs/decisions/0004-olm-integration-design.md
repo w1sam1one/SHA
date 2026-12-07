@@ -1097,4 +1097,5 @@ Det här lägger 0004 till:
 9. **Ett yttre AEAD-lager med en hemlighet från QR-koden** (öppen fråga i
    0003): fortfarande öppen. Förslag i
    [0025](0025-kvantresistens.md), frågorna 40–49 i
-   `docs/granskning/fragor.md`.
+   `docs/granskning/fragor.md`. Sedan 2026-12-07 huvudlåset runt Olm
+   ([0027](0027-tva-las.md), frågorna 54–55).
