@@ -499,6 +499,12 @@ void main() {
     expect(later.noticeNames, isFalse);
     expect(later.noticeVibrate, isTrue);
 
+    // A map saved before these were there.
+    final old = TransportSettings.fromMap({'incognitoKeyboard': 'true'});
+    expect(old.notice, isTrue);
+    expect(old.noticeNames, isTrue);
+    expect(old.noticeVibrate, isFalse);
+
     // Anything broken is as from the start.
     final broken = TransportSettings.fromMap({
       'notice': 'nej',

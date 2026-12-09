@@ -51,9 +51,8 @@ class _HomeShellState extends ConsumerState<HomeShell> {
     final front = ModalRoute.of(context)?.isCurrent ?? true;
     return TransportLifecycle(
       child: NewMessageBanner(
-        // The list of chats in front marks the new messages itself, and
-        // "Min QR" is shown to someone else: no name of a contact there.
-        quiet: () => front && (_index == _chats || _index == _myQr),
+        // The list of chats in front marks the new messages itself.
+        quiet: () => front && _index == _chats,
         onShowChats: () {
           Navigator.of(context).popUntil((route) => route.isFirst);
           setState(() => _index = _chats);

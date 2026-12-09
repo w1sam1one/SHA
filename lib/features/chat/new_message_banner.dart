@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/theme.dart';
 import '../../l10n/app_texts.dart';
+import '../../ui/notice_quiet.dart';
 import '../contacts/contacts_store.dart';
 import '../transport/transport.dart';
 import 'chat_controller.dart';
@@ -20,8 +21,11 @@ import 'unread.dart';
 /// Inställningar › Notiser i appen it can be turned off, be without the
 /// name, and come with a short vibration.
 ///
-/// - At the top of the screen, over whatever page is open, so that it
-///   never covers the field a message is written in.
+/// - Near the top of the screen, under the bar with the back button, over
+///   whatever page is open: it never covers the field a message is
+///   written in, or the way back.
+/// - Not while a page is shown to someone else ([NoticeQuiet]): it has a
+///   contact's name.
 /// - Seen only while the app is open and unlocked: the transport runs
 ///   only then (0002), and the notice is in the navigator, which the lock
 ///   hides.
@@ -42,8 +46,7 @@ class NewMessageBanner extends ConsumerStatefulWidget {
   static const Duration shownAccessible = Duration(seconds: 15);
 
   /// True while no notice should come: the list of chats is in front and
-  /// marks the new messages itself, or the screen is shown to someone
-  /// else ("Min QR").
+  /// marks the new messages itself.
   final bool Function() quiet;
 
   /// Shows the list of chats, when messages came in more than one chat.
@@ -63,12 +66,30 @@ class _NewMessageBannerState extends ConsumerState<NewMessageBanner> {
   final List<Contact> _chats = [];
 
   @override
+  void initState() {
+    super.initState();
+    NoticeQuiet.pages.addListener(_quietNow);
+  }
+
+  @override
+  void didUpdateWidget(NewMessageBanner old) {
+    super.didUpdateWidget(old);
+    // The tab was changed, or a page was opened or closed.
+    _quietNow();
+  }
+
+  @override
   void dispose() {
-    _timer?.cancel();
-    final entry = _entry;
-    if (entry != null && entry.mounted) entry.remove();
-    entry?.dispose();
+    NoticeQuiet.pages.removeListener(_quietNow);
+    _hide();
     super.dispose();
+  }
+
+  bool get _quiet => NoticeQuiet.active || widget.quiet();
+
+  /// Takes the notice away if it should not be seen where the user is now.
+  void _quietNow() {
+    if (_entry != null && _quiet) _hide();
   }
 
   void _hide() {
@@ -78,8 +99,13 @@ class _NewMessageBannerState extends ConsumerState<NewMessageBanner> {
     final entry = _entry;
     _entry = null;
     if (entry == null) return;
-    if (entry.mounted) entry.remove();
-    entry.dispose();
+    // Also when it has not been built yet (the app in the background, or
+    // shown and hidden within one frame): `mounted` is false then, and an
+    // entry left in the overlay would stay on the screen for good (the
+    // second review of #159).
+    entry
+      ..remove()
+      ..dispose();
   }
 
   void _changed(
@@ -108,7 +134,7 @@ class _NewMessageBannerState extends ConsumerState<NewMessageBanner> {
       changed = true;
     }
     if (!changed) return;
-    if (widget.quiet()) {
+    if (_quiet) {
       _hide();
       return;
     }
@@ -145,6 +171,9 @@ class _NewMessageBannerState extends ConsumerState<NewMessageBanner> {
   }
 
   Widget _notice(BuildContext context) {
+    // Nothing to say: never built like this, but an empty notice must not
+    // be a broken one.
+    if (_chats.isEmpty) return const SizedBox.shrink();
     final t = AppTexts.of(context);
     final c = context.sha;
     // Read when the notice is made or changed, not watched: this is not
@@ -155,7 +184,8 @@ class _NewMessageBannerState extends ConsumerState<NewMessageBanner> {
       alignment: Alignment.topCenter,
       child: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+          // Under the bar at the top, so the back button is free.
+          padding: const EdgeInsets.fromLTRB(12, kToolbarHeight + 8, 12, 0),
           child: Dismissible(
             key: const ValueKey('new-message-notice'),
             direction: DismissDirection.up,

@@ -153,9 +153,11 @@ final class SvTexts extends AppTexts {
   @override
   String get noticeText =>
       'När det kommer ett meddelande medan SHA är öppen visar appen en ruta '
-      'överst på skärmen. Chattlistan visar alltid vilka chattar som har '
-      'nya meddelanden. Appen hämtar bara när den är öppen, så det kommer '
-      'inga notiser när den är stängd.';
+      'upptill på skärmen. Den kommer inte när chatten eller chattlistan '
+      'redan är framme, och inte när du visar Min QR, skannar eller möts '
+      'med NFC. Chattlistan visar vilka chattar som har nya meddelanden. '
+      'Appen hämtar bara när den är öppen, så det kommer inga notiser när '
+      'den är stängd.';
   @override
   String get noticeShow => 'Visa en ruta för nya meddelanden';
   @override

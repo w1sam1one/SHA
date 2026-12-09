@@ -151,10 +151,12 @@ final class EnTexts extends AppTexts {
   String get noticeTitle => 'Notices in the app';
   @override
   String get noticeText =>
-      'When a message comes while SHA is open, the app shows a notice at '
-      'the top of the screen. The list of chats always shows which chats '
-      'have new messages. The app fetches only while it is open, so there '
-      'are no notifications when it is closed.';
+      'When a message comes while SHA is open, the app shows a notice near '
+      'the top of the screen. It does not come when the chat or the list '
+      'of chats is already in front, or while you show My QR, scan or meet '
+      'over NFC. The list of chats shows which chats have new messages. '
+      'The app fetches only while it is open, so there are no '
+      'notifications when it is closed.';
   @override
   String get noticeShow => 'Show a notice for new messages';
   @override

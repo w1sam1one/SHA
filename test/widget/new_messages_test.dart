@@ -1,6 +1,8 @@
 // F36: a new message is seen inside the app. A dot and a count in the
 // list of chats and on its tab, and a notice at the top in other views.
 // Never the text of a message.
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -20,6 +22,8 @@ import 'package:sha/features/home/home_shell.dart';
 import 'package:sha/features/lock/app_lock.dart';
 import 'package:sha/features/transport/transport.dart';
 import 'package:sha/features/transport/transport_settings.dart';
+
+import 'package:sha/ui/notice_quiet.dart';
 
 import '../support/in_memory_vault.dart';
 import '../support/no_screen_lock.dart';
@@ -349,6 +353,102 @@ void main() {
       await _end(tester);
     });
 
+    testWidgets('is near the top, under the bar with the back button', (
+      tester,
+    ) async {
+      final c = _container();
+      await pumpBanner(tester, c);
+      _add(c, _jonas, _message());
+      await _arrive(tester);
+      final place = tester.getRect(_notice);
+      expect(place.top, greaterThanOrEqualTo(kToolbarHeight));
+      expect(place.bottom, lessThan(200));
+      await _end(tester);
+    });
+
+    testWidgets('a later message keeps it on the screen from then', (
+      tester,
+    ) async {
+      final c = _container();
+      await pumpBanner(tester, c);
+      _add(c, _jonas, _message());
+      await _arrive(tester);
+      await tester.pump(const Duration(seconds: 3));
+      _add(c, _jonas, _message());
+      await _arrive(tester);
+      await tester.pump(const Duration(seconds: 3));
+      expect(_notice, findsOneWidget, reason: '6 s after the first');
+      await tester.pump(const Duration(seconds: 1));
+      expect(_notice, findsNothing);
+    });
+
+    testWidgets('is swept away upwards', (tester) async {
+      final c = _container();
+      await pumpBanner(tester, c);
+      _add(c, _jonas, _message());
+      await _arrive(tester);
+      await tester.drag(_notice, const Offset(0, -200));
+      await tester.pumpAndSettle();
+      expect(_notice, findsNothing);
+      await _end(tester);
+    });
+
+    // The second review of #159: an entry that was never built was left
+    // in the overlay for good.
+    testWidgets('a message that came while nothing was drawn leaves no '
+        'notice behind', (tester) async {
+      final c = _container();
+      await pumpBanner(tester, c);
+      // The app is in the background: no frames, but the clock goes on.
+      _add(c, _jonas, _message());
+      await tester.binding.delayed(
+        NewMessageBanner.shown + const Duration(seconds: 1),
+      );
+      await tester.pump();
+      expect(_notice, findsNothing);
+      expect(find.text('Visa'), findsNothing);
+      expect(tester.takeException(), isNull);
+
+      // The next one is as usual.
+      _add(c, _sara, _message());
+      await _arrive(tester);
+      expect(find.text('Nytt meddelande från Sara'), findsOneWidget);
+      await tester.pump(NewMessageBanner.shown);
+      expect(_notice, findsNothing);
+    });
+
+    testWidgets('no notice while a page is shown to someone else, and one '
+        'that is seen is taken away', (tester) async {
+      final c = _container();
+      await pumpBanner(tester, c);
+      _add(c, _jonas, _message());
+      await _arrive(tester);
+      expect(_notice, findsOneWidget);
+
+      // "Min QR", the scanner or the meeting over NFC is opened.
+      Navigator.of(tester.element(find.byType(NewMessageBanner))).push(
+        MaterialPageRoute<void>(
+          builder: (_) => const NoticeQuiet(child: Scaffold()),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+      expect(_notice, findsNothing);
+      await tester.pumpAndSettle();
+      _add(c, _sara, _message());
+      await _arrive(tester);
+      expect(_notice, findsNothing);
+
+      // Closed again: the next message is said.
+      Navigator.of(tester.element(find.byType(NoticeQuiet))).pop();
+      await tester.pumpAndSettle();
+      expect(NoticeQuiet.active, isFalse);
+      _add(c, _sara, _message());
+      await _arrive(tester);
+      expect(find.text('Nytt meddelande från Sara'), findsOneWidget);
+      await _end(tester);
+    });
+
     testWidgets('says nothing while it is told to be quiet', (tester) async {
       final c = _container();
       await pumpBanner(tester, c, quiet: true);
@@ -396,6 +496,19 @@ void main() {
       expect(find.text('Nytt meddelande från Sara'), findsOneWidget);
       await _end(tester);
     });
+  });
+
+  // The three pages where the phone is held up to someone else. "Min QR"
+  // is also tried in the app below; the scanner needs a camera and the
+  // meeting needs NFC.
+  test('"Min QR", the scanner and the meeting over NFC are quiet pages', () {
+    for (final page in ['my_qr_screen', 'scan_screen', 'nfc_meet_screen']) {
+      expect(
+        File('lib/features/qr/$page.dart').readAsStringSync(),
+        contains('Widget build(BuildContext context) => NoticeQuiet('),
+        reason: page,
+      );
+    }
   });
 
   group('HomeShell', () {
@@ -499,6 +612,33 @@ void main() {
       await _arrive(tester);
       expect(_notice, findsNothing);
       expect(tab('2'), findsOneWidget);
+      await _end(tester);
+    });
+
+    testWidgets('the notice goes away when the list of chats is chosen, and '
+        '"Visa" for several chats shows the list', (tester) async {
+      final c = _container();
+      await _pump(tester, c, const HomeShell());
+      _add(c, _jonas, _message());
+      await _arrive(tester);
+      expect(_notice, findsOneWidget);
+      await tester.tap(tab('Chattar'));
+      await tester.pump();
+      await tester.pump();
+      expect(_notice, findsNothing);
+
+      await tester.tap(tab('Kontakter'));
+      await tester.pumpAndSettle();
+      _add(c, _jonas, _message());
+      _add(c, _sara, _message());
+      await _arrive(tester);
+      expect(find.text('Nya meddelanden i 2 chattar'), findsOneWidget);
+      await tester.tap(find.text('Visa'));
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
+        0,
+      );
       await _end(tester);
     });
 
