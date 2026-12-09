@@ -5,6 +5,13 @@ Loggen över paket och körningar, flyttad hit ur
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-12-07 – Fynd 1 och 2 i kodgranskningen 2026-12-07, tester först
+  (fem nya, alla röda före rättningen). Fynd 1: en ny kontakt med en annan
+  kontakts adressnyckel nekas i `met_contact.dart` och i Olm-lagret, och
+  läget "Direkt" frågar bara en gång per brevlåda. Regeln är fråga 61 till
+  kryptoexperten. Fynd 2: hämtrundan slumpar tiden i millisekunder, så ett
+  eget intervall upp till ett dygn fungerar med en kontakt. En ny text i
+  appen (`scanAddressTaken`).
 - 2026-12-07 – Fynd 9 i kryptogranskningen (`unpad`): tester först, körda
   med riktig Olm. Utfyllnaden tar inte bort användarens mellanslag i
   slutet, eftersom texten ligger inuti JSON. Det är chatten som klipper

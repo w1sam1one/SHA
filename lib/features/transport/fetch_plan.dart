@@ -40,7 +40,19 @@ FetchRound<T> planRound<T>(
     for (final (i, item) in shuffled.indexed)
       (
         item: item,
-        at: Duration(microseconds: i * slot + random.nextInt(max(slot, 1))),
+        at: Duration(microseconds: i * slot) + _within(slot, random),
       ),
   ]);
+}
+
+/// A random time in the first [slot] microseconds, to the millisecond.
+///
+/// `Random.nextInt` takes at most 2^32, about 71 minutes in microseconds,
+/// and a custom interval may be a day: with few contacts the planning threw
+/// and the app stopped fetching while open (kodgranskningen 2026-12-07,
+/// fynd 2). A day is under 2^27 milliseconds. A slot under a millisecond
+/// gives 0, as a slot of 0 did before.
+Duration _within(int slot, Random random) {
+  final ms = slot ~/ Duration.microsecondsPerMillisecond;
+  return Duration(milliseconds: ms < 1 ? 0 : random.nextInt(min(ms, 1 << 32)));
 }

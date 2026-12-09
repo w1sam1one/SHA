@@ -387,6 +387,10 @@ final class EnTexts extends AppTexts {
   String scanAlreadyContact(String name) =>
       '$name is already one of your contacts.';
   @override
+  String scanAddressTaken(String name) =>
+      'The code has the same address as $name and cannot be added. '
+      'Scan your contact\'s own code when you meet.';
+  @override
   String get scanInvalidKey => 'The code holds an invalid key.';
   @override
   String scanAdded(String name) => '$name has been added.';
