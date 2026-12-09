@@ -1304,6 +1304,20 @@ void main() {
     sub.close();
   });
 
+  test('"restored" is false until what was saved is read, and stays true '
+      'while it is read again (F36: what comes then is new)', () async {
+    final (alice, bob) = await met();
+    expect(bob.transport.restored, isFalse);
+    await bob.transport.restoreSaved();
+    expect(bob.transport.restored, isTrue);
+    await alice.send('ny');
+    await bob.fetchAll();
+    final again = bob.transport.reloadSaved();
+    expect(bob.transport.restored, isTrue);
+    await again;
+    expect(bob.transport.restored, isTrue);
+  });
+
   test('an encrypt that saved but threw: the message is shown and sent '
       'anyway (a-5)', () async {
     final relay = FakeRelay();

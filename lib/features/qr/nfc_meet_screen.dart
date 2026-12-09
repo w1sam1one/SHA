@@ -5,6 +5,7 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/theme.dart';
+import '../../ui/notice_quiet.dart';
 import '../../core/providers.dart';
 import '../../l10n/app_texts.dart';
 import '../lock/app_lock.dart';
@@ -225,7 +226,9 @@ class _NfcMeetScreenState extends ConsumerState<NfcMeetScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => NoticeQuiet(child: _page(context));
+
+  Widget _page(BuildContext context) {
     final t = AppTexts.of(context);
     return PopScope(
       // Back: NFC off at once, and no second pop from the outcome.

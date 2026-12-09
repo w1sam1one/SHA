@@ -13,9 +13,11 @@ Nyast först. En rad per paket eller körning som ändrar något.
   överst på skärmen. Aldrig text ur meddelandet. Fyra nya texter. Inget
   utanför appen: ingen notis, inget ljud, ingen behörighet, inget
   beroende och inget i kryptot. I transporten bara en läsning av att det
-  sparade är inläst. Den oberoende granskningen hade inga allvarliga
-  fynd; de mindre är rättade eller står i PR:en. Testerna är körda lokalt
-  med Flutter 3.47.7. Inte provat på en telefon.
+  sparade är inläst. Två oberoende granskningar: den andra hittade ett
+  allvarligt fel (en ruta som aldrig ritats låg kvar på skärmen), rättat
+  med test. Rutan är också tyst på Min QR, skannern och NFC-mötet. Det
+  som inte är rättat står i PR:en. Testerna är körda lokalt med Flutter
+  3.47.7. Inte provat på en telefon.
 - 2026-12-07 – Fynd 1 och 2 i kodgranskningen 2026-12-07, tester först
   (fem nya, alla röda före rättningen). Fynd 1: en ny kontakt med en annan
   kontakts adressnyckel nekas i `met_contact.dart` och i Olm-lagret, och
