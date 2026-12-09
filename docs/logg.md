@@ -5,6 +5,15 @@ Loggen över paket och körningar, flyttad hit ur
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-12-09 – F36, nya meddelanden syns i appen (ägarens beställning
+  2026-12-08: "Själva appen visar inte notiser när jag får ett
+  medelande.", och valet "Oläst-prick + ruta i appen"). Chattlistan visar
+  en prick och "N nya meddelanden", fliken Chattar ett antal, och i andra
+  vyer kommer rutan "Nytt meddelande från [namn]" med knappen "Visa".
+  Aldrig text ur meddelandet. Fyra nya texter. Inget utanför appen: ingen
+  notis, inget ljud, ingen behörighet, inget beroende och inget i
+  kryptot eller transporten. Testerna är körda lokalt med Flutter 3.47.7.
+  Inte provat på en telefon.
 - 2026-12-07 – Fynd 9 i kryptogranskningen (`unpad`): tester först, körda
   med riktig Olm. Utfyllnaden tar inte bort användarens mellanslag i
   slutet, eftersom texten ligger inuti JSON. Det är chatten som klipper

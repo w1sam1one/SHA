@@ -6,6 +6,9 @@ import '../../l10n/app_texts.dart';
 import '../../core/providers.dart';
 
 import '../chat/chats_screen.dart';
+import '../chat/new_message_banner.dart';
+import '../chat/unread.dart';
+import '../contacts/contacts_store.dart';
 import '../contacts/contacts_screen.dart';
 import '../qr/my_qr_screen.dart';
 import '../settings/settings_screen.dart';
@@ -23,6 +26,9 @@ class HomeShell extends ConsumerStatefulWidget {
 class _HomeShellState extends ConsumerState<HomeShell> {
   int _index = 1;
 
+  /// The tab with the list of chats.
+  static const _chats = 0;
+
   /// Counts the times "Min QR" was chosen: each time is a new screen, and so
   /// a new one-time key (0004 §1). The tab is not kept alive in the stack.
   int _qrShown = 0;
@@ -38,10 +44,29 @@ class _HomeShellState extends ConsumerState<HomeShell> {
         : !protection.isHardwareBacked
         ? t.homeNoSecureHardware
         : null;
-    return TransportLifecycle(child: _scaffold(t, warning));
+    // False while a chat or another page is open on top of the tabs.
+    final front = ModalRoute.of(context)?.isCurrent ?? true;
+    return TransportLifecycle(
+      child: NewMessageBanner(
+        // The list of chats in front marks the new messages itself.
+        quiet: () => _index == _chats && front,
+        onShowChats: () {
+          Navigator.of(context).popUntil((route) => route.isFirst);
+          setState(() => _index = _chats);
+        },
+        child: _scaffold(t, warning),
+      ),
+    );
   }
 
   Widget _scaffold(AppTexts t, String? warning) {
+    // New messages in the chats that the list shows, for the tab's badge.
+    final ids = {for (final c in ref.watch(contactsProvider)) c.id};
+    final unread = ref
+        .watch(unreadProvider)
+        .entries
+        .where((e) => ids.contains(e.key))
+        .fold(0, (sum, e) => sum + e.value);
     return Scaffold(
       body: Column(
         children: [
@@ -101,7 +126,11 @@ class _HomeShellState extends ConsumerState<HomeShell> {
         }),
         destinations: [
           NavigationDestination(
-            icon: const Icon(Icons.chat_bubble_outline_rounded),
+            icon: Badge.count(
+              count: unread,
+              isLabelVisible: unread > 0,
+              child: const Icon(Icons.chat_bubble_outline_rounded),
+            ),
             label: t.chatsTitle,
           ),
           NavigationDestination(

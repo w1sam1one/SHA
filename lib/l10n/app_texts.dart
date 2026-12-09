@@ -127,6 +127,15 @@ abstract class AppTexts {
   String get chatsEmpty;
   String messageCount(int count);
 
+  /// In the list of chats, for messages the chat has not shown yet.
+  String unreadCount(int count);
+
+  // Inside the app when a message comes to a chat that is not open
+  // (`NewMessageBanner`). A name, never the text.
+  String newMessageFrom(String name);
+  String newMessagesFrom(int chats);
+  String get newMessageShow;
+
   // Days and times. `10:04` is the same in every language.
   /// `12 okt`
   String day(DateTime t);

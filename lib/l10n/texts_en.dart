@@ -135,6 +135,16 @@ final class EnTexts extends AppTexts {
   String messageCount(int count) =>
       count == 1 ? '1 message' : '$count messages';
 
+  @override
+  String unreadCount(int count) =>
+      count == 1 ? '1 new message' : '$count new messages';
+  @override
+  String newMessageFrom(String name) => 'New message from $name';
+  @override
+  String newMessagesFrom(int chats) => 'New messages in $chats chats';
+  @override
+  String get newMessageShow => 'Show';
+
   static const _months = [
     'Jan',
     'Feb',
