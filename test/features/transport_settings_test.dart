@@ -473,6 +473,49 @@ void main() {
     );
   });
 
+  test('the notice for new messages (F36): on, with names and without '
+      'vibration from the start, and only a change is saved', () {
+    const start = TransportSettings();
+    expect(start.notice, isTrue);
+    expect(start.noticeNames, isTrue);
+    expect(start.noticeVibrate, isFalse);
+    expect(start.toMap().keys.where((k) => k.startsWith('notice')), isEmpty);
+
+    final changed = start.copyWith(
+      notice: false,
+      noticeNames: false,
+      noticeVibrate: true,
+    );
+    expect(changed.toMap(), containsPair('notice', 'false'));
+    expect(changed.toMap(), containsPair('noticeNames', 'false'));
+    expect(changed.toMap(), containsPair('noticeVibrate', 'true'));
+    final back = TransportSettings.fromMap(changed.toMap());
+    expect(back.notice, isFalse);
+    expect(back.noticeNames, isFalse);
+    expect(back.noticeVibrate, isTrue);
+    // Another change keeps them.
+    final later = back.copyWith(incognitoKeyboard: false);
+    expect(later.notice, isFalse);
+    expect(later.noticeNames, isFalse);
+    expect(later.noticeVibrate, isTrue);
+
+    // A map saved before these were there.
+    final old = TransportSettings.fromMap({'incognitoKeyboard': 'true'});
+    expect(old.notice, isTrue);
+    expect(old.noticeNames, isTrue);
+    expect(old.noticeVibrate, isFalse);
+
+    // Anything broken is as from the start.
+    final broken = TransportSettings.fromMap({
+      'notice': 'nej',
+      'noticeNames': '',
+      'noticeVibrate': 'ja',
+    });
+    expect(broken.notice, isTrue);
+    expect(broken.noticeNames, isTrue);
+    expect(broken.noticeVibrate, isFalse);
+  });
+
   test('blocked contacts: kept through the saved map, only contact IDs are '
       'read, and unblocking removes one (F17)', () {
     final a = 'c3' * 32;

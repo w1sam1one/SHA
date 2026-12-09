@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/theme.dart';
@@ -16,7 +17,9 @@ import 'unread.dart';
 /// Says inside the app that a message has come, when the chat it is in is
 /// not open: "Nytt meddelande från Anna", with a button that opens the
 /// chat. Never the text, and nothing outside the app: no notification, no
-/// sound and no permission (the owner's choice 2026-12-09).
+/// sound and no permission (the owner's choice 2026-12-09). Under
+/// Inställningar › Notiser i appen it can be turned off, be without the
+/// name, and come with a short vibration.
 ///
 /// - Near the top of the screen, under the bar with the back button, over
 ///   whatever page is open: it never covers the field a message is
@@ -111,6 +114,9 @@ class _NewMessageBannerState extends ConsumerState<NewMessageBanner> {
   ) {
     // What was saved before the app was closed is not new now.
     if (!ref.read(transportProvider).restored) return;
+    // Until the settings are read: as from the start.
+    final settings = ref.read(transportSettingsProvider).value;
+    if (!(settings?.notice ?? true)) return;
     final contacts = ref.read(contactsProvider.notifier);
     final blocked = ref.read(blockedChatsProvider);
     var changed = false;
@@ -133,6 +139,7 @@ class _NewMessageBannerState extends ConsumerState<NewMessageBanner> {
       return;
     }
     _show();
+    if (settings?.noticeVibrate ?? false) unawaited(HapticFeedback.vibrate());
   }
 
   void _show() {
@@ -169,6 +176,10 @@ class _NewMessageBannerState extends ConsumerState<NewMessageBanner> {
     if (_chats.isEmpty) return const SizedBox.shrink();
     final t = AppTexts.of(context);
     final c = context.sha;
+    // Read when the notice is made or changed, not watched: this is not
+    // the widget's own build.
+    final names =
+        ref.read(transportSettingsProvider).value?.noticeNames ?? true;
     return Align(
       alignment: Alignment.topCenter,
       child: SafeArea(
@@ -192,9 +203,11 @@ class _NewMessageBannerState extends ConsumerState<NewMessageBanner> {
                     children: [
                       Expanded(
                         child: Text(
-                          _chats.length == 1
+                          _chats.length > 1
+                              ? t.newMessagesFrom(_chats.length)
+                              : names
                               ? t.newMessageFrom(_chats.single.name)
-                              : t.newMessagesFrom(_chats.length),
+                              : t.newMessage,
                           style: TextStyle(
                             color: c.onPrimaryContainer,
                             fontWeight: FontWeight.w600,

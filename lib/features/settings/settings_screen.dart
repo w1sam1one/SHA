@@ -9,6 +9,7 @@ import 'about_you_page.dart';
 import 'appearance_settings_page.dart';
 import 'chats_settings_page.dart';
 import 'history_settings_page.dart';
+import 'notice_settings_page.dart';
 import 'privacy_settings_page.dart';
 import 'server_settings_page.dart';
 
@@ -64,6 +65,12 @@ class SettingsScreen extends ConsumerWidget {
             title: t.privacyTitle,
             subtitle: t.settingsPrivacyHint,
             page: const PrivacySettingsPage(),
+          ),
+          _Entry(
+            icon: Icons.notifications_none_rounded,
+            title: t.noticeTitle,
+            subtitle: t.settingsNoticeHint,
+            page: const NoticeSettingsPage(),
           ),
           _Entry(
             icon: Icons.history_rounded,

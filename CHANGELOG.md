@@ -28,7 +28,9 @@ en kryptoexpert har granskat kryptot (G6) och koden har licensen AGPL-3.0
   chattlistan visar en prick och hur många som är nya, och i andra vyer
   kommer en kort ruta upptill med vem som skrev. Texten i meddelandet
   visas bara i chatten. Rutan kommer inte när du visar Min QR, skannar
-  eller möts med NFC.
+  eller möts med NFC. Under Inställningar › Notiser i appen kan du
+  stänga av rutan, dölja vem som skrev eller låta telefonen vibrera
+  kort.
 - Du kan skicka bilder i en chatt. Appen gör om bilden innan den skickas:
   den blir mindre, och platsuppgifter och annan information i bildfilen
   följer inte med. Bilder kan inte sparas till telefonens galleri.

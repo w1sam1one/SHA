@@ -295,6 +295,10 @@ Det som pågår och är kvar står i `ROADMAP.md`, och loggen i
     annan: Min QR, skannern och NFC-mötet (`NoticeQuiet`);
   - syns bara medan appen är öppen och upplåst, eftersom appen bara
     hämtar då (0002).
+  Under Inställningar › Notiser i appen (ägarens beställning 2026-12-09)
+  går rutan att stänga av, visas utan namn ("Nytt meddelande") eller
+  komma med en kort vibration (av från början, `HapticFeedback`).
+  Pricken och antalet finns alltid.
   Det är inte notiserna i 0024 (F35): ingen behörighet, inget ljud, inget
   nytt beroende och ingen ny kryptografi. Kvar att veta: ett meddelande
   till en chatt som ligger öppen under en annan sida räknas som visat,

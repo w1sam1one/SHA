@@ -4,6 +4,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sha/app/app.dart';
@@ -55,6 +56,9 @@ final class _Transport extends Transport {
 ProviderContainer _container({
   bool restored = true,
   Set<String> blocked = const {},
+  bool notice = true,
+  bool noticeNames = true,
+  bool noticeVibrate = false,
 }) {
   final container = ProviderContainer(
     overrides: [
@@ -64,7 +68,14 @@ ProviderContainer _container({
         (ref) => _Transport(ref, restored: restored),
       ),
       transportSettingsProvider.overrideWith(
-        () => _FixedSettings(TransportSettings(blockedChats: blocked)),
+        () => _FixedSettings(
+          TransportSettings(
+            blockedChats: blocked,
+            notice: notice,
+            noticeNames: noticeNames,
+            noticeVibrate: noticeVibrate,
+          ),
+        ),
       ),
     ],
   );
@@ -269,6 +280,77 @@ void main() {
       _add(c, _jonas, _message());
       await _arrive(tester);
       expect(_notice, findsNothing);
+    });
+
+    /// What the app asks the phone to do, such as to vibrate.
+    List<String> platformCalls(WidgetTester tester) {
+      final calls = <String>[];
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async {
+          calls.add(call.method);
+          return null;
+        },
+      );
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          null,
+        ),
+      );
+      return calls;
+    }
+
+    testWidgets('says nothing when it is turned off under Inställningar, '
+        'and the phone does not vibrate', (tester) async {
+      final calls = platformCalls(tester);
+      final c = _container(notice: false, noticeVibrate: true);
+      await pumpBanner(tester, c);
+      _add(c, _jonas, _message());
+      await _arrive(tester);
+      expect(_notice, findsNothing);
+      expect(calls, isNot(contains('HapticFeedback.vibrate')));
+      // The list of chats still counts it.
+      expect(c.read(unreadProvider), {_jonas.hash.hex: 1});
+    });
+
+    testWidgets('without names it only says that a message came', (
+      tester,
+    ) async {
+      final c = _container(noticeNames: false);
+      await pumpBanner(tester, c);
+      _add(c, _jonas, _message());
+      await _arrive(tester);
+      expect(find.text('Nytt meddelande'), findsOneWidget);
+      expect(find.textContaining('Jonas'), findsNothing);
+      await _end(tester);
+    });
+
+    testWidgets('vibrates with the notice only when that is chosen, and not '
+        'while it is quiet', (tester) async {
+      final calls = platformCalls(tester);
+      final off = _container();
+      await pumpBanner(tester, off);
+      _add(off, _jonas, _message());
+      await _arrive(tester);
+      expect(_notice, findsOneWidget);
+      expect(calls, isNot(contains('HapticFeedback.vibrate')));
+      await _end(tester);
+
+      final quiet = _container(noticeVibrate: true);
+      await pumpBanner(tester, quiet, quiet: true);
+      _add(quiet, _jonas, _message());
+      await _arrive(tester);
+      expect(calls, isNot(contains('HapticFeedback.vibrate')));
+      await _end(tester);
+
+      final on = _container(noticeVibrate: true);
+      await pumpBanner(tester, on);
+      _add(on, _jonas, _message());
+      await _arrive(tester);
+      expect(_notice, findsOneWidget);
+      expect(calls.where((m) => m == 'HapticFeedback.vibrate'), hasLength(1));
+      await _end(tester);
     });
 
     testWidgets('is near the top, under the bar with the back button', (

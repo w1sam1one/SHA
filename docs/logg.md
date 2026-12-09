@@ -5,6 +5,15 @@ Loggen över paket och körningar, flyttad hit ur
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-12-09 – F36, inställningar för rutan (ägarens beställning
+  2026-12-09: "Lägg till Notification settings i Inställningar kanske").
+  Ny sida Inställningar › Notiser i appen: visa rutan (på från början),
+  visa vem som skrev (på; av ger bara "Nytt meddelande") och vibrera kort
+  (av). Pricken och antalet i chattlistan finns alltid. Tre nya
+  inställningar i den sparade kartan, bara när de ändras. Nio nya texter.
+  Vibrationen går genom Flutters `HapticFeedback`: ingen behörighet och
+  inget beroende. Testerna är körda lokalt med Flutter 3.47.7. Inte
+  provat på en telefon, och vibrationen kan bara provas där.
 - 2026-12-09 – F36, nya meddelanden syns i appen (ägarens beställning
   2026-12-08: "Själva appen visar inte notiser när jag får ett
   medelande.", och valet "Oläst-prick + ruta i appen"). Chattlistan visar
