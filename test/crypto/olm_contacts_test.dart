@@ -78,6 +78,48 @@ void main() {
     );
   });
 
+  // Kodgranskningen 2026-12-07, fynd 1: the mailboxes come from the
+  // addressing key, so a second contact with Bob's key would share his
+  // mailboxes, and Bob's messages would be tried as that contact's.
+  test('a new contact with another contact\'s addressing key is refused, '
+      'and nothing is saved for it', () async {
+    final alice = await Person().start();
+    final bob = await Person().start();
+    final adam = await Person().start();
+    await alice.olm.addContact(
+      bundle: await bob.olm.publishBundle(),
+      addressingKey: addressingKeyFor(1),
+      name: 'Bob',
+      metAt: DateTime.utc(2026),
+    );
+    await expectLater(
+      alice.olm.addContact(
+        bundle: await adam.olm.publishBundle(),
+        addressingKey: addressingKeyFor(1),
+        name: 'Adam',
+        metAt: DateTime.utc(2026),
+      ),
+      throwsA(isA<CryptoException>()),
+    );
+    expect((await alice.olm.contacts()).map((c) => c.name), ['Bob']);
+    expect(sessionCount(alice, adam), 0);
+
+    // Another key is fine, and Bob scanned again still is.
+    await alice.olm.addContact(
+      bundle: await adam.olm.publishBundle(),
+      addressingKey: addressingKeyFor(2),
+      name: 'Adam',
+      metAt: DateTime.utc(2026),
+    );
+    await alice.olm.addContact(
+      bundle: await bob.olm.publishBundle(),
+      addressingKey: addressingKeyFor(1),
+      name: 'Bob',
+      metAt: DateTime.utc(2026),
+    );
+    expect((await alice.olm.contacts()).map((c) => c.name), ['Adam', 'Bob']);
+  });
+
   test('the verification code is the same on both phones and changes with '
       'a key', () async {
     final alice = await Person().start();

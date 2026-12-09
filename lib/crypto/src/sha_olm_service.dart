@@ -293,6 +293,21 @@ final class ShaOlmService implements OlmService {
         'The scanned code does not match the contact',
       );
     }
+    if (profile != null && known == null) {
+      // The mailboxes come from the addressing key, so two contacts with one
+      // key share mailboxes: one's packets are tried as the other's and then
+      // counted as seen, and the fast mode's call is refused by the relay.
+      // The key is in the QR code, so anyone who has met that contact knows
+      // it (kodgranskningen 2026-12-07, fynd 1; a question for G6).
+      for (final e in state.contacts.entries) {
+        if (e.key != peerKey &&
+            e.value.profile?.addressingKey == profile.addressingKey) {
+          throw const CryptoException(
+            'The addressing key belongs to another contact',
+          );
+        }
+      }
+    }
     final oneTimeKey = _b64(peer.oneTimeKey);
     if (state.contacts[peerKey]?.usedOneTimeKeys.contains(oneTimeKey) ??
         false) {

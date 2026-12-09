@@ -1310,6 +1310,11 @@ class Transport {
     var newest = mailboxesPerContact;
     for (final m in _eachOldestFirst(mailboxes)) {
       final key = _hexOf(m.mailbox);
+      // The relay refuses a call that names a mailbox twice (400), and then
+      // nothing is fetched for anyone. Two contacts with one addressing key
+      // share mailboxes; that is refused when a contact is added, but a list
+      // saved before may hold it (kodgranskningen 2026-12-07, fynd 1).
+      if (owners.containsKey(key)) continue;
       owners[key] = m.contact;
       final after = cursors[key];
       asks.add((mailbox: m.mailbox, after: after));
