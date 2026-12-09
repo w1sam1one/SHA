@@ -144,6 +144,31 @@ final class EnTexts extends AppTexts {
   String newMessagesFrom(int chats) => 'New messages in $chats chats';
   @override
   String get newMessageShow => 'Show';
+  @override
+  String get newMessage => 'New message';
+
+  @override
+  String get noticeTitle => 'Notices in the app';
+  @override
+  String get noticeText =>
+      'When a message comes while SHA is open, the app shows a notice at '
+      'the top of the screen. The list of chats always shows which chats '
+      'have new messages. The app fetches only while it is open, so there '
+      'are no notifications when it is closed.';
+  @override
+  String get noticeShow => 'Show a notice for new messages';
+  @override
+  String get noticeNames => 'Show who wrote';
+  @override
+  String get noticeNamesText =>
+      'Off: the notice only says "New message". The text of the message '
+      'is never shown in the notice.';
+  @override
+  String get noticeVibrate => 'Vibrate briefly';
+  @override
+  String get noticeVibrateText =>
+      'When the notice is shown. The phone\'s own settings decide whether '
+      'it is felt.';
 
   static const _months = [
     'Jan',
@@ -462,6 +487,8 @@ final class EnTexts extends AppTexts {
       'text ${textSize(size).toLowerCase()}';
   @override
   String get settingsPrivacyHint => 'The keyboard and the app lock';
+  @override
+  String get settingsNoticeHint => 'The notice that says something new came';
   @override
   String get settingsChatsHint => 'Delete chats and contacts, block';
   @override

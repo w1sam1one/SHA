@@ -151,8 +151,8 @@ final class ServerAddressException implements Exception {
 /// The app's settings, saved in the Olm state entry (0005, item 9) as one
 /// map, so all of them are here: the server address, the fetch interval
 /// (and a value of its own), how long the history is kept, when the app
-/// locks again, whether the keyboard is asked not to learn, the theme, the
-/// text size and the language.
+/// locks again, whether the keyboard is asked not to learn, the notice for
+/// new messages, the theme, the text size and the language.
 final class TransportSettings {
   const TransportSettings({
     this.server,
@@ -161,6 +161,9 @@ final class TransportSettings {
     this.history = defaultHistory,
     this.lockAfter = defaultLockAfter,
     this.incognitoKeyboard = true,
+    this.notice = true,
+    this.noticeNames = true,
+    this.noticeVibrate = false,
     this.tor = false,
     this.torPort = TorProxy.defaultPort,
     this.theme = ThemeChoice.system,
@@ -199,6 +202,18 @@ final class TransportSettings {
   /// `IME_FLAG_NO_PERSONALIZED_LEARNING`). The keyboard decides whether it
   /// listens.
   final bool incognitoKeyboard;
+
+  /// The notice inside the app when a message comes to a chat that is not
+  /// open (F36, `NewMessageBanner`): on from the start. The dot and the
+  /// count in the list of chats are always there.
+  final bool notice;
+
+  /// Whether the notice says who wrote. Off: only "Nytt meddelande".
+  final bool noticeNames;
+
+  /// Whether the phone vibrates shortly with the notice. Off from the
+  /// start. The phone's own settings decide whether it is felt.
+  final bool noticeVibrate;
 
   /// "Använd Tor (kräver Orbot)" (0019 (T2)): off from the start. When it
   /// is on, everything to the server goes through the proxy on this phone
@@ -349,6 +364,9 @@ final class TransportSettings {
     HistoryLength? history,
     LockAfter? lockAfter,
     bool? incognitoKeyboard,
+    bool? notice,
+    bool? noticeNames,
+    bool? noticeVibrate,
     bool? tor,
     int? torPort,
     ThemeChoice? theme,
@@ -370,6 +388,9 @@ final class TransportSettings {
     history: history ?? this.history,
     lockAfter: lockAfter ?? this.lockAfter,
     incognitoKeyboard: incognitoKeyboard ?? this.incognitoKeyboard,
+    notice: notice ?? this.notice,
+    noticeNames: noticeNames ?? this.noticeNames,
+    noticeVibrate: noticeVibrate ?? this.noticeVibrate,
     tor: tor ?? this.tor,
     torPort: torPort ?? this.torPort,
     theme: theme ?? this.theme,
@@ -391,6 +412,9 @@ final class TransportSettings {
     'history': history.stored,
     'lock': '${lockAfter.duration.inMinutes}',
     'incognitoKeyboard': '$incognitoKeyboard',
+    if (!notice) 'notice': 'false',
+    if (!noticeNames) 'noticeNames': 'false',
+    if (noticeVibrate) 'noticeVibrate': 'true',
     if (tor) 'tor': 'true',
     if (torPort != TorProxy.defaultPort) 'torPort': '$torPort',
     'theme': theme.name,
@@ -464,6 +488,10 @@ final class TransportSettings {
         orElse: () => defaultLockAfter,
       ),
       incognitoKeyboard: map['incognitoKeyboard'] != 'false',
+      // On, with names and no vibration, unless exactly the other was saved.
+      notice: map['notice'] != 'false',
+      noticeNames: map['noticeNames'] != 'false',
+      noticeVibrate: map['noticeVibrate'] == 'true',
       // Tor stays on unless what was saved is exactly off or nothing: a
       // broken value must not make the app go directly.
       tor: map.containsKey('tor') && map['tor'] != 'false',

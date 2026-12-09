@@ -17,6 +17,7 @@ import 'package:sha/features/settings/chats_settings_page.dart';
 import 'package:sha/features/settings/history_settings_page.dart';
 import 'package:sha/features/settings/privacy_settings_page.dart';
 import 'package:sha/features/settings/server_settings_page.dart';
+import 'package:sha/features/settings/notice_settings_page.dart';
 import 'package:sha/features/settings/settings_screen.dart';
 import 'package:sha/features/transport/transport.dart';
 import 'package:sha/features/transport/transport_settings.dart';
@@ -130,6 +131,7 @@ void main() {
     for (final (title, page) in [
       (sv.serverTitle, ServerSettingsPage),
       (sv.privacyTitle, PrivacySettingsPage),
+      (sv.noticeTitle, NoticeSettingsPage),
       (sv.historyTitle, HistorySettingsPage),
       (sv.chatsTitle, ChatsSettingsPage),
       (sv.aboutTitle, AboutPage),
@@ -435,6 +437,44 @@ void main() {
     await tester.pumpAndSettle();
     expect(settings.saved.last.lockAfter, LockAfter.now);
     expect(settings.saved.last.incognitoKeyboard, isFalse);
+  });
+
+  testWidgets('Notiser i appen: the notice is on with names and without '
+      'vibration, and without the notice the other two cannot be chosen', (
+    tester,
+  ) async {
+    final (:settings, container: _) = await pump(
+      tester,
+      const NoticeSettingsPage(),
+    );
+    expect(find.text(sv.noticeText), findsOneWidget);
+    SwitchListTile tile(String title) => tester.widget<SwitchListTile>(
+      find.widgetWithText(SwitchListTile, title),
+    );
+    expect(tile('Visa en ruta för nya meddelanden').value, isTrue);
+    expect(tile('Visa vem som skrev').value, isTrue);
+    expect(tile('Vibrera kort').value, isFalse);
+
+    await tester.tap(find.text('Visa vem som skrev'));
+    await tester.pumpAndSettle();
+    expect(settings.saved.last.noticeNames, isFalse);
+    await tester.tap(find.text('Vibrera kort'));
+    await tester.pumpAndSettle();
+    expect(settings.saved.last.noticeVibrate, isTrue);
+    expect(settings.saved.last.noticeNames, isFalse);
+    expect(settings.saved.last.notice, isTrue);
+
+    await tester.tap(find.text('Visa en ruta för nya meddelanden'));
+    await tester.pumpAndSettle();
+    expect(settings.saved.last.notice, isFalse);
+    // What was chosen is kept, but cannot be changed now.
+    expect(settings.saved.last.noticeVibrate, isTrue);
+    expect(tile('Visa vem som skrev').onChanged, isNull);
+    expect(tile('Vibrera kort').onChanged, isNull);
+    final saves = settings.saved.length;
+    await tester.tap(find.text('Vibrera kort'));
+    await tester.pumpAndSettle();
+    expect(settings.saved, hasLength(saves));
   });
 
   testWidgets('Historik: the five choices with "För alltid" last and the '

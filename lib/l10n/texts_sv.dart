@@ -145,6 +145,30 @@ final class SvTexts extends AppTexts {
   String newMessagesFrom(int chats) => 'Nya meddelanden i $chats chattar';
   @override
   String get newMessageShow => 'Visa';
+  @override
+  String get newMessage => 'Nytt meddelande';
+
+  @override
+  String get noticeTitle => 'Notiser i appen';
+  @override
+  String get noticeText =>
+      'När det kommer ett meddelande medan SHA är öppen visar appen en ruta '
+      'överst på skärmen. Chattlistan visar alltid vilka chattar som har '
+      'nya meddelanden. Appen hämtar bara när den är öppen, så det kommer '
+      'inga notiser när den är stängd.';
+  @override
+  String get noticeShow => 'Visa en ruta för nya meddelanden';
+  @override
+  String get noticeNames => 'Visa vem som skrev';
+  @override
+  String get noticeNamesText =>
+      'Av: rutan säger bara "Nytt meddelande". Texten i meddelandet visas '
+      'aldrig i rutan.';
+  @override
+  String get noticeVibrate => 'Vibrera kort';
+  @override
+  String get noticeVibrateText =>
+      'När rutan visas. Telefonens egna inställningar avgör om det känns.';
 
   static const _months = [
     'jan',
@@ -460,6 +484,8 @@ final class SvTexts extends AppTexts {
       'text ${textSize(size).toLowerCase()}';
   @override
   String get settingsPrivacyHint => 'Tangentbordet och app-låset';
+  @override
+  String get settingsNoticeHint => 'Rutan som säger att något nytt har kommit';
   @override
   String get settingsChatsHint => 'Radera chattar och kontakter, blockera';
   @override

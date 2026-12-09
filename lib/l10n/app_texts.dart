@@ -136,6 +136,18 @@ abstract class AppTexts {
   String newMessagesFrom(int chats);
   String get newMessageShow;
 
+  /// The notice when it does not say who wrote.
+  String get newMessage;
+
+  // Inställningar › Notiser i appen (F36).
+  String get noticeTitle;
+  String get noticeText;
+  String get noticeShow;
+  String get noticeNames;
+  String get noticeNamesText;
+  String get noticeVibrate;
+  String get noticeVibrateText;
+
   // Days and times. `10:04` is the same in every language.
   /// `12 okt`
   String day(DateTime t);
@@ -312,6 +324,7 @@ abstract class AppTexts {
   String get settingsAppearanceHint;
   String settingsAppearanceSummary(ThemeChoice theme, TextSize size);
   String get settingsPrivacyHint;
+  String get settingsNoticeHint;
   String get settingsChatsHint;
   String get settingsAboutHint;
 
