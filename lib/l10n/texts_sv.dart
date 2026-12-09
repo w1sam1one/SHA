@@ -136,6 +136,16 @@ final class SvTexts extends AppTexts {
   String messageCount(int count) =>
       count == 1 ? '1 meddelande' : '$count meddelanden';
 
+  @override
+  String unreadCount(int count) =>
+      count == 1 ? '1 nytt meddelande' : '$count nya meddelanden';
+  @override
+  String newMessageFrom(String name) => 'Nytt meddelande från $name';
+  @override
+  String newMessagesFrom(int chats) => 'Nya meddelanden i $chats chattar';
+  @override
+  String get newMessageShow => 'Visa';
+
   static const _months = [
     'jan',
     'feb',

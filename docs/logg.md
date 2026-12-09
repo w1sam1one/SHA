@@ -5,6 +5,19 @@ Loggen över paket och körningar, flyttad hit ur
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-12-09 – F36, nya meddelanden syns i appen (ägarens beställning
+  2026-12-08: "Själva appen visar inte notiser när jag får ett
+  medelande.", och valet "Oläst-prick + ruta i appen"). Chattlistan visar
+  en prick och "N nya meddelanden", fliken Chattar ett antal, och i andra
+  vyer kommer rutan "Nytt meddelande från [namn]" med knappen "Visa"
+  överst på skärmen. Aldrig text ur meddelandet. Fyra nya texter. Inget
+  utanför appen: ingen notis, inget ljud, ingen behörighet, inget
+  beroende och inget i kryptot. I transporten bara en läsning av att det
+  sparade är inläst. Två oberoende granskningar: den andra hittade ett
+  allvarligt fel (en ruta som aldrig ritats låg kvar på skärmen), rättat
+  med test. Rutan är också tyst på Min QR, skannern och NFC-mötet. Det
+  som inte är rättat står i PR:en. Testerna är körda lokalt med Flutter
+  3.47.7. Inte provat på en telefon.
 - 2026-12-07 – Fynd 1 och 2 i kodgranskningen 2026-12-07, tester först
   (fem nya, alla röda före rättningen). Fynd 1: en ny kontakt med en annan
   kontakts adressnyckel nekas i `met_contact.dart` och i Olm-lagret, och

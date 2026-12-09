@@ -8,6 +8,7 @@ import '../../app/theme.dart';
 import '../../l10n/app_texts.dart';
 import '../../core/providers.dart';
 import '../../ui/hash_format.dart';
+import '../../ui/notice_quiet.dart';
 import '../onboarding/identity_controller.dart';
 import 'contact_code.dart';
 import 'nfc_meet_screen.dart';
@@ -38,7 +39,9 @@ class _MyQrScreenState extends ConsumerState<MyQrScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => FutureBuilder<String>(
+  Widget build(BuildContext context) => NoticeQuiet(child: _page(context));
+
+  Widget _page(BuildContext context) => FutureBuilder<String>(
     future: _code,
     builder: (context, snapshot) => _build(
       context,

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/theme.dart';
+import '../../ui/notice_quiet.dart';
 import '../../l10n/app_texts.dart';
 import 'met_contact.dart';
 import 'my_qr_screen.dart';
@@ -123,7 +124,9 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => NoticeQuiet(child: _themed(context));
+
+  Widget _themed(BuildContext context) {
     // Always the dark theme: the text lies on the camera's image and a
     // dark veil, whatever the app's theme (review of #91).
     return Theme(

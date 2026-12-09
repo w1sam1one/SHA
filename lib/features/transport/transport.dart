@@ -297,6 +297,14 @@ class Transport {
   int _generation = 0;
   bool _restored = false;
 
+  /// Stays true after the first [restoreSaved], also while [reloadSaved]
+  /// reads again: what that finds came now, in a call that threw.
+  bool _restoredOnce = false;
+
+  /// True when [restoreSaved] has put what was saved before the app was
+  /// closed in the chats. What comes after that is new.
+  bool get restored => _restoredOnce;
+
   /// The round that starts when the app opens fetches every mailbox within
   /// [openingWindow], each at a random moment in it, and the next round
   /// then follows the chosen interval (the owner's decision 2026-11-29 after
@@ -406,6 +414,7 @@ class Transport {
       if (message != null && !removed(id)) store.add(id, message);
     }
     _restored = true; // only after it worked: a failure is tried again
+    _restoredOnce = true;
   }
 
   /// "Radera alla chattar" (F17): removes what waits to be sent (G15), the
