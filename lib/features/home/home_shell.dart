@@ -29,6 +29,9 @@ class _HomeShellState extends ConsumerState<HomeShell> {
   /// The tab with the list of chats.
   static const _chats = 0;
 
+  /// The tab "Min QR".
+  static const _myQr = 2;
+
   /// Counts the times "Min QR" was chosen: each time is a new screen, and so
   /// a new one-time key (0004 §1). The tab is not kept alive in the stack.
   int _qrShown = 0;
@@ -48,8 +51,9 @@ class _HomeShellState extends ConsumerState<HomeShell> {
     final front = ModalRoute.of(context)?.isCurrent ?? true;
     return TransportLifecycle(
       child: NewMessageBanner(
-        // The list of chats in front marks the new messages itself.
-        quiet: () => _index == _chats && front,
+        // The list of chats in front marks the new messages itself, and
+        // "Min QR" is shown to someone else: no name of a contact there.
+        quiet: () => front && (_index == _chats || _index == _myQr),
         onShowChats: () {
           Navigator.of(context).popUntil((route) => route.isFirst);
           setState(() => _index = _chats);
@@ -107,7 +111,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
                 children: [
                   const ChatsScreen(),
                   const ContactsScreen(),
-                  if (_index == 2)
+                  if (_index == _myQr)
                     MyQrScreen(key: ValueKey(_qrShown))
                   else
                     const SizedBox.shrink(),
@@ -121,13 +125,14 @@ class _HomeShellState extends ConsumerState<HomeShell> {
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,
         onDestinationSelected: (i) => setState(() {
-          if (i == 2 && _index != 2) _qrShown++;
+          if (i == _myQr && _index != _myQr) _qrShown++;
           _index = i;
         }),
         destinations: [
           NavigationDestination(
-            icon: Badge.count(
-              count: unread,
+            icon: Badge(
+              // Read out as "3 nya meddelanden", not only a number.
+              label: Text('$unread', semanticsLabel: t.unreadCount(unread)),
               isLabelVisible: unread > 0,
               child: const Icon(Icons.chat_bubble_outline_rounded),
             ),

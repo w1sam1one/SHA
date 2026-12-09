@@ -26,8 +26,8 @@ en kryptoexpert har granskat kryptot (G6) och koden har licensen AGPL-3.0
   för det valda intervallet säger appen det och hämtar mer sällan.
 - När det kommer ett meddelande medan appen är öppen syns det i appen:
   chattlistan visar en prick och hur många som är nya, och i andra vyer
-  kommer en kort ruta med vem som skrev. Texten i meddelandet visas bara
-  i chatten.
+  kommer en kort ruta överst med vem som skrev. Texten i meddelandet
+  visas bara i chatten. Rutan kommer inte på fliken Min QR.
 - Du kan skicka bilder i en chatt. Appen gör om bilden innan den skickas:
   den blir mindre, och platsuppgifter och annan information i bildfilen
   följer inte med. Bilder kan inte sparas till telefonens galleri.

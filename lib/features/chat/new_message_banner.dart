@@ -1,8 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/theme.dart';
 import '../../l10n/app_texts.dart';
 import '../contacts/contacts_store.dart';
+import '../transport/transport.dart';
 import 'chat_controller.dart';
 import 'chat_screen.dart';
 import 'message_store.dart';
@@ -13,9 +17,14 @@ import 'unread.dart';
 /// chat. Never the text, and nothing outside the app: no notification, no
 /// sound and no permission (the owner's choice 2026-12-09).
 ///
-/// It is seen only while the app is open and unlocked: the transport runs
-/// only then (0002), and the lock hides the app's own messenger.
-class NewMessageBanner extends ConsumerWidget {
+/// - At the top of the screen, over whatever page is open, so that it
+///   never covers the field a message is written in.
+/// - Seen only while the app is open and unlocked: the transport runs
+///   only then (0002), and the notice is in the navigator, which the lock
+///   hides.
+/// - Not for what was saved before the app was closed: those messages
+///   are marked in the list of chats, but are not new now.
+class NewMessageBanner extends ConsumerStatefulWidget {
   const NewMessageBanner({
     super.key,
     required this.quiet,
@@ -23,8 +32,15 @@ class NewMessageBanner extends ConsumerWidget {
     required this.child,
   });
 
-  /// True while the list of chats is in front. It marks the new messages
-  /// itself.
+  /// How long the notice is seen.
+  static const Duration shown = Duration(seconds: 4);
+
+  /// With TalkBack and the like, where reaching the button takes longer.
+  static const Duration shownAccessible = Duration(seconds: 15);
+
+  /// True while no notice should come: the list of chats is in front and
+  /// marks the new messages itself, or the screen is shown to someone
+  /// else ("Min QR").
   final bool Function() quiet;
 
   /// Shows the list of chats, when messages came in more than one chat.
@@ -33,53 +49,152 @@ class NewMessageBanner extends ConsumerWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    ref.listen(
-      messageStoreProvider,
-      (before, now) => _changed(context, ref, before ?? const {}, now),
-    );
-    return child;
+  ConsumerState<NewMessageBanner> createState() => _NewMessageBannerState();
+}
+
+class _NewMessageBannerState extends ConsumerState<NewMessageBanner> {
+  OverlayEntry? _entry;
+  Timer? _timer;
+
+  /// The chats the notice on the screen is about, in the order they came.
+  final List<Contact> _chats = [];
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    final entry = _entry;
+    if (entry != null && entry.mounted) entry.remove();
+    entry?.dispose();
+    super.dispose();
+  }
+
+  void _hide() {
+    _timer?.cancel();
+    _timer = null;
+    _chats.clear();
+    final entry = _entry;
+    _entry = null;
+    if (entry == null) return;
+    if (entry.mounted) entry.remove();
+    entry.dispose();
   }
 
   void _changed(
-    BuildContext context,
-    WidgetRef ref,
     Map<String, List<ChatMessage>> before,
     Map<String, List<ChatMessage>> now,
   ) {
+    // What was saved before the app was closed is not new now.
+    if (!ref.read(transportProvider).restored) return;
     final contacts = ref.read(contactsProvider.notifier);
-    final chats = <Contact>[];
+    final blocked = ref.read(blockedChatsProvider);
+    var changed = false;
     for (final MapEntry(key: contactId, value: list) in now.entries) {
       final known = {for (final m in before[contactId] ?? const []) m.id};
       if (!list.any((m) => isUnread(m) && !known.contains(m.id))) continue;
       // The open chat shows the message itself.
       if (ref.exists(chatProvider(contactId))) continue;
+      if (blocked.contains(contactId)) continue;
       final contact = contacts.byId(contactId);
-      if (contact != null) chats.add(contact);
+      if (contact == null) continue;
+      _chats
+        ..removeWhere((c) => c.id == contactId)
+        ..add(contact);
+      changed = true;
     }
-    if (chats.isEmpty || quiet()) return;
-    final messenger = ScaffoldMessenger.maybeOf(context);
-    if (messenger == null) return;
+    if (!changed) return;
+    if (widget.quiet()) {
+      _hide();
+      return;
+    }
+    _show();
+  }
+
+  void _show() {
+    final overlay = Overlay.maybeOf(context);
+    if (overlay == null) return;
+    final entry = _entry;
+    if (entry == null) {
+      overlay.insert(_entry = OverlayEntry(builder: _notice));
+    } else {
+      entry.markNeedsBuild();
+    }
+    _timer?.cancel();
+    _timer = Timer(
+      MediaQuery.accessibleNavigationOf(context)
+          ? NewMessageBanner.shownAccessible
+          : NewMessageBanner.shown,
+      _hide,
+    );
+  }
+
+  void _open() {
+    final one = _chats.length == 1 ? _chats.single : null;
+    _hide();
+    if (one == null) {
+      widget.onShowChats();
+    } else {
+      ChatScreen.open(context, one.id);
+    }
+  }
+
+  Widget _notice(BuildContext context) {
     final t = AppTexts.of(context);
-    final one = chats.length == 1 ? chats.single : null;
-    messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          // Goes away by itself: with a button it would otherwise stay
-          // until it is answered.
-          persist: false,
-          content: Text(
-            one == null
-                ? t.newMessagesFrom(chats.length)
-                : t.newMessageFrom(one.name),
-          ),
-          action: SnackBarAction(
-            label: t.newMessageShow,
-            onPressed: () =>
-                one == null ? onShowChats() : ChatScreen.open(context, one.id),
+    final c = context.sha;
+    return Align(
+      alignment: Alignment.topCenter,
+      child: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+          child: Dismissible(
+            key: const ValueKey('new-message-notice'),
+            direction: DismissDirection.up,
+            onDismissed: (_) => _hide(),
+            child: Semantics(
+              container: true,
+              liveRegion: true,
+              child: Material(
+                color: c.primaryContainer,
+                elevation: 6,
+                borderRadius: BorderRadius.circular(14),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 4, 4),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          _chats.length == 1
+                              ? t.newMessageFrom(_chats.single.name)
+                              : t.newMessagesFrom(_chats.length),
+                          style: TextStyle(
+                            color: c.onPrimaryContainer,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: _open,
+                        style: TextButton.styleFrom(
+                          foregroundColor: c.onPrimaryContainer,
+                        ),
+                        child: Text(t.newMessageShow),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
           ),
         ),
-      );
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    ref.listen(
+      messageStoreProvider,
+      (before, now) => _changed(before ?? const {}, now),
+    );
+    return widget.child;
   }
 }

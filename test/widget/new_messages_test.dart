@@ -1,25 +1,68 @@
+// F36: a new message is seen inside the app. A dot and a count in the
+// list of chats and on its tab, and a notice at the top in other views.
+// Never the text of a message.
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sha/app/app.dart';
 import 'package:sha/app/theme.dart';
 import 'package:sha/core/providers.dart';
 import 'package:sha/crypto/crypto.dart';
 import 'package:sha/features/chat/chat_controller.dart';
+import 'package:sha/features/chat/chat_screen.dart';
 import 'package:sha/features/chat/chats_screen.dart';
 import 'package:sha/features/chat/message_store.dart';
 import 'package:sha/features/chat/new_message_banner.dart';
 import 'package:sha/features/chat/unread.dart';
 import 'package:sha/features/contacts/contacts_store.dart';
 import 'package:sha/features/home/home_shell.dart';
+import 'package:sha/features/lock/app_lock.dart';
+import 'package:sha/features/transport/transport.dart';
+import 'package:sha/features/transport/transport_settings.dart';
 
 import '../support/in_memory_vault.dart';
+import '../support/no_screen_lock.dart';
+import '../support/phone_language.dart';
 
 final _jonas = PublicIdentity(List.generate(32, (i) => i + 1));
 final _sara = PublicIdentity(List.generate(32, (i) => i + 2));
 
-ProviderContainer _container() {
+/// Settings fixed for the test, so no vault or Olm is needed.
+final class _FixedSettings extends TransportSettingsStore {
+  _FixedSettings(this._settings);
+
+  final TransportSettings _settings;
+
+  @override
+  Future<TransportSettings> build() async => _settings;
+}
+
+/// A transport that has read what was saved, or not.
+final class _Transport extends Transport {
+  _Transport(super.ref, {required this.restored});
+
+  @override
+  final bool restored;
+
+  @override
+  void resume() {}
+}
+
+ProviderContainer _container({
+  bool restored = true,
+  Set<String> blocked = const {},
+}) {
   final container = ProviderContainer(
-    overrides: [keyVaultProvider.overrideWithValue(InMemoryVault())],
+    overrides: [
+      keyVaultProvider.overrideWithValue(InMemoryVault()),
+      appLockPlatformProvider.overrideWithValue(const NoScreenLock()),
+      transportProvider.overrideWith(
+        (ref) => _Transport(ref, restored: restored),
+      ),
+      transportSettingsProvider.overrideWith(
+        () => _FixedSettings(TransportSettings(blockedChats: blocked)),
+      ),
+    ],
   );
   addTearDown(container.dispose);
   final contacts = container.read(contactsProvider.notifier);
@@ -38,7 +81,7 @@ ChatMessage _message({bool outgoing = false, bool shown = false}) =>
     ChatMessage(
       id: 'm${_next++}',
       outgoing: outgoing,
-      sentAt: DateTime(2026, 12, 9, 10, _next),
+      sentAt: DateTime(2026, 12, 9, 10).add(Duration(seconds: _next)),
       text: 'hej',
       shown: outgoing || shown,
     );
@@ -46,28 +89,38 @@ ChatMessage _message({bool outgoing = false, bool shown = false}) =>
 void _add(ProviderContainer c, PublicIdentity who, ChatMessage m) =>
     c.read(messageStoreProvider.notifier).add(who.hash.hex, m);
 
-Future<void> _pump(WidgetTester tester, ProviderContainer c, Widget home) =>
-    tester.pumpWidget(
-      UncontrolledProviderScope(
-        container: c,
-        child: MaterialApp(
-          theme: buildShaTheme(),
-          locale: const Locale('sv'),
-          home: home,
-        ),
+Future<void> _pump(
+  WidgetTester tester,
+  ProviderContainer c,
+  Widget home,
+) async {
+  // The settings are read, as when the app has started.
+  await c.read(transportSettingsProvider.future);
+  await tester.pumpWidget(
+    UncontrolledProviderScope(
+      container: c,
+      child: MaterialApp(
+        theme: buildShaTheme(),
+        locale: const Locale('sv'),
+        home: home,
       ),
-    );
-
-/// Lets the notice come in after the store has changed.
-Future<void> _arrive(WidgetTester tester) async {
+    ),
+  );
   await tester.pump();
-  await tester.pump(const Duration(seconds: 1));
 }
 
-/// Lets the notice go away again, so that no timer is left.
-Future<void> _leave(WidgetTester tester) async {
-  await tester.pump(const Duration(seconds: 5));
-  await tester.pumpAndSettle();
+final _notice = find.byKey(const ValueKey('new-message-notice'));
+
+/// Takes the app away and lets the notice's timer run out.
+Future<void> _end(WidgetTester tester) async {
+  await tester.pumpWidget(const SizedBox());
+  await tester.pump(NewMessageBanner.shownAccessible);
+}
+
+/// Lets the notice come after the store has changed.
+Future<void> _arrive(WidgetTester tester) async {
+  await tester.pump();
+  await tester.pump(Duration.zero);
 }
 
 void main() {
@@ -81,6 +134,15 @@ void main() {
     expect(c.read(unreadProvider), {_jonas.hash.hex: 2});
   });
 
+  testWidgets('a blocked contact has no new messages', (tester) async {
+    final c = _container(blocked: {_jonas.hash.hex});
+    await _pump(tester, c, const SizedBox());
+    _add(c, _jonas, _message());
+    _add(c, _sara, _message());
+    expect(c.read(unreadProvider), {_sara.hash.hex: 1});
+    await tester.pump(Duration.zero);
+  });
+
   testWidgets('the list of chats marks a chat with new messages', (
     tester,
   ) async {
@@ -90,13 +152,13 @@ void main() {
     _add(c, _sara, _message(shown: true));
     _add(c, _sara, _message(outgoing: true));
     await _pump(tester, c, const ChatsScreen());
-    await tester.pumpAndSettle();
 
     expect(find.text('2 nya meddelanden'), findsOneWidget);
     expect(find.text('2 meddelanden'), findsOneWidget);
     expect(find.byKey(const ValueKey('unread-dot')), findsOneWidget);
     // Never the text of a message.
     expect(find.text('hej'), findsNothing);
+    await tester.pump(Duration.zero);
   });
 
   group('NewMessageBanner', () {
@@ -120,15 +182,40 @@ void main() {
       return shown;
     }
 
-    testWidgets('says who wrote, never what', (tester) async {
+    testWidgets('says who wrote, never what, and goes away by itself', (
+      tester,
+    ) async {
       final c = _container();
       await pumpBanner(tester, c);
       _add(c, _jonas, _message());
       await _arrive(tester);
+      expect(_notice, findsOneWidget);
       expect(find.text('Nytt meddelande från Jonas'), findsOneWidget);
       expect(find.text('Visa'), findsOneWidget);
       expect(find.text('hej'), findsNothing);
-      await _leave(tester);
+
+      await tester.pump(
+        NewMessageBanner.shown - const Duration(milliseconds: 1),
+      );
+      expect(_notice, findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 1));
+      expect(_notice, findsNothing);
+    });
+
+    testWidgets('stays longer with TalkBack', (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(accessibleNavigation: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      final c = _container();
+      await pumpBanner(tester, c);
+      _add(c, _jonas, _message());
+      await _arrive(tester);
+      await tester.pump(NewMessageBanner.shown);
+      expect(_notice, findsOneWidget);
+      await tester.pump(NewMessageBanner.shownAccessible);
+      expect(_notice, findsNothing);
     });
 
     testWidgets('says nothing for what this phone sent', (tester) async {
@@ -136,8 +223,7 @@ void main() {
       await pumpBanner(tester, c);
       _add(c, _jonas, _message(outgoing: true));
       await _arrive(tester);
-      expect(find.byType(SnackBar), findsNothing);
-      await _leave(tester);
+      expect(_notice, findsNothing);
     });
 
     testWidgets('says nothing for a message already shown', (tester) async {
@@ -149,8 +235,7 @@ void main() {
           .read(messageStoreProvider.notifier)
           .update(_jonas.hash.hex, id, (m) => m.copyWith(shown: true));
       await _arrive(tester);
-      expect(find.byType(SnackBar), findsNothing);
-      await _leave(tester);
+      expect(_notice, findsNothing);
     });
 
     testWidgets('says a message once, not again when another chat changes', (
@@ -161,36 +246,33 @@ void main() {
       await pumpBanner(tester, c);
       _add(c, _sara, _message(outgoing: true));
       await _arrive(tester);
-      expect(find.byType(SnackBar), findsNothing);
-      await _leave(tester);
+      expect(_notice, findsNothing);
     });
 
-    testWidgets('says nothing while the list of chats is in front', (
+    testWidgets('says nothing for what was saved before the app was closed', (
       tester,
     ) async {
+      final c = _container(restored: false);
+      await pumpBanner(tester, c);
+      _add(c, _jonas, _message());
+      await _arrive(tester);
+      expect(_notice, findsNothing);
+    });
+
+    testWidgets('says nothing for a blocked contact', (tester) async {
+      final c = _container(blocked: {_jonas.hash.hex});
+      await pumpBanner(tester, c);
+      _add(c, _jonas, _message());
+      await _arrive(tester);
+      expect(_notice, findsNothing);
+    });
+
+    testWidgets('says nothing while it is told to be quiet', (tester) async {
       final c = _container();
       await pumpBanner(tester, c, quiet: true);
       _add(c, _jonas, _message());
       await _arrive(tester);
-      expect(find.byType(SnackBar), findsNothing);
-      await _leave(tester);
-    });
-
-    testWidgets('counts the chats when several get messages at once', (
-      tester,
-    ) async {
-      final c = _container();
-      final shown = await pumpBanner(tester, c);
-      final store = c.read(messageStoreProvider.notifier);
-      store.state = {
-        _jonas.hash.hex: [_message()],
-        _sara.hash.hex: [_message()],
-      };
-      await _arrive(tester);
-      expect(find.text('Nya meddelanden i 2 chattar'), findsOneWidget);
-      await tester.tap(find.text('Visa'));
-      expect(shown, ['chats']);
-      await _leave(tester);
+      expect(_notice, findsNothing);
     });
 
     testWidgets('says nothing for the chat that is open', (tester) async {
@@ -200,47 +282,157 @@ void main() {
       addTearDown(open.close);
       _add(c, _jonas, _message());
       await _arrive(tester);
-      expect(find.byType(SnackBar), findsNothing);
+      expect(_notice, findsNothing);
       _add(c, _sara, _message());
       await _arrive(tester);
       expect(find.text('Nytt meddelande från Sara'), findsOneWidget);
-      await _leave(tester);
+      await _end(tester);
+    });
+
+    testWidgets('counts the chats when a second one gets a message while '
+        'the notice is seen', (tester) async {
+      final c = _container();
+      final shown = await pumpBanner(tester, c);
+      _add(c, _jonas, _message());
+      await tester.pump(const Duration(seconds: 1));
+      _add(c, _jonas, _message());
+      await _arrive(tester);
+      expect(find.text('Nytt meddelande från Jonas'), findsOneWidget);
+      _add(c, _sara, _message());
+      await _arrive(tester);
+      expect(_notice, findsOneWidget);
+      expect(find.text('Nya meddelanden i 2 chattar'), findsOneWidget);
+
+      await tester.tap(find.text('Visa'));
+      await _arrive(tester);
+      expect(shown, ['chats']);
+      expect(_notice, findsNothing);
+
+      // The next notice starts over.
+      _add(c, _sara, _message());
+      await _arrive(tester);
+      expect(find.text('Nytt meddelande från Sara'), findsOneWidget);
+      await _end(tester);
     });
   });
 
-  testWidgets('the tabs count the new messages, and the list of chats needs '
-      'no notice', (tester) async {
-    final c = _container();
-    await _pump(tester, c, const HomeShell());
-    await tester.pump();
-    Finder badge(String count) => find.descendant(
+  group('HomeShell', () {
+    Finder tab(String name) => find.descendant(
       of: find.byType(NavigationBar),
-      matching: find.text(count),
+      matching: find.text(name),
     );
 
-    // The app opens on the contacts.
-    _add(c, _jonas, _message());
-    await _arrive(tester);
-    expect(find.text('Nytt meddelande från Jonas'), findsOneWidget);
-    expect(badge('1'), findsOneWidget);
-    await _leave(tester);
-    // The notice goes away by itself.
-    expect(find.byType(SnackBar), findsNothing);
+    testWidgets('the tab counts the new messages, and the list of chats '
+        'needs no notice', (tester) async {
+      final c = _container();
+      await _pump(tester, c, const HomeShell());
 
-    await tester.tap(
-      find.descendant(
-        of: find.byType(NavigationBar),
-        matching: find.text('Chattar'),
-      ),
-    );
-    await tester.pumpAndSettle();
-    _add(c, _sara, _message());
-    await _arrive(tester);
-    expect(find.byType(SnackBar), findsNothing);
-    expect(badge('2'), findsOneWidget);
-    expect(find.text('1 nytt meddelande'), findsNWidgets(2));
+      // The app opens on the contacts.
+      _add(c, _jonas, _message());
+      await _arrive(tester);
+      expect(find.text('Nytt meddelande från Jonas'), findsOneWidget);
+      expect(tab('1'), findsOneWidget);
+      // Read out as words, not only a number.
+      expect(tester.widget<Text>(tab('1')).semanticsLabel, '1 nytt meddelande');
+      await tester.pump(NewMessageBanner.shown);
 
-    await tester.pumpWidget(const SizedBox());
-    await tester.pump(const Duration(seconds: 5));
+      await tester.tap(tab('Chattar'));
+      await tester.pumpAndSettle();
+      _add(c, _sara, _message());
+      // A message in a chat that the list does not show is not counted.
+      c.read(messageStoreProvider.notifier).add('unknown', _message());
+      await _arrive(tester);
+      expect(_notice, findsNothing);
+      expect(tab('2'), findsOneWidget);
+      expect(find.text('1 nytt meddelande'), findsNWidgets(2));
+      await _end(tester);
+    });
+
+    testWidgets('a page on top of the list of chats gets the notice', (
+      tester,
+    ) async {
+      final c = _container();
+      await _pump(tester, c, const HomeShell());
+      await tester.tap(tab('Chattar'));
+      await tester.pumpAndSettle();
+      Navigator.of(tester.element(find.byType(ChatsScreen)))
+          .push(MaterialPageRoute<void>(builder: (_) => const Scaffold()));
+      await tester.pumpAndSettle();
+      _add(c, _jonas, _message());
+      await _arrive(tester);
+      expect(find.text('Nytt meddelande från Jonas'), findsOneWidget);
+      await _end(tester);
+    });
+
+    // The whole app, with Olm: "Min QR" needs the identity. Needs the
+    // native library (tool/build_native_host.sh).
+    testWidgets('"Min QR" is shown to someone else: no notice there', (
+      tester,
+    ) async {
+      swedishPhone(tester);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            keyVaultProvider.overrideWithValue(InMemoryVault()),
+            appLockPlatformProvider.overrideWithValue(const NoScreenLock()),
+          ],
+          child: const ShaApp(),
+        ),
+      );
+      Future<void> wait() async {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 200)),
+        );
+        await tester.pumpAndSettle();
+      }
+
+      await wait();
+      await tester.tap(find.text('Fortsätt'));
+      await tester.pumpAndSettle();
+      // The first round has read what was saved.
+      await wait();
+      final c = ProviderScope.containerOf(
+        tester.element(find.byType(HomeShell)),
+      );
+      c
+          .read(contactsProvider.notifier)
+          .add(
+            Contact(
+              identity: _jonas,
+              name: 'Jonas',
+              verifiedAt: DateTime(2026, 12),
+            ),
+          );
+
+      // On the contacts the notice comes.
+      _add(c, _jonas, _message());
+      await _arrive(tester);
+      expect(find.text('Nytt meddelande från Jonas'), findsOneWidget);
+      await tester.pump(NewMessageBanner.shown);
+      expect(_notice, findsNothing);
+
+      await tester.tap(tab('Min QR'));
+      await wait();
+      _add(c, _jonas, _message());
+      await _arrive(tester);
+      expect(_notice, findsNothing);
+      expect(tab('2'), findsOneWidget);
+      await _end(tester);
+    });
+
+    testWidgets('"Visa" opens the chat', (tester) async {
+      final c = _container();
+      await _pump(tester, c, const HomeShell());
+      _add(c, _jonas, _message());
+      await _arrive(tester);
+      await tester.tap(find.text('Visa'));
+      await tester.pumpAndSettle();
+      expect(_notice, findsNothing);
+      expect(
+        tester.widget<ChatScreen>(find.byType(ChatScreen)).contactId,
+        _jonas.hash.hex,
+      );
+      await _end(tester);
+    });
   });
 }

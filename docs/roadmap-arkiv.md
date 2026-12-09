@@ -283,11 +283,21 @@ Det som pågår och är kvar står i `ROADMAP.md`, och loggen i
   visat än räknas som nytt (`unreadProvider`). Chattlistan visar en prick
   och "N nya meddelanden", och fliken Chattar ett antal. Är en annan vy
   framme kommer rutan "Nytt meddelande från [namn]" med knappen "Visa"
-  (`NewMessageBanner`), eller "Nya meddelanden i N chattar". Rutan visar
-  aldrig text ur meddelandet och går bort av sig själv. Den syns bara
-  medan appen är öppen och upplåst, eftersom appen bara hämtar då (0002).
+  överst på skärmen (`NewMessageBanner`), eller "Nya meddelanden i N
+  chattar" om fler chattar får meddelanden medan rutan syns. Rutan:
+  - visar aldrig text ur meddelandet;
+  - går bort av sig själv efter 4 sekunder, 15 med TalkBack, eller sveps
+    bort uppåt;
+  - kommer inte för det som var sparat när appen startade, inte för en
+    blockerad kontakt, inte när chattlistan är framme och inte på fliken
+    Min QR, som visas för någon annan;
+  - syns bara medan appen är öppen och upplåst, eftersom appen bara
+    hämtar då (0002).
   Det är inte notiserna i 0024 (F35): ingen behörighet, inget ljud, inget
-  nytt beroende och ingen ny kryptografi. Ej verifierat: allt på en
+  nytt beroende och ingen ny kryptografi. Kvar att veta: ett meddelande
+  till en chatt som ligger öppen under en annan sida räknas som visat,
+  som förut, och ger ingen ruta; skannern och NFC-mötet öppnade från
+  Kontakter får rutan med kontaktens namn. Ej verifierat: allt på en
   riktig telefon.
 - [x] **F34 – Min QR göms bakom upplåsning** (ägarens beställning
   2026-12-03, punkt 2), **byggt 2026-12-03**. Koden syns inte förrän

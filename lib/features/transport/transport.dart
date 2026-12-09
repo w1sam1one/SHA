@@ -297,6 +297,10 @@ class Transport {
   int _generation = 0;
   bool _restored = false;
 
+  /// True when [restoreSaved] has put what was saved before the app was
+  /// closed in the chats. What comes after that is new.
+  bool get restored => _restored;
+
   /// The round that starts when the app opens fetches every mailbox within
   /// [openingWindow], each at a random moment in it, and the next round
   /// then follows the chosen interval (the owner's decision 2026-11-29 after
