@@ -59,10 +59,10 @@ com.google.guava:failureaccess 1.0.3: Apache License, Version 2.0
 com.google.guava:guava 33.5.0-android: Apache License, Version 2.0
 com.google.guava:listenablefuture 9999.0-empty-to-avoid-conflict-with-guava: The Apache Software License, Version 2.0
 com.google.j2objc:j2objc-annotations 3.1: Apache License, Version 2.0
-io.flutter:arm64_v8a_release 1.0.0-deb287481e3ce9468f3434937ced4240a70539ca: BSD-3-Clause (Flutter)
-io.flutter:armeabi_v7a_release 1.0.0-deb287481e3ce9468f3434937ced4240a70539ca: BSD-3-Clause (Flutter)
-io.flutter:flutter_embedding_release 1.0.0-deb287481e3ce9468f3434937ced4240a70539ca: BSD-3-Clause (Flutter)
-io.flutter:x86_64_release 1.0.0-deb287481e3ce9468f3434937ced4240a70539ca: BSD-3-Clause (Flutter)
+io.flutter:arm64_v8a_release 1.0.0-89c39edfdfae2949f6806e4a315c0c08522238b7: BSD-3-Clause (Flutter)
+io.flutter:armeabi_v7a_release 1.0.0-89c39edfdfae2949f6806e4a315c0c08522238b7: BSD-3-Clause (Flutter)
+io.flutter:flutter_embedding_release 1.0.0-89c39edfdfae2949f6806e4a315c0c08522238b7: BSD-3-Clause (Flutter)
+io.flutter:x86_64_release 1.0.0-89c39edfdfae2949f6806e4a315c0c08522238b7: BSD-3-Clause (Flutter)
 jakarta.inject:jakarta.inject-api 2.0.1: The Apache Software License, Version 2.0
 javax.inject:javax.inject 1: The Apache Software License, Version 2.0
 org.jetbrains.kotlin:kotlin-stdlib 2.4.0: Apache-2.0
