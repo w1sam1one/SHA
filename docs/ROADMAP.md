@@ -139,6 +139,14 @@ PR:erna och att ägaren läser texterna i efterhand
   - texten under "Håll ihop telefonerna" säger att kameran är säkrast och
     att NFC kan avlyssnas på nära håll (0026, fynd 4), med ett test att
     "Min QR" alltid erbjuder kameran.
+
+  Stegen (0029):
+  - [x] kryptokärnan i `lib/crypto/`: koden, svarsmärket, kontrollkoden,
+    de fyra nycklarna, brevlåde-ID:t och paket version 4, med fasta
+    vektorer räknade i Python. Används inte av appen än;
+  - [ ] mötets koder och nycklar i valvet, och `shaid:3` vid mötet;
+  - [ ] paket version 4 i transporten, bekräftelsen, och relayns gräns;
+  - [ ] befintliga kontakter, raderna och texterna.
 - [ ] **F17 – Inställningar.** Kvar:
   - Notiser: beslutade 2026-12-03
     ([0024](decisions/0024-notiser-utan-google.md), G22) och byggs i F35,
