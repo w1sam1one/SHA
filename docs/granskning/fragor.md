@@ -453,8 +453,9 @@ Nytt i 0029, inte ur AI-granskningen. Ingen har granskat det:
     eller där en gammal kod kan spelas upp till skada?
 72. **Bekräftelsen** (0029). En telefon skickar med en ny mötesnyckel
     först när ett paket från kontakten har gått att öppna med den, och
-    tar emot med det gamla i 48 timmar därefter. Är det fönstret
-    godtagbart mot "ingen nedgradering" (fråga 47), och är det rätt att
+    tar emot med det gamla tills 48 timmar har gått utan ett sådant
+    paket. Är det fönstret
+    godtagbart mot "ingen nedgradering" (0025 del 1, K1), och är det rätt att
     en server som slänger paket kan hålla kvar två kontakter på det gamla
     låset?
 73. **Kontrollkoden över hela koden utan commitment** (följer upp 50, 57

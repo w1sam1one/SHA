@@ -335,8 +335,8 @@ Fråga 41 till kryptoexperten.
 - Allt i `lib/crypto/`, bakom `CryptoService` (`CLAUDE.md`, "Så arbetar
   Claude"). Bara de delar som redan finns: `Hkdf` och `AesGcm.with256bits`
   ur `cryptography` 2.9.0. Inget nytt beroende.
-- Koden märks `OGRANSKAT (0029)` (ändrat 2026-12-18, förut 0025) och står under "Före första utdelning"
-  i `docs/ROADMAP.md`.
+- Koden märks `OGRANSKAT (0029)` (ändrat 2026-12-18, förut 0025) och
+  står under "Före första utdelning" i `docs/ROADMAP.md`.
 
 ## Nytt QR-format: `shaid:3`
 

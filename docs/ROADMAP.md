@@ -246,7 +246,8 @@ någon annan än ägaren (0003, 0004 §13):
   [0029](decisions/0029-motets-nyckel-som-den-byggs.md)
   (frågorna 54–55, 40–49 och 62–73), och F33 är byggt. Annars beror sekretessen
   på asymmetrisk kryptering, mot ägarens beslut 2026-12-07.
-- **Mötet** (0028, granskningen 2026-12-07): commitment vid NFC och
+- **Mötet** (0028, granskningen 2026-12-07): commitment vid NFC (eller
+  NFC avstängt, se ovan) och
   brevlådorna från mötets hemlighet och kontrollkoden över hela koden
   (G26) är byggda i F33 och granskade av kryptoexperten (frågorna 57–59
   och 71–73).

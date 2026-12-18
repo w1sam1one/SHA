@@ -55,8 +55,12 @@ den interna prototypen:
   NFC bär hemligheten nu (ägarens val (a) 2026-12-07). Se "NFC utan
   commitment" nedan: det är en känd svaghet.
 - **0025 del 1, K1 "ingen nedgradering"** och 0028 "appen tittar i båda en
-  tid": se "Befintliga kontakter" nedan. Det gamla tas emot i 48 timmar
-  efter att mötet är bekräftat.
+  tid": se "Befintliga kontakter" nedan. Det gamla tas emot en tid efter
+  att mötet är bekräftat.
+- **0015, punkt 6 och (C2)**: ett paket skickas inom en timme efter
+  varje godtaget möte, också till en kontakt som redan har profilen och
+  också av den som inte har någon profil (se "Bekräftelsen"). Tiden är
+  densamma som i (C2).
 - **0027, "Ingen egen text för halvvägs"**: ett möte som inte är
   bekräftat får en egen rad (se "Bekräftelsen"), eftersom en gemensam
   nyckel kräver att båda har skannat.
@@ -133,8 +137,9 @@ bands.
    `R` noll (regel 2), för mindre än 10 minuter sedan, och är det mötet
    inte bekräftat (se "Bekräftelsen"), visas den koden i stället, med `R`
    satt till märket för den andras kod. Finns flera gäller den senast
-   bundna. Skärmen säger vem koden är till, visar kontrollkoden för det
-   mötet, och har knappen "Ny kod" som visar en ny, ledig kod.
+   bundna. Skärmen säger att koden är ett svar till den som nyss
+   skannades, utan namn (andra kan se skärmen), visar kontrollkoden för
+   det mötet, och har knappen "Ny kod" som visar en ny, ledig kod.
    En kod som bands enligt regel 3 eller över NFC visas aldrig igen: då
    har den andra redan telefonens kod.
 2. **Skanna en kod med `R` noll.** Har telefonen redan en egen kod bunden
@@ -144,8 +149,10 @@ bands.
 3. **Skanna en kod med `R` satt.** `R` ska vara märket för en av
    telefonens egna koder: en ledig som gjordes för mindre än 30 minuter
    sedan, eller en som är bunden till just den skannade koden. Då räknas
-   de två ihop. Annars nekas koden med texten att den hör till ett annat
-   möte, och inget sparas. (30 minuter, inte 10: den andras 10 minuter
+   de två ihop. Annars nekas koden, och inget sparas. Texten säger att
+   koden inte hör till det här mötet och att båda ska visa sin kod igen:
+   orsaken kan vara ett annat möte eller att den egna koden blev för
+   gammal. (30 minuter, inte 10: den andras 10 minuter
    räknas från att den skannade, och då var den här koden redan gjord.)
 4. **En bunden kod används aldrig med en annan kod.** Den som skannar en
    andra person får en ny egen kod.
@@ -154,7 +161,8 @@ bands.
 6. **Städning.** En ledig kod raderas ur valvet 30 minuter efter att den
    gjordes. En bunden kods hemlighet finns sedan bara i mötets nyckel hos
    kontakten, och själva koden raderas när mötet är bekräftat eller
-   ersatt av ett nytt. Engångsnyckeln städas som i dag (0004 §8).
+   ersatt av ett nytt, när kontakten tas bort, och senast efter 30
+   dagar. Engångsnyckeln städas som i dag (0004 §8).
 
 Det ger, för två personer A och B:
 
@@ -170,11 +178,12 @@ Det ger, för två personer A och B:
   C. A:s telefon nekar den, eftersom märket inte hör till någon av A:s
   koder. De gör om.
 - **B har skannat A och ska strax visa sin kod för C:** "Min QR" visar
-  koden till A och säger det. B trycker "Ny kod".
+  svaret till den som nyss skannades och säger det. B trycker "Ny kod".
 - **A skannar B först efter mer än 10 minuter:** B visar då en ny, ledig
   kod, och A räknar ihop den med en ny egen. De har olika nycklar tills B
-  skannar A en gång till. Båda ser raden om att mötet inte är klart, och
-  inget av det de skriver skickas förrän det är det (se "Bekräftelsen").
+  skannar A en gång till. Båda ser raden om att mötet inte är klart. Är
+  de nya kontakter kommer det de skriver fram först då (se
+  "Bekräftelsen").
 
 Två som skannar samma visade kod: den andra får samma `S`, men inte den
 andra telefonens hemlighet, och Olm ger bara en session per engångsnyckel
@@ -202,26 +211,42 @@ siffror   = verificationDigits(SHA-256("SHA/v4/verification-code" || låg || hö
 
 Kontakten sparas när den som skannade har godtagit kontrollkoden, som i
 dag. Men telefonen kan inte veta om den andra har samma två koder förrän
-något kommer fram. Därför byter telefonen aldrig till en nyckel som den
-inte har sett fungera.
+något kommer fram. Därför släpper telefonen aldrig något den hade förut
+för en nyckel som den inte har sett fungera.
 
 - Ett möte är **bekräftat** när ett paket i version 4 från kontakten har
   gått att öppna med mötets nyckel.
-- **När mötet godtas** skickar telefonen alltid ett paket med den nya
-  nyckeln: sin profil (0015), också till en kontakt som redan fanns. Det
-  är det paketet som bekräftar mötet hos den andra.
-- **Tills mötet är bekräftat** skickas allt annat som förut: med det
-  kontakten hade innan (version 3, eller ett äldre mötes nyckel). En helt
-  ny kontakt har inget sådant. Då ligger det användaren skriver kvar i
-  utkorgen och skickas när mötet är bekräftat.
-- **Raden under kontakten** säger till dess att den andra också behöver
-  skanna, och för en ny kontakt att meddelandena skickas först då. Texten
-  bestäms när den byggs (beslut 5 i `CLAUDE.md`).
+- **Bekräftelsepaketet.** Efter ett godtaget möte skickar telefonen ett
+  paket med den nya nyckeln, vid en slumpad tid inom en timme medan appen
+  är öppen, som profilen i dag (0015 (C2)). Har användaren en profil är
+  det profilen, också till en kontakt som redan har fått den. Annars är
+  det ett Olm-meddelande utan innehåll, av en egen typ som inte visas,
+  utfyllt till den minsta storleken. En blockerad kontakt får inget
+  förrän blockeringen hävs.
+- **En kontakt som redan fanns:** tills mötet är bekräftat skickas allt
+  annat som förut, med det kontakten hade innan (version 3, eller ett
+  äldre mötes nyckel). Det gäller också en ändrad profil.
+- **En helt ny kontakt** har inget sådant. Det användaren skriver skickas
+  direkt med den nya nyckeln, som i dag, men ligger kvar i utkorgen tills
+  mötet är bekräftat, högst 48 timmar (så länge sparar servern ett
+  paket). Ersätts mötet av ett nytt innan dess, skickas det som ligger
+  kvar en gång till med den nya nyckeln, i samma ordning. Olm-paketen är
+  desamma, så ordningen i Olm håller (högst 40 överhoppade, 0003).
+- **Raden under kontakten** har två lägen, tills mötet är bekräftat: att
+  den andra också behöver skanna, och, när telefonen vet att båda har
+  skannat (koden hade ett svarsmärke, eller mötet var över NFC), att
+  mötet väntar på bekräftelse. Texterna bestäms när de byggs (beslut 5 i
+  `CLAUDE.md`).
 - Telefonen hämtar under tiden ur både de nya brevlådorna och de gamla.
 
-Vad det kostar: en server som slänger paketen som bekräftar håller kvar
-två kontakter på det gamla låset, eller en ny kontakt utan meddelanden.
-Raden syns då på båda telefonerna. Servern kan redan i dag slänga paket.
+Vad det kostar:
+
+- En server som slänger paketen som bekräftar håller kvar två kontakter
+  på det gamla låset. Raden syns då på båda telefonerna. Servern kan redan
+  i dag slänga paket.
+- En ny kontakt där den andra aldrig skannar, eller skannar först efter
+  48 timmar: det som skrevs dessförinnan kommer inte fram. Raden har sagt
+  det hela tiden. I dag räcker det att en skannar.
 
 ### Nycklarna
 
@@ -283,8 +308,8 @@ nyckel används adresseringsnyckeln inte alls.
 
 ### Mottagning
 
-- En kontakt med ett bekräftat möte tar bara emot version 4, utom under
-  de 48 timmarna nedan. Ett paket i version 3, eller ett som inte går att
+- En kontakt med ett bekräftat möte tar bara emot version 4, utom så
+  länge det gamla finns kvar (se nedan). Ett paket i version 3, eller ett som inte går att
   öppna med det yttre låset, räknas som ett trasigt paket och visas inte
   (som "inte ett paket" i dag, 0004 §10).
 - Brevlåde-ID:t i paketets huvud ska vara den brevlåda paketet hämtades
@@ -305,22 +330,27 @@ nyckel används adresseringsnyckeln inte alls.
   visas den nya kontrollkoden. Godtas den sparas mötets nya nyckel som
   **obekräftad**, bredvid det kontakten hade förut (adresseringsnyckeln,
   eller ett äldre mötes nyckel).
-- **Medan mötet är obekräftat** skickar telefonen sin profil med den nya
-  nyckeln och allt annat med det gamla, och hämtar och öppnar med båda
-  (se "Bekräftelsen"). Skannar bara den ena fungerar alltså allt som
+- **Medan mötet är obekräftat** skickar telefonen bekräftelsepaketet med
+  den nya nyckeln och allt annat med det gamla, och hämtar och öppnar med
+  båda (se "Bekräftelsen"). Skannar bara den ena fungerar alltså allt som
   förut åt båda hållen, och den som skannade ser raden.
 - **När mötet är bekräftat** skickar telefonen bara med den nya nyckeln.
-  Det gamla tas emot i 48 timmar till och raderas sedan. Så länge sparar
-  servern ett paket, och den andra kan vara ett steg efter och skicka med
-  det gamla tills den har hämtat något med det nya. Därefter gäller bara
-  version 4 med den nya nyckeln (ingen nedgradering, 0025 del 1).
+  Det gamla tas fortfarande emot. Öppnar telefonen ett paket med det
+  gamla har den andra inte bytt än, och då skickas bekräftelsepaketet en
+  gång till, högst en gång per dygn.
+- **Det gamla raderas** 48 timmar efter bekräftelsen, eller 48 timmar
+  efter det senaste paketet som öppnades med det gamla om det är senare.
+  Därefter gäller bara version 4 med den nya nyckeln (ingen nedgradering,
+  0025 del 1).
 - **Kända brister:**
-  - Under de 48 timmarna kan den som har knäckt Olms nycklar fortfarande
-    lägga in ett paket i version 3. Hon kan inte läsa något nytt: allt som
-    skickas har det yttre låset.
-  - Är den andra borta längre än 48 timmar efter det, och skickar med det
-    gamla innan den har hämtat något nytt, kommer de meddelandena inte
-    fram. Raden syns hos den personen tills ett paket har kommit.
+  - Så länge det gamla tas emot kan den som har knäckt Olms nycklar lägga
+    in ett paket i version 3, och på det sättet också hålla det gamla
+    vid liv. Hon kan inte läsa något nytt: allt som skickas har det yttre
+    låset. (Fråga 72.)
+  - Har den andra inte fått något paket i version 4 när det gamla
+    raderas, till exempel för att servern har slängt dem och den själv
+    inte har skickat något på 48 timmar, kommer det den sedan skickar
+    med det gamla inte fram. Raden syns hos den personen.
 - Appen läser bara `shaid:3`. En `shaid:2`-kod ger "Koden kommer från en
   äldre version av SHA. Be den andra uppdatera appen."
 
