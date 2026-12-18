@@ -84,6 +84,13 @@ Gäller från och med att den här filen finns på `main`.
    och ägaren läser dem i efterhand.
 6. **PR:en som bygger introduktion via en vän (F29) mergar ägaren**, först
    när kryptoexperten har godkänt 0020 (2026-11-30, G18).
+7. **Mötets nyckel (F33) byggs i den interna prototypen före
+   kryptoexpertens granskning** (2026-12-18: "bygg nu" och, om
+   AI-granskningens tre ändringar, "ta hansyns till det också"), enligt
+   [0029](docs/decisions/0029-motets-nyckel-som-den-byggs.md), där ägarens
+   ord står i sin helhet. Koden märks `OGRANSKAT (0029)`. Ingen utdelning
+   av appen till någon annan än ägaren förrän en kryptoexpert har granskat
+   den.
 
 ## Aldrig
 
@@ -96,7 +103,9 @@ Claude gör aldrig följande. Behövs det, stannar Claude och säger till.
 - Betalar, skapar konton, hyr servrar eller hanterar signeringsnycklar,
   `key.properties` eller lösenord.
 - Hittar på kryptografi: nya primitiver, egna ratchet-steg eller egen
-  nyckelhärledning utöver det 0004 rekommenderar.
+  nyckelhärledning utöver det 0004 rekommenderar och det 0029 beskriver
+  enligt ägarens beslut 2026-12-18 (beslut 7). Ändrad nyckelhärledning i
+  0029 kräver ägarens beslut.
 - Lägger till ett beroende som inte står i ett godkänt beslutsunderlag.
 - Force-pushar till `main`, skriver om historiken på `main`, stänger av
   eller hoppar över tester, eller sänker kraven i ett test för att få grönt.

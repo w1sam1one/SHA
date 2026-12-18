@@ -120,14 +120,22 @@ PR:erna och att ägaren läser texterna i efterhand
   G6, före notiser och andra funktioner (ägarens beslut 2026-12-07). Ett
   yttre lås med nyckeln från mötet runt Olm, QR-formatet `shaid:3`, samma
   hemlighet över NFC (0026), och raden "Saknar mötesnyckel" för
-  kontakter från före lagret (K1) och introducerade kontakter (0020). Byggs först när kryptoexperten har
-  godkänt 0025 och 0027 (G6), märkt `OGRANSKAT (0025)`. Butikstexterna och
+  kontakter från före lagret (K1) och introducerade kontakter (0020).
+  **Byggs nu, före G6** (ägarens beslut 2026-12-18), enligt
+  [0029](decisions/0029-motets-nyckel-som-den-byggs.md): en gemensam
+  nyckel ur båda hemligheterna, brevlådorna ur mötets hemlighet utan
+  adresseringsnyckel, och det yttre låset lagt vid sändningen. Märkt
+  `OGRANSKAT (0029)`. Butikstexterna och
   integritetspolicyn lovar inget nytt förrän lagret är byggt och granskat.
   Från granskningen 2026-12-07
-  ([0028](decisions/0028-motet-och-kontrollkoden.md)), också efter G6:
-  - commitment vid NFC, med kryptoexpertens schema (fynd 2, fråga 57);
-  - brevlådorna räknas också från mötets hemlighet (fynd 5, fråga 59);
-  - kontrollkoden över hela koden (P2) (fynd 3, G26, fråga 58);
+  ([0028](decisions/0028-motet-och-kontrollkoden.md)):
+  - commitment vid NFC, med kryptoexpertens schema (fynd 2, fråga 57).
+    **Efter G6**, inte nu. Tills dess är en mellanhand vid NFC billigare
+    än i dag (0029, "NFC utan commitment");
+  - brevlådorna räknas ur mötets hemlighet (fynd 5, fråga 59), nu, enligt
+    0029;
+  - kontrollkoden över hela koden (P2) (fynd 3, G26, fråga 58), nu,
+    enligt 0029 och utan kryptoexpertens konstruktion;
   - texten under "Håll ihop telefonerna" säger att kameran är säkrast och
     att NFC kan avlyssnas på nära håll (0026, fynd 4), med ett test att
     "Min QR" alltid erbjuder kameran.
@@ -175,7 +183,8 @@ PR:erna och att ägaren läser texterna i efterhand
 - **G23 – Kvantresistens. Klar 2026-12-03:** ägaren sa ja till
   [0025](decisions/0025-kvantresistens.md) med
   alla rekommendationer. Kryptoexperten får frågorna 40–49 i
-  `docs/granskning/fragor.md` (G6). Inget av F33 byggs före hens svar.
+  `docs/granskning/fragor.md` (G6). Ägaren beslutade 2026-12-18 att F33
+  byggs i prototypen före hens svar (0029).
 - **G25 – Två lås. Klar 2026-12-07:** ägaren valde (A) i
   [0027](decisions/0027-tva-las.md): sekretessen får aldrig bero på
   asymmetrisk kryptering, och nyckeln från mötet är huvudlåset runt Olm.
@@ -185,7 +194,8 @@ PR:erna och att ägaren läser texterna i efterhand
   2026-12-07 kväll: bara symmetriska nycklar mot kvantdatorer, inget
   tredje lås.
 - **G26 – Kontrollkoden över hela koden. Klar 2026-12-07:** ägaren valde
-  (P2) i 0028, hela koden från båda telefonerna. Byggs i F33 efter G6.
+  (P2) i 0028, hela koden från båda telefonerna. Byggs i F33, före G6
+  enligt ägarens beslut 2026-12-18 (0029).
 
 ## Före första utdelning
 
@@ -230,12 +240,17 @@ någon annan än ägaren (0003, 0004 §13):
   för den som slår på dem, och servern ser telefonens IP-adress dygnet
   runt. Kryptoexperten har svarat på frågorna 32–39 i `fragor.md`. Före
   det får ingen annan än ägaren notiser.
-- **Två lås** (0027): kryptoexperten har godkänt 0025 del 1 och 0027
-  (frågorna 54–55 och 40–49), och F33 är byggt. Annars beror sekretessen
+- **NFC:** commitment är byggt (0028 punkt 2), eller NFC vid mötet är
+  avstängt i bygget som delas ut (0029, "NFC utan commitment").
+- **Två lås** (0027): kryptoexperten har godkänt 0025 del 1, 0027 och
+  [0029](decisions/0029-motets-nyckel-som-den-byggs.md)
+  (frågorna 54–55, 40–49 och 62–73), och F33 är byggt. Annars beror sekretessen
   på asymmetrisk kryptering, mot ägarens beslut 2026-12-07.
-- **Mötet** (0028, granskningen 2026-12-07): commitment vid NFC och
+- **Mötet** (0028, granskningen 2026-12-07): commitment vid NFC (eller
+  NFC avstängt, se ovan) och
   brevlådorna från mötets hemlighet och kontrollkoden över hela koden
-  (G26) är byggda i F33 med kryptoexpertens svar (frågorna 57–59).
+  (G26) är byggda i F33 och granskade av kryptoexperten (frågorna 57–59
+  och 71–73).
   Kryptoexperten har svarat på om risken med NFC är godtagbar (fråga 52).
 - Om F29 är byggd: introduktion via en vän (0020) är granskad (G18).
 - Raderingsregeln för gamla sessioner (0004 §2, F2) är granskad av

@@ -13,13 +13,16 @@ kryptofråga och 47 är stängd). Följdfrågorna 67–70 sist i den här filen
 kommer därifrån: 67 hör ihop med 41 och 62, 68 med 59, 69 med 43 och 70
 med 3 och 4.
 
-## Börja här: två lås (0027, inte byggt)
+## Börja här: två lås (0027, byggs nu enligt 0029)
 
 Ägaren beslutade 2026-12-07 ([0027](../decisions/0027-tva-las.md), G25)
 att SHA:s meddelanden aldrig får bero på asymmetrisk kryptering för sin
 sekretess. Nyckeln från mötet (0025 del 1) blir huvudlåset, ett yttre
-AES-256-GCM-lager, och Olm ligger kvar innanför. Inget av det byggs förrän
-kryptoexperten har godkänt 0025 och 0027.
+AES-256-GCM-lager, och Olm ligger kvar innanför. Ägaren beslutade
+2026-12-18 att det byggs i den interna prototypen före ditt svar, enligt
+[0029](../decisions/0029-motets-nyckel-som-den-byggs.md), märkt
+`OGRANSKAT (0029)`. Appen delas inte ut före din granskning. Läs 0029
+före 0025 del 1: där de säger olika gäller 0029.
 
 **Ordningen:** först 54–56 nedan, sedan 40–49 (0025 del 1, hur låset är
 byggt), sedan 48 och 52 (hemligheten över NFC), sedan 57–59 (mötet och
@@ -406,13 +409,14 @@ inte bekräftat.
     krypteras med AES-256-GCM av en nyckel i Android Keystore. Räcker
     valvet, eller ska varje tillstånd ha en egen nyckel?
 
-## Från AI-granskningen 2026-12-18 (inte byggt)
+## Från AI-granskningen 2026-12-18 (byggs nu enligt 0029)
 
 Följdfrågor ur
 [`ai-kryptogranskning-2026-12-18.md`](ai-kryptogranskning-2026-12-18.md),
 "Så skulle jag ändra förslaget i 0025". De är förslag från en
-AI-granskning, inte beslut: inget i 0025 är ändrat, och inget byggs före
-ditt svar.
+AI-granskning. Ägaren beslutade 2026-12-18 att 67–69 byggs i den interna
+prototypen före ditt svar (0029). 70 byggs inte. Ingen människa har
+svarat på dem.
 
 67. **Gemensam nyckel utan bestämd ordning** (följer upp 41 och 62).
     Kontrollkoden över hela koden ((P2) i 0028) stämmer bara om båda
@@ -424,8 +428,8 @@ ditt svar.
 68. **Brevlådorna ur mötets hemlighet, utan adresseringsnyckel** (följer
     upp 1, 51, 59 och 61). Om brevlådornas nyckel tas ur samma HKDF som
     det yttre låset, behövs då adresseringsnyckeln (X25519) alls för
-    kontakter som har mötts? Utan den blir `shaid:3` 96 byte, som
-    `shaid:2` i dag. Vad ska introducerade kontakter (0020) använda?
+    kontakter som har mötts? Utan den blir koden 96 byte, som
+    `shaid:2` i dag (0029 lägger till 8 byte svarsmärke, fråga 71). Vad ska introducerade kontakter (0020) använda?
 69. **Det yttre låset läggs när paketet skickas.** 0025 har version ‖
     brevlåde-ID som associerad data. Brevlåde-ID:t byts varje dygn, och
     ett paket krypteras i dag en gång och skickas om efter midnatt med
@@ -437,3 +441,25 @@ ditt svar.
     utfyllnaden till fasta storlekar flyttas från Olm till det yttre
     lagret (`lib/crypto/src/padding.dart` finns redan), så att Olm-typen
     och kedjeindexets längd inte syns?
+
+Nytt i 0029, inte ur AI-granskningen. Ingen har granskat det:
+
+71. **Svarsmärket och mötets kod** (0029, "Mötets kod på telefonen").
+    För att båda telefonerna ska räkna med samma två koder bär koden 8
+    byte av en SHA-256 över den kod den svarar på, och telefonen håller
+    reda på lediga och bundna koder i 10 respektive 30 minuter. Räcker 8
+    byte, eftersom kontrollkoden och bekräftelsen fångar ett fel? Ser du
+    ett flöde där två telefoner får olika nycklar utan att det märks,
+    eller där en gammal kod kan spelas upp till skada?
+72. **Bekräftelsen** (0029). En telefon slutar skicka med det den hade
+    förut först när ett paket från kontakten har gått att öppna med den
+    nya mötesnyckeln, och tar emot med det gamla tills den har sett att
+    den andra har bytt, och 48 timmar till. Är det fönstret godtagbart
+    mot "ingen nedgradering" (0025 del 1, K1), också när det kan stå
+    öppet länge, och är det rätt att en server som slänger paket kan
+    hålla kvar två kontakter på det gamla låset?
+73. **Kontrollkoden över hela koden utan commitment** (följer upp 50, 57
+    och 58). 0029 bygger (P2) före commitment. Då räcker ungefär 2^33
+    vanliga hashar för en mellanhand vid NFC. Ska NFC vid mötet vara
+    avstängt tills commitment finns, eller ska kontrollkoden vid NFC
+    räknas på något annat sätt under tiden?

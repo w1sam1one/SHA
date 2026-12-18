@@ -1,7 +1,8 @@
 # 0027 – Två lås: nyckeln från mötet utanpå Olm (G25)
 
-Status: **Accepted by owner, 2026-12-07.** Inget av lagret byggs förrän
-kryptoexperten har godkänt 0025 del 1 och det här underlaget (G6).
+Status: **Accepted by owner, 2026-12-07.** Lagret skulle byggas först när
+kryptoexperten hade godkänt 0025 del 1 och det här underlaget (G6). Sedan
+2026-12-18 byggs det före G6, se "Ändrat 2026-12-18" nedan.
 Skrivet 2026-12-07, efter ägarens beslut samma dag. Bygger på
 [0025](0025-kvantresistens.md), del 1, och ändrar inte förslaget där, bara
 vilken roll lagret har. Ingen kod, inga tester och inga beroenden ändras i
@@ -11,6 +12,12 @@ den här PR:en.
 ska vila på symmetriska nycklar från mötet, utan ett kvantsäkert
 asymmetriskt nyckelutbyte som tredje lås (se "Ägarens beslut 2026-12-07
 (kväll): bara symmetriska nycklar" sist).
+
+**Ändrat 2026-12-18 (ägarens beslut, "bygg nu"):** lagret byggs i den
+interna prototypen före G6, enligt
+[0029](0029-motets-nyckel-som-den-byggs.md). Nyckeln är där gemensam, ur
+båda hemligheterna, så raderna i tabellen om "ett foto av den ena
+QR-koden" gäller inte längre: ett foto av en kod öppnar inget.
 
 **Ändrat 2026-12-18:** efter NSA:s varning i december 2026 ska "en
 kvantdator senare" i det här underlaget läsas som "en kvantdator, eller
@@ -181,7 +188,8 @@ egna hemligheten är bunden till kontakten, 0025).
   i butikstexterna eller integritetspolicyn förrän lagret är byggt och
   granskat (ägarens punkt 7).
 
-Texterna byggs i F33, efter G6.
+Texterna byggs i F33 (före G6 enligt ägarens beslut 2026-12-18, 0029).
+0029 lägger till en rad för ett möte som bara den ena har fullföljt.
 
 ## Introducerade kontakter (0020, F29)
 
