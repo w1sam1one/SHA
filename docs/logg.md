@@ -9,8 +9,8 @@ Nyast först. En rad per paket eller körning som ändrar något.
   och ta reda på om det appen Är  verkligen kvant och AI resesistent,
   krypter mässigt."). Flutter 3.47.7 → 3.47.9 (Dart 3.13.7) i CI, spiken
   och `pubspec.yaml`: 3.47.8 rättar hur `dart:io` litar på certifikat
-  (GHSA-frr6-h895-5pxp, läst i en andrahandskälla). Låsfilerna är
-  oförändrade. Med den Darten erbjuder appen X25519MLKEM768, så T0 i F32
+  (GHSA-frr6-h895-5pxp, läst i en andrahandskälla). Paketversionerna i
+  låsfilerna är oförändrade. Med Dart 3.13.7 erbjuder appen X25519MLKEM768, så T0 i F32
   är uppfylld och testet som låser grupperna har den nya listan. Relayns
   driftanvisning har P-384 som reserv i nginx och i certifikatets nyckel
   (inte provat med nginx). 0025 har ett nytt avsnitt, 0027 och

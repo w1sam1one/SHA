@@ -27,7 +27,7 @@ incheckad.
 | `camera` | 0.12.2 (exakt) | Kameran för skannern (CameraX), 0012 (C1) |
 | `camera_platform_interface` | 2.15.1 (exakt, dev) | Låtsaskameran i skannertesterna (`test/widget/qr_camera_test.dart`); samma version som `camera` drar in |
 | `zxing2` | 0.2.4 (exakt) | Läsa QR-koden, i ren Dart, 0012 (C1) |
-| `flutter_localizations` | ur Flutter 3.47.7 | Flutters egna texter på svenska, 0022 (A) |
+| `flutter_localizations` | ur Flutter 3.47.9 | Flutters egna texter på svenska, 0022 (A) |
 | `intl` | 0.20.3 (indirekt, i låsfilen) | Dras in av `flutter_localizations`; appens kod använder det inte |
 | `flutter_lints` | ^6.0.0 (dev) | Lintreglerna i `analysis_options.yaml` |
 
@@ -36,7 +36,7 @@ låsta.
 
 ## Bygget
 
-- **Flutter 3.47.7**, kontrollerad med SHA-256 i CI (`ci.yml`).
+- **Flutter 3.47.9**, kontrollerad med SHA-256 i CI (`ci.yml`).
 - **Rust i Android-bygget är inte låst:** pluginets cargokit kör
   `rustup run stable cargo build` utan `--locked` (kommentaren överst i
   `ci.yml` och steget "Rust toolchain used by cargokit"). Värdbyggena (spiken och `tool/build_native_host.sh`) använder
@@ -54,7 +54,7 @@ låsta.
 - **Dependabot** följer Actions, relayns Go-moduler och spikens Dart-paket
   (`.github/dependabot.yml`). Versionsuppdateringarna för appens Dart-paket
   är avstängda sedan 2026-11-27, eftersom Dependabot räknade fram låsfilen
-  med en annan Flutter än 3.47.7; `pubspec.yaml` låser nu `flutter: 3.47.7`,
+  med en annan Flutter än 3.47.7; `pubspec.yaml` låser nu Flutter (`flutter: 3.47.9` sedan 2026-12-18),
   och förslaget till hur paketen sköts står i 0004 §12, punkt 4, och väntar
   på G7. Alerts och security updates väntar också på G7.
 - **Debug och release:** debug-bygget har utvecklarhjälp (kopiera koden,

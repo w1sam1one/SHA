@@ -12,8 +12,9 @@ kryptoexperten har godkänt 0025 och 0027.
 
 **Ordningen:** först 54–56 nedan, sedan 40–49 (0025 del 1, hur låset är
 byggt), sedan 48 och 52 (hemligheten över NFC), sedan 57–59 (mötet och
-kontrollkoden, 0028), och sist resten i nummerordning (60, valvet, står
-sist).
+kontrollkoden, 0028), och sist resten i nummerordning. Frågorna 62–66
+(efter NSA:s varning, står sist) hör ihop med äldre frågor: 62 med 41, 63
+med 58 och 64 med 45. 65 och 66 handlar om biblioteket.
 
 **Bara symmetriska nycklar** (ägaren 2026-12-07 kväll, 0027): skyddet mot
 kvantdatorer vilar bara på nyckeln från mötet. Inget kvantsäkert
@@ -366,23 +367,27 @@ inte bekräftat.
     nyckel) som bevis för vem avsändaren är om Curve25519 inte håller,
     mot den som inte såg mötet? Ändrar det svaret på fråga 58, där en
     hash av hemligheten ingår i kontrollkoden?
-64. **Mötets hemlighet in i Olm.** vodozemac 0.11.0 och 0.12.0 har
-    funktioner som startar en Olm-session från en rotnyckel som har
-    räknats fram utanför Olm (`Session::from_root_key_material()` och
-    `Session::from_root_key_material_inbound()`, bakom `low-level-api`;
-    läst i ändringsloggen). De finns inte i Dart-paketet 0.10.0. Vore det
+64. **Mötets hemlighet in i Olm.** vodozemac kan starta en Olm-session
+    från en rotnyckel som har räknats fram utanför Olm:
+    `Session::from_root_key_material()` finns i 0.11.0 och 0.11.2 (bakom
+    `low-level-api`), och mottagarens motsvarighet
+    `Session::from_root_key_material_inbound()` kom i 0.12.0, som appen
+    inte bygger (läst i uppströms ändringslogg 2026-12-18). Ingen av dem
+    finns i Dart-paketet 0.10.0. Vore det
     bättre att låta mötets hemlighet ingå i Olms rotnyckel, i stället för
     eller utöver det yttre låset, så att nyckelbytet per meddelande inte
     vilar bara på kurvan? Ändrar det svaret på fråga 45 (forward secrecy)?
     Det är en fråga, inte ett förslag: inget sådant byggs utan ditt svar.
-65. **Olms 3DH och nollvärden** (kodgranskningen 2026-12-07, ur Matrix
-    egen genomgång av vodozemac från februari 2026). Olms 3DH nekar inte
-    en motpart vars nyckel ger bara nollor. Matrix förlitar sig på
-    signerade nycklar. SHA har inga signerade nycklar, och engångsnyckeln
-    i QR-koden täcks i dag inte av kontrollkoden. Håller sekretessen
-    ändå, eftersom en del av utbytet alltid kommer från en ärlig nyckel,
-    och räcker (P2) i 0028 när F33 är byggt?
-66. **Samma pickle-nyckel och startvärde** (samma granskning). vodozemacs
+65. **Olms 3DH och nollvärden** (ägarens kodgranskning i projektet
+    2026-12-07, som inte ligger i repot; den tog upp det ur Matrix egen
+    genomgång av vodozemac från februari 2026). Äldre vodozemac nekade
+    inte en motpart vars nyckel ger bara nollor i Olms 3DH. Det är rättat
+    i vodozemac 0.10.0 (#298), och appen bygger 0.11.2, som nekar (läst i
+    `src/olm/shared_secret.rs` och `src/types/curve25519.rs`). SHA har
+    inga signerade nycklar, och engångsnyckeln i QR-koden täcks i dag inte
+    av kontrollkoden. Räcker rättningen i biblioteket, eller behövs något
+    mer före (P2) i 0028 och F33?
+66. **Samma pickle-nyckel och startvärde** (samma kodgranskning). vodozemacs
     sparformat använder ett fast startvärde (IV) per nyckel. SHA använder
     en och samma nyckel (`olm.pickle-key.v1`) för kontot och för varje
     session, och sparar om dem vid varje meddelande

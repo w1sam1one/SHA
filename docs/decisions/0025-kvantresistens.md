@@ -19,7 +19,8 @@ annat") planeras inte, varken i stället eller som ett tredje lås. Del 2
 
 **Ändrat 2026-12-18 (efter NSA:s varning):** se avsnittet "Efter NSA:s
 varning (2026-12-18)" sist. Kort: hotet är inte längre bara "en kvantdator
-senare" utan också en ny klassisk attack mot 256-bitars kurvor, appen
+senare" utan också en möjlig ny klassisk attack mot 256-bitars kurvor
+(inte bekräftad), appen
 erbjuder X25519MLKEM768 sedan Flutter 3.47.9 (T0 är uppfylld), och relayns
 reserv och certifikat blir P-384. Del 1 är oförändrad och fortfarande inte
 byggd.
@@ -543,10 +544,9 @@ inte kryptoexperten, men ett nytt beroende i appen kräver ägarens beslut
   ssl_ecdh_curve X25519MLKEM768:X25519;
   ```
 
-  *Ändrat 2026-12-18:* raden är nu
-  `ssl_ecdh_curve X25519MLKEM768:secp384r1;` (se sist).
-
-  X25519 står kvar, så att appen fungerar som i dag. Blocket har i dag
+  X25519 står kvar, så att appen fungerar som i dag. *Ändrat 2026-12-18:*
+  raden är nu `ssl_ecdh_curve X25519MLKEM768:secp384r1;`, eftersom appen
+  väljer X25519MLKEM768 sedan Flutter 3.47.9 (se sist). Blocket har i dag
   `ssl_protocols TLSv1.2 TLSv1.3;`. Att ta bort TLS 1.2 är ett eget val,
   utanför ägarens beställning, och föreslås inte här.
 - **Prova på servern:**
@@ -659,6 +659,12 @@ nyheterna med sju förslag:
 
 > fixa alla fel och ta reda på om det appen Är  verkligen kvant och AI
 > resesistent, krypter mässigt.
+
+Orden står i projektets tråd "Förbättra kryptering efter senaste
+nyheterna", som svar på rapporten med de sju förslagen. Gjort här: Flutter
+3.47.9 (förslag 1), P-384 i relayns TLS (3), hotbilden (4), nya frågor
+(5) och provet av hybrid-TLS i appen (6). Inte gjort: F33 (2), och PQXDH
+(7) som bara följs.
 
 Det här avsnittet ändrar inte del 1. Om F33 ska byggas före G6 är en egen
 fråga till ägaren, och beslutet från 2026-12-03 gäller tills ägaren har

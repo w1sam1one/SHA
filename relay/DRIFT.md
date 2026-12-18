@@ -214,8 +214,9 @@ Kontrollera med `getent hosts relay.example.se` från din dator.
    ```
    Nyckeln blir då P-384. Utan de två flaggorna väljer certbot P-256, en
    256-bitars kurva (se "Efter NSA:s varning" i 0025). Kontrollera med
-   `openssl x509 -in /etc/letsencrypt/live/relay.example.se/cert.pem -noout -text | grep -A1 'Public Key Algorithm'`,
-   som ska nämna `secp384r1`. Ej provat.
+   `openssl x509 -in /etc/letsencrypt/live/relay.example.se/cert.pem -noout -text | grep -E 'ASN1 OID|NIST CURVE'`,
+   som ska nämna `secp384r1` och `P-384`. Kommandot är provat på ett eget
+   P-384-certifikat, certbot-flaggorna är inte provade.
 4. Lägg nu in blocket för port 443 från `relay/README.md` (med din domän) i
    `/etc/nginx/sites-enabled/relay.conf`, och kör
    `nginx -t && systemctl reload nginx`.
@@ -228,7 +229,7 @@ Kontrollera med `getent hosts relay.example.se` från din dator.
    nämna X25519MLKEM768. Prova också reserven, som ska nämna secp384r1,
    och att X25519 ensam nekas:
    ```sh
-   openssl s_client -groups secp384r1 -tls1_3 -connect relay.example.se:443 </dev/null 2>&1 | grep -i group
+   openssl s_client -groups secp384r1 -tls1_3 -connect relay.example.se:443 </dev/null 2>&1 | grep -i -E 'group|temp key'
    openssl s_client -groups X25519 -tls1_3 -connect relay.example.se:443 </dev/null 2>&1 | grep -i -E 'group|alert'
    ```
    Klagar `nginx -t` på `ssl_ecdh_curve`, är nginx
@@ -338,8 +339,8 @@ Fallen i de två första:
 
 | Fall | Vad |
 | --- | --- |
-| `empty/tls-newconn` | Tom hämtning (`GET` mot en tom brevlåda: `200` och tom kropp), ny TLS-anslutning med X25519. **Så hämtar appen.** |
-| `empty/tls-newconn-mlkem` | Samma med X25519MLKEM768, Go:s standard (större nycklar). |
+| `empty/tls-newconn` | Tom hämtning (`GET` mot en tom brevlåda: `200` och tom kropp), ny TLS-anslutning med X25519. Så hämtade appen till och med Flutter 3.47.7. |
+| `empty/tls-newconn-mlkem` | Samma med X25519MLKEM768, Go:s standard (större nycklar). **Så hämtar appen** sedan Flutter 3.47.9. |
 | `empty/tls-keepalive` | Tom hämtning på en återanvänd anslutning. |
 | `empty/http-newconn` | Tom hämtning i vanlig HTTP med en ny anslutning per anrop: det relayn själv gör bakom nginx. Körs utan `-trusted-proxies` och utan `X-Forwarded-For`; i drift läser relayn också den rubriken, vilket bör kosta försumbart (uppskattat). |
 | `drop-fetch/…` | Lämna ett paket på 322 byte i en ny brevlåda och hämta det: två anrop. |

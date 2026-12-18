@@ -14,10 +14,10 @@ asymmetriskt nyckelutbyte som tredje lås (se "Ägarens beslut 2026-12-07
 
 **Ändrat 2026-12-18:** efter NSA:s varning i december 2026 ska "en
 kvantdator senare" i det här underlaget läsas som "en kvantdator, eller
-en ny klassisk attack mot Curve25519"
+en möjlig ny klassisk attack mot Curve25519"
 ([0025](0025-kvantresistens.md), "Efter NSA:s varning (2026-12-18)").
-Tabellen nedan gäller på samma sätt, men en klassisk attack kan komma
-tidigare. Beslutet ändras inte.
+Attacken är inte bekräftad. Tabellen nedan gäller på samma sätt, men en
+klassisk attack kan komma tidigare. Beslutet ändras inte.
 
 ## Ägarens beslut (2026-12-07)
 

@@ -22,7 +22,7 @@ pröva är märkt **ej verifierat**.
     läst 2026-10-21.
   - Lägsta nivån är Android 9 (`minSdk` 28, 0014).
   - Bygget tar värdet från Flutter (`flutter.targetSdkVersion` i
-    `android/app/build.gradle.kts`). Flutter 3.47.7 ger **36**, enligt
+    `android/app/build.gradle.kts`). Flutter 3.47.9 ger **36**, enligt
     `packages/flutter_tools/gradle/src/main/kotlin/FlutterExtension.kt`.
   - Kontrollera *din* installation. Mappen visas som `flutterRoot` i
     `flutter --version --machine`:

@@ -335,9 +335,8 @@ och på hemsidan, och APK:ns SHA-256 i releasen och på hemsidan (0014,
 - Tor via en .onion-server (0019 (O0), eget underlag efter G2), och flera
   relays. Tor via Orbot är byggt (F28).
 - Gruppchattar.
-- Hybrid-TLS i appen, när Dart erbjuder X25519MLKEM768 (0025 del 2, F32
-  (T0)), om det inte har kommit före släppet. Mötets nyckel (F33) står
-  först i fas 2b sedan 2026-12-07 (0027).
+- Mötets nyckel (F33) står först i fas 2b sedan 2026-12-07 (0027).
+  Hybrid-TLS i appen kom med Flutter 3.47.9 (2026-12-18, F32).
 - Kvantsäker signering av APK:n (APK Signature Scheme v3.2, hybrid med
   ML-DSA), när Android 17 och `apksigner` stöder det. Planen står i
   `docs/release.md`; ett eget beslutsunderlag först.

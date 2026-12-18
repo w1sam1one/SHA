@@ -85,12 +85,13 @@ void main() {
     });
   }
 
-  // 0025 (T0, owner's decision 2026-12-03): the app waits for Dart to offer
-  // hybrid TLS (X25519MLKEM768) instead of taking a new HTTP library. This
-  // test pins the key-exchange groups that the app's client offers today,
-  // so that the Flutter upgrade that changes them fails here. Then update
-  // the list below, F32 in docs/ROADMAP.md and 0025 ("Fakta"), and check
-  // that the relay (nginx, relay/README.md) picks X25519MLKEM768.
+  // 0025 (T0, owner's decision 2026-12-03): the app waited for Dart to
+  // offer hybrid TLS (X25519MLKEM768) instead of taking a new HTTP library,
+  // and Dart 3.13.7 does. This test pins the key-exchange groups that the
+  // app's client offers, so that a Flutter upgrade that changes them (or
+  // drops the hybrid group) fails here. Then update the list below, F32 in
+  // docs/ROADMAP.md and 0025, and check what the relay (nginx,
+  // relay/README.md) picks.
   test('the app offers the key-exchange groups known in 0025', () async {
     final (_, port, pem) = await startProbe([]);
     final context = SecurityContext(withTrustedRoots: false)
