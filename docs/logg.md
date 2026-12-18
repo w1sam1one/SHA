@@ -11,7 +11,8 @@ Nyast först. En rad per paket eller körning som ändrar något.
   `OGRANSKAT (0029)`. Inget i appen använder dem än. Fasta vektorer
   räknade med Python (`hashlib`, `hmac`, egen HKDF kontrollerad mot RFC
   5869 A.3 och mot `cryptography`), och ett paket låst i Python som appen
-  öppnar. 13 mutationer, alla fångade.
+  öppnar. 13 mutationer, alla fångade; granskaren körde 12 egna, och de
+  som överlevde (storleksgränserna) har fått tester.
 
 - 2026-12-18 – F33, beslutet (ägaren 2026-12-18: "bygg nu" och, om
   AI-granskningens tre ändringar, "ta hansyns till det också"). Nytt

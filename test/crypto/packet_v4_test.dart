@@ -118,10 +118,63 @@ void main() {
     );
   });
 
-  test('a bad mailbox ID is refused when sealing', () {
+  test('a bad mailbox ID is refused', () async {
     expect(
       () => v4.seal(_key, Uint8List(15), _olm),
       throwsA(isA<CryptoException>()),
+    );
+    final packet = await v4.seal(_key, _mailbox, _olm);
+    for (final length in [15, 17]) {
+      await expectLater(
+        v4.open(_key, Uint8List(length), packet),
+        throwsA(
+          isA<CryptoException>().having(
+            (e) => e.kind,
+            'kind',
+            CryptoErrorKind.invalidInput,
+          ),
+        ),
+      );
+    }
+  });
+
+  test('the size limits, without the lock behind them', () async {
+    // mailboxIdOf has only the size and version checks.
+    final smallest = Uint8List(17 + 28 + 2)..[0] = 4;
+    expect(PacketV4.mailboxIdOf(smallest), Uint8List(16));
+    expect(
+      () => PacketV4.mailboxIdOf(Uint8List(17 + 28 + 1)..[0] = 4),
+      _corrupt,
+    );
+    final largest = Uint8List(PacketV4.maxPacketSize)..[0] = 4;
+    expect(PacketV4.mailboxIdOf(largest), Uint8List(16));
+    expect(
+      () =>
+          PacketV4.mailboxIdOf(Uint8List(PacketV4.maxPacketSize + 1)..[0] = 4),
+      _corrupt,
+    );
+  });
+
+  test('an Olm packet of one byte is refused, also inside the lock', () async {
+    expect(
+      () => v4.seal(_key, _mailbox, Uint8List.fromList([1])),
+      throwsA(isA<CryptoException>()),
+    );
+    // Two bytes are the least: locked by hand, one byte is too short to be
+    // a packet at all.
+    final header = Uint8List.fromList([4, ..._mailbox]);
+    final locked = await Aes256Gcm().encrypt(_key, [1], associatedData: header);
+    await expectLater(
+      v4.open(_key, _mailbox, Uint8List.fromList([...header, ...locked])),
+      _corrupt,
+    );
+    expect(
+      await v4.open(
+        _key,
+        _mailbox,
+        await v4.seal(_key, _mailbox, Uint8List.fromList([1, 7])),
+      ),
+      [1, 7],
     );
   });
 }

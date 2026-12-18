@@ -91,6 +91,10 @@ final class MeetingSecret {
 }
 
 /// The calculations of 0029 on two meeting codes. No state.
+///
+/// Wiping is best effort, as in `wipe.dart`: the copies this class makes of
+/// a whole code are zeroed, but the lists handed to the hash functions are
+/// left to the garbage collector.
 final class MeetingKey {
   MeetingKey();
 
@@ -191,13 +195,25 @@ final class MeetingKey {
             ],
           ),
         );
+    final made = <SecretKeyData>[];
+    Future<SecretKeyData> keep(String purpose, String direction) async {
+      final key = await expand(purpose, direction);
+      made.add(key);
+      return key;
+    }
+
     try {
       return SessionSecrets(
-        sendKey: await expand('outer-key', out),
-        receiveKey: await expand('outer-key', into),
-        sendMailboxKey: await expand('mailbox-key', out),
-        receiveMailboxKey: await expand('mailbox-key', into),
+        sendKey: await keep('outer-key', out),
+        receiveKey: await keep('outer-key', into),
+        sendMailboxKey: await keep('mailbox-key', out),
+        receiveMailboxKey: await keep('mailbox-key', into),
       );
+    } catch (_) {
+      for (final key in made) {
+        key.destroy();
+      }
+      rethrow;
     } finally {
       ikm.destroy();
     }
@@ -207,6 +223,9 @@ final class MeetingKey {
   /// bytes. [epoch] is the day number ([WireFormat.epochOf]), written as 8
   /// bytes big-endian.
   Future<Uint8List> mailboxId(SecretKey mailboxKey, int epoch) async {
+    if (epoch < 0) {
+      throw const CryptoException('Bad day');
+    }
     final day = ByteData(8)..setUint64(0, epoch);
     final mac = await _hasher.hmac(mailboxKey, [
       ..._mailboxLabel,
@@ -215,8 +234,9 @@ final class MeetingKey {
     return Uint8List.fromList(mac.sublist(0, mailboxIdLength));
   }
 
-  /// A code with the phone's own identity key is refused, and so are two
-  /// equal blocks (there would be no low and high).
+  /// A code with the phone's own identity key is refused. Two blocks with
+  /// different identity keys cannot be equal; the second check only keeps
+  /// "low" and "high" defined if the first is ever changed.
   static void _refuseSame(
     MeetingCode own,
     MeetingCode peer,

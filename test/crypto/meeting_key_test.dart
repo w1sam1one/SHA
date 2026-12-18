@@ -184,6 +184,10 @@ void main() {
       _toHex(await meeting.mailboxId(a.sendMailboxKey, _day + 1)),
       isNot('91dbdbab1bdf426e599cd3cb1b9679f0'),
     );
+    await expectLater(
+      meeting.mailboxId(a.sendMailboxKey, -1),
+      throwsA(isA<CryptoException>()),
+    );
   });
 
   test('another code on either side gives other keys', () async {
