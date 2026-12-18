@@ -20,7 +20,10 @@ före punkterna nedan.
   adresseringsnyckel). Brevlådorna räknas ur samma hemligheter. Låset
   läggs när paketet skickas. Hemligheten byts också över NFC (0026, (a)).
   Kontakter från före lagret har bara Olm tills de ses igen (K1).
-- **Var:** hur det byggs står i 0029. Bakgrunden står i
+- **Var:** hur det byggs står i 0029. Byggt hittills:
+  `lib/crypto/src/meeting_key.dart` och `packet_v4.dart` (räkningarna,
+  inte inkopplade i appen), med vektorer i
+  `test/crypto/meeting_key_test.dart`. Bakgrunden står i
   [0025](../decisions/0025-kvantresistens.md), del 1, och rollen som
   huvudlås i 0027. Ingen människa har granskat sammansättningen: den
   följer AI-granskningen 2026-12-18
