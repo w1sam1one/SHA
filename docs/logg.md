@@ -5,6 +5,13 @@ Loggen över paket och körningar, flyttad hit ur
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-12-18 – AI-granskning av kryptot (ägaren 2026-12-18, i projektet:
+  "ja" till att lägga in svaren i `fragor.md`). Svaren på frågorna 1–66,
+  tolv fynd och förslagen framåt står i
+  `docs/granskning/ai-kryptogranskning-2026-12-18.md`, och `fragor.md`
+  har en hänvisning dit och följdfrågorna 67–70. Det är inte G6:
+  kryptoexperten ska bekräfta svaren. Bara text, ingen kod. Granskningen
+  gjordes på `1a2fb8b`, före #161.
 - 2026-12-18 – Efter NSA:s varning (ägaren 2026-12-18: "fixa alla fel
   och ta reda på om det appen Är  verkligen kvant och AI resesistent,
   krypter mässigt."). Flutter 3.47.7 → 3.47.9 (Dart 3.13.7) i CI, spiken
