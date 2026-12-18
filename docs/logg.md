@@ -5,6 +5,15 @@ Loggen över paket och körningar, flyttad hit ur
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-12-18 – F33, steg 2: mötets koder och nyckel i valvet (0029,
+  "Mötets kod på telefonen"). `OlmService` har `showMeetingCode`,
+  `scanMeetingCode`, `acceptMeeting` och `cancelMeeting`: lediga och bundna
+  koder, svarsmärket, 10 och 30 minuter, och mötets nyckel sparad som
+  obekräftad i samma skrivning som sessionen. Texten `shaid:3` läses och
+  skrivs i `lib/crypto/`. En kontakt från `shaid:3` har ingen
+  adresseringsnyckel. Inget i appen använder det än, och bekräftelsen
+  finns inte (steg 3). 19 tester av flödena i 0029.
+
 - 2026-12-18 – F33, steg 1: kryptokärnan (0029). `meeting_key.dart`
   (koden, svarsmärket, kontrollkoden över hela koden, `T`, de fyra
   nycklarna, brevlåde-ID:t) och `packet_v4.dart` (det yttre låset), märkta

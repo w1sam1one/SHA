@@ -52,6 +52,16 @@ Future<OlmPendingMeeting> _scan(Person me, String text, {String? sent}) =>
 Future<OlmContact> _accept(Person me, OlmPendingMeeting m, [String? name]) =>
     me.olm.acceptMeeting(m, name: name, metAt: DateTime.utc(2026, 12, 18));
 
+/// The same 104 bytes with one of the two unused bits of the last
+/// character set.
+String _otherSpelling(String text) {
+  const alphabet =
+      'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+  final last = alphabet.indexOf(text[text.length - 1]);
+  expect(last % 4, 0);
+  return text.substring(0, text.length - 1) + alphabet[last + 1];
+}
+
 Matcher _refused(OlmMeetingProblem problem) => throwsA(
   isA<OlmMeetingException>().having((e) => e.problem, 'problem', problem),
 );
@@ -271,8 +281,8 @@ void main() {
       own.text.substring(0, 146),
       '${own.text}A',
       '${own.text.substring(0, 146)}!',
-      // Another spelling of the last character (unused bits set).
-      '${own.text.substring(0, 146)}B',
+      // Another spelling of the last character (an unused bit set).
+      _otherSpelling(own.text),
     ]) {
       await expectLater(_scan(alice, bad), _refused(OlmMeetingProblem.damaged));
     }
@@ -421,6 +431,56 @@ void main() {
     await bob.olm.removeContact(alice.key);
     expect(_codes(bob), isEmpty);
     expect((await bob.olm.showMeetingCode()).isReply, isFalse);
+  });
+
+  test('scanning the same first code again keeps the reply already '
+      'shown', () async {
+    final clock = _Clock();
+    final alice = await _person(clock);
+    final bob = await _person(clock);
+    final a = await alice.olm.showMeetingCode();
+    await _accept(bob, await _scan(bob, a.text), 'Alice');
+    final reply = await bob.olm.showMeetingCode();
+    // Bob scans Alice's code once more before she has scanned his.
+    await _accept(bob, await _scan(bob, a.text));
+    expect((await bob.olm.showMeetingCode()).text, reply.text);
+    await _accept(alice, await _scan(alice, reply.text), 'Bob');
+    _expectSameKey(alice, bob);
+  });
+
+  test('a code bound by scanning is not shown again once the reply to it '
+      'has been scanned', () async {
+    final clock = _Clock();
+    final alice = await _person(clock);
+    final bob = await _person(clock);
+    final a = await alice.olm.showMeetingCode();
+    final b = await bob.olm.showMeetingCode();
+    await _accept(alice, await _scan(alice, b.text), 'Bob');
+    await _accept(bob, await _scan(bob, a.text), 'Alice');
+    // Both bound by scanning a first code: each would show a reply.
+    final reply = await alice.olm.showMeetingCode();
+    expect(reply.isReply, isTrue);
+    final atBob = await _scan(bob, reply.text);
+    expect(atBob.peerHasOurCode, isTrue);
+    await _accept(bob, atBob);
+    // Bob now knows Alice has his code.
+    expect((await bob.olm.showMeetingCode()).isReply, isFalse);
+    _expectSameKey(alice, bob);
+  });
+
+  test('NFC: a sent code that is bound to another code is refused', () async {
+    final clock = _Clock();
+    final alice = await _person(clock);
+    final bob = await _person(clock);
+    final carol = await _person(clock);
+    final a = await alice.olm.showMeetingCode();
+    final c = await carol.olm.showMeetingCode();
+    await _accept(alice, await _scan(alice, c.text), 'Carol');
+    final b = await bob.olm.showMeetingCode();
+    await expectLater(
+      _scan(alice, b.text, sent: a.text),
+      _refused(OlmMeetingProblem.notThisMeeting),
+    );
   });
 
   test(

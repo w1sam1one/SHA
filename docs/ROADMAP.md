@@ -144,8 +144,11 @@ PR:erna och att ägaren läser texterna i efterhand
   - [x] kryptokärnan i `lib/crypto/`: koden, svarsmärket, kontrollkoden,
     de fyra nycklarna, brevlåde-ID:t och paket version 4, med fasta
     vektorer räknade i Python. Används inte av appen än;
-  - [ ] mötets koder och nycklar i valvet, och `shaid:3` vid mötet;
+  - [x] mötets koder och nycklar i valvet (`OlmService`): lediga och
+    bundna koder enligt reglerna, och mötets nyckel sparad hos kontakten
+    som obekräftad. Används inte av appen än;
   - [ ] paket version 4 i transporten, bekräftelsen, och relayns gräns;
+  - [ ] `shaid:3` och mötet i appen (Min QR, skannern, NFC);
   - [ ] befintliga kontakter, raderna och texterna.
 - [ ] **F17 – Inställningar.** Kvar:
   - Notiser: beslutade 2026-12-03
