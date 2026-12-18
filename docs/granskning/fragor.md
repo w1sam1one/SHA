@@ -428,8 +428,8 @@ svarat på dem.
 68. **Brevlådorna ur mötets hemlighet, utan adresseringsnyckel** (följer
     upp 1, 51, 59 och 61). Om brevlådornas nyckel tas ur samma HKDF som
     det yttre låset, behövs då adresseringsnyckeln (X25519) alls för
-    kontakter som har mötts? Utan den blir `shaid:3` 96 byte, som
-    `shaid:2` i dag. Vad ska introducerade kontakter (0020) använda?
+    kontakter som har mötts? Utan den blir koden 96 byte, som
+    `shaid:2` i dag (0029 lägger till 8 byte svarsmärke, fråga 71). Vad ska introducerade kontakter (0020) använda?
 69. **Det yttre låset läggs när paketet skickas.** 0025 har version ‖
     brevlåde-ID som associerad data. Brevlåde-ID:t byts varje dygn, och
     ett paket krypteras i dag en gång och skickas om efter midnatt med
@@ -441,3 +441,24 @@ svarat på dem.
     utfyllnaden till fasta storlekar flyttas från Olm till det yttre
     lagret (`lib/crypto/src/padding.dart` finns redan), så att Olm-typen
     och kedjeindexets längd inte syns?
+
+Nytt i 0029, inte ur AI-granskningen. Ingen har granskat det:
+
+71. **Svarsmärket och mötets kod** (0029, "Mötets kod på telefonen").
+    För att båda telefonerna ska räkna med samma två koder bär koden 8
+    byte av en SHA-256 över den kod den svarar på, och telefonen håller
+    reda på lediga och bundna koder i 10 respektive 30 minuter. Räcker 8
+    byte, eftersom kontrollkoden och bekräftelsen fångar ett fel? Ser du
+    ett flöde där två telefoner får olika nycklar utan att det märks,
+    eller där en gammal kod kan spelas upp till skada?
+72. **Bekräftelsen** (0029). En telefon skickar med en ny mötesnyckel
+    först när ett paket från kontakten har gått att öppna med den, och
+    tar emot med det gamla i 48 timmar därefter. Är det fönstret
+    godtagbart mot "ingen nedgradering" (fråga 47), och är det rätt att
+    en server som slänger paket kan hålla kvar två kontakter på det gamla
+    låset?
+73. **Kontrollkoden över hela koden utan commitment** (följer upp 50, 57
+    och 58). 0029 bygger (P2) före commitment. Då räcker ungefär 2^33
+    vanliga hashar för en mellanhand vid NFC. Ska NFC vid mötet vara
+    avstängt tills commitment finns, eller ska kontrollkoden vid NFC
+    räknas på något annat sätt under tiden?

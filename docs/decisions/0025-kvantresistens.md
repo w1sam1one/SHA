@@ -335,7 +335,7 @@ Fråga 41 till kryptoexperten.
 - Allt i `lib/crypto/`, bakom `CryptoService` (`CLAUDE.md`, "Så arbetar
   Claude"). Bara de delar som redan finns: `Hkdf` och `AesGcm.with256bits`
   ur `cryptography` 2.9.0. Inget nytt beroende.
-- Koden märks `OGRANSKAT (0025)` och står under "Före första utdelning"
+- Koden märks `OGRANSKAT (0029)` (ändrat 2026-12-18, förut 0025) och står under "Före första utdelning"
   i `docs/ROADMAP.md`.
 
 ## Nytt QR-format: `shaid:3`
@@ -673,9 +673,9 @@ nyheterna", som svar på rapporten med de sju förslagen. Gjort här: Flutter
 (5) och provet av hybrid-TLS i appen (6). Inte gjort: F33 (2), och PQXDH
 (7) som bara följs.
 
-Det här avsnittet ändrar inte del 1. Om F33 ska byggas före G6 är en egen
-fråga till ägaren, och beslutet från 2026-12-03 gäller tills ägaren har
-svarat.
+Det här avsnittet ändrar inte del 1. Ägaren beslutade samma dag att F33
+byggs i prototypen före G6
+([0029](0029-motets-nyckel-som-den-byggs.md)).
 
 ## Vad som har hänt
 

@@ -78,5 +78,5 @@ användas (0002, "Formuleringar i appen").
   ihop (0002, fråga a; 0004 §9).
 - Att leverantören av servern loggar (0002, fråga b).
 - Säkerhetskopior.
-- Två lås, ett yttre lager med nyckeln från mötet (0027): beslutat men
-  inte byggt (F33, efter G6).
+- Två lås, ett yttre lager med nyckeln från mötet (0027): beslutat, och
+  byggs i prototypen före G6 enligt ägarens beslut 2026-12-18 (0029).

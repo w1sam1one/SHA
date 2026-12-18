@@ -31,7 +31,7 @@ före punkterna nedan.
   vid NFC är då billigare än före (P2) (0029, "NFC utan commitment").
 - **Granska, i den här ordningen:** frågorna 54–55 i `fragor.md` (låsen
   tillsammans, och det som fortfarande är asymmetriskt), sedan 40–49 och
-  62–70 (hur låset är byggt), sedan 48 och 52 (NFC). Därefter punkterna
+  62–73 (hur låset är byggt), sedan 48 och 52 (NFC). Därefter punkterna
   nedan. Fråga 56 (mötesnyckeln genom en vän) hör till 0020 och G18.
 
 ## §1 – Kontrollkoden på Olm-nycklarna

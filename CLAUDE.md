@@ -88,7 +88,8 @@ Gäller från och med att den här filen finns på `main`.
    kryptoexpertens granskning** (2026-12-18: "bygg nu" och, om
    AI-granskningens tre ändringar, "ta hansyns till det också"), enligt
    [0029](docs/decisions/0029-motets-nyckel-som-den-byggs.md), där ägarens
-   ord står i sin helhet. Koden märks `OGRANSKAT (0029)`. Ingen utdelning
+   ord står i sin helhet. Detaljerna i 0029 är Claudes och inte lästa av
+   ägaren. Koden märks `OGRANSKAT (0029)`. Ingen utdelning
    av appen till någon annan än ägaren förrän en kryptoexpert har granskat
    den.
 

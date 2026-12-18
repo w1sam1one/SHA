@@ -188,7 +188,8 @@ egna hemligheten är bunden till kontakten, 0025).
   i butikstexterna eller integritetspolicyn förrän lagret är byggt och
   granskat (ägarens punkt 7).
 
-Texterna byggs i F33, efter G6.
+Texterna byggs i F33 (före G6 enligt ägarens beslut 2026-12-18, 0029).
+0029 lägger till en rad för ett möte som bara den ena har fullföljt.
 
 ## Introducerade kontakter (0020, F29)
 

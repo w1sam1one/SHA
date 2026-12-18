@@ -183,7 +183,8 @@ PR:erna och att ägaren läser texterna i efterhand
 - **G23 – Kvantresistens. Klar 2026-12-03:** ägaren sa ja till
   [0025](decisions/0025-kvantresistens.md) med
   alla rekommendationer. Kryptoexperten får frågorna 40–49 i
-  `docs/granskning/fragor.md` (G6). Inget av F33 byggs före hens svar.
+  `docs/granskning/fragor.md` (G6). Ägaren beslutade 2026-12-18 att F33
+  byggs i prototypen före hens svar (0029).
 - **G25 – Två lås. Klar 2026-12-07:** ägaren valde (A) i
   [0027](decisions/0027-tva-las.md): sekretessen får aldrig bero på
   asymmetrisk kryptering, och nyckeln från mötet är huvudlåset runt Olm.
@@ -193,7 +194,8 @@ PR:erna och att ägaren läser texterna i efterhand
   2026-12-07 kväll: bara symmetriska nycklar mot kvantdatorer, inget
   tredje lås.
 - **G26 – Kontrollkoden över hela koden. Klar 2026-12-07:** ägaren valde
-  (P2) i 0028, hela koden från båda telefonerna. Byggs i F33 efter G6.
+  (P2) i 0028, hela koden från båda telefonerna. Byggs i F33, före G6
+  enligt ägarens beslut 2026-12-18 (0029).
 
 ## Före första utdelning
 
@@ -238,15 +240,16 @@ någon annan än ägaren (0003, 0004 §13):
   för den som slår på dem, och servern ser telefonens IP-adress dygnet
   runt. Kryptoexperten har svarat på frågorna 32–39 i `fragor.md`. Före
   det får ingen annan än ägaren notiser.
-- **NFC:** commitment är byggt (0028 punkt 2), eller NFC-möten ger ingen
-  mötesnyckel (0029, "NFC utan commitment").
+- **NFC:** commitment är byggt (0028 punkt 2), eller NFC vid mötet är
+  avstängt i bygget som delas ut (0029, "NFC utan commitment").
 - **Två lås** (0027): kryptoexperten har godkänt 0025 del 1, 0027 och
   [0029](decisions/0029-motets-nyckel-som-den-byggs.md)
-  (frågorna 54–55, 40–49 och 62–70), och F33 är byggt. Annars beror sekretessen
+  (frågorna 54–55, 40–49 och 62–73), och F33 är byggt. Annars beror sekretessen
   på asymmetrisk kryptering, mot ägarens beslut 2026-12-07.
 - **Mötet** (0028, granskningen 2026-12-07): commitment vid NFC och
   brevlådorna från mötets hemlighet och kontrollkoden över hela koden
-  (G26) är byggda i F33 med kryptoexpertens svar (frågorna 57–59).
+  (G26) är byggda i F33 och granskade av kryptoexperten (frågorna 57–59
+  och 71–73).
   Kryptoexperten har svarat på om risken med NFC är godtagbar (fråga 52).
 - Om F29 är byggd: introduktion via en vän (0020) är granskad (G18).
 - Raderingsregeln för gamla sessioner (0004 §2, F2) är granskad av
