@@ -8,8 +8,10 @@ Claude svarade 2026-12-18, på ägarens begäran, på frågorna 1–66 i
 [`ai-kryptogranskning-2026-12-18.md`](ai-kryptogranskning-2026-12-18.md).
 Det är en AI-granskning och **ersätter inte kryptoexperten**: frågorna
 nedan står kvar, och svaren där är underlag som hen kan börja från och
-ska bekräfta eller rätta. Varje svar är märkt säker, ganska säker eller
-osäker. Följdfrågorna 67–70 sist i den här filen kommer därifrån.
+ska bekräfta eller rätta. Svaren är märkta säker, ganska säker eller osäker (17 är ingen
+kryptofråga och 47 är stängd). Följdfrågorna 67–70 sist i den här filen
+kommer därifrån: 67 hör ihop med 41 och 62, 68 med 59, 69 med 43 och 70
+med 3 och 4.
 
 ## Börja här: två lås (0027, inte byggt)
 

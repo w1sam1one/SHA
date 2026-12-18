@@ -22,7 +22,7 @@ Två lås är rätt konstruktion och bör byggas först. I dag vilar allt inneh�
 Det viktigaste:
 
 1. **Bygg mötets nyckel (F33) före allt annat.** Det yttre låset gömmer också Olms offentliga nycklar för servern. Den som inte ser nycklarna kan inte angripa kurvan, vare sig med en kvantdator eller en ny klassisk attack.
-2. **Ändra tre saker i förslaget 0025 innan det byggs.** Använd en gemensam nyckel av båda hemligheterna. Räkna brevlådorna ur mötets hemlighet och ta bort adresseringsnyckeln. Lägg det yttre låset när paketet skickas, och fyll ut i det yttre lagret.
+2. **Ändra förslaget 0025 innan det byggs.** Använd en gemensam nyckel av båda hemligheterna. Räkna brevlådorna ur mötets hemlighet och ta bort adresseringsnyckeln. Lägg det yttre låset när paketet skickas, och fyll ut i det yttre lagret.
 3. **NFC behöver commitment.** I dag räcker ungefär 2^33 försök för en mellanhand att få samma kontrollkod på båda telefonerna. En tidsgräns hjälper inte.
 4. **Frågan om Olms nyckelutbyte utan nollkontroll är stängd.** Biblioteket som SHA använder nekar sådana nycklar. Det är provat med sju kända nycklar av låg ordning.
 5. **Samma pickle-nyckel och startvärde har ingen praktisk följd.** Valvet runt omkring är det som skyddar.
@@ -30,7 +30,7 @@ Det viktigaste:
 
 ## Vad som granskades och hur
 
-Granskad commit: `1a2fb8b` på `main` i `w1sam1one/sha` (2026-12-09). Ingen kod är ändrad och ingen PR är öppnad. Tråden som arbetar med rättningar efter NSA-varningen hade inte ändrat `main` när jag läste.
+Granskad commit: `1a2fb8b` på `main` i `w1sam1one/sha` (2026-12-09). Ingen kod är ändrad. Tråden som arbetar med rättningar efter NSA-varningen hade inte ändrat `main` när jag läste.
 
 **Så ska märkningen läsas**
 
@@ -77,7 +77,7 @@ Den byggda koden gör det den säger. De viktigaste punkterna gäller det som ä
 | 5 | Låg, nytt, gäller 0025 | Också under det yttre låset syns det på storleken om ett paket är ett första meddelande. | 0025, “Vad lagret inte klarar” | Fyll ut i det yttre lagret i stället, till fasta storlekar. Funktionen finns redan i `lib/crypto/src/padding.dart`. | Läst |
 | 6 | Låg, känt | Brevlådorna räknas ur en fast X25519-nyckel som står i QR-koden. Den som kommer över nyckeln, eller knäcker den, kan följa alla brevlådor bakåt och framåt. | `lib/crypto/src/key_agreement.dart:56-108`, `sha_crypto_service.dart:165-180` | Räkna brevlådorna ur mötets hemlighet och ta bort adresseringsnyckeln ur koden. Då blir QR-koden lika stor som i dag. | Läst |
 | 7 | Låg, känt (fråga 10) | Listan över hanterade paket är gemensam för alla kontakter. Den som kan två brevlåde-ID kan kopiera ett paket till fel brevlåda så att det riktiga sedan räknas som en dubblett. | `lib/crypto/src/sha_olm_service.dart:777-784` | Räkna hashen över kontakten och paketet tillsammans. | Läst |
-| 8 | Låg, nytt | Gammal kod ligger kvar i kryptomodulen: paketformat 2 (`seal` och `open`) och en kontrollkod över adresseringsnycklarna med samma etikett som den riktiga. Appen anropar ingen av dem. | `lib/crypto/src/sha_crypto_service.dart:32`, `:145`, `:183`, `:214` | Ta bort den före den mänskliga granskningen, så att experten läser mindre kod. | Läst |
+| 8 | Låg, nytt | Gammal kod ligger kvar i kryptomodulen: paketformat 2 (`seal` och `open`) och en kontrollkod över adresseringsnycklarna med samma etikett som den riktiga. Appen anropar ingen av dem. | `lib/crypto/src/sha_crypto_service.dart:32`, `:145`, `:183`, `:214` | Ta bort den före den mänskliga granskningen, så att experten läser mindre kod. Behåll `padding.dart`, som fynd 5 vill använda. | Läst |
 | 9 | Låg, nytt | Exemplet för nginx tillåter TLS 1.2. Appens klient använder TLS 1.3. | `relay/README.md:263` | Bara `TLSv1.3`, tillsammans med P-384 som reserv enligt rapporten efter NSA-varningen. | Läst |
 | 10 | Upplysning | Olm-kontots nycklar skapas med bibliotekets egen slumpkälla, inte med appens blandade. Det är inget fel, men löftet om två slumpkällor gäller bara adresseringsnyckeln och pickle-nyckeln. | `lib/crypto/src/sha_olm_service.dart:149` | Skriv det i `lib/crypto/README.md`. | Läst |
 | 11 | Upplysning | När biblioteket nekar en nyckel avbryts anropet med en Rust-panik i stället för ett vanligt fel. Appen fångar det, och texten innehåller ingen nyckel. Vart texten skrivs på Android är ej verifierat. | `flutter_vodozemac` 0.10.0, `rust/src/bindings.rs:640-652` | Kontrollera på en telefon att inget hamnar i systemloggen. | Kört (fångas), ej verifierat (loggen) |
@@ -115,16 +115,18 @@ Frågorna står i den ordning som `docs/granskning/fragor.md` anger: 54–56, 40
 ### Mötet och kontrollkoden (57–59)
 
 - **57. Commitment vid NFC.** Följ mönstret i ZRTP (RFC 6189) och Vaudenays protokoll för korta kontrollsträngar från 2005. Den som börjar skickar först en hash av sin kod. Den andra svarar med sin kod i klartext. Sedan öppnar den första sin. Det räcker att en sida binder sig. Mellanhanden får då ett enda försök med chansen 2^-66, så 20 siffror räcker med god marginal. ZRTP klarar sig med 16 bitar och Bluetooth med 6 siffror. QR behöver inget motsvarande: koderna visas en i taget, och den ordningen fungerar redan som ett låst kuvert. *Ganska säker. En människa bör välja exakt format.*
-- **58. Kontrollkoden över hela koden.** Sätt ihop fält med fast längd, så att inget kan tolkas på två sätt: identitetsnyckel, engångsnyckel och en hash av hemligheten med egen etikett, för varje telefon. Sortera de två blocken, lägg en ny etikett först och ta SHA-256. Ja, det är säkert att siffrorna syns (fråga 42). Vid QR använder telefonen den kod den visade senast. Stämmer inte siffrorna gör man om mötet. Visa samma kod under hela mötet i stället för en ny vid varje öppning. *Ganska säker.*
+- **58. Kontrollkoden över hela koden.** Sätt ihop fält med fast längd, så att inget kan tolkas på två sätt: identitetsnyckel, engångsnyckel, adresseringsnyckeln om den finns kvar (fråga 59) och en hash av hemligheten med egen etikett, för varje telefon. Sortera de två blocken, lägg en ny etikett först och ta SHA-256. Ja, det är säkert att siffrorna syns (fråga 42). Vid QR använder telefonen den kod den visade senast. Stämmer inte siffrorna gör man om mötet. Visa samma kod under hela mötet i stället för en ny vid varje öppning. *Ganska säker.*
 - **59. Brevlådorna från mötets hemlighet.** Ta en egen nyckel ur samma HKDF som det yttre låset, med en egen etikett per riktning, och räkna brevlåde-ID med HMAC-SHA256 över dygnet som i dag. Då behövs ingen adresseringsnyckel alls för kontakter som har mötts, och en asymmetrisk del försvinner. Mottagaren hittar brevlådan direkt om kontakten sparas först när båda har skannat och kontrollkoden stämmer. Det löser också fråga 1, 51 och 61. *Ganska säker.*
 
 ### Så skulle jag ändra förslaget i 0025
+
+Det här går längre än 0028, som medvetet inte föreslår någon egen nyckelhärledning eller något eget schema. Det är AI-granskningens svar på ägarens begäran, inte ett beslut, och det är kryptoexperten som väljer.
 
 1. Kontakten blir klar först när båda har skannat och kontrollkoden över hela koden stämmer.
 2. En HKDF-SHA256 över båda hemligheterna, med en hash av båda koderna i `info`, ger fyra nycklar med egna etiketter: yttre lås åt vardera hållet och brevlådor åt vardera hållet.
 3. Adresseringsnyckeln tas bort ur `shaid:3`. Koden blir 96 byte, som i dag.
 4. Det yttre låset läggs när paketet skickas. Utfyllnaden flyttas till det yttre lagret.
-5. När en kontakt har två lås kastas paket utan yttre lås, och paket som inte går att öppna med det yttre låset räknas tyst utan att visas.
+5. När en kontakt har två lås kastas paket utan yttre lås, och paket som inte går att öppna med det yttre låset räknas men visas inte.
 
 Allt är granskade delar som redan finns i appen. Sammansättningen är ändå ny och ska godkännas av en människa.
 
@@ -183,7 +185,7 @@ Allt är granskade delar som redan finns i appen. Sammansättningen är ändå n
 
 | Nr | Svar | Hur säker |
 | --- | --- | --- |
-| 50 | En ny kod per försök och en tidsgräns räcker inte. 2^33 hashar tar sekunder på ett grafikkort. Commitment behövs (fråga 57). | Säker |
+| 50 | En ny kod per försök och en tidsgräns räcker inte. I dag krävs ungefär 2^33 nyckelpar, och dem kan mellanhanden räkna fram i förväg eftersom identitetsnycklarna är fasta (några dygn på en vanlig dator, uppskattat). Med kontrollkoden över hela koden räcker i stället vanliga hashar, och 2^33 hashar tar sekunder på ett grafikkort. Commitment behövs alltså i båda fallen (fråga 57). | Ganska säker |
 | 51 | Ja, det väger tyngre med NFC, där en mellanhand är möjlig. Löses av kontrollkoden över hela koden, eller av att nyckeln tas bort (fråga 59). | Säker |
 | 53 | Godtagbart. Den som avlyssnar är på plats och ser er ändå. | Ganska säker |
 | 60 | Ja, på sikt. En nyckel som kräver ny upplåsning gör app-låset kryptografiskt och inte bara en skärm. SHA hämtar bara när appen är öppen, så kostnaden är liten. Två saker måste provas på telefoner: att appen frågar igen utan att tappa en skrivning, och vad som händer när fingeravtryck läggs till eller tas bort. Inte brådskande. | Ganska säker |
@@ -221,7 +223,7 @@ NSA uppmanade 1 december 2026 till omedelbar övergång och pekar ut elliptiska 
 | 1 | Bygg två lås (F33) med ändringarna i avsnittet ovan | Innehållet tål en knäckt kurva. Olms offentliga nycklar göms för servern | Mänsklig granskning (G6). Inget nytt beroende | Säker |
 | 2 | Byt hemlighet vid varje nytt möte och radera den gamla | En enkel form av forward secrecy för det yttre låset | Ingår i F33 | Säker |
 | 3 | Blanda in mötets hemlighet i Olms rotnyckel | Olms egen ratchet får en start som inte beror på kurvan. Gamla nycklar raderas steg för steg, så forward secrecy håller även mot en knäckt kurva, utan en egen ratchet | vodozemac har funktionerna sedan 0.11.0 och 0.12.0 (`Session::from_root_key_material` och `from_root_key_material_inbound`), men bara bakom flaggan `low-level-api` och inte i Dart-paketet 0.10.0. Kräver ändrat paket, ägarens beslut och en mänsklig expert | Ganska säker om idén, osäker om genomförandet |
-| 4 | Följ PQXDH i Olm | Ett kvantsäkert inre lås också för kontakter utan mötesnyckel (äldre och introducerade), och läkning efter en stulen nyckel | Matrix arbetar på det (matrix-spec 2492, öppnat 4 december 2026, utan datum). Kommer som en vanlig uppdatering | Ganska säker |
+| 4 | Följ PQXDH i Olm | Ett kvantsäkert inre lås också för kontakter utan mötesnyckel (äldre och introducerade), och läkning efter en stulen nyckel | Matrix arbetar på det (matrix-spec 2492, öppnat 4 december 2026, utan datum). Kommer som en vanlig uppdatering. Kräver att ägaren tar upp beslutet från 2026-12-07 igen (0027) | Ganska säker |
 | 5 | ML-KEM-768 över NFC | Stänger avlyssningsrisken vid NFC: den som lyssnar får ingen hemlighet. Nyckeln (1 184 byte) och svaret (1 088 byte) ryms över NFC men inte i en QR-kod | Ett nytt beroende, och att ägaren ändrar beslutet från 2026-12-07 för just NFC. Bara värt det om NFC ska vara lika säkert som kameran | Osäker |
 | 6 | TLS mot relayn: hybrid X25519MLKEM768, P-384 som reserv, bara TLS 1.3, certifikat med P-384 eller RSA 3072 | Skyddar brevlåde-ID, tider och storlekar på vägen | Rader i driftanvisningen vid G2. Appen väntar på Dart | Ganska säker |
 | 7 | HKDF-SHA512 i det nya lagret | Följer NSA:s lista (SHA-384 eller SHA-512). Ingen känd svaghet i SHA-256 motiverar det | Finns redan i paketet `cryptography`. Valfritt | Osäker om nyttan |
@@ -272,6 +274,6 @@ De här frågorna ersätter inte listan i `fragor.md`. De är det jag helst vill
 - [Matrix: analysis of reported issues in vodozemac](https://matrix.org/blog/2026/02/analysis-of-reported-issues-in-vodozemac/)
 - [matrix-spec 2492: Quantum-resistant key agreement in Olm](https://github.com/matrix-org/matrix-spec/issues/2492)
 - [vodozemac, källkod och ändringslogg](https://github.com/matrix-org/vodozemac) (taggarna 0.11.2 och 0.12.0)
-- [SHA: förbättringsförslag för krypteringen efter NSA-varningen](https://claude.ai/artifact/Upqf9qJ5R1EN2tZ1UFbSx6)
+- [SHA: förbättringsförslag för krypteringen efter NSA-varningen](https://claude.ai/artifact/Upqf9qJ5R1EN2tZ1UFbSx6) (ligger i ägarens projekt och kan troligen bara öppnas av ägaren)
 
 Ur minnet, inte öppnade i dag: NIST SP 800-38D (gränsen för slumpade nonces), RFC 5869 (HKDF), RFC 6189 (ZRTP), Vaudenays artikel om korta kontrollsträngar från 2005, Grovers algoritm, storlekarna för ML-KEM-768 (FIPS 203) och NSA:s lista CNSA 2.0. NSA:s eget dokument är inte läst direkt, bara genom återgivningarna ovan.
