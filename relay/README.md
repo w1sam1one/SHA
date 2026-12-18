@@ -261,9 +261,11 @@ server {
     ssl_certificate     /etc/letsencrypt/live/relay.example.se/fullchain.pem;
     ssl_certificate_key /etc/letsencrypt/live/relay.example.se/privkey.pem;
     ssl_protocols TLSv1.2 TLSv1.3;
-    # Hybrid-TLS mot framtida kvantdatorer, med X25519 kvar för appen i dag
-    # (0025). Kräver nginx byggt mot OpenSSL 3.5 eller senare (Debian 13).
-    ssl_ecdh_curve X25519MLKEM768:X25519;
+    # Hybrid-TLS (0025). Appen väljer X25519MLKEM768 sedan Flutter 3.47.9.
+    # Reserven är P-384 och inte X25519, så att ingen anslutning vilar på
+    # bara en 256-bitars kurva (0025, "Efter NSA:s varning"). Kräver nginx
+    # byggt mot OpenSSL 3.5 eller senare (Debian 13). Ej provat med nginx.
+    ssl_ecdh_curve X25519MLKEM768:secp384r1;
     # Inga återupptagna TLS-sessioner: en biljett eller ett sessions-ID
     # skulle låta servern koppla ihop två anrop från samma app, även när
     # IP-adressen har bytts. Appen återupptar aldrig

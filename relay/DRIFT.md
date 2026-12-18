@@ -209,8 +209,14 @@ Kontrollera med `getent hosts relay.example.se` från din dator.
    disken.
 3. Hämta certifikatet utan att certbot ändrar nginx:
    ```sh
-   certbot certonly --webroot -w /var/www/acme -d relay.example.se
+   certbot certonly --webroot -w /var/www/acme -d relay.example.se \
+     --key-type ecdsa --elliptic-curve secp384r1
    ```
+   Nyckeln blir då P-384. Utan de två flaggorna väljer certbot P-256, en
+   256-bitars kurva (se "Efter NSA:s varning" i 0025). Kontrollera med
+   `openssl x509 -in /etc/letsencrypt/live/relay.example.se/cert.pem -noout -text | grep -E 'ASN1 OID|NIST CURVE'`,
+   som ska nämna `secp384r1` och `P-384`. Kommandot är provat på ett eget
+   P-384-certifikat, certbot-flaggorna är inte provade.
 4. Lägg nu in blocket för port 443 från `relay/README.md` (med din domän) i
    `/etc/nginx/sites-enabled/relay.conf`, och kör
    `nginx -t && systemctl reload nginx`.
@@ -220,7 +226,13 @@ Kontrollera med `getent hosts relay.example.se` från din dator.
    openssl s_client -groups X25519MLKEM768 -tls1_3 -connect relay.example.se:443 </dev/null 2>&1 | grep -i group
    ```
    `openssl version` ska vara 3.5 eller senare, och den andra raden ska
-   nämna X25519MLKEM768. Klagar `nginx -t` på `ssl_ecdh_curve`, är nginx
+   nämna X25519MLKEM768. Prova också reserven, som ska nämna secp384r1,
+   och att X25519 ensam nekas:
+   ```sh
+   openssl s_client -groups secp384r1 -tls1_3 -connect relay.example.se:443 </dev/null 2>&1 | grep -i -E 'group|temp key'
+   openssl s_client -groups X25519 -tls1_3 -connect relay.example.se:443 </dev/null 2>&1 | grep -i -E 'group|alert'
+   ```
+   Klagar `nginx -t` på `ssl_ecdh_curve`, är nginx
    byggt mot en äldre OpenSSL: säg till innan du tar bort raden. Ej provat.
 5. Förnyelsen: certbot lägger själv in en timer. Låt certbot ladda om nginx
    efter en förnyelse, och prova med brandväggen som den är:
@@ -327,8 +339,8 @@ Fallen i de två första:
 
 | Fall | Vad |
 | --- | --- |
-| `empty/tls-newconn` | Tom hämtning (`GET` mot en tom brevlåda: `200` och tom kropp), ny TLS-anslutning med X25519. **Så hämtar appen.** |
-| `empty/tls-newconn-mlkem` | Samma med X25519MLKEM768, Go:s standard (större nycklar). |
+| `empty/tls-newconn` | Tom hämtning (`GET` mot en tom brevlåda: `200` och tom kropp), ny TLS-anslutning med X25519. Så hämtade appen till och med Flutter 3.47.7. |
+| `empty/tls-newconn-mlkem` | Samma med X25519MLKEM768, Go:s standard (större nycklar). **Så hämtar appen** sedan Flutter 3.47.9. |
 | `empty/tls-keepalive` | Tom hämtning på en återanvänd anslutning. |
 | `empty/http-newconn` | Tom hämtning i vanlig HTTP med en ny anslutning per anrop: det relayn själv gör bakom nginx. Körs utan `-trusted-proxies` och utan `X-Forwarded-For`; i drift läser relayn också den rubriken, vilket bör kosta försumbart (uppskattat). |
 | `drop-fetch/…` | Lämna ett paket på 322 byte i en ny brevlåda och hämta det: två anrop. |
@@ -544,10 +556,11 @@ per sekund:
   syns inte i relayns CPU-tid. Med MTU 1 500 kan det bli något fler
   segment.
 - **Klienten är Go, inte appen.** dart:io (BoringSSL) skickar en annan
-  hälsning än Go. Den erbjuder i dag bara X25519, P-256 och P-384, inte
-  X25519MLKEM768 (provat 2026-12-03 med Dart 3.13.5, 0025, och låst i
-  `test/chain/tls_resumption_test.dart`). Appen kostar alltså som
-  `empty/tls-newconn`, tills Dart erbjuder X25519MLKEM768: då blir det
+  hälsning än Go. Med Dart 3.13.5 erbjöd den bara X25519, P-256 och P-384
+  (provat 2026-12-03, 0025). Sedan Dart 3.13.7 (Flutter 3.47.9) erbjuder
+  den X25519MLKEM768 först (provat 2026-12-18 på Linux och låst i
+  `test/chain/tls_resumption_test.dart`). Appen kostar alltså inte längre
+  som `empty/tls-newconn`, utan
   cirka 2 300 byte mer (mätt) och 1–30 % mer CPU i relayn (räknat körning
   för körning från mätta medianer). Att den inte återupptar sessioner med
   biljetter är prövat i samma testfil (dart:io på datorn, inte på en

@@ -18,7 +18,7 @@ Prototyp för beslut D3. Resultaten och slutsatserna står i
 
 ## Köra på datorn (Linux)
 
-Kräver Flutter 3.47.7 och Rust 1.97.0. Pluginets Rust-del byggs först för
+Kräver Flutter 3.47.9 och Rust 1.97.0. Pluginets Rust-del byggs först för
 datorn; på Android bygger pluginet den själv.
 
 ```sh

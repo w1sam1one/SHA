@@ -1,8 +1,8 @@
 # CI for the app (Flutter) and the relay server (Go).
 #
 # Versions are pinned so a run can be reproduced:
-# - Flutter 3.47.7: the version the app's tests and analyzer have been run
-#   with; it ships Dart 3.13.5, which pubspec.yaml requires (^3.13.5). The
+# - Flutter 3.47.9: the version the app's tests and analyzer have been run
+#   with; it ships Dart 3.13.7, which pubspec.yaml requires (^3.13.7). The
 #   official archive is downloaded and checked against the SHA-256 published
 #   in Flutter's releases_linux.json. Move to a newer Flutter in its own PR.
 # - Go 1.27.4: the newest Go release when this was written. relay/go.mod
@@ -117,8 +117,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
-      FLUTTER_VERSION: 3.47.7
-      FLUTTER_SHA256: af7455f540df951184c7953fbe3cf884766e7541dacf8571f9f582db03dd6230
+      FLUTTER_VERSION: 3.47.9
+      FLUTTER_SHA256: 25ed8c3c29d51a7353f2a944310b478af8214920639524b19c50a19e6c044c5a
       # P3: the Olm tests (test/crypto/olm_service_test.dart) need
       # flutter_vodozemac's Rust library built for the host.
       RUST_TOOLCHAIN: 1.97.0
@@ -230,8 +230,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     env:
-      FLUTTER_VERSION: 3.47.7
-      FLUTTER_SHA256: af7455f540df951184c7953fbe3cf884766e7541dacf8571f9f582db03dd6230
+      FLUTTER_VERSION: 3.47.9
+      FLUTTER_SHA256: 25ed8c3c29d51a7353f2a944310b478af8214920639524b19c50a19e6c044c5a
       RUST_TOOLCHAIN: 1.97.0
       SYSTEM_IMAGE: system-images;android-35;google_apis;x86_64
       NDK_VERSION: 28.2.13676358
@@ -575,8 +575,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
-      FLUTTER_VERSION: 3.47.7
-      FLUTTER_SHA256: af7455f540df951184c7953fbe3cf884766e7541dacf8571f9f582db03dd6230
+      FLUTTER_VERSION: 3.47.9
+      FLUTTER_SHA256: 25ed8c3c29d51a7353f2a944310b478af8214920639524b19c50a19e6c044c5a
       NDK_VERSION: 28.2.13676358
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -734,8 +734,8 @@ jobs:
       run:
         working-directory: spike/vodozemac
     env:
-      FLUTTER_VERSION: 3.47.7
-      FLUTTER_SHA256: af7455f540df951184c7953fbe3cf884766e7541dacf8571f9f582db03dd6230
+      FLUTTER_VERSION: 3.47.9
+      FLUTTER_SHA256: 25ed8c3c29d51a7353f2a944310b478af8214920639524b19c50a19e6c044c5a
       # Builds flutter_vodozemac's Rust library for the host (tool/build_native_host.sh).
       RUST_TOOLCHAIN: 1.97.0
     steps:

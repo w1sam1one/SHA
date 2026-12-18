@@ -5,6 +5,20 @@ Loggen över paket och körningar, flyttad hit ur
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-12-18 – Efter NSA:s varning (ägaren 2026-12-18: "fixa alla fel
+  och ta reda på om det appen Är  verkligen kvant och AI resesistent,
+  krypter mässigt."). Flutter 3.47.7 → 3.47.9 (Dart 3.13.7) i CI, spiken
+  och `pubspec.yaml`: 3.47.8 rättar hur `dart:io` litar på certifikat
+  (GHSA-frr6-h895-5pxp, läst i en andrahandskälla). Paketversionerna i
+  låsfilerna är oförändrade. Med Dart 3.13.7 erbjuder appen X25519MLKEM768, så T0 i F32
+  är uppfylld och testet som låser grupperna har den nya listan. Relayns
+  driftanvisning har P-384 som reserv i nginx och i certifikatets nyckel
+  (inte provat med nginx). 0025 har ett nytt avsnitt, 0027 och
+  hotmodellen en rad om en klassisk attack mot kurvan, och `fragor.md`
+  frågorna 62–66. F33 är inte byggt: innehållet vilar fortfarande bara på
+  Curve25519. Testerna är körda lokalt med Flutter 3.47.9. Inte provat
+  på en telefon.
+
 - 2026-12-09 – F36, inställningar för rutan (ägarens beställning
   2026-12-09: "Lägg till Notification settings i Inställningar kanske").
   Ny sida Inställningar › Notiser i appen: visa rutan (på från början),

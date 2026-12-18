@@ -25,9 +25,9 @@ de andra tre kan vara fel.
   att vara tillgängliga för nya användare på nyare Android. Förlängning
   kunde begäras till 1 november 2026.
 - **SHA:** `android/app/build.gradle.kts` använder `flutter.targetSdkVersion`,
-  som är **36** i Flutter 3.47.7
+  som är **36** i Flutter 3.47.9
   (`packages/flutter_tools/gradle/src/main/kotlin/FlutterExtension.kt`), och
-  CI bygger med Flutter 3.47.7. Kravet är uppfyllt enligt källkoden. Det är
+  CI bygger med Flutter 3.47.9. Kravet är uppfyllt enligt källkoden. Det är
   inte kontrollerat i en byggd APK: CI:s kontroll av manifestet läser inte
   målnivån. Hur du kontrollerar din egen installation står i
   [`docs/release.md`](release.md), punkt 0.
