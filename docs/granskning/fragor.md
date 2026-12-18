@@ -2,6 +2,15 @@
 
 Numren följer listan "Kräver granskning av kryptoexpert" sist i 0004.
 
+## AI-granskningen 2026-12-18 (inte G6)
+
+Claude svarade 2026-12-18, på ägarens begäran, på frågorna 1–66 i
+[`ai-kryptogranskning-2026-12-18.md`](ai-kryptogranskning-2026-12-18.md).
+Det är en AI-granskning och **ersätter inte kryptoexperten**: frågorna
+nedan står kvar, och svaren där är underlag som hen kan börja från och
+ska bekräfta eller rätta. Varje svar är märkt säker, ganska säker eller
+osäker. Följdfrågorna 67–70 sist i den här filen kommer därifrån.
+
 ## Börja här: två lås (0027, inte byggt)
 
 Ägaren beslutade 2026-12-07 ([0027](../decisions/0027-tva-las.md), G25)
@@ -394,3 +403,35 @@ inte bekräftat.
     (`lib/crypto/src/sha_olm_service.dart`). Allt ligger i valvet, som
     krypteras med AES-256-GCM av en nyckel i Android Keystore. Räcker
     valvet, eller ska varje tillstånd ha en egen nyckel?
+
+## Från AI-granskningen 2026-12-18 (inte byggt)
+
+Följdfrågor ur
+[`ai-kryptogranskning-2026-12-18.md`](ai-kryptogranskning-2026-12-18.md),
+"Så skulle jag ändra förslaget i 0025". De är förslag från en
+AI-granskning, inte beslut: inget i 0025 är ändrat, och inget byggs före
+ditt svar.
+
+67. **Gemensam nyckel utan bestämd ordning** (följer upp 41 och 62).
+    Kontrollkoden över hela koden ((P2) i 0028) stämmer bara om båda
+    telefonerna har samma två koder. Kan en kontakt då sparas först när
+    båda har skannat och koden stämmer, och nyckeln för det yttre låset
+    räknas med en HKDF-SHA256 över båda hemligheterna, med en hash av
+    båda koderna i `info` och en egen etikett per riktning? Finns det då
+    några obundna hemligheter kvar att prova (fråga 46)?
+68. **Brevlådorna ur mötets hemlighet, utan adresseringsnyckel** (följer
+    upp 1, 51, 59 och 61). Om brevlådornas nyckel tas ur samma HKDF som
+    det yttre låset, behövs då adresseringsnyckeln (X25519) alls för
+    kontakter som har mötts? Utan den blir `shaid:3` 96 byte, som
+    `shaid:2` i dag. Vad ska introducerade kontakter (0020) använda?
+69. **Det yttre låset läggs när paketet skickas.** 0025 har version ‖
+    brevlåde-ID som associerad data. Brevlåde-ID:t byts varje dygn, och
+    ett paket krypteras i dag en gång och skickas om efter midnatt med
+    ett nytt brevlåde-ID (`lib/crypto/src/olm_wire_format.dart`). Är det
+    rätt att lägga det yttre låset vid varje sändning, med en ny nonce
+    och samma Olm-paket inuti?
+70. **Utfyllnad i det yttre lagret** (följer upp 3 och 4). Under det
+    yttre låset syns ett första meddelande fortfarande på storleken. Bör
+    utfyllnaden till fasta storlekar flyttas från Olm till det yttre
+    lagret (`lib/crypto/src/padding.dart` finns redan), så att Olm-typen
+    och kedjeindexets längd inte syns?
