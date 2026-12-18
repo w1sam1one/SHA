@@ -56,13 +56,13 @@ på en riktig telefon. Bygget för 32-bitars arm, som `flutter build apk
 rättar jag texten.
 
 1. Installera:
-   - Flutter **3.47.7**, samma som i CI (`.github/workflows/ci.yml`).
+   - Flutter **3.47.9**, samma som i CI (`.github/workflows/ci.yml`).
      Exakt den: `pubspec.yaml` låser versionen, så `flutter pub get` vägrar
      med en annan Flutter (0004 §12, punkt 4);
    - JDK 17 (`android/app/build.gradle.kts`);
    - Android SDK, till exempel via Android Studio, med **Android SDK
      Command-line Tools** och **NDK 28.2.13676358**. Den versionen krävs:
-     Flutter 3.47.7 väljer den (`ndkVersion = flutter.ndkVersion`);
+     Flutter 3.47.9 väljer den (`ndkVersion = flutter.ndkVersion`);
    - Rust via `rustup`, med `rustup toolchain install stable`. Pluginet
      lägger själv till Android-målen när det bygger (README, "Kom igång").
 

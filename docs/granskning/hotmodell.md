@@ -59,6 +59,10 @@ användas (0002, "Formuleringar i appen").
   Ingen åtgärd: med två lås (0027) beror innehållets sekretess inte på
   det, och när F33 är byggt ligger det under det yttre låset för
   kontakter som har mötts.
+- **Tills F33 är byggt vilar innehållet bara på Curve25519** (Olm). Efter
+  NSA:s varning i december 2026 kan en ny klassisk attack mot 256-bitars
+  kurvor inte uteslutas (0025, "Efter NSA:s varning (2026-12-18)"). Det
+  som står om en kvantdator nedan gäller också en sådan attack.
 - **Den som filmade QR-koden eller avlyssnade NFC-bytet och senare har en
   kvantdator** kan läsa det mötets meddelanden (ägaren 2026-12-07 kväll,
   [0027](../decisions/0027-tva-las.md)): hen har mötets hemlighet och kan

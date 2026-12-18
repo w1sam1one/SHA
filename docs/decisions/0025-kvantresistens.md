@@ -17,6 +17,13 @@ symmetriska nycklar från mötet. ML-KEM (fråga 47, "Varför inte något
 annat") planeras inte, varken i stället eller som ett tredje lås. Del 2
 (hybrid-TLS) är oförändrad.
 
+**Ändrat 2026-12-18 (efter NSA:s varning):** se avsnittet "Efter NSA:s
+varning (2026-12-18)" sist. Kort: hotet är inte längre bara "en kvantdator
+senare" utan också en ny klassisk attack mot 256-bitars kurvor, appen
+erbjuder X25519MLKEM768 sedan Flutter 3.47.9 (T0 är uppfylld), och relayns
+reserv och certifikat blir P-384. Del 1 är oförändrad och fortfarande inte
+byggd.
+
 Skrivet 2026-12-03, efter ägarens beslut samma dag. Följer upp den öppna
 frågan i [0003](0003-protocol-library.md) ("Öppen fråga för kryptoexpert")
 och punkt 9 i listan sist i [0004](0004-olm-integration-design.md). Ingen
@@ -536,6 +543,9 @@ inte kryptoexperten, men ett nytt beroende i appen kräver ägarens beslut
   ssl_ecdh_curve X25519MLKEM768:X25519;
   ```
 
+  *Ändrat 2026-12-18:* raden är nu
+  `ssl_ecdh_curve X25519MLKEM768:secp384r1;` (se sist).
+
   X25519 står kvar, så att appen fungerar som i dag. Blocket har i dag
   `ssl_protocols TLSv1.2 TLSv1.3;`. Att ta bort TLS 1.2 är ett eget val,
   utanför ägarens beställning, och föreslås inte här.
@@ -639,3 +649,108 @@ sessioner, och skriver resultatet här.
 - Flutters releaselista
   (`storage.googleapis.com/flutter_infra_release/releases/releases_linux.json`)
   och Dart SDK 3.13.5 (`storage.googleapis.com/dart-archive/…`), körd.
+
+---
+
+# Efter NSA:s varning (2026-12-18)
+
+Skrivet 2026-12-18. Ägaren i projektet samma dag, efter en genomgång av
+nyheterna med sju förslag:
+
+> fixa alla fel och ta reda på om det appen Är  verkligen kvant och AI
+> resesistent, krypter mässigt.
+
+Det här avsnittet ändrar inte del 1. Om F33 ska byggas före G6 är en egen
+fråga till ägaren, och beslutet från 2026-12-03 gäller tills ägaren har
+svarat.
+
+## Vad som har hänt
+
+- **Läst på nätet 2026-12-18, andrahandskällor:** NSA uppmanade 2–3
+  december 2026 till omedelbar övergång till kvantsäker kryptering, efter
+  att AI-företag hade rapporterat upptäckter som påverkar "vissa
+  kryptosystem som används i dag". Listan över godkända algoritmer
+  tillåter av elliptiska kurvor bara P-384 och P-521. Ingen myndighet har
+  sagt vilka algoritmer upptäckterna gäller.
+- **Tolkningar, inte bekräftade:** flera kryptografer läser listan som
+  att 256-bitars kurvor (P-256, X25519, Ed25519) är svagare än man trott,
+  och att attacken är klassisk, alltså utan kvantdator.
+- **Inte utpekat:** RSA, P-384, ML-KEM och symmetrisk kryptering
+  (AES-256, SHA-256). NSA:s egna dokument är inte lästa direkt.
+
+## Vad det betyder här
+
+- **"En kvantdator senare" ska läsas som "en kvantdator, eller en ny
+  attack mot kurvan".** Allt i det här underlaget och i 0027 som sägs om
+  en framtida kvantdator gäller också en klassisk attack mot Curve25519.
+  Skillnaden är tiden: en sådan attack kan komma tidigare.
+- **Del 1 behöver inte ändras.** Det yttre låset är bara HKDF-SHA256 och
+  AES-256-GCM med en hemlighet som aldrig går över nätet. Inget i
+  nyheterna rör de delarna.
+- **Utan del 1 vilar innehållet bara på Curve25519** (Olm). Så är det i
+  dag, eftersom F33 inte är byggt.
+
+## Appen: T0 är uppfylld
+
+- **Kört 2026-12-18 (molnmiljön, Linux x64, inte på en telefon):** Darts
+  `HttpClient` i Dart 3.13.7 (Flutter 3.47.9) mot en liten Go-server
+  (Go 1.26.0) som skriver ut klientens hälsning och den valda gruppen.
+  - Klienten erbjöd **X25519MLKEM768, X25519, P-256 och P-384**, i den
+    ordningen. Dart 3.14.3 gav samma lista.
+  - Mot en server som föredrar X25519MLKEM768 blev den valda gruppen
+    X25519MLKEM768, i TLS 1.3.
+  - Mot en server som bara godtar P-384 blev den P-384, och anropet gick
+    igenom.
+  - Testprogrammet ligger inte i repot.
+- **Testet i repot** (`test/chain/tls_resumption_test.dart`) föll med
+  Flutter 3.47.9, som det skulle, och förväntar sig nu den nya listan.
+- **Flutter 3.47.9** valdes för att 3.47.8 rättar hur `dart:io` litar på
+  certifikat (GHSA-frr6-h895-5pxp, läst i en andrahandskälla; versionerna
+  och datumen står i Flutters releaselista). `pubspec.yaml` kräver nu
+  Dart 3.13.7 eller senare.
+- **Ej verifierat:** att `dart:io` på Android erbjuder samma grupper som
+  på Linux. Dart tar med sin egen BoringSSL, så det borde vara samma.
+
+## Servern: P-384 i stället för X25519 och P-256
+
+- **Raden i nginx** blir `ssl_ecdh_curve X25519MLKEM768:secp384r1;`.
+  Appen väljer X25519MLKEM768. En klient som inte kan det får P-384, inte
+  X25519. Då vilar ingen anslutning på bara en 256-bitars kurva.
+- **Certifikatets nyckel** blir P-384
+  (`certbot --key-type ecdsa --elliptic-curve secp384r1`). Certbot väljer
+  annars P-256. Certifikatet skyddar inte inspelad trafik, men det
+  hindrar en mellanhand när anslutningen görs, och en klassisk attack kan
+  användas direkt.
+- **Ej provat med nginx.** Provet ovan är mot en Go-server. Kommandona
+  för provet på servern står i `relay/DRIFT.md`, avsnitt 3.
+- **Kvar som det är:** `ssl_protocols TLSv1.2 TLSv1.3`. Att ta bort
+  TLS 1.2 är fortfarande ett eget val.
+
+## Det som inte ändras
+
+- AES-256-GCM och HKDF-SHA256 (`cryptography` 2.9.0, senaste versionen).
+- `flutter_vodozemac` 0.10.0, senaste versionen, som bygger vodozemac
+  0.11.2 med säkerhetsrättningarna från november 2026 (läst i paketets
+  `Cargo.lock` och ändringslogg).
+- Ägarens beslut 2026-12-07 att inte använda ML-KEM eller PQXDH som
+  tredje lås. Matrix planerar PQXDH i Olm (matrix-spec #2492, läst). Kommer
+  det i `flutter_vodozemac` kan ägaren ta upp frågan igen.
+
+## Nya frågor till kryptoexperten
+
+Frågorna 62–66 i `docs/granskning/fragor.md`.
+
+## Källor (lästa 2026-12-18)
+
+- Schneier on Security, 2026-12-03:
+  https://www.schneier.com/blog/archives/2026/12/nsa-urging-transition-to-post-quantum-cryptography.html
+- Filippo Valsorda om NSA:s råd: https://words.filippo.io/nsa-advisory/
+- Symbolic Software, 2026-12-02:
+  https://symbolic.software/blog/2026-12-02-post-quantum-transition/
+- Matrix, PQXDH i Olm: https://github.com/matrix-org/matrix-spec/issues/2492
+- vodozemacs ändringslogg:
+  https://github.com/matrix-org/vodozemac/blob/main/CHANGELOG.md
+- Flutters releaselista:
+  https://storage.googleapis.com/flutter_infra_release/releases/releases_linux.json
+- Om Flutter 3.47.8 (andrahandskälla):
+  https://youssefsalem.dev/en/articles/flutter-3-47-8-tls-security-update

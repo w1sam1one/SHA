@@ -145,11 +145,12 @@ PR:erna och att ägaren läser texterna i efterhand
 - [ ] **F30 – Flytt till ny telefon** (0021), efter G20. Bara underlag nu.
 - [ ] **F32 – Hybrid-TLS mellan appen och relayn** (0025, del 2).
   Serverns del är inskriven i `relay/DRIFT.md` och `relay/README.md`
-  (Debian 13, `ssl_ecdh_curve X25519MLKEM768:X25519`) och provas vid G2.
-  Appens del är T0 (ägarens beslut 2026-12-03): Dart 3.13.5 erbjuder inte
-  X25519MLKEM768, och `test/chain/tls_resumption_test.dart` låser vilka
-  grupper appen erbjuder, så att en uppgradering som ändrar dem syns i CI.
-  Kvar: provet på servern vid G2. Sedan flyttas F32 till arkivet.
+  (Debian 13, `ssl_ecdh_curve X25519MLKEM768:secp384r1` sedan 2026-12-18)
+  och provas vid G2. Appens del är T0 (ägarens beslut 2026-12-03), och den
+  är uppfylld sedan 2026-12-18: Dart 3.13.7 i Flutter 3.47.9 erbjuder
+  X25519MLKEM768 först, och `test/chain/tls_resumption_test.dart` låser
+  vilka grupper appen erbjuder (kört på Linux, inte på en telefon).
+  Kvar: provet på servern vid G2, med nginx. Sedan flyttas F32 till arkivet.
 - [ ] **F35 – Notiser utan Google** (0024 (N1), (R1), (B1)), efter G2.
   UnifiedPush med ntfy på samma VPS som relayn, och bara notisen "Nytt
   meddelande". Byggs för ägarens egna telefoner, märkt

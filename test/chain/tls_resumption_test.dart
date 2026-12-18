@@ -107,7 +107,8 @@ void main() {
     final response = await (await http.getUrl(server.replace(path: '/groups')))
         .close();
     final groups = await response.transform(utf8.decoder).join();
-    // Dart 3.13.5 (Flutter 3.47.7): no X25519MLKEM768 yet.
-    expect(groups, 'groups=X25519,CurveP256,CurveP384');
+    // Dart 3.13.7 (Flutter 3.47.9) offers X25519MLKEM768 first. Dart 3.13.5
+    // (Flutter 3.47.7) offered only X25519, P-256 and P-384.
+    expect(groups, 'groups=X25519MLKEM768,X25519,CurveP256,CurveP384');
   });
 }

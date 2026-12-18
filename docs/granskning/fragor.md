@@ -348,3 +348,44 @@ väntar på G6.
     ingen ny kryptografi, men regeln ligger i Olm-lagret. Räcker den, eller
     ska adressnyckeln bindas till Olm-nyckeln på annat sätt (jämför (P2) i
     0028)?
+
+## Efter NSA:s varning i december 2026 (inte byggt)
+
+Bakgrunden står i [0025](../decisions/0025-kvantresistens.md), "Efter
+NSA:s varning (2026-12-18)". Antagandet i frågorna är att Curve25519 kan
+vara svagare än man trott också mot en angripare utan kvantdator. Det är
+inte bekräftat.
+
+62. **Fråga 41 igen: en gemensam nyckel av båda hemligheterna.** Med en
+    nyckel per riktning räcker ett foto av den ena QR-koden och en knäckt
+    kurva för att läsa den riktningen. En gemensam nyckel kräver att
+    angriparen har sett båda koderna. Är det nu värt att mötet sker i en
+    bestämd ordning, eller att något mer skickas?
+63. **Äkthet utan kurvan.** Kontrollkoden jämför Olms identitetsnycklar,
+    som ligger på kurvan. Räcker det yttre låset (AES-256-GCM med mötets
+    nyckel) som bevis för vem avsändaren är om Curve25519 inte håller,
+    mot den som inte såg mötet? Ändrar det svaret på fråga 58, där en
+    hash av hemligheten ingår i kontrollkoden?
+64. **Mötets hemlighet in i Olm.** vodozemac 0.11.0 och 0.12.0 har
+    funktioner som startar en Olm-session från en rotnyckel som har
+    räknats fram utanför Olm (`Session::from_root_key_material()` och
+    `Session::from_root_key_material_inbound()`, bakom `low-level-api`;
+    läst i ändringsloggen). De finns inte i Dart-paketet 0.10.0. Vore det
+    bättre att låta mötets hemlighet ingå i Olms rotnyckel, i stället för
+    eller utöver det yttre låset, så att nyckelbytet per meddelande inte
+    vilar bara på kurvan? Ändrar det svaret på fråga 45 (forward secrecy)?
+    Det är en fråga, inte ett förslag: inget sådant byggs utan ditt svar.
+65. **Olms 3DH och nollvärden** (kodgranskningen 2026-12-07, ur Matrix
+    egen genomgång av vodozemac från februari 2026). Olms 3DH nekar inte
+    en motpart vars nyckel ger bara nollor. Matrix förlitar sig på
+    signerade nycklar. SHA har inga signerade nycklar, och engångsnyckeln
+    i QR-koden täcks i dag inte av kontrollkoden. Håller sekretessen
+    ändå, eftersom en del av utbytet alltid kommer från en ärlig nyckel,
+    och räcker (P2) i 0028 när F33 är byggt?
+66. **Samma pickle-nyckel och startvärde** (samma granskning). vodozemacs
+    sparformat använder ett fast startvärde (IV) per nyckel. SHA använder
+    en och samma nyckel (`olm.pickle-key.v1`) för kontot och för varje
+    session, och sparar om dem vid varje meddelande
+    (`lib/crypto/src/sha_olm_service.dart`). Allt ligger i valvet, som
+    krypteras med AES-256-GCM av en nyckel i Android Keystore. Räcker
+    valvet, eller ska varje tillstånd ha en egen nyckel?
