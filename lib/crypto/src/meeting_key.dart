@@ -113,11 +113,16 @@ final class MeetingKey {
 
   /// The reply mark `R` for a code that answers [code]: the first 8 bytes
   /// of `SHA-256("SHA/v4/reply" || C)`.
-  Future<Uint8List> replyMark(MeetingCode code) async {
+  Future<Uint8List> replyMark(MeetingCode code) async =>
+      Uint8List.fromList((await replyDigest(code)).sublist(0, replyMarkLength));
+
+  /// The whole `SHA-256("SHA/v4/reply" || C)`. The phone keeps it to know
+  /// which code one of its own codes is bound to, without keeping the
+  /// other code's secret.
+  Future<Uint8List> replyDigest(MeetingCode code) async {
     final bytes = code.bytes;
     try {
-      final digest = await _hasher.hash([..._replyLabel, ...bytes]);
-      return Uint8List.fromList(digest.sublist(0, replyMarkLength));
+      return await _hasher.hash([..._replyLabel, ...bytes]);
     } finally {
       wipe(bytes);
     }

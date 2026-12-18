@@ -13,7 +13,7 @@ class Contact {
 
   /// From the contact's saved Olm state (P4).
   factory Contact.fromOlm(OlmContact c) => Contact(
-    identity: PublicIdentity(c.addressingKey),
+    identity: PublicIdentity(c.addressingKey ?? c.identityKey),
     name: c.name,
     verifiedAt: c.metAt,
     olm: c,

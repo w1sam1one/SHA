@@ -19,11 +19,16 @@ export 'src/olm_service.dart'
         OlmFile,
         OlmHistoryItem,
         OlmIncoming,
+        OlmMeetingException,
+        OlmMeetingProblem,
+        OlmMeetingState,
         OlmNewFile,
         OlmOutgoing,
+        OlmPendingMeeting,
         OlmReceiveFailure,
         OlmReceiveResult,
         OlmService,
+        OlmShownMeetingCode,
         olmKeyLength;
 export 'src/olm_padding.dart' show OlmPadding;
 export 'src/olm_wire_format.dart' show PacketV3;
