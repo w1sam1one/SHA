@@ -5,25 +5,30 @@ Varje punkt är byggd med det rekommenderade alternativet i 0004, eller med
 `OGRANSKAT (0009)` i koden (`CLAUDE.md`, "Ägarens beslut", och 0009). Nedan: vad
 som är valt, var det finns, och vad granskaren ska ta ställning till.
 
-## Börja här: två lås (0027 och 0025 del 1, inte byggt)
+## Börja här: två lås (0027, 0025 del 1 och 0029, byggs nu)
 
-Inget av det här finns i koden än, och därför har det ingen
-`OGRANSKAT`-märkning. Men kryptoexperten ska börja här, före punkterna
-nedan: ägaren beslutade 2026-12-07 ([0027](../decisions/0027-tva-las.md),
-G25) att sekretessen aldrig får bero på asymmetrisk kryptering, och
-lagret byggs först när kryptoexperten har godkänt det (F33).
+Ägaren beslutade 2026-12-07 ([0027](../decisions/0027-tva-las.md), G25)
+att sekretessen aldrig får bero på asymmetrisk kryptering, och 2026-12-18
+att lagret byggs i den interna prototypen före G6 (F33,
+[0029](../decisions/0029-motets-nyckel-som-den-byggs.md)). Koden märks
+`OGRANSKAT (0029)` allteftersom den byggs. Kryptoexperten ska börja här,
+före punkterna nedan.
 
-- **Valt (ägaren):** (A) två lås. Ett yttre AES-256-GCM-lager med en
-  nyckel per riktning från hemligheten i QR-koden (HKDF-SHA256, paket
-  version 4, `shaid:3`), runt ett oförändrat Olm-meddelande. Hemligheten
-  byts också över NFC (0026, (a)). Kontakter från före lagret har bara Olm
-  tills de ses igen (K1).
-- **Var:** förslaget står i [0025](../decisions/0025-kvantresistens.md),
-  del 1, och rollen som huvudlås i 0027.
+- **Valt (ägaren):** (A) två lås. Ett yttre AES-256-GCM-lager runt ett
+  oförändrat Olm-meddelande, med en gemensam nyckel ur båda telefonernas
+  hemligheter från mötet (HKDF-SHA256, paket version 4, `shaid:3` utan
+  adresseringsnyckel). Brevlådorna räknas ur samma hemligheter. Låset
+  läggs när paketet skickas. Hemligheten byts också över NFC (0026, (a)).
+  Kontakter från före lagret har bara Olm tills de ses igen (K1).
+- **Var:** hur det byggs står i 0029. Bakgrunden står i
+  [0025](../decisions/0025-kvantresistens.md), del 1, och rollen som
+  huvudlås i 0027. Ingen människa har granskat sammansättningen: den
+  följer AI-granskningen 2026-12-18
+  ([`ai-kryptogranskning-2026-12-18.md`](ai-kryptogranskning-2026-12-18.md)).
 - **Granska, i den här ordningen:** frågorna 54–55 i `fragor.md` (låsen
-  tillsammans, och det som fortfarande är asymmetriskt), sedan 40–49 (hur
-  låset är byggt), sedan 48 och 52 (NFC). Därefter punkterna nedan.
-  Fråga 56 (mötesnyckeln genom en vän) hör till 0020 och G18.
+  tillsammans, och det som fortfarande är asymmetriskt), sedan 40–49 och
+  62–70 (hur låset är byggt), sedan 48 och 52 (NFC). Därefter punkterna
+  nedan. Fråga 56 (mötesnyckeln genom en vän) hör till 0020 och G18.
 
 ## §1 – Kontrollkoden på Olm-nycklarna
 

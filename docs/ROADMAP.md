@@ -120,8 +120,12 @@ PR:erna och att ägaren läser texterna i efterhand
   G6, före notiser och andra funktioner (ägarens beslut 2026-12-07). Ett
   yttre lås med nyckeln från mötet runt Olm, QR-formatet `shaid:3`, samma
   hemlighet över NFC (0026), och raden "Saknar mötesnyckel" för
-  kontakter från före lagret (K1) och introducerade kontakter (0020). Byggs först när kryptoexperten har
-  godkänt 0025 och 0027 (G6), märkt `OGRANSKAT (0025)`. Butikstexterna och
+  kontakter från före lagret (K1) och introducerade kontakter (0020).
+  **Byggs nu, före G6** (ägarens beslut 2026-12-18), enligt
+  [0029](decisions/0029-motets-nyckel-som-den-byggs.md): en gemensam
+  nyckel ur båda hemligheterna, brevlådorna ur mötets hemlighet utan
+  adresseringsnyckel, och det yttre låset lagt vid sändningen. Märkt
+  `OGRANSKAT (0029)`. Butikstexterna och
   integritetspolicyn lovar inget nytt förrän lagret är byggt och granskat.
   Från granskningen 2026-12-07
   ([0028](decisions/0028-motet-och-kontrollkoden.md)), också efter G6:
@@ -230,8 +234,9 @@ någon annan än ägaren (0003, 0004 §13):
   för den som slår på dem, och servern ser telefonens IP-adress dygnet
   runt. Kryptoexperten har svarat på frågorna 32–39 i `fragor.md`. Före
   det får ingen annan än ägaren notiser.
-- **Två lås** (0027): kryptoexperten har godkänt 0025 del 1 och 0027
-  (frågorna 54–55 och 40–49), och F33 är byggt. Annars beror sekretessen
+- **Två lås** (0027): kryptoexperten har godkänt 0025 del 1, 0027 och
+  [0029](decisions/0029-motets-nyckel-som-den-byggs.md)
+  (frågorna 54–55, 40–49 och 62–70), och F33 är byggt. Annars beror sekretessen
   på asymmetrisk kryptering, mot ägarens beslut 2026-12-07.
 - **Mötet** (0028, granskningen 2026-12-07): commitment vid NFC och
   brevlådorna från mötets hemlighet och kontrollkoden över hela koden

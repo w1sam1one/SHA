@@ -5,6 +5,12 @@ Loggen över paket och körningar, flyttad hit ur
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-12-18 – F33, beslutet (ägaren 2026-12-18: "bygg nu" och, om
+  AI-granskningens tre ändringar, "ta hansyns till det också"). Nytt
+  underlag 0029: mötets nyckel som den byggs, med en gemensam nyckel ur
+  båda hemligheterna, brevlådorna ur mötets hemlighet och det yttre låset
+  lagt vid sändningen. Beslut 7 i `CLAUDE.md`. Bara text, ingen kod.
+
 - 2026-12-18 – AI-granskning av kryptot (ägaren 2026-12-18, i projektet:
   "ja" till att lägga in svaren i `fragor.md`). Svaren på frågorna 1–66,
   tolv fynd och förslagen framåt står i

@@ -12,6 +12,12 @@ ska vila på symmetriska nycklar från mötet, utan ett kvantsäkert
 asymmetriskt nyckelutbyte som tredje lås (se "Ägarens beslut 2026-12-07
 (kväll): bara symmetriska nycklar" sist).
 
+**Ändrat 2026-12-18 (ägarens beslut, "bygg nu"):** lagret byggs i den
+interna prototypen före G6, enligt
+[0029](0029-motets-nyckel-som-den-byggs.md). Nyckeln är där gemensam, ur
+båda hemligheterna, så raderna i tabellen om "ett foto av den ena
+QR-koden" gäller inte längre: ett foto av en kod öppnar inget.
+
 **Ändrat 2026-12-18:** efter NSA:s varning i december 2026 ska "en
 kvantdator senare" i det här underlaget läsas som "en kvantdator, eller
 en möjlig ny klassisk attack mot Curve25519"

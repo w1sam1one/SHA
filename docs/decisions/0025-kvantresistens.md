@@ -17,6 +17,12 @@ symmetriska nycklar från mötet. ML-KEM (fråga 47, "Varför inte något
 annat") planeras inte, varken i stället eller som ett tredje lås. Del 2
 (hybrid-TLS) är oförändrad.
 
+**Ändrat 2026-12-18 (ägarens beslut, "bygg nu"):** del 1 byggs i den
+interna prototypen före G6, med tre ändringar ur AI-granskningen. Hur den
+byggs står i [0029](0029-motets-nyckel-som-den-byggs.md), som gäller där
+den och del 1 nedan säger olika (nyckeln, brevlådorna, QR-koden och när
+låset läggs).
+
 **Ändrat 2026-12-18 (efter NSA:s varning):** se avsnittet "Efter NSA:s
 varning (2026-12-18)" sist. Kort: hotet är inte längre bara "en kvantdator
 senare" utan också en möjlig ny klassisk attack mot 256-bitars kurvor
