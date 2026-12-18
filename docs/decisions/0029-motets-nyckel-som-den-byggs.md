@@ -221,8 +221,10 @@ för en nyckel som den inte har sett fungera.
   är öppen, som profilen i dag (0015 (C2)). Har användaren en profil är
   det profilen, också till en kontakt som redan har fått den. Annars är
   det ett Olm-meddelande utan innehåll, av en egen typ som inte visas,
-  utfyllt till den minsta storleken. En blockerad kontakt får inget
-  förrän blockeringen hävs.
+  utfyllt till den minsta storleken. Så länge telefonens eget möte är
+  obekräftat skickas paketet om en gång per dygn. En blockerad kontakt
+  får inget förrän blockeringen hävs. En profil som skickas som
+  bekräftelse räknas som levererad först när mötet är bekräftat.
 - **En kontakt som redan fanns:** tills mötet är bekräftat skickas allt
   annat som förut, med det kontakten hade innan (version 3, eller ett
   äldre mötes nyckel). Det gäller också en ändrad profil.
@@ -232,6 +234,9 @@ för en nyckel som den inte har sett fungera.
   paket). Ersätts mötet av ett nytt innan dess, skickas det som ligger
   kvar en gång till med den nya nyckeln, i samma ordning. Olm-paketen är
   desamma, så ordningen i Olm håller (högst 40 överhoppade, 0003).
+  Ett paket som väntar så skickas inte om vid varje hämtning, och hur
+  det ser ut i chatten, också när det släpps efter 48 timmar, bestäms i
+  bygget tillsammans med texterna.
 - **Raden under kontakten** har två lägen, tills mötet är bekräftat: att
   den andra också behöver skanna, och, när telefonen vet att båda har
   skannat (koden hade ett svarsmärke, eller mötet var över NFC), att
@@ -269,9 +274,9 @@ riktning:  "L2H" från telefonen med det låga blocket, "H2L" åt andra hållet
   valvpost som Olm-tillståndet (0005). Nycklarna räknas fram när de
   behövs.
 - Ses två kontakter igen och skannar varandra, sparas de nya `ikm` och `T`
-  bredvid de gamla (se "Befintliga kontakter"). En kontakt har högst två
-  uppsättningar: den senast bekräftade och den senaste obekräftade. Ett
-  nytt möte ersätter en obekräftad.
+  bredvid de gamla (se "Befintliga kontakter"). Ett nytt möte ersätter
+  ett obekräftat. Det som är bekräftat, och det gamla som ännu tas emot,
+  ligger kvar tills reglerna där raderar dem.
 - Bygget får fasta testvektorer, räknade med ett annat verktyg än appen:
   RFC 5869 testfall 3 (tomt salt) och egna för `T`, de fyra nycklarna,
   brevlåde-ID:t, siffrorna och `R`.
@@ -338,19 +343,20 @@ nyckel används adresseringsnyckeln inte alls.
   Det gamla tas fortfarande emot. Öppnar telefonen ett paket med det
   gamla har den andra inte bytt än, och då skickas bekräftelsepaketet en
   gång till, högst en gång per dygn.
-- **Det gamla raderas** 48 timmar efter bekräftelsen, eller 48 timmar
-  efter det senaste paketet som öppnades med det gamla om det är senare.
-  Därefter gäller bara version 4 med den nya nyckeln (ingen nedgradering,
-  0025 del 1).
+- **Det gamla raderas** först när telefonen har sett att den andra har
+  bytt: den har öppnat ett paket i version 4 från kontakten som varken är
+  en profil eller en tom bekräftelse (en obekräftad telefon skickar allt
+  sådant med det gamla). Sedan väntar den 48 timmar, så länge sparar
+  servern ett paket, hämtar de gamla brevlådorna en sista gång och raderar
+  det gamla. Därefter gäller bara version 4 med den nya nyckeln (ingen
+  nedgradering, 0025 del 1).
 - **Kända brister:**
-  - Så länge det gamla tas emot kan den som har knäckt Olms nycklar lägga
-    in ett paket i version 3, och på det sättet också hålla det gamla
-    vid liv. Hon kan inte läsa något nytt: allt som skickas har det yttre
-    låset. (Fråga 72.)
-  - Har den andra inte fått något paket i version 4 när det gamla
-    raderas, till exempel för att servern har slängt dem och den själv
-    inte har skickat något på 48 timmar, kommer det den sedan skickar
-    med det gamla inte fram. Raden syns hos den personen.
+  - Skriver den andra aldrig något, ligger det gamla kvar. Så länge det
+    tas emot kan den som har knäckt Olms nycklar lägga in ett paket i
+    version 3. Hon kan inte läsa något nytt: allt som skickas har det
+    yttre låset. (Fråga 72.)
+  - En server som slänger alla paket med den nya nyckeln håller kvar den
+    andra på det gamla låset. Raden syns då hos den personen.
 - Appen läser bara `shaid:3`. En `shaid:2`-kod ger "Koden kommer från en
   äldre version av SHA. Be den andra uppdatera appen."
 

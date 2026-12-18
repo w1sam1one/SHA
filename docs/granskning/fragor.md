@@ -451,13 +451,13 @@ Nytt i 0029, inte ur AI-granskningen. Ingen har granskat det:
     byte, eftersom kontrollkoden och bekräftelsen fångar ett fel? Ser du
     ett flöde där två telefoner får olika nycklar utan att det märks,
     eller där en gammal kod kan spelas upp till skada?
-72. **Bekräftelsen** (0029). En telefon skickar med en ny mötesnyckel
-    först när ett paket från kontakten har gått att öppna med den, och
-    tar emot med det gamla tills 48 timmar har gått utan ett sådant
-    paket. Är det fönstret
-    godtagbart mot "ingen nedgradering" (0025 del 1, K1), och är det rätt att
-    en server som slänger paket kan hålla kvar två kontakter på det gamla
-    låset?
+72. **Bekräftelsen** (0029). En telefon slutar skicka med det den hade
+    förut först när ett paket från kontakten har gått att öppna med den
+    nya mötesnyckeln, och tar emot med det gamla tills den har sett att
+    den andra har bytt, och 48 timmar till. Är det fönstret godtagbart
+    mot "ingen nedgradering" (0025 del 1, K1), också när det kan stå
+    öppet länge, och är det rätt att en server som slänger paket kan
+    hålla kvar två kontakter på det gamla låset?
 73. **Kontrollkoden över hela koden utan commitment** (följer upp 50, 57
     och 58). 0029 bygger (P2) före commitment. Då räcker ungefär 2^33
     vanliga hashar för en mellanhand vid NFC. Ska NFC vid mötet vara
