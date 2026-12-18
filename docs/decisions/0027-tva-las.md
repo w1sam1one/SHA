@@ -1,7 +1,8 @@
 # 0027 – Två lås: nyckeln från mötet utanpå Olm (G25)
 
-Status: **Accepted by owner, 2026-12-07.** Inget av lagret byggs förrän
-kryptoexperten har godkänt 0025 del 1 och det här underlaget (G6).
+Status: **Accepted by owner, 2026-12-07.** Lagret skulle byggas först när
+kryptoexperten hade godkänt 0025 del 1 och det här underlaget (G6). Sedan
+2026-12-18 byggs det före G6, se "Ändrat 2026-12-18" nedan.
 Skrivet 2026-12-07, efter ägarens beslut samma dag. Bygger på
 [0025](0025-kvantresistens.md), del 1, och ändrar inte förslaget där, bara
 vilken roll lagret har. Ingen kod, inga tester och inga beroenden ändras i

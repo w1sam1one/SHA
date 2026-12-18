@@ -128,10 +128,14 @@ PR:erna och att ägaren läser texterna i efterhand
   `OGRANSKAT (0029)`. Butikstexterna och
   integritetspolicyn lovar inget nytt förrän lagret är byggt och granskat.
   Från granskningen 2026-12-07
-  ([0028](decisions/0028-motet-och-kontrollkoden.md)), också efter G6:
-  - commitment vid NFC, med kryptoexpertens schema (fynd 2, fråga 57);
-  - brevlådorna räknas också från mötets hemlighet (fynd 5, fråga 59);
-  - kontrollkoden över hela koden (P2) (fynd 3, G26, fråga 58);
+  ([0028](decisions/0028-motet-och-kontrollkoden.md)):
+  - commitment vid NFC, med kryptoexpertens schema (fynd 2, fråga 57).
+    **Efter G6**, inte nu. Tills dess är en mellanhand vid NFC billigare
+    än i dag (0029, "NFC utan commitment");
+  - brevlådorna räknas ur mötets hemlighet (fynd 5, fråga 59), nu, enligt
+    0029;
+  - kontrollkoden över hela koden (P2) (fynd 3, G26, fråga 58), nu,
+    enligt 0029 och utan kryptoexpertens konstruktion;
   - texten under "Håll ihop telefonerna" säger att kameran är säkrast och
     att NFC kan avlyssnas på nära håll (0026, fynd 4), med ett test att
     "Min QR" alltid erbjuder kameran.
@@ -234,6 +238,8 @@ någon annan än ägaren (0003, 0004 §13):
   för den som slår på dem, och servern ser telefonens IP-adress dygnet
   runt. Kryptoexperten har svarat på frågorna 32–39 i `fragor.md`. Före
   det får ingen annan än ägaren notiser.
+- **NFC:** commitment är byggt (0028 punkt 2), eller NFC-möten ger ingen
+  mötesnyckel (0029, "NFC utan commitment").
 - **Två lås** (0027): kryptoexperten har godkänt 0025 del 1, 0027 och
   [0029](decisions/0029-motets-nyckel-som-den-byggs.md)
   (frågorna 54–55, 40–49 och 62–70), och F33 är byggt. Annars beror sekretessen

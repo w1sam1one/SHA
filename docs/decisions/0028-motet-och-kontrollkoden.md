@@ -2,8 +2,15 @@
 
 Status: **Accepted by owner, 2026-12-07.** Punkt 2 och 5 samma kväll,
 punkt 3 ((P2), G26) senare samma kväll (se "Ägarens beslut om punkt 3"
-sist). Inget av det byggs förrän kryptoexperten har svarat (G6), som 0025
-och 0027.
+sist). Inget av det skulle byggas förrän kryptoexperten hade svarat (G6),
+som 0025 och 0027.
+
+**Ändrat 2026-12-18 (ägarens beslut, "bygg nu"):** punkt 3 ((P2)) och
+punkt 5 (brevlådorna) byggs i den interna prototypen före G6, enligt
+[0029](0029-motets-nyckel-som-den-byggs.md), utan kryptoexpertens
+konstruktion. Punkt 2 (commitment vid NFC) väntar fortfarande på
+kryptoexperten. Tills den är byggd gör (P2) en mellanhand vid NFC billigare
+än i dag (0029, "NFC utan commitment").
 
 Skrivet 2026-12-07, efter ägarens svar samma kväll på den oberoende
 kryptogranskningen ([`docs/granskning/kryptogranskning-2026-12-07.md`](../granskning/kryptogranskning-2026-12-07.md)).

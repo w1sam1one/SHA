@@ -1,9 +1,16 @@
 # 0029 – Mötets nyckel som den byggs (F33)
 
-Status: **Accepted by owner, 2026-12-18, för den interna prototypen.**
-Byggs före kryptoexpertens granskning (G6), märkt `OGRANSKAT (0029)`.
-Ingen utdelning av appen till någon annan än ägaren förrän en
-kryptoexpert har granskat det här underlaget och koden.
+Status: **Ägaren beslutade 2026-12-18 att bygga nu, med AI-granskningens
+tre ändringar, för den interna prototypen.** Detaljerna nedan (hur koden
+vid mötet hålls ihop, etiketterna, vad som händer med gamla nycklar) är
+Claudes, följer AI-granskningen där den säger något, och är inte lästa av
+ägaren. Byggs före kryptoexpertens granskning (G6), märkt
+`OGRANSKAT (0029)`. Ingen utdelning av appen till någon annan än ägaren
+förrän en kryptoexpert har granskat det här underlaget och koden.
+
+**Nyckelhärledningen här får inte ändras utan ägarens beslut**
+(`CLAUDE.md`, "Aldrig" och beslut 7). Rättelser av fel i texten och
+förtydliganden som inte ändrar vad som räknas fram är undantagna.
 
 Bygger på [0025](0025-kvantresistens.md) del 1, [0027](0027-tva-las.md)
 och [0028](0028-motet-och-kontrollkoden.md), med tre ändringar ur
@@ -15,7 +22,7 @@ underlaget.
 
 ## Ägarens beslut
 
-Ägaren i projektets chatt, 2026-12-18 kl. 22:44, ordagrant. Raderna med
+Ägaren i projektets chatt, 2026-12-18 kl. 22:44 (svensk tid), ordagrant. Raderna med
 `>` framför är det ägaren svarade på:
 
 > > Bygga nu: appen blir kvantsäker snart. Nackdelen är att bara AI har
@@ -29,9 +36,26 @@ underlaget.
 >
 > ta hansyns till det också
 
-Det ändrar ägarens beslut 2026-12-03 ("Bygg inget av (2) förrän
-kryptoexperten godkänt") för den interna prototypen. Spärren mot
-utdelning står kvar.
+Spärren mot utdelning står kvar. Det här ändras i tidigare beslut, för
+den interna prototypen:
+
+- **2026-12-03, "Bygg inget av (2) förrän kryptoexperten godkänt"**:
+  byggs nu.
+- **2026-12-03, punkt 3, `shaid:3` med 179 tecken**: koden blir 147
+  tecken, eftersom adresseringsnyckeln tas bort.
+- **2026-12-03, "QR-koden görs om varje gång den visas"**: gäller
+  fortfarande en kod som ingen har använt. En kod som telefonen redan har
+  räknat med visas igen, tills den andra har skannat den (se "Mötets kod
+  på telefonen"). Skälet till ägarens krav, att den som har mött båda inte
+  ska kunna räkna fram nyckeln, uppfylls av att nyckeln kräver båda
+  hemligheterna.
+- **0028, (P2) "med kryptoexpertens konstruktion" och punkt 5 "efter
+  G6"**: byggs nu, med konstruktionen nedan.
+- **0026, hemligheten över NFC "väntar på kryptoexperten" (fråga 52)**:
+  NFC bär hemligheten nu (ägarens val (a) 2026-12-07). Se "NFC utan
+  commitment" nedan: det är en känd svaghet.
+- **0025 del 1, K1 "ingen nedgradering"** och 0028 "appen tittar i båda en
+  tid": se "Befintliga kontakter" nedan.
 
 De tre ändringarna (AI-granskningens fynd 3, 6 och 4):
 
@@ -51,39 +75,82 @@ just de här punkterna.
 
 ## Vad som byggs
 
+### Skrivsätt
+
+- Etiketter är ASCII-text utan avslutande nolla. `||` är
+  sammanfogning. Alla fält har fast längd.
+- "Byteordning" är lexikografisk ordning på byte utan tecken, som
+  `compareBytes` i `lib/crypto/src/key_agreement.dart`.
+- Slump kommer ur appens blandade slumpkälla
+  (`lib/crypto/src/entropy.dart`), utom noncen i paketet, som kommer ur
+  `Aes256Gcm` som i dag (`Random.secure`).
+
 ### Koden vid mötet: `shaid:3`
 
 ```
-shaid:3:<base64url utan "=" av 96 byte>
+shaid:3:<base64url utan "=" av 104 byte>
 
 I (32)  Olms identitetsnyckel
 O (32)  en engångsnyckel
-S (32)  mötets hemlighet, 32 slumpbyte ur appens blandade slumpkälla
+S (32)  mötets hemlighet, 32 slumpbyte
+R (8)   svarsmärket: åtta nollor, eller de första 8 byten av
+        SHA-256("SHA/v4/reply" || C_andra), se nedan
 ```
 
-- 136 tecken, lika lång som `shaid:2`. Adresseringsnyckeln finns inte
+- `C_X = I_X || O_X || S_X` (96 byte) är **koden**. `R` hör inte till
+  koden: det säger bara vilken kod den här koden är ett svar på.
+- 8 + 139 = 147 tecken. `shaid:2` är 136. Adresseringsnyckeln finns inte
   med.
 - **`S` är hemlig.** Den som ser koden ser hemligheten.
-- Samma text går över NFC (ägarens val (a) i 0026).
+- Samma text går över NFC (ägarens val (a) i 0026), alltid med `R` noll.
 
 ### Mötets kod på telefonen
 
-Varje telefon har högst en **aktuell kod** (`I`, `O`, `S`), sparad i
-valvet innan den visas.
+Problemet som reglerna löser: nyckeln räknas ur båda koderna, så varje
+telefon måste veta vilken av sina egna koder den andra har. Annars får de
+olika nycklar, och eftersom brevlådorna räknas ur samma nycklar kommer
+inga meddelanden fram.
 
-- En ny kod görs när det inte finns någon aktuell, när den aktuella är
-  äldre än 10 minuter, eller när den är förbrukad.
-- En kod är **förbrukad** när den både har visats (QR-koden har synts,
-  eller koden har gått över NFC) och har använts i en sparad kontakt.
-- "Min QR", skannern och NFC använder alla den aktuella koden. Den som
-  skannar först och visar sin kod sedan visar alltså samma kod som den
-  räknade med.
-- Engångsnyckeln och hemligheten till en kod som aldrig användes städas
-  som engångsnycklarna i dag (0004 §8).
+Telefonen sparar sina koder i valvet innan de visas. En kod är **ledig**
+tills telefonen har räknat med den, och sedan **bunden** till den kod den
+räknades ihop med.
+
+1. **Visa ("Min QR").** Finns en bunden kod där mötet inte är bekräftat
+   (se "Bekräftelsen") och bindningen är yngre än 10 minuter, visas den,
+   med `R` satt till märket för den andras kod. Annars görs en ny, ledig
+   kod, som visas med `R` noll. En ledig kod görs alltså om varje gång
+   den visas.
+2. **Skanna en kod med `R` noll.** Telefonen räknar ihop den med sin egen
+   senast visade lediga kod, om den visades för mindre än 10 minuter
+   sedan. Annars görs en ny egen kod. Den egna koden blir bunden.
+3. **Skanna en kod med `R` satt.** `R` ska vara märket för en av
+   telefonens egna koder från de senaste 10 minuterna, ledig eller bunden
+   till just den skannade koden. Då räknas de två ihop. Annars nekas
+   koden med texten att den hör till ett annat möte, och inget sparas.
+4. **En bunden kod används aldrig med en annan kod.** Den som skannar en
+   andra person får en ny egen kod.
+5. **NFC.** Båda koderna byts i samma beröring. Telefonen räknar ihop den
+   kod den skickade med den kod den fick.
+6. Egna koder äldre än 10 minuter som aldrig blev bundna räknas inte
+   längre med. Engångsnyckeln städas som i dag (0004 §8).
+
+Det ger, för två personer A och B:
+
+- **A visar, B skannar, B visar, A skannar** (det vanliga): B räknar ihop
+  A:s kod med en ny egen och visar den med märket för A:s kod. A hittar
+  sin kod på märket.
+- **Båda visar först och skannar sedan varandra:** var och en räknar ihop
+  den skannade koden med den den nyss visade.
+- **A visar, B:s kamera fungerar inte, A skannar B först:** A räknar ihop
+  B:s kod med den A visade, och visar sedan samma kod igen med märket. B
+  hittar sin kod på märket.
+- **B skannar A och sedan C innan A har skannat B:** B visar då koden för
+  C. A:s telefon nekar den, eftersom märket inte hör till någon av A:s
+  koder. De gör om.
 
 Två som skannar samma visade kod: den andra får samma `S`, men inte den
 andra telefonens hemlighet, och Olm ger bara en session per engångsnyckel
-(0004 §2). Den andra personens möte går inte igenom och görs om.
+(0004 §2).
 
 ### Kontrollkoden över hela koden ((P2) i 0028)
 
@@ -95,9 +162,24 @@ siffror   = verificationDigits(SHA-256("SHA/v4/verification-code" || låg || hö
 
 - `verificationDigits` är appens befintliga funktion (20 siffror, 0004
   §1).
-- Varje telefon räknar på sin aktuella kod och den kod den skannade.
-  Siffrorna är lika bara om båda telefonerna har samma två koder.
+- Varje telefon räknar på de två koder den har räknat ihop. Siffrorna är
+  lika bara om båda telefonerna har samma två koder.
 - Hemligheten ingår som en hash med egen etikett, så siffrorna kan visas.
+- En kod med samma `I` som telefonens egen nekas, som i dag.
+
+### Bekräftelsen
+
+Kontakten sparas när den som skannade har godtagit kontrollkoden, som i
+dag. Men telefonen kan inte veta om den andra har samma två koder förrän
+något kommer fram.
+
+- Ett möte är **bekräftat** när ett paket i version 4 från kontakten har
+  gått att öppna med mötets nyckel.
+- Till dess står det en rad under kontakten om att den andra också
+  behöver skanna, och att meddelanden kanske inte kommer fram än. Texten
+  bestäms när den byggs (beslut 5 i `CLAUDE.md`).
+- Appen skickar som i dag sin profil till en ny kontakt (0015), så
+  bekräftelsen kommer normalt av sig själv när båda har skannat.
 
 ### Nycklarna
 
@@ -112,20 +194,23 @@ nyckel(ändamål, riktning) = HKDF-SHA256(ikm, salt = tomt,
 riktning:  "L2H" från telefonen med det låga blocket, "H2L" åt andra hållet
 ```
 
-- "Låg" och "hög" är samma ordning som i kontrollkoden.
+- "Låg" och "hög" är samma ordning som i kontrollkoden: blocken jämförs,
+  och koden med det låga blocket är `C_låg`.
 - Det blir fyra nycklar: yttre lås åt vardera hållet och brevlådor åt
   vardera hållet. Den enas sändnyckel är den andras mottagningsnyckel.
 - Hos kontakten sparas `ikm`, `T` och vilken sida telefonen är, i samma
   valvpost som Olm-tillståndet (0005). Nycklarna räknas fram när de
   behövs.
-- Ses två kontakter igen och skannar varandra, ersätts `ikm` och `T`, och
-  de gamla raderas.
+- Ses två kontakter igen och skannar varandra, sparas de nya `ikm` och `T`
+  bredvid de gamla tills mötet är bekräftat. Då raderas de gamla (se
+  "Befintliga kontakter").
 
 ### Brevlådorna
 
 ```
 brevlåde-ID = HMAC-SHA256(mailbox-key för riktningen,
-                          "SHA/v4/mailbox" || dygn som 8 byte)[0..16]
+                          "SHA/v4/mailbox" || dygn)   de första 16 byten
+dygn        = dygnets nummer som 8 byte, mest signifikanta först
 ```
 
 Dygnet räknas som i dag (`WireFormat.epochOf`). För en kontakt med mötets
@@ -156,19 +241,28 @@ nyckel används adresseringsnyckeln inte alls.
   version 3, eller ett som inte går att öppna med det yttre låset, räknas
   som ett trasigt paket och visas inte (som "inte ett paket" i dag, 0004
   §10).
+- Brevlåde-ID:t i paketets huvud ska vara den brevlåda paketet hämtades
+  ur. Annars räknas paketet som trasigt.
 - Det som kommer ut ur det yttre låset går till Olm precis som i dag.
+  Dubbletter känns igen på Olm-paketet inuti, så ett paket som skickats om
+  med ny nonce räknas inte som nytt.
 
-### Befintliga kontakter (K1)
+### Befintliga kontakter (K1) och nya möten
 
 - En kontakt från `shaid:2` behåller version 3 och brevlådorna ur
   adresseringsnyckeln, och har raden "Saknar mötesnyckel. Skanna varandras
   QR-koder nästa gång ni ses." (ägarens text, 0027).
-- När en sådan kontakt skannas igen med `shaid:3`, och Olm-nyckeln är
-  densamma, visas den nya kontrollkoden. Godtas den sparas mötets nyckel,
-  och från då skickar och tar telefonen bara emot version 4 i de nya
-  brevlådorna. Det som låg kvar i de gamla brevlådorna hämtas inte.
-- Det som väntar i utkorgen skickas med det yttre låset, eftersom låset
-  läggs vid sändningen.
+- När en kontakt skannas igen med `shaid:3`, och Olm-nyckeln är densamma,
+  visas den nya kontrollkoden. Godtas den sparas mötets nya nyckel som
+  **obekräftad**, bredvid det kontakten hade förut (adresseringsnyckeln,
+  eller ett äldre mötes nyckel).
+- **Medan mötet är obekräftat** skickar telefonen med den nya nyckeln,
+  och hämtar och öppnar med både den nya och det gamla.
+- **När mötet är bekräftat** raderas det gamla, och telefonen tar bara
+  emot version 4 med den nya nyckeln (ingen nedgradering, 0025 del 1).
+- **Känd brist:** om bara den ena fullföljer mötet kommer den personens
+  meddelanden inte fram förrän den andra också har skannat. Raden under
+  kontakten säger det. Det som den andra skickar kommer fram som förut.
 - Appen läser bara `shaid:3`. En `shaid:2`-kod ger "Koden kommer från en
   äldre version av SHA. Be den andra uppdatera appen."
 
@@ -176,12 +270,14 @@ nyckel används adresseringsnyckeln inte alls.
 
 "Kopiera koden" kopierar en kod utan hemligheten, i formatet `shaid:2`
 (ägarens beslut 2026-12-03, punkt 4), och bara debug-bygget läser
-`shaid:2`. En kontakt som läggs till så får inget yttre lås.
+`shaid:2`. En kontakt som läggs till så får inget yttre lås. 0025 skrev
+"`shaid:3` utan hemligheten", men utan både hemlighet och adresseringsnyckel
+har en kontakt inga brevlådor, så det gamla formatet används.
 
 ## Vad som inte byggs nu
 
 - **Commitment vid NFC** (0028 punkt 2). Schemat ska väljas av
-  kryptoexperten. NFC bär `shaid:3` som det är.
+  kryptoexperten. NFC bär `shaid:3` som det är. Se "NFC utan commitment".
 - **Utfyllnad i det yttre lagret** (fråga 70).
 - **Mötets hemlighet i Olms rotnyckel** (fråga 64).
 - **Introducerade kontakter** (0020) är inte byggda. De har ingen
@@ -198,6 +294,21 @@ Tabellen i 0027 gäller, med två skillnader mot en nyckel per riktning:
 - Servern ser inte längre Olms offentliga nycklar, och brevlådorna går
   inte att räkna fram ur en nyckel som står i en QR-kod utan hemligheten.
 
+### NFC utan commitment
+
+Kontrollkoden över hela koden gör en mellanhand vid NFC **billigare** än
+i dag, så länge commitment saknas. I dag måste hon leta fram nyckelpar
+(ungefär 2^33 per sida, några dygn). Med hela koden i kontrollkoden kan
+hon i stället variera engångsnyckeln och hemligheten, och då räcker
+ungefär 2^33 vanliga hashar, sekunder på ett grafikkort (AI-granskningens
+svar på fråga 50). En sådan mellanhand har båda hemligheterna och sitter
+också mitt i Olm. Det kräver en förberedd enhet mellan telefonerna vid
+mötet. Vid QR finns inte svagheten, eftersom koderna visas en i taget.
+
+Tills commitment är byggt är NFC alltså svagare än kameran, och svagare
+än NFC är i dag. Appen säger redan att kameran är säkrast. Om NFC-möten
+ska få mötets nyckel före commitment är ägarens val: i dag gäller (a).
+
 Det som står kvar:
 
 - Den som har sett **båda** koderna, till exempel genom att filma båda
@@ -211,5 +322,7 @@ Det som står kvar:
 
 Frågorna 40–49, 54–55, 57–59 och 62–70 i
 [`fragor.md`](../granskning/fragor.md) gäller. Det här underlaget följer
-AI-granskningens svar på 41, 43, 58, 59, 62, 67, 68 och 69, och det är de
-svaren kryptoexperten ska pröva först.
+AI-granskningens svar på 41, 43, 58, 59 och 62, och dess egna följdfrågor
+67–69, som ingen har svarat på. Det är dem kryptoexperten ska pröva
+först. Svarsmärket `R` och reglerna för mötets kod finns inte i
+AI-granskningen: de är nya här och ska prövas de också.

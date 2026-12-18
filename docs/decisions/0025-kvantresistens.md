@@ -1,7 +1,8 @@
 # 0025 – Skydd mot framtida kvantdatorer (G23)
 
-Status: **Accepted by owner, 2026-12-03.** Del 1 byggs först när
-kryptoexperten har godkänt den och [0027](0027-tva-las.md) (G6).
+Status: **Accepted by owner, 2026-12-03.** Del 1 skulle byggas först när
+kryptoexperten hade godkänt den och [0027](0027-tva-las.md) (G6). Sedan
+2026-12-18 byggs den före G6, se nedan.
 
 **Ändrat 2026-12-07 ([0027](0027-tva-las.md), G25):** del 1 är inte
 längre ett extra lager utan **SHA:s huvudlås**, för alla kontakter som har
@@ -28,7 +29,7 @@ varning (2026-12-18)" sist. Kort: hotet är inte längre bara "en kvantdator
 senare" utan också en möjlig ny klassisk attack mot 256-bitars kurvor
 (inte bekräftad), appen
 erbjuder X25519MLKEM768 sedan Flutter 3.47.9 (T0 är uppfylld), och relayns
-reserv och certifikat blir P-384. Del 1 är oförändrad och fortfarande inte
+reserv och certifikat blir P-384. Del 1 ändras inte av NSA-avsnittet (men av 0029, ovan) och är ännu inte
 byggd.
 
 Skrivet 2026-12-03, efter ägarens beslut samma dag. Följer upp den öppna

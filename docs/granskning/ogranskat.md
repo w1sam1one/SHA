@@ -25,6 +25,10 @@ före punkterna nedan.
   huvudlås i 0027. Ingen människa har granskat sammansättningen: den
   följer AI-granskningen 2026-12-18
   ([`ai-kryptogranskning-2026-12-18.md`](ai-kryptogranskning-2026-12-18.md)).
+- **Byggt utan kryptoexpertens konstruktion:** kontrollkoden över hela
+  koden ((P2) i 0028) och svarsmärket i koden, som inte finns i något
+  tidigare underlag. NFC bär hemligheten utan commitment: en mellanhand
+  vid NFC är då billigare än före (P2) (0029, "NFC utan commitment").
 - **Granska, i den här ordningen:** frågorna 54–55 i `fragor.md` (låsen
   tillsammans, och det som fortfarande är asymmetriskt), sedan 40–49 och
   62–70 (hur låset är byggt), sedan 48 och 52 (NFC). Därefter punkterna
