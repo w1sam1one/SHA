@@ -9,8 +9,6 @@ import '../../ui/notice_quiet.dart';
 import '../../core/providers.dart';
 import '../../l10n/app_texts.dart';
 import '../lock/app_lock.dart';
-import '../onboarding/identity_controller.dart';
-import 'contact_code.dart';
 import 'met_contact.dart';
 import 'nfc_meeting.dart';
 
@@ -25,18 +23,20 @@ final nfcStateProvider = FutureProvider.autoDispose<NfcState>((ref) async {
   }
 });
 
-/// Makes a new code for one attempt: a new one-time key, saved before it is
-/// sent, as for a new QR display (0004 §1 and §8). A provider, so that a
-/// test can give codes without the native library.
+/// Makes a new code for one attempt: a new one-time key and a new secret,
+/// saved before it is sent, as for a new QR display (0029, rule 1). A
+/// provider, so that a test can give codes without the native library.
+///
+/// OGRANSKAT (0029): the same `shaid:3` text as the QR code, with the
+/// meeting's secret, goes over NFC (the owner's choice (a) in 0026),
+/// always as a first code. There is no commitment yet (0029, "NFC utan
+/// commitment"): that, or NFC turned off, is required before the app is
+/// handed out.
 final nfcCodeMakerProvider = Provider<Future<String> Function()>(
   (ref) => () async {
     final olm = ref.read(cryptoServiceProvider).olm;
     await olm.ensureAccount();
-    final bundle = await olm.publishBundle();
-    // The same public code as QR, nothing more (0026, decision 4): when
-    // shaid:3 (0025) is built, its secret must not go over NFC until the
-    // crypto expert has answered question 52.
-    return ContactCode.encode(bundle, ref.read(ownIdentityProvider));
+    return (await olm.showMeetingCode(fresh: true)).text;
   },
 );
 
@@ -181,7 +181,7 @@ class _NfcMeetScreenState extends ConsumerState<NfcMeetScreen> {
     // Closing already (Avbryt or back): nothing more, and no second pop.
     if (!mounted || _closing) return;
     switch (outcome) {
-      case NfcExchanged(:final code):
+      case NfcExchanged(:final code, :final sent):
         unawaited(
           SemanticsService.sendAnnouncement(
             View.of(context),
@@ -189,15 +189,23 @@ class _NfcMeetScreenState extends ConsumerState<NfcMeetScreen> {
             Directionality.of(context),
           ),
         );
-        final contact = await addMetContact(
+        final met = await addMetContact(
           context,
           ref,
           code,
           showError: (message) => _say(messenger, message),
+          sentText: sent,
         );
         if (!mounted || _closing) return;
         _close();
-        if (contact != null) _say(messenger, t.scanAdded(contact.name));
+        if (met != null) {
+          _say(
+            messenger,
+            met.isNew
+                ? t.scanAdded(met.contact.name)
+                : t.scanMetAgain(met.contact.name),
+          );
+        }
       case NfcStopped(reason: NfcStop.timeout):
         _say(messenger, t.nfcNotFound);
         _close();

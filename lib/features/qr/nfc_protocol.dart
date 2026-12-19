@@ -22,7 +22,7 @@ abstract final class NfcFrame {
   static const int version = 1;
 
   /// The longest code: a short APDU carries at most 255 bytes. Today's code
-  /// is 136 characters, and `shaid:3` in 0025 would be 179.
+  /// is `shaid:3`, 147 characters (0029).
   static const int maxCode = 250;
 
   static const int _claIso = 0x00;

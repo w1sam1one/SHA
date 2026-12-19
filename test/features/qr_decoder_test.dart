@@ -12,14 +12,16 @@ import 'package:qr_flutter/qr_flutter.dart';
 import 'package:sha/features/qr/my_qr_screen.dart';
 import 'package:sha/features/qr/qr_decoder.dart';
 
-/// A code of the same form and length as a real `shaid:2` code (136
-/// characters, ContactCode.encode).
+/// A code of the same form and length as a real `shaid:3` code (147
+/// characters, 0029), which is what "Min QR" draws.
 String _sampleCode() {
   final random = Random(7);
   final bytes = Uint8List.fromList(
-    List.generate(96, (_) => random.nextInt(256)),
+    List.generate(104, (_) => random.nextInt(256)),
   );
-  return 'shaid:2:${base64Url.encode(bytes).replaceAll('=', '')}';
+  final code = 'shaid:3:${base64Url.encode(bytes).replaceAll('=', '')}';
+  assert(code.length == 147);
+  return code;
 }
 
 /// The brightness of an RGBA image, as the Y plane of a camera frame with
@@ -131,6 +133,17 @@ void main() {
           List.generate(96, (_) => random.nextInt(256)),
         );
         final code = 'shaid:2:${base64Url.encode(bytes).replaceAll('=', '')}';
+        expect(decodeQr(_perfectFrame(code)), code, reason: 'code $i');
+      }
+    });
+
+    test('reads 100 random shaid:3 codes (147 characters, 0029)', () {
+      final random = Random(23);
+      for (var i = 0; i < 100; i++) {
+        final bytes = Uint8List.fromList(
+          List.generate(104, (_) => random.nextInt(256)),
+        );
+        final code = 'shaid:3:${base64Url.encode(bytes).replaceAll('=', '')}';
         expect(decodeQr(_perfectFrame(code)), code, reason: 'code $i');
       }
     });

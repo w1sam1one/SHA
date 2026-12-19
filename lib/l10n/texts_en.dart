@@ -363,9 +363,16 @@ final class EnTexts extends AppTexts {
   @override
   String get myQrIdentity => 'Your identity';
   @override
-  String get myQrNotSecret =>
-      'The code is not secret. It only holds public keys and can be shown '
-      'to the person you meet. Your secret keys never leave the phone.';
+  String get myQrKeepPrivate =>
+      'The code is secret and is only for this meeting. Show it only to '
+      'the person you meet, and let no one else see or photograph the '
+      'screen.';
+  @override
+  String get myQrReply =>
+      'This is your reply to the person you just scanned. Let that person '
+      'scan the code, and compare the verification code.';
+  @override
+  String get myQrNewCode => 'New code';
   @override
   String get myQrScanOther => 'Scan a contact\'s code';
   @override
@@ -432,6 +439,12 @@ final class EnTexts extends AppTexts {
   @override
   String scanAdded(String name) => '$name has been added.';
   @override
+  String scanMetAgain(String name) => 'The meeting with $name is saved.';
+  @override
+  String get scanNotThisMeeting =>
+      'The code does not belong to this meeting. Show your codes again and '
+      'scan each other once more.';
+  @override
   String get scanShowMyQr => 'Show my QR';
   @override
   String contactCodeProblem(ContactCodeProblem problem) => switch (problem) {
@@ -467,6 +480,14 @@ final class EnTexts extends AppTexts {
   String askToScanYou(String name) =>
       'Ask ${name.isEmpty ? 'the other person' : name} to scan your QR code '
       'too, otherwise you cannot write to each other.';
+  @override
+  String askToScanYouAgain(String name) =>
+      'Ask $name to scan your QR code too. The new key is used only when '
+      'both have scanned.';
+  @override
+  String meetAgainTitle(String name) => 'New meeting with $name';
+  @override
+  String get saveMeetingButton => 'Yes, save';
   @override
   String get codeMismatchButton => 'Does not match';
   @override

@@ -31,7 +31,9 @@ före punkterna nedan.
   `openFromRelay`, `closeOldLocks`) och i
   `lib/features/transport/transport.dart`, med flödena i
   `test/crypto/olm_meeting_lock_test.dart` och
-  `test/features/meeting_transport_test.dart`. Bakgrunden står i
+  `test/features/meeting_transport_test.dart`. Mötet i appen är
+  `lib/features/qr/met_contact.dart` och `my_qr_screen.dart`, med flödena
+  i `test/widget/meet_test.dart`. Bakgrunden står i
   [0025](../decisions/0025-kvantresistens.md), del 1, och rollen som
   huvudlås i 0027. Ingen människa har granskat sammansättningen: den
   följer AI-granskningen 2026-12-18

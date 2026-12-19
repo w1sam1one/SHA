@@ -268,7 +268,9 @@ abstract class AppTexts {
   String get myQrLetScan;
   String get myQrSemantics;
   String get myQrIdentity;
-  String get myQrNotSecret;
+  String get myQrKeepPrivate;
+  String get myQrReply;
+  String get myQrNewCode;
   String get myQrScanOther;
   String get myQrHidden;
   String get myQrUnlockToShow;
@@ -302,6 +304,8 @@ abstract class AppTexts {
   String scanAddressTaken(String name);
   String get scanInvalidKey;
   String scanAdded(String name);
+  String scanMetAgain(String name);
+  String get scanNotThisMeeting;
   String get scanShowMyQr;
   String contactCodeProblem(ContactCodeProblem problem);
   String get cameraDenied;
@@ -314,6 +318,9 @@ abstract class AppTexts {
   String get sharedCodeHeading;
   String sharedCodeCheck(String name);
   String askToScanYou(String name);
+  String askToScanYouAgain(String name);
+  String meetAgainTitle(String name);
+  String get saveMeetingButton;
   String get codeMismatchButton;
   String get addContactButton;
 

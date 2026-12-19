@@ -151,8 +151,11 @@ sealed class NfcOutcome {
 /// The exchange went all the way: the other phone's code, to be read and
 /// checked like a scanned one (same sheet, same check code).
 final class NfcExchanged extends NfcOutcome {
-  const NfcExchanged(this.code);
+  const NfcExchanged(this.code, {this.sent});
   final String code;
+
+  /// The code this phone sent in the same exchange (0029, rule 5).
+  final String? sent;
 }
 
 final class NfcStopped extends NfcOutcome {
@@ -211,9 +214,12 @@ final class NfcMeeting implements NfcListener {
     await platform.stop(this);
   }
 
-  Future<String> _make() {
+  /// The code this phone sends in the attempt that is on.
+  String? _sent;
+
+  Future<String> _make() async {
     _codesMade++;
-    return newCode();
+    return _sent = await newCode();
   }
 
   @override
@@ -226,7 +232,9 @@ final class NfcMeeting implements NfcListener {
     final peer = answer.peerCode;
     // The Kotlin side sends this answer and then turns NFC off itself
     // ("done"), so that the reader gets its ok first.
-    if (peer != null && !_done.isCompleted) _done.complete(NfcExchanged(peer));
+    if (peer != null && !_done.isCompleted) {
+      _done.complete(NfcExchanged(peer, sent: _sent));
+    }
     return answer;
   }
 
@@ -256,7 +264,7 @@ final class NfcMeeting implements NfcListener {
 
   Future<void> _finish(String peer) async {
     if (_done.isCompleted) return;
-    _done.complete(NfcExchanged(peer));
+    _done.complete(NfcExchanged(peer, sent: _sent));
     await platform.stop(this);
   }
 

@@ -51,20 +51,20 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
     final t = AppTexts.of(context);
     setState(() => _busy = true);
     try {
-      final contact = await addMetContact(
-        context,
-        ref,
-        raw,
-        showError: _showError,
-      );
-      if (contact == null) return;
+      final met = await addMetContact(context, ref, raw, showError: _showError);
+      if (met == null) return;
+      final contact = met.contact;
       if (!mounted) return;
       final messenger = ScaffoldMessenger.of(context);
       final screenReader = MediaQuery.accessibleNavigationOf(context);
       final navigator = Navigator.of(context)..pop();
       messenger.showSnackBar(
         SnackBar(
-          content: Text(t.scanAdded(contact.name)),
+          content: Text(
+            met.isNew
+                ? t.scanAdded(contact.name)
+                : t.scanMetAgain(contact.name),
+          ),
           duration: const Duration(seconds: 8),
           // A snackbar with an action would otherwise never time out. Keep
           // that only for screen-reader users, so they can reach the action.

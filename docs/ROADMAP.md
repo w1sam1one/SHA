@@ -150,7 +150,9 @@ PR:erna och att ägaren läser texterna i efterhand
   - [x] paket version 4 i transporten, bekräftelsen, och relayns gräns
     (65 740 byte). Kontakter får version 4 först när båda har skannat en
     `shaid:3`, och det går inte i appen förrän nästa steg;
-  - [ ] `shaid:3` och mötet i appen (Min QR, skannern, NFC);
+  - [x] `shaid:3` och mötet i appen (Min QR, skannern, NFC). Från och med
+    nu får nya kontakter mötets nyckel. `shaid:2` läses bara i
+    debug-bygget;
   - [ ] befintliga kontakter, raderna och texterna.
 - [ ] **F17 – Inställningar.** Kvar:
   - Notiser: beslutade 2026-12-03

@@ -7,6 +7,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 import '../../app/theme.dart';
 import '../../l10n/app_texts.dart';
 import '../../core/providers.dart';
+import '../../crypto/crypto.dart';
 import '../../ui/hash_format.dart';
 import '../../ui/notice_quiet.dart';
 import '../onboarding/identity_controller.dart';
@@ -17,10 +18,15 @@ import 'scan_screen.dart';
 
 /// Shows this device's identity as a QR code for someone to scan in person.
 ///
-/// Every time the screen opens it shows a new one-time key, which is saved
-/// before the code is drawn (0004 §1, §6 and §8). HomeShell makes a new
-/// screen each time the tab is chosen. The code is hidden until the phone's
-/// lock is given and "Håll in för att visa" is held ([QrReveal]).
+/// Every time the screen opens it shows a new code: a new one-time key and
+/// a new secret, saved before the code is drawn (0029, rule 1). If the
+/// phone has just scanned someone, the code is the reply to that person,
+/// with the check code of that meeting and "Ny kod" for anyone else.
+/// HomeShell makes a new screen each time the tab is chosen. The code is
+/// hidden until the phone's lock is given and "Håll in för att visa" is
+/// held ([QrReveal]).
+///
+/// OGRANSKAT (0029): the code holds the meeting's secret.
 class MyQrScreen extends ConsumerStatefulWidget {
   const MyQrScreen({super.key});
 
@@ -29,11 +35,18 @@ class MyQrScreen extends ConsumerStatefulWidget {
 }
 
 class _MyQrScreenState extends ConsumerState<MyQrScreen> {
-  late final Future<String> _code = _makeCode();
+  late Future<OlmShownMeetingCode> _code = _makeCode(fresh: false);
 
-  Future<String> _makeCode() async {
+  Future<OlmShownMeetingCode> _makeCode({required bool fresh}) async {
     final olm = ref.read(cryptoServiceProvider).olm;
     await olm.ensureAccount();
+    return olm.showMeetingCode(fresh: fresh);
+  }
+
+  /// "Kopiera koden" (debug only): a code without the secret, in the old
+  /// format (0029, "Debug-bygget"). Nothing secret on the clipboard.
+  Future<String> _publicCode() async {
+    final olm = ref.read(cryptoServiceProvider).olm;
     final bundle = await olm.publishBundle();
     return ContactCode.encode(bundle, ref.read(ownIdentityProvider));
   }
@@ -41,7 +54,7 @@ class _MyQrScreenState extends ConsumerState<MyQrScreen> {
   @override
   Widget build(BuildContext context) => NoticeQuiet(child: _page(context));
 
-  Widget _page(BuildContext context) => FutureBuilder<String>(
+  Widget _page(BuildContext context) => FutureBuilder<OlmShownMeetingCode>(
     future: _code,
     builder: (context, snapshot) => _build(
       context,
@@ -52,7 +65,13 @@ class _MyQrScreenState extends ConsumerState<MyQrScreen> {
     ),
   );
 
-  Widget _build(BuildContext context, String? code, String? error) {
+  Widget _build(
+    BuildContext context,
+    OlmShownMeetingCode? shown,
+    String? error,
+  ) {
+    final code = shown?.text;
+    final reply = shown != null && shown.isReply;
     final identity = ref.watch(ownIdentityProvider);
     final t = AppTexts.of(context);
     return Scaffold(
@@ -66,7 +85,8 @@ class _MyQrScreenState extends ConsumerState<MyQrScreen> {
               tooltip: 'Kopiera koden som text',
               icon: const Icon(Icons.copy_rounded),
               onPressed: () async {
-                await Clipboard.setData(ClipboardData(text: code));
+                final public = await _publicCode();
+                await Clipboard.setData(ClipboardData(text: public));
                 if (!context.mounted) return;
                 ScaffoldMessenger.of(
                   context,
@@ -96,6 +116,43 @@ class _MyQrScreenState extends ConsumerState<MyQrScreen> {
                 ),
                 const SizedBox(height: 18),
                 QrReveal(code: code, error: error),
+                if (reply) ...[
+                  const SizedBox(height: 16),
+                  Text(
+                    t.myQrReply,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 14, color: context.sha.text),
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    t.sharedCodeHeading,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 1,
+                      color: context.sha.textSecondary,
+                    ),
+                  ),
+                  for (final line in verificationCodeLines(
+                    shown.verificationCode ?? '',
+                  ))
+                    Text(
+                      line,
+                      style: const TextStyle(
+                        fontFamily: ShaFonts.mono,
+                        fontSize: 20,
+                        height: 28 / 20,
+                        fontWeight: FontWeight.w500,
+                        letterSpacing: 2,
+                      ),
+                    ),
+                  TextButton(
+                    onPressed: () => setState(() {
+                      _code = _makeCode(fresh: true);
+                    }),
+                    child: Text(t.myQrNewCode),
+                  ),
+                ],
                 const SizedBox(height: 18),
                 Text(
                   t.myQrIdentity,
@@ -131,7 +188,7 @@ class _MyQrScreenState extends ConsumerState<MyQrScreen> {
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
-                    t.myQrNotSecret,
+                    t.myQrKeepPrivate,
                     style: TextStyle(
                       fontSize: 13.5,
                       height: 20 / 13.5,

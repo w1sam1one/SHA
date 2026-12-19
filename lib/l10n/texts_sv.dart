@@ -361,10 +361,15 @@ final class SvTexts extends AppTexts {
   @override
   String get myQrIdentity => 'Din identitet';
   @override
-  String get myQrNotSecret =>
-      'Koden är inte hemlig. Den innehåller bara offentliga '
-      'nycklar och kan visas för den du träffar. Dina hemliga '
-      'nycklar lämnar aldrig telefonen.';
+  String get myQrKeepPrivate =>
+      'Koden är hemlig och gäller bara det här mötet. Visa den bara för '
+      'den du träffar, och låt ingen annan se eller fota skärmen.';
+  @override
+  String get myQrReply =>
+      'Det här är ditt svar till den du nyss skannade. Låt den personen '
+      'skanna koden, och jämför kontrollkoden.';
+  @override
+  String get myQrNewCode => 'Ny kod';
   @override
   String get myQrScanOther => 'Skanna en kontakts kod';
   @override
@@ -429,6 +434,12 @@ final class SvTexts extends AppTexts {
   @override
   String scanAdded(String name) => '$name är tillagd.';
   @override
+  String scanMetAgain(String name) => 'Mötet med $name är sparat.';
+  @override
+  String get scanNotThisMeeting =>
+      'Koden hör inte till det här mötet. Visa era koder igen och skanna '
+      'varandra på nytt.';
+  @override
   String get scanShowMyQr => 'Visa min QR';
   @override
   String contactCodeProblem(ContactCodeProblem problem) => switch (problem) {
@@ -464,6 +475,14 @@ final class SvTexts extends AppTexts {
   String askToScanYou(String name) =>
       'Be ${name.isEmpty ? 'den andra' : name} också skanna din QR-kod, '
       'annars kan ni inte skriva till varandra.';
+  @override
+  String askToScanYouAgain(String name) =>
+      'Be $name också skanna din QR-kod. Den nya nyckeln gäller först när '
+      'båda har skannat.';
+  @override
+  String meetAgainTitle(String name) => 'Nytt möte med $name';
+  @override
+  String get saveMeetingButton => 'Ja, spara';
   @override
   String get codeMismatchButton => 'Stämmer inte';
   @override

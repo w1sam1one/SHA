@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show Uint8List;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -11,25 +12,43 @@ import '../transport/transport.dart';
 import 'add_contact_sheet.dart';
 import 'contact_code.dart';
 
+/// Whether the old code without a secret (`shaid:2`) is read: only in the
+/// debug build (0029, "Debug-bygget"). A contact added so has no outer
+/// lock.
+final oldCodesProvider = Provider<bool>((ref) => kDebugMode);
+
+/// The contact from a meeting, and whether it is new or one that was
+/// already saved and is met again.
+typedef MetContact = ({Contact contact, bool isNew});
+
 /// A code from the meeting, scanned (QR) or exchanged over NFC (0026): read
 /// and checked the same way, and the same sheet with the check code before
-/// anything is saved. Returns the new contact, or null if the code was
+/// anything is saved. Returns the contact, or null if the code was
 /// refused, the sheet was cancelled or the screen is gone. What went wrong
-/// is told through [showError].
-Future<Contact?> addMetContact(
+/// is told through [showError]. [sentText] is the code this phone sent in
+/// the same NFC exchange (0029, rule 5).
+Future<MetContact?> addMetContact(
   BuildContext context,
   WidgetRef ref,
   String raw, {
   required void Function(String message) showError,
+  String? sentText,
 }) async {
   // Read before the first wait: the screen may be gone after it.
   final t = AppTexts.of(context);
   final crypto = ref.read(cryptoServiceProvider);
+  if (raw.trim().startsWith(ContactCode.meetingPrefix)) {
+    return _addMeeting(context, ref, raw, showError, sentText);
+  }
   final ScannedCode scanned;
   try {
     scanned = ContactCode.parse(raw);
   } on ContactCodeException catch (e) {
     showError(t.contactCodeProblem(e.problem));
+    return null;
+  }
+  if (!ref.read(oldCodesProvider)) {
+    showError(t.contactCodeProblem(ContactCodeProblem.olderVersion));
     return null;
   }
   final Uint8List ownOlmKey;
@@ -105,7 +124,87 @@ Future<Contact?> addMetContact(
     showError(t.describeError(e));
     return null;
   }
-  return contact;
+  return (contact: contact, isNew: true);
+}
+
+/// A meeting with `shaid:3` (0029): the code is paired with one of the
+/// phone's own, the check code over both whole codes is shown, and the
+/// contact and the meeting's key are saved when it is accepted. Whenever it
+/// is not accepted, the pairing is dropped. OGRANSKAT (0029).
+Future<MetContact?> _addMeeting(
+  BuildContext context,
+  WidgetRef ref,
+  String raw,
+  void Function(String message) showError,
+  String? sentText,
+) async {
+  final t = AppTexts.of(context);
+  final crypto = ref.read(cryptoServiceProvider);
+  final contacts = ref.read(contactsProvider.notifier);
+  final incognito = ref.read(incognitoKeyboardProvider);
+  final OlmPendingMeeting pending;
+  try {
+    await crypto.olm.ensureAccount();
+    pending = await crypto.olm.scanMeetingCode(raw, sentText: sentText);
+  } on OlmMeetingException catch (e) {
+    showError(switch (e.problem) {
+      OlmMeetingProblem.damaged => t.contactCodeProblem(
+        ContactCodeProblem.damaged,
+      ),
+      OlmMeetingProblem.ownCode => t.scanOwnCode,
+      OlmMeetingProblem.notThisMeeting => t.scanNotThisMeeting,
+    });
+    return null;
+  } catch (e) {
+    showError(t.describeError(e));
+    return null;
+  }
+  var accepted = false;
+  try {
+    final id = _hex(await crypto.sha256(pending.identityKey));
+    final existing = await contacts.byIdWhenReady(id);
+    if (!context.mounted) return null;
+    final answer = await showAddContactSheet(
+      context,
+      peer: PublicIdentity(pending.identityKey),
+      verificationCode: pending.verificationCode,
+      incognitoKeyboard: incognito,
+      knownName: existing?.name,
+      askToScan: !pending.peerHasOurCode,
+    );
+    if (answer == null) return null;
+    await crypto.olm.acceptMeeting(
+      pending,
+      name: existing == null ? answer.name : null,
+      metAt: answer.verifiedAt,
+    );
+    accepted = true;
+    await contacts.reload();
+    final contact = contacts.byId(id);
+    if (contact == null) return null;
+    return (contact: contact, isNew: existing == null);
+  } on OlmMeetingException catch (e) {
+    showError(
+      e.problem == OlmMeetingProblem.notThisMeeting
+          ? t.scanNotThisMeeting
+          : t.describeError(e),
+    );
+    return null;
+  } catch (e) {
+    // The call may have saved although it threw: what is saved is listed.
+    try {
+      await contacts.reload();
+    } catch (_) {}
+    showError(t.describeError(e));
+    return null;
+  } finally {
+    // Closed without a yes: nothing of the pairing is kept (0029).
+    if (!accepted) {
+      try {
+        await crypto.olm.cancelMeeting(pending);
+      } catch (_) {}
+    }
+  }
 }
 
 bool _sameKey(List<int> a, List<int> b) {

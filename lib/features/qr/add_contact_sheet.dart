@@ -15,6 +15,8 @@ Future<Contact?> showAddContactSheet(
   required PublicIdentity peer,
   required String verificationCode,
   bool incognitoKeyboard = true,
+  String? knownName,
+  bool askToScan = true,
 }) {
   return showModalBottomSheet<Contact>(
     context: context,
@@ -25,6 +27,8 @@ Future<Contact?> showAddContactSheet(
       peer: peer,
       code: verificationCode,
       incognitoKeyboard: incognitoKeyboard,
+      knownName: knownName,
+      askToScan: askToScan,
     ),
   );
 }
@@ -34,11 +38,21 @@ class _AddContactSheet extends StatefulWidget {
     required this.peer,
     required this.code,
     required this.incognitoKeyboard,
+    this.knownName,
+    this.askToScan = true,
   });
 
   final PublicIdentity peer;
   final String code;
   final bool incognitoKeyboard;
+
+  /// The name of a contact that is already saved and is met again (0029):
+  /// no name is asked for.
+  final String? knownName;
+
+  /// False when the other phone already has this phone's code (0029): the
+  /// user is not told to have it scanned.
+  final bool askToScan;
 
   @override
   State<_AddContactSheet> createState() => _AddContactSheetState();
@@ -61,7 +75,8 @@ class _AddContactSheetState extends State<_AddContactSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final name = _name.text.trim();
+    final known = widget.knownName;
+    final name = known ?? _name.text.trim();
     final t = AppTexts.of(context);
     return Padding(
       padding: EdgeInsets.fromLTRB(
@@ -96,7 +111,9 @@ class _AddContactSheetState extends State<_AddContactSheet> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      t.newContactTitle,
+                      known == null
+                          ? t.newContactTitle
+                          : t.meetAgainTitle(known),
                       style: const TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w700,
@@ -117,25 +134,26 @@ class _AddContactSheetState extends State<_AddContactSheet> {
             ],
           ),
           const SizedBox(height: 18),
-          TextField(
-            controller: _name,
-            autofocus: true,
-            maxLength: 64,
-            enableIMEPersonalizedLearning: !widget.incognitoKeyboard,
-            textCapitalization: TextCapitalization.words,
-            decoration: InputDecoration(
-              labelText: t.newContactName,
-              border: const OutlineInputBorder(),
-              // The theme outline is too faint (1.8:1) on the sheet.
-              enabledBorder: OutlineInputBorder(
-                borderSide: BorderSide(color: context.sha.fieldBorder),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderSide: BorderSide(color: context.sha.primary, width: 2),
+          if (known == null)
+            TextField(
+              controller: _name,
+              autofocus: true,
+              maxLength: 64,
+              enableIMEPersonalizedLearning: !widget.incognitoKeyboard,
+              textCapitalization: TextCapitalization.words,
+              decoration: InputDecoration(
+                labelText: t.newContactName,
+                border: const OutlineInputBorder(),
+                // The theme outline is too faint (1.8:1) on the sheet.
+                enabledBorder: OutlineInputBorder(
+                  borderSide: BorderSide(color: context.sha.fieldBorder),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderSide: BorderSide(color: context.sha.primary, width: 2),
+                ),
               ),
             ),
-          ),
-          const SizedBox(height: 18),
+          if (known == null) const SizedBox(height: 18),
           Container(
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
             decoration: BoxDecoration(
@@ -177,11 +195,13 @@ class _AddContactSheetState extends State<_AddContactSheet> {
               ],
             ),
           ),
-          const SizedBox(height: 12),
-          Text(
-            t.askToScanYou(name),
-            style: TextStyle(fontSize: 13.5, color: context.sha.text),
-          ),
+          if (widget.askToScan) ...[
+            const SizedBox(height: 12),
+            Text(
+              known == null ? t.askToScanYou(name) : t.askToScanYouAgain(known),
+              style: TextStyle(fontSize: 13.5, color: context.sha.text),
+            ),
+          ],
           const SizedBox(height: 20),
           Row(
             children: [
@@ -208,7 +228,9 @@ class _AddContactSheetState extends State<_AddContactSheet> {
                           ),
                         ),
                   icon: const Icon(Icons.check_rounded),
-                  label: Text(t.addContactButton),
+                  label: Text(
+                    known == null ? t.addContactButton : t.saveMeetingButton,
+                  ),
                 ),
               ),
             ],
