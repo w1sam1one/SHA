@@ -5,6 +5,15 @@ Loggen över paket och körningar, flyttad hit ur
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-12-19 – F33, steg 4: `shaid:3` och mötet i appen (0029, "Mötets kod
+  på telefonen", "Debug-bygget"). "Min QR" visar en kod med mötets
+  hemlighet, eller svaret till den man nyss skannade med kontrollkoden och
+  "Ny kod". Skannern och NFC räknar ihop koderna, visar kontrollkoden över
+  hela koden och sparar först efter ett ja. En kontakt som redan finns får
+  en egen ruta utan namnfält. `shaid:2` läses bara i debug-bygget, och
+  "Kopiera koden" kopierar en kod utan hemligheten. Texten "Koden är inte
+  hemlig" är bytt: koden är hemlig nu. NFC bär hemligheten utan commitment
+  (grind före utdelning). `OGRANSKAT (0029)`.
 - 2026-12-19 – F33, steg 3: paket version 4 i transporten (0029,
   "Paketet", "Bekräftelsen", "Befintliga kontakter"). Det yttre låset
   läggs vid varje sändning (`sealForRelay`), brevlådorna räknas ur mötets

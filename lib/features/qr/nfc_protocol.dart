@@ -2,8 +2,9 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 /// The thin frame around the contact code over NFC (0026, "Så skulle det
-/// fungera"). OGRANSKAT (0026): what is sent is the same public text as the
-/// QR code, and the check code is compared as for QR.
+/// fungera"). OGRANSKAT (0026, 0029): what is sent is the same text as the
+/// QR code, `shaid:3` with the meeting's secret, and the check code is
+/// compared as for QR.
 ///
 /// One phone reads (reader mode), the other answers as a card (HCE). Three
 /// commands (ISO 7816-4 APDUs), in this order:
@@ -12,8 +13,8 @@ import 'dart:typed_data';
 /// 2. `EXCHANGE` with the reader's code. The card answers with its own.
 /// 3. `DONE`. The card answers ok, and only then do both show the sheet.
 ///
-/// No cryptography: the bytes are the code text in ASCII, read by
-/// `ContactCode.parse` like a scanned code. The Kotlin side only carries
+/// No cryptography: the bytes are the code text in ASCII, read like a
+/// scanned code (`addMetContact`). The Kotlin side only carries
 /// bytes (`android/.../nfc/`).
 abstract final class NfcFrame {
   /// A proprietary AID (first nibble F, ISO 7816-5): "SHA", version 1.
@@ -22,7 +23,7 @@ abstract final class NfcFrame {
   static const int version = 1;
 
   /// The longest code: a short APDU carries at most 255 bytes. Today's code
-  /// is 136 characters, and `shaid:3` in 0025 would be 179.
+  /// is `shaid:3`, 147 characters (0029).
   static const int maxCode = 250;
 
   static const int _claIso = 0x00;

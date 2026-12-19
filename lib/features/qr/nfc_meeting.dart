@@ -151,8 +151,11 @@ sealed class NfcOutcome {
 /// The exchange went all the way: the other phone's code, to be read and
 /// checked like a scanned one (same sheet, same check code).
 final class NfcExchanged extends NfcOutcome {
-  const NfcExchanged(this.code);
+  const NfcExchanged(this.code, {this.sent});
   final String code;
+
+  /// The code this phone sent in the same exchange (0029, rule 5).
+  final String? sent;
 }
 
 final class NfcStopped extends NfcOutcome {
@@ -163,7 +166,8 @@ final class NfcStopped extends NfcOutcome {
 /// One meeting over NFC: on until an exchange has gone all the way, or until
 /// the Kotlin side stops it (60 s, background).
 ///
-/// OGRANSKAT (0026): a new code (a new one-time key) for each attempt. Once
+/// OGRANSKAT (0026): a new code (a new one-time key and a new secret,
+/// 0029) for each attempt. Once
 /// this phone's code has gone out in an attempt that did not finish, it is
 /// never sent again, so that an attempt a relay broke off does not help it
 /// choose its own keys (0026, "Reläattacker").
@@ -172,8 +176,8 @@ final class NfcMeeting implements NfcListener {
 
   final NfcPlatform platform;
 
-  /// Makes a new code: a new one-time key, saved before it is shown
-  /// (0004 §1 and §8), as for a new QR display.
+  /// Makes a new code: a new one-time key and a new secret, saved before
+  /// it is sent (0029, rule 1), as for a new QR display.
   final Future<String> Function() newCode;
 
   /// An attempt broke off after this phone's code went out: the page says
@@ -211,9 +215,12 @@ final class NfcMeeting implements NfcListener {
     await platform.stop(this);
   }
 
-  Future<String> _make() {
+  /// The code this phone sends in the attempt that is on.
+  String? _sent;
+
+  Future<String> _make() async {
     _codesMade++;
-    return newCode();
+    return _sent = await newCode();
   }
 
   @override
@@ -226,7 +233,9 @@ final class NfcMeeting implements NfcListener {
     final peer = answer.peerCode;
     // The Kotlin side sends this answer and then turns NFC off itself
     // ("done"), so that the reader gets its ok first.
-    if (peer != null && !_done.isCompleted) _done.complete(NfcExchanged(peer));
+    if (peer != null && !_done.isCompleted) {
+      _done.complete(NfcExchanged(peer, sent: _sent));
+    }
     return answer;
   }
 
@@ -256,7 +265,7 @@ final class NfcMeeting implements NfcListener {
 
   Future<void> _finish(String peer) async {
     if (_done.isCompleted) return;
-    _done.complete(NfcExchanged(peer));
+    _done.complete(NfcExchanged(peer, sent: _sent));
     await platform.stop(this);
   }
 

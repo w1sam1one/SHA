@@ -207,6 +207,10 @@ void main() {
         final outB = await rb;
         expect((outA as NfcExchanged).code, b.codes.single);
         expect((outB as NfcExchanged).code, a.codes.single);
+        // Each also says which of its own codes went out in the exchange
+        // (0029, rule 5).
+        expect(outA.sent, a.codes.single);
+        expect(outB.sent, b.codes.single);
         // The reader turns NFC off itself; the card's Kotlin side does it
         // after sending the answer to DONE.
         expect(a.platform.stops, 1);

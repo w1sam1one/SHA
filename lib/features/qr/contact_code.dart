@@ -41,6 +41,10 @@ abstract final class ContactCode {
   static const String scheme = 'shaid';
   static const int version = 2;
   static const int maxLength = 160;
+
+  /// How the code of a meeting starts (`shaid:3`, 0029). It is read by the
+  /// Olm service, not here: it holds the meeting's secret.
+  static const String meetingPrefix = '$scheme:3:';
   static const int _bytes = 3 * olmKeyLength;
   static const _damaged = ContactCodeProblem.damaged;
 
