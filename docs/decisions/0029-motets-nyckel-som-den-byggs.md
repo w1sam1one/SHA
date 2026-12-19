@@ -372,6 +372,12 @@ nyckel används adresseringsnyckeln inte alls.
     tas emot kan den som har knäckt Olms nycklar lägga in ett paket i
     version 3. Hon kan inte läsa något nytt: allt som skickas har det
     yttre låset. (Fråga 72.)
+  - Har den ena godtagit ett möte till, som den andra inte har, innan
+    hennes bekräftelse för det förra har gått, skickas bekräftelsen med
+    det nya mötets nyckel, som den andra inte kan öppna. Den andra står
+    då kvar som obekräftad och frågar en gång per dygn, tills den första
+    skriver ett vanligt meddelande eller de ses igen. (Hittat i
+    granskningen av steg 3, 2026-12-19.)
   - En server som slänger alla paket med den nya nyckeln håller kvar den
     andra på det gamla låset. Raden syns då hos den personen.
 - Appen läser bara `shaid:3`. En `shaid:2`-kod ger "Koden kommer från en

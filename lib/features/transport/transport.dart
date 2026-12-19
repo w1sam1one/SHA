@@ -1261,12 +1261,13 @@ class Transport {
       // downgrade, 0025).
       final fresh = await _freshContact(contact.id);
       if (fresh == null || !fresh.receivesV3) return broken();
-      // From the mailbox it names, and that is one of the contact's
-      // version 3 mailboxes, not one from a meeting's key.
+      // From the mailbox it names, and that is not one from a meeting's
+      // key. (Not "one of today's version 3 mailboxes": a packet fetched
+      // just before midnight and read after it would be lost.)
       final here = _hexOf(mailbox);
       if (_mailboxOf(packet) != here) return broken();
-      final own = await _messaging.inboxMailboxes(contact);
-      if (!own.any((m) => _hexOf(m) == here)) return broken();
+      final keyed = await _messaging.meetingInbox(contact);
+      if (keyed.any((m) => _hexOf(m.mailbox) == here)) return broken();
       if (fresh.meeting == OlmMeetingState.confirmed) {
         // The contact has not switched yet: confirm again.
         await _crypto.olm.contactUsedOldLock(identityKey);

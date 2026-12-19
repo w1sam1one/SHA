@@ -428,6 +428,39 @@ void main() {
     );
   });
 
+  test('in the fast mode, empty mailboxes asked for before one with '
+      'something in it count as fetched', () async {
+    final (alice, bob) = await twoOnAppClock();
+    await exchange(alice, bob);
+    await meet(alice, bob);
+    await alice.open();
+    await bob.open();
+    await alice.passTheHour();
+    await bob.passTheHour();
+    await alice.fetchAll();
+    await bob.fetchAll();
+    await bob.send('nytt lås');
+    await alice.fetchAll();
+    alice.transport.pause();
+    bob.transport.pause();
+    _passBoth(alice, bob, const Duration(days: 5));
+    await alice.container
+        .read(transportSettingsProvider.notifier)
+        .save(
+          TransportSettings(
+            server: alice.server,
+            interval: FetchInterval.direct,
+          ),
+        );
+    final last = (await alice.messaging.meetingInbox(alice.peer)).first.mailbox;
+    await alice.relay.drop(last, Uint8List.fromList([4, 1, 2, 3]));
+    await alice.open();
+    expect(alice.relay.manyAsks, hasLength(1));
+    expect(alice.relay.manyAsks.single.last.mailbox, last);
+    expect((await alice.olmPeer).receivesV3, isFalse);
+    alice.transport.pause();
+  });
+
   test('in the fast mode, mailboxes with nothing new count as fetched, '
       'and what the contact had before is closed', () async {
     final (alice, bob) = await twoOnAppClock();
