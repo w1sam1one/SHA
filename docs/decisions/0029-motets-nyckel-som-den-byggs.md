@@ -59,8 +59,8 @@ den interna prototypen:
   att mötet är bekräftat.
 - **0015, punkt 6 och (C2)**: ett paket skickas inom en timme efter
   varje godtaget möte, också till en kontakt som redan har profilen och
-  också av den som inte har någon profil (se "Bekräftelsen"). Tiden är
-  densamma som i (C2).
+  också av den som inte har någon profil (se "Bekräftelsen"). Paketet är
+  tomt och är inte profilen. Tiden är densamma som i (C2).
 - **0027, "Ingen egen text för halvvägs"**: ett möte som inte är
   bekräftat får en egen rad (se "Bekräftelsen"), eftersom en gemensam
   nyckel kräver att båda har skannat.
@@ -218,13 +218,16 @@ för en nyckel som den inte har sett fungera.
   gått att öppna med mötets nyckel.
 - **Bekräftelsepaketet.** Efter ett godtaget möte skickar telefonen ett
   paket med den nya nyckeln, vid en slumpad tid inom en timme medan appen
-  är öppen, som profilen i dag (0015 (C2)). Har användaren en profil är
-  det profilen, också till en kontakt som redan har fått den. Annars är
-  det ett Olm-meddelande utan innehåll, av en egen typ som inte visas,
-  utfyllt till den minsta storleken. Så länge telefonens eget möte är
-  obekräftat skickas paketet om en gång per dygn. En blockerad kontakt
-  får inget förrän blockeringen hävs. En profil som skickas som
-  bekräftelse räknas som levererad först när mötet är bekräftat.
+  är öppen, som profilen i dag (0015 (C2)). Det är alltid ett
+  Olm-meddelande utan innehåll, av en egen typ som inte visas och inte
+  sparas i historiken, utfyllt till den minsta storleken. Så länge
+  telefonens eget möte är obekräftat skickas paketet om en gång per
+  dygn. En blockerad kontakt får inget förrän blockeringen hävs.
+  Profilen skickas som i dag, för sig. (Ändrat 2026-12-19 när steget
+  byggdes: först stod det att profilen var bekräftelsepaketet för den
+  som har en. Då hade en profil behövt två regler för när den räknas
+  som levererad. Ett eget tomt paket är enklare och visar servern
+  detsamma: ett paket inom timmen efter mötet.)
 - **En kontakt som redan fanns:** tills mötet är bekräftat skickas allt
   annat som förut, med det kontakten hade innan (version 3, eller ett
   äldre mötes nyckel). Det gäller också en ändrad profil.

@@ -5,6 +5,16 @@ Loggen över paket och körningar, flyttad hit ur
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-12-19 – F33, steg 3: paket version 4 i transporten (0029,
+  "Paketet", "Bekräftelsen", "Befintliga kontakter"). Det yttre låset
+  läggs vid varje sändning (`sealForRelay`), brevlådorna räknas ur mötets
+  nyckel, bekräftelsepaketet går vid en slumpad tid inom timmen och igen
+  efter ett dygn, en ny kontakts paket ligger kvar tills mötet är
+  bekräftat, och det gamla (version 3) stängs 48 timmar efter att
+  kontakten har bytt och alla brevlådor har hämtats en gång till. Relayn
+  tar emot 65 740 byte. Ändrat i 0029: bekräftelsepaketet är alltid tomt,
+  aldrig profilen. Inget möte med `shaid:3` går att göra i appen än.
+  `OGRANSKAT (0029)`.
 - 2026-12-18 – F33, steg 2: mötets koder och nyckel i valvet (0029,
   "Mötets kod på telefonen"). `OlmService` har `showMeetingCode`,
   `scanMeetingCode`, `acceptMeeting` och `cancelMeeting`: lediga och bundna
