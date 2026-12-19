@@ -182,6 +182,113 @@ void main() {
     await bob.fetchAll();
     expect(bob.texts, isEmpty);
     expect((await bob.olmPeer).meeting, OlmMeetingState.unconfirmed);
+    // Counted as a broken packet, once.
+    await bob.fetchAll();
+    expect(
+      (await bob.crypto.olm.failureCounts(bob.peer.olm!.identityKey)).malformed,
+      1,
+    );
+  });
+
+  test('a version 3 packet in another mailbox than the one it names is a '
+      'broken packet', () async {
+    final (alice, bob) = await twoOnAppClock();
+    await exchange(alice, bob);
+    await alice.send('hej');
+    final packet = alice.relay.dropped.single;
+    final boxes = await bob.messaging.inboxMailboxes(bob.peer);
+    alice.relay.boxes.clear();
+    // Moved to yesterday's mailbox, which Bob also reads.
+    await bob.relay.drop(boxes[1], packet);
+    await bob.fetchAll();
+    expect(bob.texts, isEmpty);
+    expect(
+      (await bob.crypto.olm.failureCounts(bob.peer.olm!.identityKey)).malformed,
+      1,
+    );
+  });
+
+  test('a confirmation that is planned is not sent once the meeting is '
+      'confirmed', () async {
+    final (alice, bob) = await twoOnAppClock();
+    await meet(alice, bob);
+    await alice.open();
+    expect(alice.confirmTimers, hasLength(1));
+    await bob.send('hej');
+    await alice.fetchAll();
+    expect((await alice.olmPeer).meeting, OlmMeetingState.confirmed);
+    final before = alice.relay.dropped.length;
+    await alice.passTheHour();
+    expect(alice.relay.dropped, hasLength(before));
+    alice.transport.pause();
+  });
+
+  test('a confirmed phone that gets a version 3 packet confirms again, a '
+      'day after the last time', () async {
+    final (alice, bob) = await twoOnAppClock();
+    await exchange(alice, bob);
+    await meet(alice, bob);
+    await bob.open();
+    await bob.passTheHour();
+    await alice.fetchAll();
+    expect((await alice.olmPeer).meeting, OlmMeetingState.confirmed);
+    // Alice's confirmation is lost on the way.
+    await alice.open();
+    await alice.passTheHour();
+    alice.relay.boxes.clear();
+    expect((await alice.olmPeer).confirmationDue, isFalse);
+    // Bob has not seen her key work, so he still sends as before.
+    await bob.send('gammalt lås');
+    expect(bob.relay.dropped.last[0], 3);
+    await alice.fetchAll();
+    expect(alice.texts, ['gammalt lås']);
+    _passBoth(alice, bob, const Duration(hours: 24));
+    expect((await alice.olmPeer).confirmationDue, isTrue);
+    final before = alice.relay.dropped.length;
+    await alice.open();
+    await alice.passTheHour();
+    expect(alice.relay.dropped, hasLength(before + 1));
+    await bob.fetchAll();
+    expect((await bob.olmPeer).meeting, OlmMeetingState.confirmed);
+    alice.transport.pause();
+    bob.transport.pause();
+  });
+
+  test('what a contact had before is closed only when every mailbox has '
+      'been fetched once more, and not by confirmations alone', () async {
+    final (alice, bob) = await twoOnAppClock();
+    await exchange(alice, bob);
+    await meet(alice, bob);
+    await alice.open();
+    await bob.open();
+    await alice.passTheHour();
+    await bob.passTheHour();
+    await alice.fetchAll();
+    await bob.fetchAll();
+    alice.transport.pause();
+    bob.transport.pause();
+    // Only confirmations so far: nobody has been seen to switch.
+    _passBoth(alice, bob, const Duration(hours: 49));
+    await alice.fetchAll();
+    await alice.fetchAll();
+    expect((await alice.olmPeer).receivesV3, isTrue);
+    await bob.send('nytt lås');
+    await alice.fetchAll();
+    // Five days later every mailbox is a new one, never fetched.
+    _passBoth(alice, bob, const Duration(days: 5));
+    final c = alice.peer;
+    final meeting = await alice.messaging.meetingInbox(c);
+    final old = await alice.messaging.inboxMailboxes(c);
+    for (final m in meeting) {
+      await alice.transport.fetch(c, m.mailbox);
+    }
+    expect((await alice.olmPeer).receivesV3, isTrue);
+    for (final m in old.skip(1)) {
+      await alice.transport.fetch(c, m);
+    }
+    expect((await alice.olmPeer).receivesV3, isTrue);
+    await alice.transport.fetch(c, old.first);
+    expect((await alice.olmPeer).receivesV3, isFalse);
   });
 
   test('a message written before midnight and sent after it opens', () async {
