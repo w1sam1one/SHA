@@ -398,6 +398,65 @@ void main() {
     );
   });
 
+  test('the newest meeting is the one accepted last, also when the clock '
+      'has been set back', () async {
+    final clock = _Clock();
+    final alice = await _person(clock);
+    final bob = await _person(clock);
+    await _meet(alice, bob, aName: 'Alice', bName: 'Bob');
+    await _open(alice, bob, (await _send(bob, alice, '1', clock)).$1!, clock);
+    await _open(bob, alice, (await _send(alice, bob, '2', clock)).$1!, clock);
+    final oldBox = (await _send(bob, alice, '3', clock)).$1!.sublist(1, 17);
+    clock.pass(const Duration(days: -1));
+    await _meet(alice, bob);
+    final (c1, _) = await _send(bob, alice, '', clock, confirmation: true);
+    await _open(alice, bob, c1!, clock);
+    final (c2, _) = await _send(alice, bob, '', clock, confirmation: true);
+    await _open(bob, alice, c2!, clock);
+    final (fresh, _) = await _send(bob, alice, '4', clock);
+    expect(fresh!.sublist(1, 17), c1.sublist(1, 17));
+    expect(fresh.sublist(1, 17), isNot(oldBox));
+    final (text, opened) = await _open(alice, bob, fresh, clock);
+    expect(text, '4');
+    expect(opened!.newest, isTrue);
+  });
+
+  test('a packet locked with a meeting that is replaced before the server '
+      'has answered is not counted as sent', () async {
+    final clock = _Clock();
+    final alice = await _person(clock);
+    final bob = await _person(clock);
+    await _halfMeet(alice, bob, aName: 'Alice');
+    final out = await bob.olm.encrypt(alice.key, jsonEncode({'m': 'ett'}));
+    final lost = (await bob.olm.sealForRelay(out, now: clock.now))!;
+    // Before the answer: a new meeting, with another key.
+    clock.pass(const Duration(minutes: 11));
+    final late = await bob.olm.showMeetingCode();
+    await alice.olm.acceptMeeting(
+      await alice.olm.scanMeetingCode(late.text),
+      name: 'Bob',
+      metAt: _met,
+    );
+    final reply = await alice.olm.showMeetingCode();
+    await bob.olm.acceptMeeting(
+      await bob.olm.scanMeetingCode(reply.text),
+      metAt: _met,
+    );
+    await bob.olm.markSent(out.id, keep: true);
+    expect((await _open(alice, bob, lost, clock)).$1, isNull);
+    // Still to be sent, and not history yet.
+    final again = (await bob.olm.outbox()).single;
+    expect(again.id, out.id);
+    expect(await bob.olm.history(), isEmpty);
+    final packet = (await bob.olm.sealForRelay(again, now: clock.now))!;
+    await bob.olm.markSent(again.id, keep: true);
+    expect((await _open(alice, bob, packet, clock)).$1, 'ett');
+    expect(await bob.olm.history(), hasLength(1));
+    // Held until the meeting is confirmed.
+    expect(await bob.olm.outbox(), isEmpty);
+    expect(_savedOutbox(bob), hasLength(1));
+  });
+
   test('a packet opened with an older key than the newest confirmed asks '
       'for the confirmation again', () async {
     final clock = _Clock();

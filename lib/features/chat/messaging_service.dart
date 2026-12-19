@@ -161,10 +161,17 @@ class MessagingService {
 
   /// The packet that confirms a meeting (0029, "Bekräftelsen"), saved in
   /// the outbox. OGRANSKAT (0029).
-  Future<OlmOutgoing> sendConfirmation(Contact contact) async {
+  Future<OlmOutgoing> sendConfirmation(
+    Contact contact, {
+    required bool asks,
+  }) async {
     final olm = contact.olm;
     if (olm == null) throw const CryptoException('Contact has no session');
-    final payload = ConfirmationPayload(id: newId(), sentAt: _clock());
+    final payload = ConfirmationPayload(
+      id: newId(),
+      sentAt: _clock(),
+      asks: asks,
+    );
     return _crypto.olm.encrypt(
       olm.identityKey,
       payload.encode(),
@@ -174,6 +181,10 @@ class MessagingService {
 
   /// True for the text of a confirmation packet: never shown, never kept.
   bool isConfirmation(String text) => ConfirmationPayload.decode(text) != null;
+
+  /// True for a confirmation packet whose sender has not seen ours.
+  bool asksForConfirmation(String text) =>
+      ConfirmationPayload.decode(text)?.asks ?? false;
 
   /// The profile in an Olm message's text; null if it is not one. A
   /// profile is never shown as a message and never kept in the history.
@@ -244,7 +255,11 @@ class MessagingService {
   Future<List<Uint8List>> inboxMailboxes(Contact contact) async {
     // A contact met with `shaid:3` has no addressing key (0029): all its
     // mailboxes come from the meeting's key ([meetingInbox]).
-    if (contact.olm?.addressingKey == null) return const [];
+    // After version 3 is closed for a contact they are not asked for.
+    final olm = contact.olm;
+    if (olm != null && (olm.addressingKey == null || !olm.receivesV3)) {
+      return const [];
+    }
     final keys = await _keysFor(contact);
     final today = WireFormat.epochOf(_clock());
     return [
@@ -272,6 +287,12 @@ class MessagingService {
   }
 
   Future<ConversationKeys> _keysFor(Contact contact) async {
+    // No addressing key (0029): there are no version 3 mailboxes, and the
+    // identity key must never stand in for one.
+    final olm = contact.olm;
+    if (olm != null && olm.addressingKey == null) {
+      throw const CryptoException('Contact has no version 3 mailboxes');
+    }
     final cached = _keys[contact.id];
     if (cached != null) return cached;
     final pending = _crypto.conversationKeys(contact.identity);

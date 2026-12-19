@@ -226,8 +226,19 @@ för en nyckel som den inte har sett fungera.
   Profilen skickas som i dag, för sig. (Ändrat 2026-12-19 när steget
   byggdes: först stod det att profilen var bekräftelsepaketet för den
   som har en. Då hade en profil behövt två regler för när den räknas
-  som levererad. Ett eget tomt paket är enklare och visar servern
-  detsamma: ett paket inom timmen efter mötet.)
+  som levererad. Ett eget tomt paket är enklare och lika stort för
+  alla. Den som har en profil skickar alltså två paket inom timmen till
+  en ny kontakt: det tomma och profilen.)
+- **Paketet är skyldigt efter varje godtaget möte**, också när
+  telefonens eget möte hinner bli bekräftat innan paketet har gått.
+  Annars blir den andra telefonen aldrig bekräftad om ingen skriver.
+- **Fråga och svar.** Paketet säger, innanför Olm, om avsändarens eget
+  möte var obekräftat när det skrevs. Då har avsändaren inte sett vårt
+  paket, och telefonen skickar sitt en gång till, högst en gång per
+  dygn. Ett paket från en telefon vars möte är bekräftat besvaras inte,
+  så två bekräftade telefoner skickar inget mer till varandra. (Tillagt
+  2026-12-19 efter granskningen av steget: utan det blev en telefon vars
+  bekräftelse kom bort stående som obekräftad tills den andra skrev.)
 - **En kontakt som redan fanns:** tills mötet är bekräftat skickas allt
   annat som förut, med det kontakten hade innan (version 3, eller ett
   äldre mötes nyckel). Det gäller också en ändrad profil.
@@ -351,7 +362,10 @@ nyckel används adresseringsnyckeln inte alls.
   en profil eller en tom bekräftelse (en obekräftad telefon skickar allt
   sådant med det gamla). Sedan väntar den 48 timmar, så länge sparar
   servern ett paket, hämtar de gamla brevlådorna en sista gång och raderar
-  det gamla. Därefter gäller bara version 4 med den nya nyckeln (ingen
+  det gamla. I läget "Direkt" räknas en brevlåda som hämtad också när
+  servern inte hade något nytt i den, men bara om den stod före den
+  sista brevlådan i svaret eller svaret var tomt (ett för långt svar
+  slutar mitt i). Därefter gäller bara version 4 med den nya nyckeln (ingen
   nedgradering, 0025 del 1).
 - **Kända brister:**
   - Skriver den andra aldrig något, ligger det gamla kvar. Så länge det

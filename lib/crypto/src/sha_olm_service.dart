@@ -516,9 +516,11 @@ final class ShaOlmService implements OlmService {
           ..again = true;
       }
     }
+    // A confirmation packet is owed after every accepted meeting, also if
+    // the contact's own arrives first (0029, "Bekräftelsen").
     next.contact(peerKey)
       ..confirmSent = null
-      ..confirmAgain = false;
+      ..confirmAgain = true;
     // A new meeting replaces one that was not confirmed (0029).
     next.contact(peerKey).meetings
       ..removeWhere((m) => !m.confirmed)
@@ -1110,7 +1112,15 @@ final class ShaOlmService implements OlmService {
     var state = await _load();
     if (state == null) return;
     final sent = state.outbox.where((o) => o.id == id).firstOrNull;
+    final sealed = _sealedWith.remove(id);
     if (sent == null) return;
+    // Sealed with a meeting that a new one has replaced since: the contact
+    // cannot open it, so it stays in the outbox and goes again.
+    if (sealed != null &&
+        !(state.contacts[sent.peer]?.meetings.any((m) => m.code == sealed) ??
+            false)) {
+      return;
+    }
     // A message from [encryptAll] has no text to keep. One that is sent
     // again after a new meeting was kept the first time.
     if (keep && sent.entry == null && !sent.again) {
@@ -1176,6 +1186,11 @@ final class ShaOlmService implements OlmService {
 
   // ---- Sending and receiving with the meeting's key (0029). ----
 
+  /// Which meeting (its own code) each outbox entry was last sealed with,
+  /// in memory: [markSent] must not count a packet as sent with a meeting
+  /// that was replaced between the sealing and the answer.
+  final Map<String, String> _sealedWith = {};
+
   MeetingSecret _secretOf(_Meeting m) => MeetingSecret(
     ikm: base64.decode(m.ikm),
     transcript: base64.decode(m.transcript),
@@ -1185,17 +1200,11 @@ final class ShaOlmService implements OlmService {
   static _Meeting? _unconfirmed(_Contact c) =>
       c.meetings.where((m) => !m.confirmed).lastOrNull;
 
-  /// The confirmed meeting that was confirmed last.
-  static _Meeting? _newestConfirmed(_Contact c) {
-    _Meeting? newest;
-    for (final m in c.meetings) {
-      if (m.confirmed &&
-          (newest == null || m.confirmedAt! >= newest.confirmedAt!)) {
-        newest = m;
-      }
-    }
-    return newest;
-  }
+  /// The confirmed meeting that was accepted last. The list is in the
+  /// order the meetings were accepted, and at most the last one is
+  /// unconfirmed, so the clock is not asked.
+  static _Meeting? _newestConfirmed(_Contact c) =>
+      c.meetings.where((m) => m.confirmed).lastOrNull;
 
   static bool _v3Open(_Contact c) =>
       c.profile?.addressingKey != null && !c.v3Closed;
@@ -1249,6 +1258,7 @@ final class ShaOlmService implements OlmService {
         if (saved == null || contact == null) return null;
         final meeting = _sendMeeting(contact, confirm: saved.confirm);
         if (meeting == null) return null;
+        _sealedWith[saved.id] = meeting.code;
         final secret = _secretOf(meeting);
         final keys = await _meeting.keys(secret);
         try {
@@ -2301,6 +2311,7 @@ final class ShaOlmService implements OlmService {
           ? OlmMeetingState.confirmed
           : OlmMeetingState.unconfirmed,
       receivesV3: _v3Open(c),
+      awaitsConfirmation: _unconfirmed(c) != null,
       confirmationDue:
           (_unconfirmed(c) != null || c.confirmAgain) &&
           (c.confirmSent == null ||

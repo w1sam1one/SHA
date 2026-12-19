@@ -50,6 +50,7 @@ final class OlmContact {
     required this.metAt,
     this.meeting = OlmMeetingState.none,
     this.receivesV3 = true,
+    this.awaitsConfirmation = false,
     this.confirmationDue = false,
   });
 
@@ -76,10 +77,14 @@ final class OlmContact {
   /// kontakter").
   final bool receivesV3;
 
+  /// True while the newest meeting with the contact is not confirmed: no
+  /// packet from the contact has opened with its key yet.
+  final bool awaitsConfirmation;
+
   /// True when a confirmation packet should be sent to the contact (0029,
-  /// "Bekräftelsen"): after an accepted meeting, once a day while the
-  /// meeting is unconfirmed, and when the contact still sends with what it
-  /// had before.
+  /// "Bekräftelsen"): once after every accepted meeting, once a day while
+  /// the meeting is unconfirmed, and when the contact still sends with
+  /// what it had before or asks for it.
   final bool confirmationDue;
 }
 
@@ -520,8 +525,9 @@ abstract interface class OlmService {
   Future<void> contactHasSwitched(List<int> peer);
 
   /// A packet came with what the contact had before (version 3, or an
-  /// older meeting's key) although a newer meeting is confirmed here: the
-  /// confirmation packet is due again.
+  /// older meeting's key) although a newer meeting is confirmed here, or
+  /// the contact's confirmation packet says it has not seen ours: the
+  /// confirmation packet is due again (at most once a day).
   Future<void> contactUsedOldLock(List<int> peer);
 
   /// Erases what the contact had before the newest confirmed meeting, if

@@ -931,9 +931,26 @@ class Transport {
       if ((await _blocked()).contains(contact.id)) continue;
       // 0029: the outer lock is laid now, with today's mailbox and a new
       // nonce, for a contact that is sent to with the meeting's key.
-      final packet =
-          await _crypto.olm.sealForRelay(out, now: _now()) ??
-          PacketV3.wrap(await _messaging.outgoingMailbox(contact), out.packet);
+      final sealed = await _crypto.olm.sealForRelay(out, now: _now());
+      final Uint8List packet;
+      if (sealed != null) {
+        packet = sealed;
+      } else {
+        // Version 3 only for a contact that has it and has no confirmed
+        // meeting (no downgrade, 0025). Anything else is left unsent: the
+        // packet or the contact is gone, or the state changed just now.
+        final fresh = await _freshContact(contact.id);
+        if (fresh == null ||
+            fresh.addressingKey == null ||
+            !fresh.receivesV3 ||
+            fresh.meeting == OlmMeetingState.confirmed) {
+          continue;
+        }
+        packet = PacketV3.wrap(
+          await _messaging.outgoingMailbox(contact),
+          out.packet,
+        );
+      }
       // Last, with nothing awaited between this and the request (review of
       // #107). "Radera alla chattar" emptied the outbox while this was
       // sending: the rest of what was read from it is not sent (F17, G15).
@@ -1123,7 +1140,7 @@ class Transport {
       _quietly(_planConfirmations());
       return;
     }
-    await _messaging.sendConfirmation(contact);
+    await _messaging.sendConfirmation(contact, asks: fresh.awaitsConfirmation);
     if (_running) sendSoon();
   }
 
@@ -1244,7 +1261,12 @@ class Transport {
       // downgrade, 0025).
       final fresh = await _freshContact(contact.id);
       if (fresh == null || !fresh.receivesV3) return broken();
-      if (_mailboxOf(packet) != _hexOf(mailbox)) return broken();
+      // From the mailbox it names, and that is one of the contact's
+      // version 3 mailboxes, not one from a meeting's key.
+      final here = _hexOf(mailbox);
+      if (_mailboxOf(packet) != here) return broken();
+      final own = await _messaging.inboxMailboxes(contact);
+      if (!own.any((m) => _hexOf(m) == here)) return broken();
       if (fresh.meeting == OlmMeetingState.confirmed) {
         // The contact has not switched yet: confirm again.
         await _crypto.olm.contactUsedOldLock(identityKey);
@@ -1265,6 +1287,12 @@ class Transport {
           !_messaging.isConfirmation(message.text) &&
           _messaging.profileIn(message.text) == null) {
         await _crypto.olm.contactHasSwitched(identityKey);
+      }
+      // The contact's meeting was not confirmed when it wrote this: our
+      // confirmation has not reached it, so it is due again.
+      if (opened != null && _messaging.asksForConfirmation(message.text)) {
+        await _crypto.olm.contactUsedOldLock(identityKey);
+        _quietly(_planConfirmations());
       }
       await _addIncoming(contact.id, message);
     } else if (result.failure != OlmReceiveFailure.duplicate &&
@@ -1500,19 +1528,29 @@ class Transport {
     _fastInstance = (server: server, instance: got.instance);
     final blocked = await _blocked();
     final boxes = {for (final box in got.boxes) _hexOf(box.mailbox): box};
+    // A mailbox that is not in the answer had nothing new, if it was asked
+    // for before the last one that is: the server answers in the order
+    // asked, and an answer that is too long stops there (relay/fetch.go).
+    // After the last one it is not known, unless the answer is empty.
+    final lastGot = got.boxes.isEmpty
+        ? asks.length
+        : asks.lastIndexWhere((a) => boxes.containsKey(_hexOf(a.mailbox)));
     // Read in the order asked, oldest first, whatever order the server
     // answered in.
-    for (final ask in asks) {
+    for (final (i, ask) in asks.indexed) {
       final key = _hexOf(ask.mailbox);
       final box = boxes[key];
       final contact = owners[key];
       final olm = contact?.olm;
       // Blocked while the call was on its way: nothing is read (as
       // [fetch]).
-      if (box == null ||
-          contact == null ||
-          olm == null ||
-          blocked.contains(contact.id)) {
+      if (contact == null || olm == null || blocked.contains(contact.id)) {
+        continue;
+      }
+      if (box == null) {
+        // Empty counts as fetched too, for the closing of what a contact
+        // had before (0029).
+        if (i < lastGot) await _boxFetched(contact, key, started);
         continue;
       }
       await _readBox(contact, olm.identityKey, key, box.packets, box.cursor);

@@ -13,7 +13,12 @@ Nyast först. En rad per paket eller körning som ändrar något.
   bekräftat, och det gamla (version 3) stängs 48 timmar efter att
   kontakten har bytt och alla brevlådor har hämtats en gång till. Relayn
   tar emot 65 740 byte. Ändrat i 0029: bekräftelsepaketet är alltid tomt,
-  aldrig profilen. Inget möte med `shaid:3` går att göra i appen än.
+  aldrig profilen, är skyldigt efter varje möte, och säger om avsändaren
+  själv är obekräftad (då svarar den andra, högst en gång per dygn).
+  Granskningen hittade två allvarliga fel som är rättade: i "Direkt"
+  stängdes det gamla aldrig, och en telefon som redan var bekräftad
+  skickade aldrig sitt paket. Inget möte med `shaid:3` går att göra i
+  appen än.
   `OGRANSKAT (0029)`.
 - 2026-12-18 – F33, steg 2: mötets koder och nyckel i valvet (0029,
   "Mötets kod på telefonen"). `OlmService` har `showMeetingCode`,
