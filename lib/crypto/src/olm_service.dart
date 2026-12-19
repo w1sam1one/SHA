@@ -48,6 +48,7 @@ final class OlmContact {
     required this.addressingKey,
     required this.name,
     required this.metAt,
+    this.meeting = OlmMeetingState.none,
   });
 
   /// SHA-256 (hex) of the Olm identity key (0004 §1).
@@ -56,12 +57,99 @@ final class OlmContact {
   /// The contact's Olm identity key (Curve25519).
   final Uint8List identityKey;
 
-  /// The contact's static X25519 key for mailbox IDs (0004 §3 (A)).
-  final Uint8List addressingKey;
+  /// The contact's static X25519 key for mailbox IDs (0004 §3 (A)). Null
+  /// for a contact met with `shaid:3` (0029): its mailboxes come from the
+  /// meeting's key.
+  final Uint8List? addressingKey;
   final String name;
 
   /// When the two people met and compared the verification code (UTC).
   final DateTime metAt;
+
+  /// Whether the contact has a key from a meeting (0029).
+  final OlmMeetingState meeting;
+}
+
+/// The key from the meeting for one contact (0029, "Bekräftelsen").
+enum OlmMeetingState {
+  /// A contact from before the meeting's key (`shaid:2`).
+  none,
+
+  /// A meeting is saved, but no packet has opened with its key yet, and
+  /// there is no older confirmed meeting.
+  unconfirmed,
+
+  /// A packet from the contact has opened with a meeting's key.
+  confirmed,
+}
+
+/// The code to show at a meeting (0029, "Mötets kod på telefonen").
+final class OlmShownMeetingCode {
+  OlmShownMeetingCode({
+    required this.text,
+    required this.isReply,
+    this.verificationCode,
+  });
+
+  /// `shaid:3:…`. Holds the meeting's secret: never logged.
+  final String text;
+
+  /// True when this is the answer to the code that was just scanned (rule
+  /// 1): the screen says so, shows [verificationCode] and offers a new code.
+  final bool isReply;
+
+  /// The 20 digits of that meeting, when [isReply].
+  final String? verificationCode;
+}
+
+/// A scanned code that has been paired with one of the phone's own, and
+/// waits for the user to accept the verification code. Nothing is saved
+/// for it until [OlmService.acceptMeeting].
+final class OlmPendingMeeting {
+  OlmPendingMeeting({
+    required this.id,
+    required this.identityKey,
+    required this.verificationCode,
+    required this.peerHasOurCode,
+    required this.knownContact,
+  });
+
+  final String id;
+
+  /// The other person's Olm identity key.
+  final Uint8List identityKey;
+
+  /// The 20 digits over both whole codes ((P2), 0028).
+  final String verificationCode;
+
+  /// True when the other phone already has this phone's code: the scanned
+  /// code carried a reply mark, or the codes were exchanged over NFC.
+  final bool peerHasOurCode;
+
+  /// True when the identity key belongs to a saved contact.
+  final bool knownContact;
+}
+
+/// Why a scanned meeting code was refused.
+enum OlmMeetingProblem {
+  /// Not a readable `shaid:3` code.
+  damaged,
+
+  /// The phone's own code.
+  ownCode,
+
+  /// The code answers a code this phone does not have (any more): another
+  /// meeting, or the own code became too old (rule 3).
+  notThisMeeting,
+}
+
+final class OlmMeetingException implements Exception {
+  const OlmMeetingException(this.problem);
+
+  final OlmMeetingProblem problem;
+
+  @override
+  String toString() => 'OlmMeetingException(${problem.name})';
 }
 
 /// A message that is saved in the outbox and waits for the relay. It stays
@@ -303,6 +391,34 @@ abstract interface class OlmService {
     required String name,
     required DateTime metAt,
   });
+
+  /// The code to show at a meeting (0029, rule 1): normally a new code
+  /// with a new one-time key and a new secret, saved before this returns.
+  /// If the phone scanned a first code less than 10 minutes ago and that
+  /// meeting is not confirmed, the code it was paired with is given again,
+  /// as a reply. [fresh] asks for a new code anyway ("Ny kod").
+  /// OGRANSKAT (0029).
+  Future<OlmShownMeetingCode> showMeetingCode({bool fresh = false});
+
+  /// Pairs the scanned `shaid:3` [text] with one of the phone's own codes
+  /// (0029, rules 2 to 4) and gives the verification code. [sentText] is
+  /// the code this phone sent in the same NFC exchange (rule 5). Throws
+  /// [OlmMeetingException]. Saves at most a new one-time key.
+  /// OGRANSKAT (0029).
+  Future<OlmPendingMeeting> scanMeetingCode(String text, {String? sentText});
+
+  /// The user accepted the verification code: saves the contact (with
+  /// [name] and [metAt] if it is new), the Olm session, the binding of the
+  /// own code and the meeting's key as unconfirmed, in one write.
+  /// OGRANSKAT (0029).
+  Future<OlmContact> acceptMeeting(
+    OlmPendingMeeting meeting, {
+    String? name,
+    required DateTime metAt,
+  });
+
+  /// The user closed the sheet: nothing is saved for [meeting].
+  Future<void> cancelMeeting(OlmPendingMeeting meeting);
 
   /// Saved contacts, by name.
   Future<List<OlmContact>> contacts();

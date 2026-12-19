@@ -9,6 +9,8 @@ import 'package:vodozemac/vodozemac.dart';
 import 'entropy.dart';
 import 'hashing.dart';
 import 'key_vault.dart';
+import 'meeting_code_text.dart';
+import 'meeting_key.dart';
 import 'olm_padding.dart';
 import 'olm_service.dart';
 import 'types.dart';
@@ -83,6 +85,22 @@ final class ShaOlmService implements OlmService {
   final DateTime Function() _clock;
   final Sha256Hasher _hasher = Sha256Hasher();
   final Random _ids = Random.secure();
+  final MeetingKey _meeting = MeetingKey();
+
+  /// Scanned codes waiting for the user's answer (0029). Only in memory:
+  /// a closed sheet or a restart leaves nothing behind.
+  final Map<String, _Pending> _pending = {};
+
+  /// 0029, rules 1 and 2: how long a shown code is paired with a first
+  /// scanned code, and how long a bound code is shown again as a reply.
+  static const Duration meetingWindow = Duration(minutes: 10);
+
+  /// 0029, rules 3 and 6: how long a free code can be answered, and when
+  /// it is erased.
+  static const Duration keepFreeCodes = Duration(minutes: 30);
+
+  /// 0029, rule 6: a bound code of a meeting that never was confirmed.
+  static const Duration keepBoundCodes = Duration(days: 30);
 
   /// The state as last saved, or null if it must be read again.
   _State? _saved;
@@ -116,6 +134,10 @@ final class ShaOlmService implements OlmService {
       });
 
   void _forget() {
+    for (final p in _pending.values) {
+      p.secret.destroy();
+    }
+    _pending.clear();
     _saved = null;
     _large.clear();
     _spareClean = false;
@@ -159,6 +181,18 @@ final class ShaOlmService implements OlmService {
   Future<OlmContactBundle> publishBundle() => _serial(() async {
     final (state, key) = await _require();
     final next = state.copy();
+    final oneTimeKey = _newOneTimeKey(next, key);
+    // Save before the key is shown (0004 §6): a shown key must survive.
+    await _save(next);
+    return OlmContactBundle(
+      identityKey: base64.decode(state.identityKey),
+      oneTimeKey: oneTimeKey,
+    );
+  });
+
+  /// Makes a one-time key in [next] (not saved yet), after cleaning up the
+  /// shown keys nobody used.
+  Uint8List _newOneTimeKey(_State next, Uint8List key) {
     _removeUnusedShownKeys(next, key, _keyCutoff());
     final account = _accountFrom(next.account, key);
     final Curve25519PublicKey oneTimeKey;
@@ -172,12 +206,321 @@ final class ShaOlmService implements OlmService {
     next
       ..account = account.toPickleEncrypted(key)
       ..shown[oneTimeKey.toBase64()] = _now();
-    // Save before the key is shown (0004 §6): a shown key must survive.
+    return oneTimeKey.toBytes();
+  }
+
+  // ---- The meeting's code and key (0029). OGRANSKAT (0029). ----
+
+  MeetingCode _ownCode(_State state, _OwnCode code) => MeetingCode(
+    identityKey: base64.decode(state.identityKey),
+    oneTimeKey: base64.decode(code.oneTimeKey),
+    secret: base64.decode(code.secret),
+  );
+
+  /// Rule 6: free codes are erased after 30 minutes. A bound code goes when
+  /// its meeting is confirmed or replaced, when the contact is removed, and
+  /// after 30 days at the latest. True if anything was removed.
+  bool _cleanCodes(_State next, int now) {
+    final before = next.codes.length;
+    next.codes.removeWhere((c) {
+      if (c.boundTo == null) {
+        return now - c.made >= keepFreeCodes.inMilliseconds;
+      }
+      if (now - c.boundAt! >= keepBoundCodes.inMilliseconds) return true;
+      final meetings = next.contacts[c.peer]?.meetings ?? const <_Meeting>[];
+      return !meetings.any((m) => m.code == c.oneTimeKey && !m.confirmed);
+    });
+    return next.codes.length != before;
+  }
+
+  @override
+  Future<OlmShownMeetingCode> showMeetingCode({bool fresh = false}) =>
+      _serial(() async {
+        final (state, key) = await _require();
+        final next = state.copy();
+        final now = _now();
+        final cleaned = _cleanCodes(next, now);
+        if (!fresh) {
+          // Rule 1: the latest code bound by scanning a first code, while
+          // the other person may not have it yet.
+          final replies =
+              next.codes
+                  .where(
+                    (c) =>
+                        c.boundBy == _OwnCode.byScan &&
+                        now - c.boundAt! < meetingWindow.inMilliseconds,
+                  )
+                  .toList()
+                ..sort((a, b) => b.boundAt!.compareTo(a.boundAt!));
+          if (replies.isNotEmpty) {
+            final reply = replies.first;
+            if (cleaned) await _save(next);
+            final own = _ownCode(next, reply);
+            try {
+              return OlmShownMeetingCode(
+                text: MeetingCodeText(
+                  code: own,
+                  replyMark: _unhex(reply.boundTo!)
+                      .sublist(0, MeetingKey.replyMarkLength),
+                ).text,
+                isReply: true,
+                verificationCode: reply.digits,
+              );
+            } finally {
+              own.destroy();
+            }
+          }
+        }
+        final oneTimeKey = _newOneTimeKey(next, key);
+        final secret = await _entropy.bytes(
+          MeetingCode.secretLength,
+          purpose: 'meeting-secret',
+        );
+        final code = _OwnCode(
+          oneTimeKey: _b64(oneTimeKey),
+          secret: _b64(secret),
+          made: now,
+        );
+        wipe(secret);
+        next.codes.add(code);
+        // Save before the code is shown (0029): a shown code must survive.
+        await _save(next);
+        final own = _ownCode(next, code);
+        try {
+          return OlmShownMeetingCode(
+            text: MeetingCodeText(
+              code: own,
+              replyMark: Uint8List(MeetingKey.replyMarkLength),
+            ).text,
+            isReply: false,
+          );
+        } finally {
+          own.destroy();
+        }
+      });
+
+  @override
+  Future<OlmPendingMeeting> scanMeetingCode(String text, {String? sentText}) =>
+      _serial(() async {
+        final MeetingCodeText scanned;
+        try {
+          scanned = MeetingCodeText.parse(text);
+        } on CryptoException {
+          throw const OlmMeetingException(OlmMeetingProblem.damaged);
+        }
+        MeetingCodeText? sent;
+        try {
+          if (sentText != null) {
+            try {
+              sent = MeetingCodeText.parse(sentText);
+            } on CryptoException {
+              throw const OlmMeetingException(OlmMeetingProblem.damaged);
+            }
+          }
+          return await _pair(scanned, sent);
+        } finally {
+          scanned.code.destroy();
+          sent?.code.destroy();
+        }
+      });
+
+  /// Rules 2 to 5 of 0029 for a parsed code. The caller wipes the codes.
+  Future<OlmPendingMeeting> _pair(
+    MeetingCodeText scanned,
+    MeetingCodeText? sent,
+  ) async {
+    final (state, key) = await _require();
+    final peerKey = _b64(scanned.code.identityKey);
+    if (peerKey == state.identityKey) {
+      throw const OlmMeetingException(OlmMeetingProblem.ownCode);
+    }
+    final now = _now();
+    final peerDigest = _hex(await _meeting.replyDigest(scanned.code));
+    final free = state.codes.where((c) => c.boundTo == null).toList()
+      ..sort((a, b) => b.made.compareTo(a.made));
+    _OwnCode? own;
+    var by = _OwnCode.byScan;
+    if (sent != null) {
+      // Rule 5: the code that was sent in the same exchange.
+      final sentKey = _b64(sent.code.oneTimeKey);
+      for (final c in state.codes) {
+        if (c.oneTimeKey == sentKey &&
+            (c.boundTo == null || c.boundTo == peerDigest)) {
+          own = c;
+        }
+      }
+      if (own == null) {
+        throw const OlmMeetingException(OlmMeetingProblem.notThisMeeting);
+      }
+      by = _OwnCode.byNfc;
+    } else {
+      final mark = _hex(scanned.replyMark);
+      Future<bool> answered(_OwnCode c) async {
+        final code = _ownCode(state, c);
+        try {
+          return _hex(await _meeting.replyMark(code)) == mark;
+        } finally {
+          code.destroy();
+        }
+      }
+
+      // A code already bound to exactly this code is used again. A
+      // reply must still carry that code's mark (rule 3): the other
+      // phone may have paired its code with another of ours.
+      for (final c in state.codes) {
+        if (c.boundTo == peerDigest && (scanned.isFirst || await answered(c))) {
+          own = c;
+        }
+      }
+      if (own != null) {
+        by = scanned.isFirst ? own.boundBy! : _OwnCode.byReply;
+      } else if (scanned.isFirst) {
+        // Rule 2: the own code shown last, if it is fresh enough.
+        if (free.isNotEmpty &&
+            now - free.first.made < meetingWindow.inMilliseconds) {
+          own = free.first;
+        }
+      } else {
+        // Rule 3: the mark must be that of one of the own free codes.
+        for (final c in free) {
+          if (now - c.made >= keepFreeCodes.inMilliseconds) continue;
+          if (await answered(c)) own = c;
+        }
+        if (own == null) {
+          throw const OlmMeetingException(OlmMeetingProblem.notThisMeeting);
+        }
+        by = _OwnCode.byReply;
+      }
+    }
+    var isNew = false;
+    if (own == null) {
+      // Rule 2, no fresh code of our own: a new one for this scan. Only
+      // its one-time key is saved now; the code itself when the user
+      // accepts.
+      final next = state.copy();
+      _cleanCodes(next, now);
+      final oneTimeKey = _newOneTimeKey(next, key);
+      final secret = await _entropy.bytes(
+        MeetingCode.secretLength,
+        purpose: 'meeting-secret',
+      );
+      own = _OwnCode(
+        oneTimeKey: _b64(oneTimeKey),
+        secret: _b64(secret),
+        made: now,
+      );
+      wipe(secret);
+      await _save(next);
+      isNew = true;
+    }
+    final ownCode = _ownCode(state, own);
+    try {
+      final digits = await _meeting.verificationCode(ownCode, scanned.code);
+      final secret = await _meeting.combine(ownCode, scanned.code);
+      final id = _newId();
+      // One open question per person: an older one for the same
+      // identity key is dropped, so two sheets cannot both be accepted.
+      _pending.removeWhere((_, p) {
+        if (_b64(p.peer.identityKey) != peerKey) return false;
+        p.secret.destroy();
+        return true;
+      });
+      _pending[id] = _Pending(
+        peer: OlmContactBundle(
+          identityKey: scanned.code.identityKey,
+          oneTimeKey: scanned.code.oneTimeKey,
+        ),
+        peerDigest: peerDigest,
+        own: own,
+        isNew: isNew,
+        by: by,
+        digits: digits,
+        secret: secret,
+      );
+      return OlmPendingMeeting(
+        id: id,
+        identityKey: Uint8List.fromList(scanned.code.identityKey),
+        verificationCode: digits,
+        peerHasOurCode: by != _OwnCode.byScan,
+        knownContact: state.contacts[peerKey]?.profile != null,
+      );
+    } finally {
+      ownCode.destroy();
+    }
+  }
+
+  @override
+  Future<OlmContact> acceptMeeting(
+    OlmPendingMeeting meeting, {
+    String? name,
+    required DateTime metAt,
+  }) => _serial(() async {
+    final pending = _pending[meeting.id];
+    if (pending == null) throw const CryptoException('No such meeting');
+    final (state, key) = await _require();
+    final peerKey = _b64(pending.peer.identityKey);
+    final next = state.copy();
+    final now = _now();
+    _Profile? profile;
+    if (next.contacts[peerKey]?.profile == null) {
+      final trimmed = name?.trim() ?? '';
+      if (trimmed.isEmpty) {
+        throw const CryptoException('A contact needs a name');
+      }
+      profile = _Profile(
+        addressingKey: null,
+        name: trimmed,
+        metAt: metAt.toUtc().millisecondsSinceEpoch,
+      );
+    }
+    // Rule 4: a bound code is never used with another code.
+    var code = next.codes
+        .where((c) => c.oneTimeKey == pending.own.oneTimeKey)
+        .firstOrNull;
+    if (!pending.isNew &&
+        code?.boundTo == null &&
+        now - pending.own.made >= keepFreeCodes.inMilliseconds) {
+      // The free code became too old while the sheet was open (rule 3).
+      throw const OlmMeetingException(OlmMeetingProblem.notThisMeeting);
+    }
+    if (code == null) {
+      code = _OwnCode(
+        oneTimeKey: pending.own.oneTimeKey,
+        secret: pending.own.secret,
+        made: pending.own.made,
+      );
+      next.codes.add(code);
+    } else if (code.boundTo != null && code.boundTo != pending.peerDigest) {
+      throw const OlmMeetingException(OlmMeetingProblem.notThisMeeting);
+    }
+    _startSessionIn(next, key, pending.peer, profile);
+    code
+      ..boundTo = pending.peerDigest
+      ..boundAt ??= now
+      ..boundBy = pending.by
+      ..peer = peerKey
+      ..digits = pending.digits;
+    // A new meeting replaces one that was not confirmed (0029).
+    next.contact(peerKey).meetings
+      ..removeWhere((m) => !m.confirmed)
+      ..add(
+        _Meeting(
+          ikm: _b64(pending.secret.ikm),
+          transcript: _b64(pending.secret.transcript),
+          ownIsLow: pending.secret.ownIsLow,
+          code: code.oneTimeKey,
+          at: now,
+        ),
+      );
+    _cleanCodes(next, now);
     await _save(next);
-    return OlmContactBundle(
-      identityKey: base64.decode(state.identityKey),
-      oneTimeKey: oneTimeKey.toBytes(),
-    );
+    _pending.remove(meeting.id)?.secret.destroy();
+    return (await _contactOf(peerKey, next.contacts[peerKey]!))!;
+  });
+
+  @override
+  Future<void> cancelMeeting(OlmPendingMeeting meeting) => _serial(() async {
+    _pending.remove(meeting.id)?.secret.destroy();
   });
 
   /// Cleans up shown one-time keys nobody used in time (0004 §8 (a)), and
@@ -278,6 +621,19 @@ final class ShaOlmService implements OlmService {
   /// no second session.
   Future<void> _startSession(OlmContactBundle peer, _Profile? profile) async {
     final (state, key) = await _require();
+    final next = state.copy();
+    if (_startSessionIn(next, key, peer, profile)) await _save(next);
+  }
+
+  /// [_startSession] on [next], which the caller saves. True if [next] was
+  /// changed.
+  bool _startSessionIn(
+    _State next,
+    Uint8List key,
+    OlmContactBundle peer,
+    _Profile? profile,
+  ) {
+    final state = next;
     final peerKey = _b64(peer.identityKey);
     if (peerKey == state.identityKey) {
       throw const CryptoException('Cannot start a session with yourself');
@@ -293,7 +649,7 @@ final class ShaOlmService implements OlmService {
         'The scanned code does not match the contact',
       );
     }
-    if (profile != null && known == null) {
+    if (profile != null && known == null && profile.addressingKey != null) {
       // The mailboxes come from the addressing key, so two contacts with one
       // key share mailboxes: one's packets are tried as the other's and then
       // counted as seen, and the fast mode's call is refused by the relay.
@@ -312,11 +668,10 @@ final class ShaOlmService implements OlmService {
     if (state.contacts[peerKey]?.usedOneTimeKeys.contains(oneTimeKey) ??
         false) {
       if (profile != null && known == null) {
-        final next = state.copy();
         next.contact(peerKey).profile = profile;
-        await _save(next);
+        return true;
       }
-      return;
+      return false;
     }
     final account = _account(state, key);
     final Session session;
@@ -328,7 +683,6 @@ final class ShaOlmService implements OlmService {
     } catch (_) {
       throw const CryptoException('The scanned keys are not usable');
     }
-    final next = state.copy();
     final contact = next.contact(peerKey)
       ..usedOneTimeKeys.add(oneTimeKey)
       ..sessions.add(
@@ -341,7 +695,7 @@ final class ShaOlmService implements OlmService {
         ),
       );
     if (profile != null) contact.profile ??= profile;
-    await _save(next);
+    return true;
   }
 
   @override
@@ -1025,6 +1379,7 @@ final class ShaOlmService implements OlmService {
         final profile = next.profiles.remove(peerKey);
         if (profile != null) await _vault.delete(profile);
         next.contacts.remove(peerKey);
+        next.codes.removeWhere((c) => c.peer == peerKey);
         // Large messages (0017): their names are spare again in the same
         // write, and the entries are removed after it.
         final names = [
@@ -1416,7 +1771,9 @@ final class ShaOlmService implements OlmService {
     // Removing a session reads no pickle, so the sessions go first and are
     // saved whatever happens to the keys below.
     final removed = _removeOld(next);
-    if (removed > 0) await _save(next);
+    // The meeting codes whose time is out go here too (0029, rule 6).
+    final cleaned = _cleanCodes(next, _now());
+    if (removed > 0 || cleaned) await _save(next);
     // Shown one-time keys nobody used in time go here too, not only when
     // the QR code is shown again (helhetsgranskningen 2026-11, a-2). Only
     // then is the pickle key needed (review of #79).
@@ -1633,9 +1990,16 @@ final class ShaOlmService implements OlmService {
     return OlmContact(
       id: _hex(await _hasher.hash(identityKey)),
       identityKey: identityKey,
-      addressingKey: base64.decode(p.addressingKey),
+      addressingKey: p.addressingKey == null
+          ? null
+          : base64.decode(p.addressingKey!),
       name: p.name,
       metAt: DateTime.fromMillisecondsSinceEpoch(p.metAt, isUtc: true),
+      meeting: c.meetings.isEmpty
+          ? OlmMeetingState.none
+          : c.meetings.any((m) => m.confirmed)
+          ? OlmMeetingState.confirmed
+          : OlmMeetingState.unconfirmed,
     );
   }
 
@@ -1686,6 +2050,11 @@ final class ShaOlmService implements OlmService {
 
   static String _b64(List<int> bytes) => base64.encode(bytes);
 
+  static Uint8List _unhex(String hex) => Uint8List.fromList([
+    for (var i = 0; i < hex.length; i += 2)
+      int.parse(hex.substring(i, i + 2), radix: 16),
+  ]);
+
   static String _hex(List<int> bytes) =>
       bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
 }
@@ -1708,7 +2077,9 @@ final class _State {
     Map<String, String>? profiles,
     List<String>? spare,
     List<_File>? files,
+    List<_OwnCode>? codes,
   }) : history = history ?? {},
+       codes = codes ?? [],
        spare = spare ?? [],
        files = files ?? [],
        profiles = profiles ?? {},
@@ -1771,6 +2142,11 @@ final class _State {
         for (final f in (j['files'] as List<Object?>?) ?? const [])
           _File.fromJson(f! as Map<String, Object?>),
       ],
+      // Missing in states saved before F33.
+      codes: [
+        for (final c in (j['codes'] as List<Object?>?) ?? const [])
+          _OwnCode.fromJson(c! as Map<String, Object?>),
+      ],
     );
   }
 
@@ -1809,6 +2185,9 @@ final class _State {
   /// The files kept whole (0017), each in a vault entry of its own.
   final List<_File> files;
 
+  /// The phone's own meeting codes, free and bound (0029).
+  final List<_OwnCode> codes;
+
   int nextNumber() => ++counter;
 
   /// See [ShaOlmService._load].
@@ -1845,6 +2224,7 @@ final class _State {
     'profiles': profiles,
     'spare': spare,
     'files': [for (final f in files) f.toJson()],
+    'codes': [for (final c in codes) c.toJson()],
   };
 
   Uint8List encode() => Uint8List.fromList(utf8.encode(jsonEncode(toJson())));
@@ -1861,7 +2241,9 @@ final class _Contact {
     this.malformed = 0,
     this.profile,
     List<String>? usedOneTimeKeys,
+    List<_Meeting>? meetings,
   }) : sessions = sessions ?? [],
+       meetings = meetings ?? [],
        usedOneTimeKeys = usedOneTimeKeys ?? [];
 
   factory _Contact.fromJson(Map<String, Object?> j) => _Contact(
@@ -1877,9 +2259,18 @@ final class _Contact {
     tooLate: j['tooLate']! as int,
     gapTooBig: j['gapTooBig']! as int,
     malformed: j['malformed']! as int,
+    // Missing in states saved before F33.
+    meetings: [
+      for (final m in (j['meetings'] as List<Object?>?) ?? const [])
+        _Meeting.fromJson(m! as Map<String, Object?>),
+    ],
   );
 
   final List<_Session> sessions;
+
+  /// The keys from meetings (0029): at most an unconfirmed one beside what
+  /// is confirmed.
+  final List<_Meeting> meetings;
   int unreadable;
   int tooLate;
   int gapTooBig;
@@ -1906,7 +2297,131 @@ final class _Contact {
     'malformed': malformed,
     'profile': profile?.toJson(),
     'usedOneTimeKeys': usedOneTimeKeys,
+    'meetings': [for (final m in meetings) m.toJson()],
   };
+}
+
+/// One of the phone's own meeting codes (0029): the one-time key and the
+/// secret. Free until [boundTo] is set.
+final class _OwnCode {
+  _OwnCode({
+    required this.oneTimeKey,
+    required this.secret,
+    required this.made,
+    this.boundTo,
+    this.boundAt,
+    this.boundBy,
+    this.peer,
+    this.digits,
+  });
+
+  factory _OwnCode.fromJson(Map<String, Object?> j) => _OwnCode(
+    oneTimeKey: j['oneTimeKey']! as String,
+    secret: j['secret']! as String,
+    made: j['made']! as int,
+    boundTo: j['boundTo'] as String?,
+    boundAt: j['boundAt'] as int?,
+    boundBy: j['boundBy'] as String?,
+    peer: j['peer'] as String?,
+    digits: j['digits'] as String?,
+  );
+
+  /// Bound by scanning a first code (rule 2): the other may not have this
+  /// code yet, so it is shown again as a reply.
+  static const String byScan = 'scan';
+
+  /// Bound by scanning a reply (rule 3): the other has this code.
+  static const String byReply = 'reply';
+
+  /// Bound over NFC (rule 5): the other has this code.
+  static const String byNfc = 'nfc';
+
+  final String oneTimeKey;
+  final String secret;
+  final int made;
+
+  /// SHA-256("SHA/v4/reply" || the other code), hex. Its first 8 bytes are
+  /// the reply mark.
+  String? boundTo;
+  int? boundAt;
+  String? boundBy;
+
+  /// The contact (identity key, base64) the code is bound for.
+  String? peer;
+
+  /// The verification code of the meeting, shown again beside a reply.
+  String? digits;
+
+  Map<String, Object?> toJson() => {
+    'oneTimeKey': oneTimeKey,
+    'secret': secret,
+    'made': made,
+    'boundTo': boundTo,
+    'boundAt': boundAt,
+    'boundBy': boundBy,
+    'peer': peer,
+    'digits': digits,
+  };
+}
+
+/// What a contact keeps from one meeting (0029, "Nycklarna").
+final class _Meeting {
+  _Meeting({
+    required this.ikm,
+    required this.transcript,
+    required this.ownIsLow,
+    required this.code,
+    required this.at,
+    this.confirmed = false,
+  });
+
+  factory _Meeting.fromJson(Map<String, Object?> j) => _Meeting(
+    ikm: j['ikm']! as String,
+    transcript: j['t']! as String,
+    ownIsLow: j['low']! as bool,
+    code: j['code']! as String,
+    at: j['at']! as int,
+    confirmed: j['confirmed']! as bool,
+  );
+
+  final String ikm;
+  final String transcript;
+  final bool ownIsLow;
+
+  /// The own code's one-time key (base64): which own code it was made with.
+  final String code;
+  final int at;
+  bool confirmed;
+
+  Map<String, Object?> toJson() => {
+    'ikm': ikm,
+    't': transcript,
+    'low': ownIsLow,
+    'code': code,
+    'at': at,
+    'confirmed': confirmed,
+  };
+}
+
+/// A scanned code waiting for the user's answer.
+final class _Pending {
+  _Pending({
+    required this.peer,
+    required this.peerDigest,
+    required this.own,
+    required this.isNew,
+    required this.by,
+    required this.digits,
+    required this.secret,
+  });
+
+  final OlmContactBundle peer;
+  final String peerDigest;
+  final _OwnCode own;
+  final bool isNew;
+  final String by;
+  final String digits;
+  final MeetingSecret secret;
 }
 
 /// What the QR code and the meeting gave: kept with the contact (0005, 3).
@@ -1918,12 +2433,13 @@ final class _Profile {
   });
 
   factory _Profile.fromJson(Map<String, Object?> j) => _Profile(
-    addressingKey: j['addressingKey']! as String,
+    addressingKey: j['addressingKey'] as String?,
     name: j['name']! as String,
     metAt: j['metAt']! as int,
   );
 
-  final String addressingKey;
+  /// Null for a contact met with `shaid:3` (0029).
+  final String? addressingKey;
   final String name;
   final int metAt;
 
