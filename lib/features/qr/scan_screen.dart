@@ -105,7 +105,7 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
           enableSuggestions: false,
           minLines: 2,
           maxLines: 4,
-          decoration: const InputDecoration(hintText: 'shaid:1:…'),
+          decoration: const InputDecoration(hintText: 'shaid:3:…'),
         ),
         actions: [
           TextButton(

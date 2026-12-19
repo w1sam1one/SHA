@@ -43,6 +43,16 @@ class _MyQrScreenState extends ConsumerState<MyQrScreen> {
     return olm.showMeetingCode(fresh: fresh);
   }
 
+  /// Back from the scanner or the NFC page: what was on the screen may be
+  /// bound to a meeting now, so the code is asked for again (0029, rule
+  /// 1). After a scan it is the reply, with the check code.
+  void _refresh() {
+    if (!mounted) return;
+    setState(() {
+      _code = _makeCode(fresh: false);
+    });
+  }
+
   /// "Kopiera koden" (debug only): a code without the secret, in the old
   /// format (0029, "Debug-bygget"). Nothing secret on the clipboard.
   Future<String> _publicCode() async {
@@ -56,9 +66,10 @@ class _MyQrScreenState extends ConsumerState<MyQrScreen> {
 
   Widget _page(BuildContext context) => FutureBuilder<OlmShownMeetingCode>(
     future: _code,
+    // While a new code is made the old one is not shown.
     builder: (context, snapshot) => _build(
       context,
-      snapshot.data,
+      snapshot.connectionState == ConnectionState.done ? snapshot.data : null,
       snapshot.hasError
           ? AppTexts.of(context).describeError(snapshot.error!)
           : null,
@@ -200,13 +211,16 @@ class _MyQrScreenState extends ConsumerState<MyQrScreen> {
             ),
           ),
           // NFC at the meeting (F31, 0026), when the phone has it.
-          const NfcMeetButton(),
+          NfcMeetButton(onReturn: _refresh),
           const SizedBox(height: 16),
           FilledButton.tonalIcon(
             style: FilledButton.styleFrom(
               minimumSize: const Size.fromHeight(52),
             ),
-            onPressed: () => ScanScreen.open(context),
+            onPressed: () async {
+              await ScanScreen.open(context);
+              _refresh();
+            },
             icon: const Icon(Icons.qr_code_scanner_rounded),
             label: Text(t.myQrScanOther),
           ),

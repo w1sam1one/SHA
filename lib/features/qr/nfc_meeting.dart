@@ -166,7 +166,8 @@ final class NfcStopped extends NfcOutcome {
 /// One meeting over NFC: on until an exchange has gone all the way, or until
 /// the Kotlin side stops it (60 s, background).
 ///
-/// OGRANSKAT (0026): a new code (a new one-time key) for each attempt. Once
+/// OGRANSKAT (0026): a new code (a new one-time key and a new secret,
+/// 0029) for each attempt. Once
 /// this phone's code has gone out in an attempt that did not finish, it is
 /// never sent again, so that an attempt a relay broke off does not help it
 /// choose its own keys (0026, "Reläattacker").
@@ -175,8 +176,8 @@ final class NfcMeeting implements NfcListener {
 
   final NfcPlatform platform;
 
-  /// Makes a new code: a new one-time key, saved before it is shown
-  /// (0004 §1 and §8), as for a new QR display.
+  /// Makes a new code: a new one-time key and a new secret, saved before
+  /// it is sent (0029, rule 1), as for a new QR display.
   final Future<String> Function() newCode;
 
   /// An attempt broke off after this phone's code went out: the page says

@@ -40,15 +40,17 @@ Future<MetContact?> addMetContact(
   if (raw.trim().startsWith(ContactCode.meetingPrefix)) {
     return _addMeeting(context, ref, raw, showError, sentText);
   }
+  // The old code without a secret is read only in the debug build.
+  final old = ref.read(oldCodesProvider);
+  if (!old && raw.trim().startsWith('${ContactCode.scheme}:2:')) {
+    showError(t.contactCodeProblem(ContactCodeProblem.olderVersion));
+    return null;
+  }
   final ScannedCode scanned;
   try {
     scanned = ContactCode.parse(raw);
   } on ContactCodeException catch (e) {
     showError(t.contactCodeProblem(e.problem));
-    return null;
-  }
-  if (!ref.read(oldCodesProvider)) {
-    showError(t.contactCodeProblem(ContactCodeProblem.olderVersion));
     return null;
   }
   final Uint8List ownOlmKey;

@@ -4,6 +4,7 @@
 // OGRANSKAT (0029). Needs the native library (tool/build_native_host.sh).
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -16,6 +17,7 @@ import 'package:sha/features/onboarding/identity_controller.dart';
 import 'package:sha/features/qr/contact_code.dart';
 import 'package:sha/features/qr/met_contact.dart';
 import 'package:sha/features/qr/my_qr_screen.dart';
+import 'package:sha/features/qr/scan_screen.dart';
 import 'package:sha/features/transport/transport.dart';
 import 'package:sha/features/transport/transport_settings.dart';
 import 'package:sha/ui/hash_format.dart';
@@ -314,8 +316,67 @@ void main() {
     expect(copied, startsWith('shaid:2:'));
     expect(copied, hasLength(136));
     await tester.ensureVisible(find.text('Ny kod'));
-    await app.answer('Ny kod');
+    final before = app.savedCodes.length;
+    await tester.tap(find.text('Ny kod'));
+    await tester.pump();
+    // The reply is off the screen at once, also while the new code is made.
+    expect(find.textContaining('svar till den du nyss skannade'), findsNothing);
+    await app.settle();
     expect(find.textContaining('svar till den du nyss skannade'), findsNothing);
     expect(find.text('Ny kod'), findsNothing);
+    // A new, free code of the phone's own was made and saved.
+    expect(app.savedCodes, hasLength(before + 1));
+  });
+
+  testWidgets('Min QR, back from the scanner after a scan: the code on the '
+      'screen is now the reply', (tester) async {
+    final app = _App(tester);
+    await app.start();
+    final bob = await _peer(tester);
+    tester.view.physicalSize = const Size(1080, 4000);
+    addTearDown(tester.view.resetPhysicalSize);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: app.container,
+        child: MaterialApp(theme: buildShaTheme(), home: const MyQrScreen()),
+      ),
+    );
+    await app.settle();
+    expect(find.textContaining('svar till den du nyss skannade'), findsNothing);
+    await tester.tap(find.text('Skanna en kontakts kod'));
+    await app.settle();
+    // What the scanner does after a scan and a yes, while it is open.
+    final first = await app.run(() => bob.olm.showMeetingCode(fresh: true));
+    final pending = await app.run(() => app.olm.scanMeetingCode(first.text));
+    await app.run(
+      () => app.olm.acceptMeeting(
+        pending,
+        name: 'Bob',
+        metAt: DateTime.utc(2026),
+      ),
+    );
+    expect(find.byType(ScanScreen), findsOneWidget);
+    tester.state<NavigatorState>(find.byType(Navigator)).pop();
+    await app.settle();
+    expect(find.textContaining('svar till den du nyss skannade'), findsOne);
+    _digitsShown(pending.verificationCode);
+    expect(find.text('Ny kod'), findsOneWidget);
+  });
+
+  testWidgets('a damaged old code outside the debug build is still called '
+      'an older version', (tester) async {
+    final app = _App(tester, oldCodes: false);
+    await app.start();
+    await app.scan('shaid:2:trasig');
+    expect(app.errors, [
+      'Koden kommer från en äldre version av SHA. Be den andra uppdatera '
+          'appen.',
+    ]);
+  });
+
+  test('the old code is read in the debug build only', () {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    expect(container.read(oldCodesProvider), kDebugMode);
   });
 }

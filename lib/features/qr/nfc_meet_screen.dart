@@ -43,7 +43,10 @@ final nfcCodeMakerProvider = Provider<Future<String> Function()>(
 /// "Håll ihop telefonerna" on "Min QR" (F31, 0026), with the owner's text
 /// under it. Nothing when the phone has no NFC.
 class NfcMeetButton extends ConsumerWidget {
-  const NfcMeetButton({super.key});
+  const NfcMeetButton({super.key, this.onReturn});
+
+  /// Called when the NFC page has closed.
+  final VoidCallback? onReturn;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -61,7 +64,10 @@ class NfcMeetButton extends ConsumerWidget {
             style: FilledButton.styleFrom(
               minimumSize: const Size.fromHeight(52),
             ),
-            onPressed: () => NfcMeetScreen.open(context, ref),
+            onPressed: () async {
+              await NfcMeetScreen.open(context, ref);
+              onReturn?.call();
+            },
             icon: const Icon(Icons.nfc_rounded),
             label: Text(t.nfcHoldTogether),
           ),
