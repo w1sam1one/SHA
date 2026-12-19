@@ -39,10 +39,14 @@ final class MeetingCodeText {
     // One spelling per code: the unused bits of the last character are 0.
     final again = base64Url.encode(bytes).replaceAll('=', '');
     if (again != text.substring(8)) throw _damaged;
-    return MeetingCodeText(
-      code: MeetingCode.fromBytes(bytes.sublist(0, MeetingCode.length)),
-      replyMark: bytes.sublist(MeetingCode.length),
-    );
+    try {
+      return MeetingCodeText(
+        code: MeetingCode.fromBytes(bytes.sublist(0, MeetingCode.length)),
+        replyMark: bytes.sublist(MeetingCode.length),
+      );
+    } finally {
+      bytes.fillRange(0, bytes.length, 0);
+    }
   }
 
   static const String prefix = 'shaid:3:';

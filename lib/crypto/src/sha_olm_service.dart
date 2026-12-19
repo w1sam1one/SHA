@@ -134,6 +134,9 @@ final class ShaOlmService implements OlmService {
       });
 
   void _forget() {
+    for (final p in _pending.values) {
+      p.secret.destroy();
+    }
     _pending.clear();
     _saved = null;
     _large.clear();
@@ -300,116 +303,151 @@ final class ShaOlmService implements OlmService {
   Future<OlmPendingMeeting> scanMeetingCode(String text, {String? sentText}) =>
       _serial(() async {
         final MeetingCodeText scanned;
-        MeetingCodeText? sent;
         try {
           scanned = MeetingCodeText.parse(text);
-          if (sentText != null) sent = MeetingCodeText.parse(sentText);
         } on CryptoException {
           throw const OlmMeetingException(OlmMeetingProblem.damaged);
         }
-        final (state, key) = await _require();
-        final peerKey = _b64(scanned.code.identityKey);
-        if (peerKey == state.identityKey) {
-          throw const OlmMeetingException(OlmMeetingProblem.ownCode);
-        }
-        final now = _now();
-        final peerDigest = _hex(await _meeting.replyDigest(scanned.code));
-        final free = state.codes.where((c) => c.boundTo == null).toList()
-          ..sort((a, b) => b.made.compareTo(a.made));
-        _OwnCode? own;
-        var by = _OwnCode.byScan;
-        if (sent != null) {
-          // Rule 5: the code that was sent in the same exchange.
-          final sentKey = _b64(sent.code.oneTimeKey);
-          for (final c in state.codes) {
-            if (c.oneTimeKey == sentKey &&
-                (c.boundTo == null || c.boundTo == peerDigest)) {
-              own = c;
-            }
-          }
-          if (own == null) {
-            throw const OlmMeetingException(OlmMeetingProblem.notThisMeeting);
-          }
-          by = _OwnCode.byNfc;
-        } else {
-          // A code already bound to exactly this code is used again.
-          for (final c in state.codes) {
-            if (c.boundTo == peerDigest) own = c;
-          }
-          if (own != null) {
-            by = scanned.isFirst ? own.boundBy! : _OwnCode.byReply;
-          } else if (scanned.isFirst) {
-            // Rule 2: the own code shown last, if it is fresh enough.
-            if (free.isNotEmpty &&
-                now - free.first.made < meetingWindow.inMilliseconds) {
-              own = free.first;
-            }
-          } else {
-            // Rule 3: the mark must be that of one of the own free codes.
-            final mark = _hex(scanned.replyMark);
-            for (final c in free) {
-              if (now - c.made >= keepFreeCodes.inMilliseconds) continue;
-              final code = _ownCode(state, c);
-              final ownMark = _hex(await _meeting.replyMark(code));
-              code.destroy();
-              if (ownMark == mark) own = c;
-            }
-            if (own == null) {
-              throw const OlmMeetingException(OlmMeetingProblem.notThisMeeting);
-            }
-            by = _OwnCode.byReply;
-          }
-        }
-        var isNew = false;
-        if (own == null) {
-          // Rule 2, no fresh code of our own: a new one for this scan. Only
-          // its one-time key is saved now; the code itself when the user
-          // accepts.
-          final next = state.copy();
-          final oneTimeKey = _newOneTimeKey(next, key);
-          final secret = await _entropy.bytes(
-            MeetingCode.secretLength,
-            purpose: 'meeting-secret',
-          );
-          own = _OwnCode(
-            oneTimeKey: _b64(oneTimeKey),
-            secret: _b64(secret),
-            made: now,
-          );
-          wipe(secret);
-          await _save(next);
-          isNew = true;
-        }
-        final ownCode = _ownCode(state, own);
+        MeetingCodeText? sent;
         try {
-          final digits = await _meeting.verificationCode(ownCode, scanned.code);
-          final secret = await _meeting.combine(ownCode, scanned.code);
-          final id = _newId();
-          _pending[id] = _Pending(
-            peer: OlmContactBundle(
-              identityKey: scanned.code.identityKey,
-              oneTimeKey: scanned.code.oneTimeKey,
-            ),
-            peerDigest: peerDigest,
-            own: own,
-            isNew: isNew,
-            by: by,
-            digits: digits,
-            secret: secret,
-          );
-          return OlmPendingMeeting(
-            id: id,
-            identityKey: Uint8List.fromList(scanned.code.identityKey),
-            verificationCode: digits,
-            peerHasOurCode: by != _OwnCode.byScan,
-            knownContact: state.contacts[peerKey]?.profile != null,
-          );
+          if (sentText != null) {
+            try {
+              sent = MeetingCodeText.parse(sentText);
+            } on CryptoException {
+              throw const OlmMeetingException(OlmMeetingProblem.damaged);
+            }
+          }
+          return await _pair(scanned, sent);
         } finally {
-          ownCode.destroy();
           scanned.code.destroy();
           sent?.code.destroy();
         }
       });
+
+  /// Rules 2 to 5 of 0029 for a parsed code. The caller wipes the codes.
+  Future<OlmPendingMeeting> _pair(
+    MeetingCodeText scanned,
+    MeetingCodeText? sent,
+  ) async {
+    final (state, key) = await _require();
+    final peerKey = _b64(scanned.code.identityKey);
+    if (peerKey == state.identityKey) {
+      throw const OlmMeetingException(OlmMeetingProblem.ownCode);
+    }
+    final now = _now();
+    final peerDigest = _hex(await _meeting.replyDigest(scanned.code));
+    final free = state.codes.where((c) => c.boundTo == null).toList()
+      ..sort((a, b) => b.made.compareTo(a.made));
+    _OwnCode? own;
+    var by = _OwnCode.byScan;
+    if (sent != null) {
+      // Rule 5: the code that was sent in the same exchange.
+      final sentKey = _b64(sent.code.oneTimeKey);
+      for (final c in state.codes) {
+        if (c.oneTimeKey == sentKey &&
+            (c.boundTo == null || c.boundTo == peerDigest)) {
+          own = c;
+        }
+      }
+      if (own == null) {
+        throw const OlmMeetingException(OlmMeetingProblem.notThisMeeting);
+      }
+      by = _OwnCode.byNfc;
+    } else {
+      final mark = _hex(scanned.replyMark);
+      Future<bool> answered(_OwnCode c) async {
+        final code = _ownCode(state, c);
+        try {
+          return _hex(await _meeting.replyMark(code)) == mark;
+        } finally {
+          code.destroy();
+        }
+      }
+
+      // A code already bound to exactly this code is used again. A
+      // reply must still carry that code's mark (rule 3): the other
+      // phone may have paired its code with another of ours.
+      for (final c in state.codes) {
+        if (c.boundTo == peerDigest && (scanned.isFirst || await answered(c))) {
+          own = c;
+        }
+      }
+      if (own != null) {
+        by = scanned.isFirst ? own.boundBy! : _OwnCode.byReply;
+      } else if (scanned.isFirst) {
+        // Rule 2: the own code shown last, if it is fresh enough.
+        if (free.isNotEmpty &&
+            now - free.first.made < meetingWindow.inMilliseconds) {
+          own = free.first;
+        }
+      } else {
+        // Rule 3: the mark must be that of one of the own free codes.
+        for (final c in free) {
+          if (now - c.made >= keepFreeCodes.inMilliseconds) continue;
+          if (await answered(c)) own = c;
+        }
+        if (own == null) {
+          throw const OlmMeetingException(OlmMeetingProblem.notThisMeeting);
+        }
+        by = _OwnCode.byReply;
+      }
+    }
+    var isNew = false;
+    if (own == null) {
+      // Rule 2, no fresh code of our own: a new one for this scan. Only
+      // its one-time key is saved now; the code itself when the user
+      // accepts.
+      final next = state.copy();
+      _cleanCodes(next, now);
+      final oneTimeKey = _newOneTimeKey(next, key);
+      final secret = await _entropy.bytes(
+        MeetingCode.secretLength,
+        purpose: 'meeting-secret',
+      );
+      own = _OwnCode(
+        oneTimeKey: _b64(oneTimeKey),
+        secret: _b64(secret),
+        made: now,
+      );
+      wipe(secret);
+      await _save(next);
+      isNew = true;
+    }
+    final ownCode = _ownCode(state, own);
+    try {
+      final digits = await _meeting.verificationCode(ownCode, scanned.code);
+      final secret = await _meeting.combine(ownCode, scanned.code);
+      final id = _newId();
+      // One open question per person: an older one for the same
+      // identity key is dropped, so two sheets cannot both be accepted.
+      _pending.removeWhere((_, p) {
+        if (_b64(p.peer.identityKey) != peerKey) return false;
+        p.secret.destroy();
+        return true;
+      });
+      _pending[id] = _Pending(
+        peer: OlmContactBundle(
+          identityKey: scanned.code.identityKey,
+          oneTimeKey: scanned.code.oneTimeKey,
+        ),
+        peerDigest: peerDigest,
+        own: own,
+        isNew: isNew,
+        by: by,
+        digits: digits,
+        secret: secret,
+      );
+      return OlmPendingMeeting(
+        id: id,
+        identityKey: Uint8List.fromList(scanned.code.identityKey),
+        verificationCode: digits,
+        peerHasOurCode: by != _OwnCode.byScan,
+        knownContact: state.contacts[peerKey]?.profile != null,
+      );
+    } finally {
+      ownCode.destroy();
+    }
+  }
 
   @override
   Future<OlmContact> acceptMeeting(
@@ -439,11 +477,13 @@ final class ShaOlmService implements OlmService {
     var code = next.codes
         .where((c) => c.oneTimeKey == pending.own.oneTimeKey)
         .firstOrNull;
+    if (!pending.isNew &&
+        code?.boundTo == null &&
+        now - pending.own.made >= keepFreeCodes.inMilliseconds) {
+      // The free code became too old while the sheet was open (rule 3).
+      throw const OlmMeetingException(OlmMeetingProblem.notThisMeeting);
+    }
     if (code == null) {
-      if (!pending.isNew &&
-          now - pending.own.made >= keepFreeCodes.inMilliseconds) {
-        throw const OlmMeetingException(OlmMeetingProblem.notThisMeeting);
-      }
       code = _OwnCode(
         oneTimeKey: pending.own.oneTimeKey,
         secret: pending.own.secret,
@@ -1731,7 +1771,9 @@ final class ShaOlmService implements OlmService {
     // Removing a session reads no pickle, so the sessions go first and are
     // saved whatever happens to the keys below.
     final removed = _removeOld(next);
-    if (removed > 0) await _save(next);
+    // The meeting codes whose time is out go here too (0029, rule 6).
+    final cleaned = _cleanCodes(next, _now());
+    if (removed > 0 || cleaned) await _save(next);
     // Shown one-time keys nobody used in time go here too, not only when
     // the QR code is shown again (helhetsgranskningen 2026-11, a-2). Only
     // then is the pickle key needed (review of #79).

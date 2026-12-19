@@ -226,6 +226,8 @@ void main() {
     _expectSameKey(alice, bob);
     // The unconfirmed meeting was replaced, not kept beside.
     expect(_meetings(bob, alice), hasLength(1));
+    // And the code of the replaced meeting is erased with it.
+    expect(_codes(bob).where((c) => c['boundTo'] != null), hasLength(1));
   });
 
   test(
@@ -481,6 +483,137 @@ void main() {
       _scan(alice, b.text, sent: a.text),
       _refused(OlmMeetingProblem.notThisMeeting),
     );
+  });
+
+  test('a reply is paired with the own code whose mark it carries, also '
+      'when another own code is bound to the same code', () async {
+    final clock = _Clock();
+    final alice = await _person(clock);
+    final bob = await _person(clock);
+    final p = await bob.olm.showMeetingCode();
+    final y = await alice.olm.showMeetingCode();
+    clock.pass(const Duration(minutes: 1));
+    final x = await alice.olm.showMeetingCode(fresh: true);
+    // Alice scans p: her last shown code x is bound to it.
+    await _accept(alice, await _scan(alice, p.text), 'Bob');
+    expect(
+      _codes(alice).singleWhere((c) => c['boundTo'] != null)['secret'],
+      base64.encode(MeetingCodeText.parse(x.text).code.secret),
+    );
+    // Bob scans Alice's older code y, and shows p as the reply to y.
+    await _accept(bob, await _scan(bob, y.text), 'Alice');
+    final reply = await bob.olm.showMeetingCode();
+    expect(reply.isReply, isTrue);
+    // The mark is y's, so y is used, not x.
+    await _accept(alice, await _scan(alice, reply.text));
+    _expectSameKey(alice, bob);
+  });
+
+  test('a bound code is never used with another code (rule 4)', () async {
+    final clock = _Clock();
+    final alice = await _person(clock);
+    final bob = await _person(clock);
+    final carol = await _person(clock);
+    await alice.olm.showMeetingCode();
+    final b = await bob.olm.showMeetingCode();
+    final c = await carol.olm.showMeetingCode();
+    // Both scans are paired with Alice's one free code.
+    final withBob = await _scan(alice, b.text);
+    final withCarol = await _scan(alice, c.text);
+    await _accept(alice, withBob, 'Bob');
+    await expectLater(
+      _accept(alice, withCarol, 'Carol'),
+      _refused(OlmMeetingProblem.notThisMeeting),
+    );
+    expect((await alice.olm.contacts()).map((x) => x.name), ['Bob']);
+    expect(_codes(alice).where((x) => x['boundTo'] != null), hasLength(1));
+  });
+
+  test('a second scan of the same person drops the first open one', () async {
+    final clock = _Clock();
+    final alice = await _person(clock);
+    final bob = await _person(clock);
+    final a = await alice.olm.showMeetingCode();
+    final first = await _scan(bob, a.text);
+    final second = await _scan(bob, a.text);
+    await expectLater(_accept(bob, first, 'Alice'), throwsA(anything));
+    await _accept(bob, second, 'Alice');
+    expect(_meetings(bob, alice), hasLength(1));
+  });
+
+  test('a free code that became too old while the sheet was open is '
+      'refused', () async {
+    final clock = _Clock();
+    final alice = await _person(clock);
+    final bob = await _person(clock);
+    await alice.olm.showMeetingCode();
+    final b = await bob.olm.showMeetingCode();
+    final pending = await _scan(alice, b.text);
+    clock.pass(const Duration(minutes: 31));
+    await expectLater(
+      _accept(alice, pending, 'Bob'),
+      _refused(OlmMeetingProblem.notThisMeeting),
+    );
+    expect(await alice.olm.contacts(), isEmpty);
+  });
+
+  test('old codes are cleaned without the QR screen: a free one after 30 '
+      'minutes, a bound one after 30 days', () async {
+    final clock = _Clock();
+    final alice = await _person(clock);
+    final bob = await _person(clock);
+    final a = await alice.olm.showMeetingCode();
+    await _accept(bob, await _scan(bob, a.text), 'Alice');
+    clock.pass(const Duration(minutes: 31));
+    await alice.olm.removeOldSessions();
+    expect(_codes(alice), isEmpty);
+    await bob.olm.removeOldSessions();
+    expect(_codes(bob), hasLength(1));
+    clock.pass(const Duration(days: 30));
+    await bob.olm.removeOldSessions();
+    expect(_codes(bob), isEmpty);
+    // The meeting's key itself stays with the contact.
+    expect(_meetings(bob, alice), hasLength(1));
+  });
+
+  test(
+    'a crash in the write when the code is accepted saves nothing',
+    () async {
+      final clock = _Clock();
+      final alice = await _person(clock);
+      final bob = await _person(clock);
+      final a = await alice.olm.showMeetingCode();
+      final pending = await _scan(bob, a.text);
+      final before = bob.vault.values[stateName]!.toList();
+      bob.vault.failNextWrite = true;
+      await expectLater(_accept(bob, pending, 'Alice'), throwsA(anything));
+      expect(bob.vault.values[stateName], before);
+      bob.restart();
+      expect(await bob.olm.contacts(), isEmpty);
+      expect(_codes(bob), isEmpty);
+    },
+  );
+
+  test('a state saved before the meeting key still loads', () async {
+    final clock = _Clock();
+    final alice = await _person(clock);
+    final bob = await _person(clock);
+    await alice.olm.addContact(
+      bundle: await bob.olm.publishBundle(),
+      addressingKey: List.generate(32, (i) => i + 9),
+      name: 'Bob',
+      metAt: DateTime.utc(2026, 11),
+    );
+    final old = alice.savedState..remove('codes');
+    for (final c in (old['contacts']! as Map).values) {
+      (c as Map).remove('meetings');
+    }
+    alice.vault.values[stateName] = utf8.encode(jsonEncode(old));
+    alice.restart();
+    final contact = (await alice.olm.contacts()).single;
+    expect(contact.name, 'Bob');
+    expect(contact.addressingKey, List.generate(32, (i) => i + 9));
+    expect(contact.meeting, OlmMeetingState.none);
   });
 
   test(

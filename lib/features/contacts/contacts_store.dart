@@ -13,6 +13,9 @@ class Contact {
 
   /// From the contact's saved Olm state (P4).
   factory Contact.fromOlm(OlmContact c) => Contact(
+    // A contact met with `shaid:3` has no addressing key (0029). Nothing in
+    // the app makes one yet; its mailboxes come from the meeting's key in
+    // the next step of F33, before the app can scan such a code.
     identity: PublicIdentity(c.addressingKey ?? c.identityKey),
     name: c.name,
     verifiedAt: c.metAt,
