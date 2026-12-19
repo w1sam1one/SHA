@@ -504,6 +504,24 @@ void main() {
     expect((await _open(alice, bob, packet, clock)).$1, 'hej');
   });
 
+  test('who has scanned is known for the unconfirmed meeting, also after a '
+      'restart', () async {
+    final clock = _Clock();
+    final alice = await _person(clock);
+    final bob = await _person(clock);
+    await _meet(alice, bob, aName: 'Alice', bName: 'Bob');
+    // Bob scanned a first code; Alice scanned his reply.
+    expect((await _contact(bob, alice)).awaitsConfirmation, isTrue);
+    expect((await _contact(bob, alice)).peerHasScanned, isFalse);
+    expect((await _contact(alice, bob)).peerHasScanned, isTrue);
+    alice.restart();
+    expect((await _contact(alice, bob)).peerHasScanned, isTrue);
+    // Confirmed: nothing is waited for.
+    await _open(alice, bob, (await _send(bob, alice, '1', clock)).$1!, clock);
+    expect((await _contact(alice, bob)).awaitsConfirmation, isFalse);
+    expect((await _contact(alice, bob)).peerHasScanned, isFalse);
+  });
+
   test('the confirmation of a meeting survives a restart', () async {
     final clock = _Clock();
     final alice = await _person(clock);

@@ -153,7 +153,17 @@ PR:erna och att ägaren läser texterna i efterhand
   - [x] `shaid:3` och mötet i appen (Min QR, skannern, NFC). Från och med
     nu får nya kontakter mötets nyckel. `shaid:2` läses bara i
     debug-bygget;
-  - [ ] befintliga kontakter, raderna och texterna.
+  - [x] befintliga kontakter, raderna och texterna: raden under kontakten
+    (saknar mötesnyckel, den andra behöver skanna, väntar på bekräftelse)
+    i kontaktlistan, kontaktvyn och chatten, och "Teknisk information".
+
+  Kvar av F33: commitment vid NFC (efter G6), raden för introducerade
+  kontakter (med F29), prov på två telefoner, och hur ett meddelande som
+  väntar på bekräftelsen ska se ut i chatten (i dag visas det som
+  skickat, och raden ovanför textfältet säger att det inte kommer fram än).
+  "Din identitet" på Min QR är adresseringsnyckelns fingeravtryck, som nya
+  kontakter inte längre får: rutan vid mötet visar därför inget
+  fingeravtryck.
 - [ ] **F17 – Inställningar.** Kvar:
   - Notiser: beslutade 2026-12-03
     ([0024](decisions/0024-notiser-utan-google.md), G22) och byggs i F35,

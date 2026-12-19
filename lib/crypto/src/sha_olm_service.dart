@@ -531,6 +531,7 @@ final class ShaOlmService implements OlmService {
           ownIsLow: pending.secret.ownIsLow,
           code: code.oneTimeKey,
           at: now,
+          peerScanned: pending.by != _OwnCode.byScan,
         ),
       );
     _cleanCodes(next, now);
@@ -2312,6 +2313,7 @@ final class ShaOlmService implements OlmService {
           : OlmMeetingState.unconfirmed,
       receivesV3: _v3Open(c),
       awaitsConfirmation: _unconfirmed(c) != null,
+      peerHasScanned: _unconfirmed(c)?.peerScanned ?? false,
       confirmationDue:
           (_unconfirmed(c) != null || c.confirmAgain) &&
           (c.confirmSent == null ||
@@ -2715,6 +2717,7 @@ final class _Meeting {
     required this.at,
     this.confirmed = false,
     this.confirmedAt,
+    this.peerScanned = false,
   });
 
   factory _Meeting.fromJson(Map<String, Object?> j) => _Meeting(
@@ -2725,6 +2728,7 @@ final class _Meeting {
     at: j['at']! as int,
     confirmed: j['confirmed']! as bool,
     confirmedAt: j['confirmedAt'] as int?,
+    peerScanned: (j['peer'] as bool?) ?? false,
   );
 
   final String ikm;
@@ -2737,6 +2741,10 @@ final class _Meeting {
   bool confirmed;
   int? confirmedAt;
 
+  /// True when the contact had this phone's code when the meeting was
+  /// accepted (a reply code, or NFC): both have scanned.
+  final bool peerScanned;
+
   Map<String, Object?> toJson() => {
     'ikm': ikm,
     't': transcript,
@@ -2745,6 +2753,7 @@ final class _Meeting {
     'at': at,
     'confirmed': confirmed,
     'confirmedAt': confirmedAt,
+    'peer': peerScanned,
   };
 }
 

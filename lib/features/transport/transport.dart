@@ -1245,8 +1245,9 @@ class Transport {
       opened = await _crypto.olm.openFromRelay(identityKey, mailbox, packet);
       if (opened == null) return broken();
       inner = opened.olmPacket;
-      if (contact.olm?.meeting != OlmMeetingState.confirmed) {
-        // The meeting may have been confirmed by this packet.
+      if (contact.olm?.awaitsConfirmation ?? true) {
+        // The meeting may have been confirmed by this packet: also a new
+        // meeting with a contact that had a confirmed one before.
         await _ref.read(contactsProvider.notifier).reload();
       }
       if (!opened.newest) _quietly(_planConfirmations());

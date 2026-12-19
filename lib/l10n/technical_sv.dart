@@ -8,7 +8,8 @@ const technicalSv = TechnicalInfo(
       title: 'Identitet',
       lines: [
         'Appen har två nyckelpar: ett Olm-konto för meddelandena och '
-            'ett X25519-nyckelpar för brevlådorna. Det som visas som din '
+            'ett X25519-nyckelpar för brevlådorna till kontakter från en '
+            'äldre version av appen. Det som visas som din '
             'identitet är SHA-256 av den offentliga X25519-nyckeln.',
         'Det som sparas krypteras med AES-256-GCM av en nyckel '
             'i Android Keystore – i StrongBox om telefonen har det, '
@@ -25,11 +26,21 @@ const technicalSv = TechnicalInfo(
       lines: [
         'En kontakt läggs bara till genom att ni skannar varandras '
             'QR-koder. Gör det när ni ses på riktigt. Koden innehåller '
-            'Olm-identitetsnyckeln, en ny engångsnyckel och en '
-            'X25519-nyckel för brevlådorna.',
+            'Olm-identitetsnyckeln, en ny engångsnyckel och en hemlighet '
+            'på 32 slumpade byte som bara gäller det mötet. Koden är '
+            'därför hemlig: visa den bara för den du träffar.',
         'Kontrollkoden är 20 siffror som räknas fram med SHA-256 av '
-            'era två Olm-identitetsnycklar. Den omfattar inte '
-            'X25519-nyckeln för brevlådorna.',
+            'era två koder: nycklarna och ett avtryck av hemligheterna.',
+        'Ur de två hemligheterna räknas nycklar fram med HKDF-SHA256. '
+            'De används till ett extra lås med AES-256-GCM utanpå Olm, '
+            'och till brevlådornas id. Låset börjar gälla när båda har '
+            'skannat och telefonerna har sett att det fungerar. Efter '
+            'ett möte skickar appen därför ett tomt paket till kontakten '
+            'inom ungefär en timme, och sedan en gång per dygn tills det '
+            'har fungerat. Ingen kryptoexpert har granskat det här '
+            'lagret än.',
+        'Kontakter som lades till i en äldre version av appen har bara '
+            'Olm tills ni ses och skannar varandra igen.',
         'Under Inställningar › Om dig kan du välja ett eget namn och en '
             'egen bild. Bilden görs om på telefonen till 256 × 256 '
             'bildpunkter, utan bildfilens övriga uppgifter. Namnet och '
@@ -80,10 +91,12 @@ const technicalSv = TechnicalInfo(
             'servern ser att de hör ihop även om IP-adressen ändras.',
         'I de första meddelandena till en kontakt, och efter varje '
             'ny skanning, tills kontakten har svarat, står din '
-            'Olm-identitetsnyckel okrypterad i paketet (så fungerar '
-            'Olm). Servern kan då se att de kommer från samma person '
-            'och hör till samma samtal, också i olika brevlådor, på '
-            'olika dygn och från olika IP-adresser. Nyckeln är inte '
+            'Olm-identitetsnyckel i Olm-meddelandet (så fungerar Olm). '
+            'När det extra låset gäller ligger den innanför låset, och '
+            'servern ser den inte. Utan det står den okrypterad i '
+            'paketet. Servern kan då se att paketen kommer från samma '
+            'person och hör till samma samtal, också i olika brevlådor, '
+            'på olika dygn och från olika IP-adresser. Nyckeln är inte '
             'ditt namn, men den står i din QR-kod. Har servern sett '
             'båda era QR-koder kan den se vem som skriver till vem.',
         'SHA:s serverprogram sparar inte din IP-adress på disk eller '

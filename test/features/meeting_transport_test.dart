@@ -5,6 +5,9 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sha/crypto/crypto.dart';
+import 'package:sha/features/contacts/contacts_store.dart';
+import 'package:sha/features/contacts/meeting_row.dart';
+import 'package:sha/l10n/app_texts.dart';
 import 'package:sha/features/transport/transport.dart';
 import 'package:sha/features/transport/transport_settings.dart';
 
@@ -500,6 +503,86 @@ void main() {
     expect(alice.relay.manyAsks, hasLength(2));
     expect((await alice.olmPeer).receivesV3, isFalse);
     alice.transport.pause();
+  });
+
+  test('the row under a new contact: the other must scan, then the wait '
+      'for the confirmation, then nothing', () async {
+    final t = AppTexts.forLanguage('sv');
+    final (alice, bob) = await twoOnAppClock();
+    await halfMeet(alice, bob); // only Bob has scanned
+    expect(
+      meetingRowText(t, bob.peer),
+      'Mötet är inte klart. Har den andra inte skannat din QR-kod kommer '
+      'det du skriver inte fram.',
+    );
+    final reply = await bob.crypto.olm.showMeetingCode();
+    final atAlice = await alice.crypto.olm.scanMeetingCode(reply.text);
+    await alice.crypto.olm.acceptMeeting(
+      atAlice,
+      name: 'Bob',
+      metAt: alice.now,
+    );
+    await alice.container.read(contactsProvider.notifier).reload();
+    // Alice scanned a reply: she knows that both have scanned.
+    expect(
+      meetingRowText(t, alice.peer),
+      'Väntar på att mötet bekräftas. Det sker när ni båda har haft appen '
+      'öppen en stund.',
+    );
+    await alice.send('hej');
+    await bob.fetchAll();
+    await bob.send('hej själv');
+    await alice.fetchAll();
+    expect(meetingRowText(t, alice.peer), isNull);
+    expect(meetingRowText(t, bob.peer), isNull);
+  });
+
+  test('the row under a contact from before: no meeting key, and after one '
+      'scan that the other must scan too', () async {
+    final t = AppTexts.forLanguage('sv');
+    final (alice, bob) = await twoOnAppClock();
+    await exchange(alice, bob);
+    await alice.container.read(contactsProvider.notifier).reload();
+    await bob.container.read(contactsProvider.notifier).reload();
+    const missing =
+        'Saknar mötesnyckel. Skanna varandras QR-koder nästa gång ni ses.';
+    expect(meetingRowText(t, alice.peer), missing);
+    expect(meetingRowText(t, bob.peer), missing);
+    await halfMeet(alice, bob);
+    expect(
+      meetingRowText(t, bob.peer),
+      'Mötet är inte klart. Den nya nyckeln gäller först när ni båda har '
+      'skannat varandras QR-koder.',
+    );
+    expect(meetingRowText(t, alice.peer), missing);
+  });
+
+  test('contacts with a confirmed meeting meet again: the row is gone '
+      'when the new meeting is confirmed', () async {
+    final t = AppTexts.forLanguage('sv');
+    final (alice, bob) = await twoOnAppClock();
+    await meet(alice, bob);
+    await alice.send('1');
+    await bob.fetchAll();
+    await bob.send('2');
+    await alice.fetchAll();
+    expect(meetingRowText(t, alice.peer), isNull);
+    _passBoth(alice, bob, const Duration(hours: 1));
+    await meet(alice, bob);
+    expect(meetingRowText(t, alice.peer), isNotNull);
+    expect(meetingRowText(t, bob.peer), isNotNull);
+    await alice.open();
+    await bob.open();
+    await alice.passTheHour();
+    await bob.passTheHour();
+    await alice.fetchAll();
+    await bob.fetchAll();
+    expect((await alice.olmPeer).awaitsConfirmation, isFalse);
+    expect((await bob.olmPeer).awaitsConfirmation, isFalse);
+    expect(meetingRowText(t, alice.peer), isNull);
+    expect(meetingRowText(t, bob.peer), isNull);
+    alice.transport.pause();
+    bob.transport.pause();
   });
 
   test('a message written before midnight and sent after it opens', () async {

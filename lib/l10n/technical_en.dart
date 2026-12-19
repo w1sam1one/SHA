@@ -9,7 +9,8 @@ const technicalEn = TechnicalInfo(
       title: 'Identity',
       lines: [
         'The app has two key pairs: an Olm account for the messages and '
-            'an X25519 key pair for the mailboxes. What is shown as your '
+            'an X25519 key pair for the mailboxes of contacts from an older '
+            'version of the app. What is shown as your '
             'identity is SHA-256 of the public X25519 key.',
         'What is saved is encrypted with AES-256-GCM by a key in Android '
             'Keystore – in StrongBox if the phone has it, otherwise in the '
@@ -26,10 +27,20 @@ const technicalEn = TechnicalInfo(
       lines: [
         'A contact is only added by scanning each other\'s QR codes. Do '
             'it when you meet in person. The code holds the Olm identity '
-            'key, a new one-time key and an X25519 key for the mailboxes.',
+            'key, a new one-time key and a secret of 32 random bytes that '
+            'is only for that meeting. The code is therefore secret: show '
+            'it only to the person you meet.',
         'The verification code is 20 digits worked out with SHA-256 from '
-            'your two Olm identity keys. It does not cover the X25519 key '
-            'for the mailboxes.',
+            'your two codes: the keys and a fingerprint of the secrets.',
+        'From the two secrets, keys are worked out with HKDF-SHA256. They '
+            'are used for an extra lock with AES-256-GCM outside Olm, and '
+            'for the mailbox IDs. The lock is used from when both have '
+            'scanned and the phones have seen it work. After a meeting the '
+            'app therefore sends an empty packet to the contact within '
+            'about an hour, and then once a day until it has worked. No '
+            'cryptography expert has reviewed this layer yet.',
+        'Contacts added in an older version of the app have only Olm '
+            'until you meet and scan each other again.',
         'Under Settings › About you, you can choose a name and a picture '
             'of your own. The picture is remade on the phone to 256 × 256 '
             'pixels, without the other details of the picture file. The '
@@ -78,14 +89,16 @@ const technicalEn = TechnicalInfo(
             'request, and the server sees that they belong together even '
             'if the IP address changes.',
         'In the first messages to a contact, and after every new scan, '
-            'until the contact has answered, your Olm identity key stands '
-            'unencrypted in the packet (that is how Olm works). The server '
-            'can then see that they come from the same person and belong to '
-            'the same conversation, also in different mailboxes, on '
-            'different days and from different IP addresses. The key is not '
-            'your name, but it is in your QR code. If the server has seen '
-            'both QR codes, yours and your contact\'s, it can see who '
-            'writes to whom.',
+            'until the contact has answered, your Olm identity key is in '
+            'the Olm message (that is how Olm works). When the extra lock '
+            'is used, the key is inside the lock and the server does not '
+            'see it. Without it, the key stands unencrypted in the packet. '
+            'The server can then see that the packets come from the same '
+            'person and belong to the same conversation, also in different '
+            'mailboxes, on different days and from different IP addresses. '
+            'The key is not your name, but it is in your QR code. If the '
+            'server has seen both QR codes, yours and your contact\'s, it '
+            'can see who writes to whom.',
         'SHA\'s server program does not store your IP address on disk or '
             'in logs. For the spam limit it is kept in the server\'s memory '
             'for as long as requests come from it, also from others on the '

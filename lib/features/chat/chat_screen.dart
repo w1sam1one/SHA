@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../contacts/meeting_row.dart';
 import '../../app/theme.dart';
 import '../../l10n/app_texts.dart';
 import '../../ui/avatar.dart';
@@ -272,6 +273,12 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       noServer: settings != null && settings.server == null,
       status: status,
       waiting: view.messages.any((m) => m.pending),
+      // 0029: what the meeting's key waits for, when nothing about the
+      // server is more urgent.
+      // A blocked contact gets no confirmation: nothing is waited for.
+      meeting: (settings?.isBlocked(widget.contactId) ?? false)
+          ? null
+          : meetingRowText(texts, contact),
     );
     return Scaffold(
       appBar: AppBar(
@@ -558,6 +565,7 @@ String? _statusText(
   required bool noServer,
   required ServerStatus status,
   required bool waiting,
+  String? meeting,
 }) {
   if (noServer) {
     return texts.chatNoServer;
@@ -566,7 +574,7 @@ String? _statusText(
     ServerStatus.busy => texts.serverBusy,
     ServerStatus.noTor => texts.torNoOrbot,
     ServerStatus.full when waiting => texts.serverFull,
-    _ => null,
+    _ => meeting,
   };
 }
 

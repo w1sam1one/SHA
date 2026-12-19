@@ -173,6 +173,7 @@ Future<MetContact?> _addMeeting(
       incognitoKeyboard: incognito,
       knownName: existing?.name,
       askToScan: !pending.peerHasOurCode,
+      showFingerprint: false,
     );
     if (answer == null) return null;
     await crypto.olm.acceptMeeting(
