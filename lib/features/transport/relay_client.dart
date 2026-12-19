@@ -370,7 +370,7 @@ final class HttpRelayClient implements RelayClient {
         final length = data.getUint32(at);
         at += 4;
         if (length == 0 ||
-            length > PacketV3.maxPacketSize ||
+            length > PacketV4.maxPacketSize ||
             length > body.length - at) {
           throw const RelayUnavailable();
         }
@@ -553,7 +553,7 @@ final class HttpRelayClient implements RelayClient {
       final length = data.getUint32(at);
       at += 4;
       if (length == 0 ||
-          length > PacketV3.maxPacketSize ||
+          length > PacketV4.maxPacketSize ||
           length > body.length - at) {
         throw const RelayUnavailable();
       }

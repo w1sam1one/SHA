@@ -746,6 +746,13 @@ final class ShaOlmService implements OlmService {
       session: chosen.id,
       confirm: confirmation,
     );
+    if (confirmation) {
+      // Noted when it is written, so that a second one is not made while
+      // this one waits for the server.
+      contact
+        ..confirmSent = _now()
+        ..confirmAgain = false;
+    }
     chosen.pickle = session.toPickleEncrypted(key);
     next.outbox.add(outgoing);
     // 2. Save the session and the packet in one write. Only then may the

@@ -354,6 +354,7 @@ class Transport {
     _openingPending = 0;
     _cancelTimers();
     _cancelProfileTimers();
+    _cancelConfirmTimers();
     _abortFast();
   }
 
@@ -568,6 +569,11 @@ class Transport {
     // Removed while the packet was read: its message went with it (F17).
     if (_ref.read(contactsProvider.notifier).isRemoved(contactId)) return;
     if (await _keepProfile(m)) return;
+    // The packet that confirms a meeting (0029) has nothing to show.
+    if (_messaging.isConfirmation(m.text)) {
+      await _crypto.olm.markShown(m.id);
+      return;
+    }
     // A piece of a file (0017) is never a message in the chat.
     if (await _pieces.add(contactId, m)) return;
     final store = _ref.read(messageStoreProvider.notifier);
@@ -923,10 +929,11 @@ class Transport {
       // unblocked (F17). Read for each message, so that a block saved
       // while this loop sends stops the rest (review of #98).
       if ((await _blocked()).contains(contact.id)) continue;
-      final packet = PacketV3.wrap(
-        await _messaging.outgoingMailbox(contact),
-        out.packet,
-      );
+      // 0029: the outer lock is laid now, with today's mailbox and a new
+      // nonce, for a contact that is sent to with the meeting's key.
+      final packet =
+          await _crypto.olm.sealForRelay(out, now: _now()) ??
+          PacketV3.wrap(await _messaging.outgoingMailbox(contact), out.packet);
       // Last, with nothing awaited between this and the request (review of
       // #107). "Radera alla chattar" emptied the outbox while this was
       // sending: the rest of what was read from it is not sent (F17, G15).
@@ -967,7 +974,10 @@ class Transport {
         // A profile (0015) is never kept in the history.
         await _crypto.olm.markSent(
           out.id,
-          keep: keep.keeps && _messaging.profileIn(out.text) == null,
+          keep:
+              keep.keeps &&
+              _messaging.profileIn(out.text) == null &&
+              !_messaging.isConfirmation(out.text),
         );
       } catch (_) {
         // The call may have saved although it threw (olm_service.dart). If
@@ -1011,6 +1021,7 @@ class Transport {
     if ((await _blocked()).contains(contact.id)) return;
     final key = _hexOf(mailbox);
     final after = (await _cursors())[key];
+    final started = _now();
     late RelayFetch got;
     if (await _call(
           () async => got = await client.fetchAfter(mailbox, after),
@@ -1023,6 +1034,97 @@ class Transport {
     // any blocked contact (review of #98).
     if ((await _blocked()).contains(contact.id)) return;
     await _readBox(contact, olm.identityKey, key, got.packets, got.cursor);
+    await _boxFetched(contact, key, started);
+  }
+
+  /// When each mailbox (hex) was last fetched and read to the end.
+  final Map<String, DateTime> _fetchedAt = {};
+
+  /// 0029, "Befintliga kontakter": what a contact had before the newest
+  /// confirmed meeting is erased 48 hours after the contact was seen to
+  /// have switched, and only after every mailbox of the contact has been
+  /// fetched once more. OGRANSKAT (0029).
+  Future<void> _boxFetched(Contact contact, String key, DateTime at) async {
+    _fetchedAt[key] = at;
+    final olm = contact.olm;
+    if (olm == null) return;
+    final fresh = await _freshContact(contact.id);
+    if (fresh == null || fresh.meeting != OlmMeetingState.confirmed) return;
+    DateTime? oldest;
+    for (final box in [
+      if (fresh.receivesV3) ...await _messaging.inboxMailboxes(contact),
+      for (final m in await _messaging.meetingInbox(contact)) m.mailbox,
+    ]) {
+      final fetched = _fetchedAt[_hexOf(box)];
+      if (fetched == null) return;
+      if (oldest == null || fetched.isBefore(oldest)) oldest = fetched;
+    }
+    if (oldest == null) return;
+    if (await _crypto.olm.closeOldLocks(olm.identityKey, fetchedAt: oldest)) {
+      await _ref.read(contactsProvider.notifier).reload();
+    }
+  }
+
+  Future<OlmContact?> _freshContact(String id) async =>
+      (await _crypto.olm.contacts()).where((c) => c.id == id).firstOrNull;
+
+  // ---- The confirmation packet (0029, "Bekräftelsen"). OGRANSKAT (0029).
+
+  final Map<String, Timer> _confirmTimers = {};
+
+  /// The timers that wait to send a confirmation packet, for tests.
+  Map<String, Timer> get confirmTimers => Map.unmodifiable(_confirmTimers);
+
+  void _cancelConfirmTimers() {
+    for (final t in _confirmTimers.values) {
+      t.cancel();
+    }
+    _confirmTimers.clear();
+  }
+
+  /// Plans a confirmation packet for every contact that is due one, at a
+  /// random time within the hour, as the profile (0015 (C2)).
+  Future<void> _planConfirmations() async {
+    if (!_running) return;
+    final settings = await _settingsNow();
+    if (!_running || settings.server == null) return;
+    final due = {
+      for (final c in await _crypto.olm.contacts())
+        if (c.confirmationDue && !settings.isBlocked(c.id)) c.id,
+    };
+    _confirmTimers.removeWhere((id, t) {
+      if (due.contains(id)) return false;
+      t.cancel();
+      return true;
+    });
+    final random = _ref.read(transportRandomProvider);
+    final timer = _ref.read(transportTimerProvider);
+    for (final id in due) {
+      if (_confirmTimers.containsKey(id)) continue;
+      _confirmTimers[id] = timer(
+        Duration(seconds: 1 + random.nextInt(profileWindow.inSeconds)),
+        () {
+          _confirmTimers.remove(id);
+          _quietly(_sendConfirmationTo(id));
+        },
+      );
+    }
+  }
+
+  Future<void> _sendConfirmationTo(String id) async {
+    if (!_running) return;
+    final settings = await _settingsNow();
+    if (!_running || settings.isBlocked(id)) return;
+    final contact = _ref.read(contactsProvider.notifier).byId(id);
+    if (contact == null || contact.olm == null) return;
+    final fresh = await _freshContact(id);
+    if (fresh == null || !fresh.confirmationDue) return;
+    if (_clearingOutbox > 0) {
+      _quietly(_planConfirmations());
+      return;
+    }
+    await _messaging.sendConfirmation(contact);
+    if (_running) sendSoon();
   }
 
   /// Reads every packet fetched from one mailbox ([key], hex), and then
@@ -1041,7 +1143,7 @@ class Transport {
       // again (F17, G15).
       if (removed(contact.id)) return;
       try {
-        await _receive(contact, identityKey, packet);
+        await _receive(contact, identityKey, _unhex(key), packet);
       } catch (_) {
         // The call may have saved although it threw (olm_service.dart): the
         // message is read back from the inbox and shown now, not at the
@@ -1092,6 +1194,14 @@ class Transport {
 
   Map<String, RelayCursor>? _cursorCache;
 
+  static String _mailboxOf(Uint8List packet) =>
+      _hexOf(Uint8List.sublistView(packet, 1, 1 + PacketV3.mailboxIdLength));
+
+  static Uint8List _unhex(String hex) => Uint8List.fromList([
+    for (var i = 0; i < hex.length; i += 2)
+      int.parse(hex.substring(i, i + 2), radix: 16),
+  ]);
+
   static String _hexOf(Uint8List bytes) =>
       [for (final b in bytes) b.toRadixString(16).padLeft(2, '0')].join();
 
@@ -1099,20 +1209,47 @@ class Transport {
   Future<void> _receive(
     Contact contact,
     Uint8List identityKey,
+    Uint8List mailbox,
     Uint8List packet,
   ) async {
-    final Uint8List inner;
-    try {
-      inner = PacketV3.unwrap(packet);
-    } on CryptoException {
-      // Not a version 3 packet: shows nothing (0004 §10). It is passed on
-      // behind a byte that is never an Olm type, so it is counted as
-      // malformed, once, whatever its own first byte is.
-      await _crypto.olm.receive(
-        identityKey,
-        Uint8List.fromList([notAPacket, ...packet]),
-      );
-      return;
+    // Not a packet this contact may send: shows nothing (0004 §10). It is
+    // passed on behind a byte that is never an Olm type, so it is counted
+    // as malformed, once (by the hash of the whole packet), whatever its
+    // own first byte is.
+    Future<void> broken() => _crypto.olm.receive(
+      identityKey,
+      Uint8List.fromList([notAPacket, ...packet]),
+    );
+    Uint8List inner;
+    // 0029, "Mottagning": version 4 is opened with the meeting's key. The
+    // packet must come from the mailbox it names.
+    OlmOpened? opened;
+    if (packet.isNotEmpty && packet[0] == PacketV4.version) {
+      opened = await _crypto.olm.openFromRelay(identityKey, mailbox, packet);
+      if (opened == null) return broken();
+      inner = opened.olmPacket;
+      if (contact.olm?.meeting != OlmMeetingState.confirmed) {
+        // The meeting may have been confirmed by this packet.
+        await _ref.read(contactsProvider.notifier).reload();
+      }
+      if (!opened.newest) _quietly(_planConfirmations());
+    } else {
+      try {
+        inner = PacketV3.unwrap(packet);
+      } on CryptoException {
+        return broken();
+      }
+      // Version 3 is read only while the contact still has it: not for a
+      // contact met with `shaid:3`, and not after it is closed (no
+      // downgrade, 0025).
+      final fresh = await _freshContact(contact.id);
+      if (fresh == null || !fresh.receivesV3) return broken();
+      if (_mailboxOf(packet) != _hexOf(mailbox)) return broken();
+      if (fresh.meeting == OlmMeetingState.confirmed) {
+        // The contact has not switched yet: confirm again.
+        await _crypto.olm.contactUsedOldLock(identityKey);
+        _quietly(_planConfirmations());
+      }
     }
     final result = await _crypto.olm.receive(
       identityKey,
@@ -1121,6 +1258,14 @@ class Transport {
     );
     final message = result.message;
     if (message != null) {
+      // An ordinary message with the newest key: the contact has switched
+      // (an unconfirmed phone sends only its confirmation with it).
+      if (opened != null &&
+          opened.newest &&
+          !_messaging.isConfirmation(message.text) &&
+          _messaging.profileIn(message.text) == null) {
+        await _crypto.olm.contactHasSwitched(identityKey);
+      }
       await _addIncoming(contact.id, message);
     } else if (result.failure != OlmReceiveFailure.duplicate &&
         result.failure != OlmReceiveFailure.malformed) {
@@ -1171,6 +1316,7 @@ class Transport {
         return;
       }
       _quietly(sendPending());
+      _quietly(_planConfirmations());
       final mailboxes = <InboxMailbox>[];
       // The first round after start waits for the saved contacts.
       await _ref.read(contactsProvider.notifier).ready;
@@ -1183,6 +1329,10 @@ class Transport {
         // Listed newest first: today's, yesterday's, the day before's.
         for (final (age, m) in (await _messaging.inboxMailboxes(c)).indexed) {
           mailboxes.add((contact: c, mailbox: m, age: age));
+        }
+        // 0029: the mailboxes from the meeting's keys.
+        for (final m in await _messaging.meetingInbox(c)) {
+          mailboxes.add((contact: c, mailbox: m.mailbox, age: m.age));
         }
       }
       if (!current()) return;
@@ -1366,6 +1516,7 @@ class Transport {
         continue;
       }
       await _readBox(contact, olm.identityKey, key, box.packets, box.cursor);
+      await _boxFetched(contact, key, started);
       if (!current()) return fastPause;
     }
     if (got.boxes.isEmpty && !got.waited) return fastPause;
