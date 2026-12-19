@@ -21,9 +21,18 @@ import 'package:sha/features/transport/transport_settings.dart';
 import '../support/in_memory_vault.dart';
 
 final class _Settings extends TransportSettingsStore {
+  _Settings(this.blocked);
+
+  final Set<String> blocked;
+
   @override
-  Future<TransportSettings> build() async =>
-      TransportSettings(server: Uri.parse('https://server.test'));
+  Future<TransportSettings> build() async {
+    var settings = TransportSettings(server: Uri.parse('https://server.test'));
+    for (final id in blocked) {
+      settings = settings.withBlocked(id, true);
+    }
+    return settings;
+  }
 }
 
 final class _Profiles extends ContactProfiles {
@@ -41,6 +50,7 @@ const _wait =
     'öppen en stund.';
 
 Contact _contact({
+  bool isNew = false,
   bool awaits = false,
   bool peerScanned = false,
   OlmMeetingState meeting = OlmMeetingState.none,
@@ -50,7 +60,9 @@ Contact _contact({
     OlmContact(
       id: 'a' * 64,
       identityKey: key,
-      addressingKey: Uint8List.fromList(List.generate(32, (i) => i + 3)),
+      addressingKey: isNew
+          ? null
+          : Uint8List.fromList(List.generate(32, (i) => i + 3)),
       name: 'Jonas',
       metAt: DateTime.utc(2026, 10, 12),
       meeting: meeting,
@@ -60,11 +72,18 @@ Contact _contact({
   );
 }
 
-Future<void> _pump(WidgetTester tester, Contact contact, Widget home) async {
+Future<void> _pump(
+  WidgetTester tester,
+  Contact contact,
+  Widget home, {
+  bool blocked = false,
+}) async {
   final container = ProviderContainer(
     overrides: [
       keyVaultProvider.overrideWithValue(InMemoryVault()),
-      transportSettingsProvider.overrideWith(_Settings.new),
+      transportSettingsProvider.overrideWith(
+        () => _Settings({if (blocked) contact.id}),
+      ),
       contactProfilesProvider.overrideWith(_Profiles.new),
     ],
   );
@@ -98,6 +117,40 @@ void main() {
     );
     await _pump(tester, contact, ChatScreen(contactId: contact.id));
     expect(find.text(_wait), findsOneWidget);
+  });
+
+  testWidgets('a new contact that has not scanned back: the list says that '
+      'what is written does not arrive', (tester) async {
+    final contact = _contact(
+      isNew: true,
+      awaits: true,
+      meeting: OlmMeetingState.unconfirmed,
+    );
+    await _pump(tester, contact, const ContactsScreen());
+    expect(
+      find.text(
+        'Mötet är inte klart. Har den andra inte skannat din QR-kod kommer '
+        'det du skriver inte fram.',
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('a blocked contact: the chat says nothing about the meeting', (
+    tester,
+  ) async {
+    final contact = _contact(
+      awaits: true,
+      peerScanned: true,
+      meeting: OlmMeetingState.unconfirmed,
+    );
+    await _pump(
+      tester,
+      contact,
+      ChatScreen(contactId: contact.id),
+      blocked: true,
+    );
+    expect(find.text(_wait), findsNothing);
   });
 
   testWidgets('nothing is said in the list once the meeting is confirmed', (

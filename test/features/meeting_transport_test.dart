@@ -512,8 +512,8 @@ void main() {
     await halfMeet(alice, bob); // only Bob has scanned
     expect(
       meetingRowText(t, bob.peer),
-      'Mötet är inte klart. Det du skriver kommer fram först när den andra '
-      'också har skannat din QR-kod.',
+      'Mötet är inte klart. Har den andra inte skannat din QR-kod kommer '
+      'det du skriver inte fram.',
     );
     final reply = await bob.crypto.olm.showMeetingCode();
     final atAlice = await alice.crypto.olm.scanMeetingCode(reply.text);
@@ -551,10 +551,38 @@ void main() {
     await halfMeet(alice, bob);
     expect(
       meetingRowText(t, bob.peer),
-      'Mötet är inte klart. Den nya nyckeln gäller först när den andra '
-      'också har skannat din QR-kod.',
+      'Mötet är inte klart. Den nya nyckeln gäller först när ni båda har '
+      'skannat varandras QR-koder.',
     );
     expect(meetingRowText(t, alice.peer), missing);
+  });
+
+  test('contacts with a confirmed meeting meet again: the row is gone '
+      'when the new meeting is confirmed', () async {
+    final t = AppTexts.forLanguage('sv');
+    final (alice, bob) = await twoOnAppClock();
+    await meet(alice, bob);
+    await alice.send('1');
+    await bob.fetchAll();
+    await bob.send('2');
+    await alice.fetchAll();
+    expect(meetingRowText(t, alice.peer), isNull);
+    _passBoth(alice, bob, const Duration(hours: 1));
+    await meet(alice, bob);
+    expect(meetingRowText(t, alice.peer), isNotNull);
+    expect(meetingRowText(t, bob.peer), isNotNull);
+    await alice.open();
+    await bob.open();
+    await alice.passTheHour();
+    await bob.passTheHour();
+    await alice.fetchAll();
+    await bob.fetchAll();
+    expect((await alice.olmPeer).awaitsConfirmation, isFalse);
+    expect((await bob.olmPeer).awaitsConfirmation, isFalse);
+    expect(meetingRowText(t, alice.peer), isNull);
+    expect(meetingRowText(t, bob.peer), isNull);
+    alice.transport.pause();
+    bob.transport.pause();
   });
 
   test('a message written before midnight and sent after it opens', () async {

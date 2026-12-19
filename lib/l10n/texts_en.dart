@@ -197,12 +197,12 @@ final class EnTexts extends AppTexts {
       'No meeting key. Scan each other\'s QR codes the next time you meet.';
   @override
   String get meetingPeerMustScan =>
-      'The meeting is not finished. The new key is used only when the other '
-      'person has scanned your QR code too.';
+      'The meeting is not finished. The new key is used only when you have '
+      'both scanned each other\'s QR codes.';
   @override
   String get meetingPeerMustScanNew =>
-      'The meeting is not finished. What you write arrives only when the '
-      'other person has scanned your QR code too.';
+      'The meeting is not finished. If the other person has not scanned '
+      'your QR code, what you write does not arrive.';
   @override
   String get meetingAwaitsConfirmation =>
       'Waiting for the meeting to be confirmed. That happens when you have '

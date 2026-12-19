@@ -197,12 +197,12 @@ final class SvTexts extends AppTexts {
       'Saknar mötesnyckel. Skanna varandras QR-koder nästa gång ni ses.';
   @override
   String get meetingPeerMustScan =>
-      'Mötet är inte klart. Den nya nyckeln gäller först när den andra '
-      'också har skannat din QR-kod.';
+      'Mötet är inte klart. Den nya nyckeln gäller först när ni båda har '
+      'skannat varandras QR-koder.';
   @override
   String get meetingPeerMustScanNew =>
-      'Mötet är inte klart. Det du skriver kommer fram först när den andra '
-      'också har skannat din QR-kod.';
+      'Mötet är inte klart. Har den andra inte skannat din QR-kod kommer '
+      'det du skriver inte fram.';
   @override
   String get meetingAwaitsConfirmation =>
       'Väntar på att mötet bekräftas. Det sker när ni båda har haft appen '

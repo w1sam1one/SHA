@@ -9,7 +9,8 @@ const technicalEn = TechnicalInfo(
       title: 'Identity',
       lines: [
         'The app has two key pairs: an Olm account for the messages and '
-            'an X25519 key pair for the mailboxes. What is shown as your '
+            'an X25519 key pair for the mailboxes of contacts from an older '
+            'version of the app. What is shown as your '
             'identity is SHA-256 of the public X25519 key.',
         'What is saved is encrypted with AES-256-GCM by a key in Android '
             'Keystore – in StrongBox if the phone has it, otherwise in the '
@@ -34,8 +35,10 @@ const technicalEn = TechnicalInfo(
         'From the two secrets, keys are worked out with HKDF-SHA256. They '
             'are used for an extra lock with AES-256-GCM outside Olm, and '
             'for the mailbox IDs. The lock is used from when both have '
-            'scanned and the phones have seen it work. No cryptography '
-            'expert has reviewed this layer yet.',
+            'scanned and the phones have seen it work. After a meeting the '
+            'app therefore sends an empty packet to the contact within '
+            'about an hour, and then once a day until it has worked. No '
+            'cryptography expert has reviewed this layer yet.',
         'Contacts added in an older version of the app have only Olm '
             'until you meet and scan each other again.',
         'Under Settings › About you, you can choose a name and a picture '

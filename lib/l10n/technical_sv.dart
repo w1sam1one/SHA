@@ -8,7 +8,8 @@ const technicalSv = TechnicalInfo(
       title: 'Identitet',
       lines: [
         'Appen har två nyckelpar: ett Olm-konto för meddelandena och '
-            'ett X25519-nyckelpar för brevlådorna. Det som visas som din '
+            'ett X25519-nyckelpar för brevlådorna till kontakter från en '
+            'äldre version av appen. Det som visas som din '
             'identitet är SHA-256 av den offentliga X25519-nyckeln.',
         'Det som sparas krypteras med AES-256-GCM av en nyckel '
             'i Android Keystore – i StrongBox om telefonen har det, '
@@ -33,8 +34,11 @@ const technicalSv = TechnicalInfo(
         'Ur de två hemligheterna räknas nycklar fram med HKDF-SHA256. '
             'De används till ett extra lås med AES-256-GCM utanpå Olm, '
             'och till brevlådornas id. Låset börjar gälla när båda har '
-            'skannat och telefonerna har sett att det fungerar. Ingen '
-            'kryptoexpert har granskat det här lagret än.',
+            'skannat och telefonerna har sett att det fungerar. Efter '
+            'ett möte skickar appen därför ett tomt paket till kontakten '
+            'inom ungefär en timme, och sedan en gång per dygn tills det '
+            'har fungerat. Ingen kryptoexpert har granskat det här '
+            'lagret än.',
         'Kontakter som lades till i en äldre version av appen har bara '
             'Olm tills ni ses och skannar varandra igen.',
         'Under Inställningar › Om dig kan du välja ett eget namn och en '

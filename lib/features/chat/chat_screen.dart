@@ -275,7 +275,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       waiting: view.messages.any((m) => m.pending),
       // 0029: what the meeting's key waits for, when nothing about the
       // server is more urgent.
-      meeting: meetingRowText(texts, contact),
+      // A blocked contact gets no confirmation: nothing is waited for.
+      meeting: (settings?.isBlocked(widget.contactId) ?? false)
+          ? null
+          : meetingRowText(texts, contact),
     );
     return Scaffold(
       appBar: AppBar(
