@@ -1,3 +1,5 @@
+import 'meeting_row.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -114,6 +116,7 @@ class _ContactScreenState extends ConsumerState<ContactScreen> {
                 ],
                 const SizedBox(height: 24),
                 VerifiedInPerson(verifiedAt: contact.verifiedAt),
+                MeetingRow(contact: contact, fontSize: 14),
               ],
             ),
     );

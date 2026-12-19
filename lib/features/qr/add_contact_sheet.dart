@@ -17,6 +17,7 @@ Future<Contact?> showAddContactSheet(
   bool incognitoKeyboard = true,
   String? knownName,
   bool askToScan = true,
+  bool showFingerprint = true,
 }) {
   return showModalBottomSheet<Contact>(
     context: context,
@@ -29,6 +30,7 @@ Future<Contact?> showAddContactSheet(
       incognitoKeyboard: incognitoKeyboard,
       knownName: knownName,
       askToScan: askToScan,
+      showFingerprint: showFingerprint,
     ),
   );
 }
@@ -40,7 +42,13 @@ class _AddContactSheet extends StatefulWidget {
     required this.incognitoKeyboard,
     this.knownName,
     this.askToScan = true,
+    this.showFingerprint = true,
   });
+
+  /// False for a meeting with `shaid:3` (0029): [peer] is then the Olm
+  /// identity key, whose fingerprint is not the one the other phone shows
+  /// as "Din identitet". What the two compare is the check code.
+  final bool showFingerprint;
 
   final PublicIdentity peer;
   final String code;
@@ -119,15 +127,16 @@ class _AddContactSheetState extends State<_AddContactSheet> {
                         fontWeight: FontWeight.w700,
                       ),
                     ),
-                    Text(
-                      shortHash(widget.peer.hash),
-                      style: TextStyle(
-                        fontFamily: ShaFonts.mono,
-                        fontSize: 13,
-                        letterSpacing: 0.6,
-                        color: context.sha.textSecondary,
+                    if (widget.showFingerprint)
+                      Text(
+                        shortHash(widget.peer.hash),
+                        style: TextStyle(
+                          fontFamily: ShaFonts.mono,
+                          fontSize: 13,
+                          letterSpacing: 0.6,
+                          color: context.sha.textSecondary,
+                        ),
                       ),
-                    ),
                   ],
                 ),
               ),

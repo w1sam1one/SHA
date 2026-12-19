@@ -4,7 +4,7 @@
 // OGRANSKAT (0029). Needs the native library (tool/build_native_host.sh).
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart';
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -141,6 +141,9 @@ void main() {
     expect(app.errors, isEmpty);
     expect(find.text('Ny kontakt hittad'), findsOneWidget);
     expect(find.textContaining('också skanna din QR-kod'), findsOneWidget);
+    // No fingerprint of a key: it would not be the one Bob's phone shows
+    // as his identity. The check code is what they compare.
+    expect(find.text(shortHash(PublicIdentity(bob.key).hash)), findsNothing);
     // Nothing is saved while the sheet is open.
     expect(await app.run(app.olm.contacts), isEmpty);
     await tester.enterText(find.byType(TextField), 'Bob');

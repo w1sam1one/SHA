@@ -51,6 +51,7 @@ final class OlmContact {
     this.meeting = OlmMeetingState.none,
     this.receivesV3 = true,
     this.awaitsConfirmation = false,
+    this.peerHasScanned = false,
     this.confirmationDue = false,
   });
 
@@ -80,6 +81,11 @@ final class OlmContact {
   /// True while the newest meeting with the contact is not confirmed: no
   /// packet from the contact has opened with its key yet.
   final bool awaitsConfirmation;
+
+  /// While [awaitsConfirmation]: true when the contact already had this
+  /// phone's code when the meeting was accepted (a reply code, or NFC),
+  /// so both have scanned and only the confirmation is waited for.
+  final bool peerHasScanned;
 
   /// True when a confirmation packet should be sent to the contact (0029,
   /// "Bekräftelsen"): once after every accepted meeting, once a day while

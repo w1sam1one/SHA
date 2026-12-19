@@ -5,6 +5,13 @@ Loggen över paket och körningar, flyttad hit ur
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-12-19 – F33, steg 5: raden om mötets nyckel under kontakten, i
+  kontaktlistan, kontaktvyn och ovanför textfältet i chatten: "Saknar
+  mötesnyckel …" för kontakter från före lagret, att den andra också
+  behöver skanna, och att mötet väntar på bekräftelse. "Teknisk
+  information" säger vad koden innehåller nu och att lagret är ogranskat.
+  Rutan vid ett möte med `shaid:3` visar inget fingeravtryck.
+  `OGRANSKAT (0029)`.
 - 2026-12-19 – F33, steg 4: `shaid:3` och mötet i appen (0029, "Mötets kod
   på telefonen", "Debug-bygget"). "Min QR" visar en kod med mötets
   hemlighet, eller svaret till den man nyss skannade med kontrollkoden och

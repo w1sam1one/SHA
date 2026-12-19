@@ -164,6 +164,10 @@ abstract class AppTexts {
   // `lib/ui/trust_display.dart`
   // (test/security/trust_display_test.dart).
   String get verifiedInPerson;
+  String get meetingKeyMissing;
+  String get meetingPeerMustScan;
+  String get meetingPeerMustScanNew;
+  String get meetingAwaitsConfirmation;
 
   /// `Möttes 12 okt`
   String metOn(DateTime verifiedAt);

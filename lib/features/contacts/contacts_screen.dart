@@ -1,3 +1,5 @@
+import 'meeting_row.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -92,8 +94,13 @@ class _ContactsScreenState extends ConsumerState<ContactsScreen> {
                               fontWeight: FontWeight.w600,
                             ),
                           ),
-                          subtitle: VerifiedInPerson(
-                            verifiedAt: contact.verifiedAt,
+                          subtitle: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              VerifiedInPerson(verifiedAt: contact.verifiedAt),
+                              MeetingRow(contact: contact),
+                            ],
                           ),
                           onTap: () => ChatScreen.open(context, contact.id),
                         ),

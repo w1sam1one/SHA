@@ -193,6 +193,21 @@ final class EnTexts extends AppTexts {
   @override
   String get verifiedInPerson => 'Verified in person';
   @override
+  String get meetingKeyMissing =>
+      'No meeting key. Scan each other\'s QR codes the next time you meet.';
+  @override
+  String get meetingPeerMustScan =>
+      'The meeting is not finished. The new key is used only when the other '
+      'person has scanned your QR code too.';
+  @override
+  String get meetingPeerMustScanNew =>
+      'The meeting is not finished. What you write arrives only when the '
+      'other person has scanned your QR code too.';
+  @override
+  String get meetingAwaitsConfirmation =>
+      'Waiting for the meeting to be confirmed. That happens when you have '
+      'both had the app open for a while.';
+  @override
   String metOn(DateTime verifiedAt) => 'Met ${day(verifiedAt)}';
   @override
   String verifiedSpoken(DateTime verifiedAt) =>
