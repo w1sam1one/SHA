@@ -49,6 +49,9 @@ final class OlmContact {
     required this.name,
     required this.metAt,
     this.meeting = OlmMeetingState.none,
+    this.receivesV3 = true,
+    this.awaitsConfirmation = false,
+    this.confirmationDue = false,
   });
 
   /// SHA-256 (hex) of the Olm identity key (0004 §1).
@@ -68,6 +71,32 @@ final class OlmContact {
 
   /// Whether the contact has a key from a meeting (0029).
   final OlmMeetingState meeting;
+
+  /// True while packets of version 3, in the mailboxes from the addressing
+  /// key, are still fetched and read for the contact (0029, "Befintliga
+  /// kontakter").
+  final bool receivesV3;
+
+  /// True while the newest meeting with the contact is not confirmed: no
+  /// packet from the contact has opened with its key yet.
+  final bool awaitsConfirmation;
+
+  /// True when a confirmation packet should be sent to the contact (0029,
+  /// "Bekräftelsen"): once after every accepted meeting, once a day while
+  /// the meeting is unconfirmed, and when the contact still sends with
+  /// what it had before or asks for it.
+  final bool confirmationDue;
+}
+
+/// A packet of version 4 that the outer lock opened (0029).
+final class OlmOpened {
+  OlmOpened({required this.olmPacket, required this.newest});
+
+  /// `[Olm type] || Olm message`, for [OlmService.receive].
+  final Uint8List olmPacket;
+
+  /// True when the key was the contact's newest confirmed meeting's.
+  final bool newest;
 }
 
 /// The key from the meeting for one contact (0029, "Bekräftelsen").
@@ -455,7 +484,57 @@ abstract interface class OlmService {
   /// [text] must be JSON, where spaces after the value mean nothing: a bare
   /// text that ends with spaces would come back without them. Throws
   /// [CryptoException] for more than [OlmPadding.maxBytes] bytes of UTF-8.
-  Future<OlmOutgoing> encrypt(List<int> peer, String text);
+  ///
+  /// [confirmation] marks the packet as the one that confirms a meeting
+  /// (0029, "Bekräftelsen"): it goes with the new meeting's key although
+  /// the meeting is not confirmed yet.
+  Future<OlmOutgoing> encrypt(
+    List<int> peer,
+    String text, {
+    bool confirmation = false,
+  });
+
+  /// The outer lock for [out] as it leaves the phone now (0029, "Paketet,
+  /// version 4"): today's mailbox ID and a new nonce around the same Olm
+  /// packet. Null when the contact is still sent to with version 3.
+  /// OGRANSKAT (0029).
+  Future<Uint8List?> sealForRelay(OlmOutgoing out, {required DateTime now});
+
+  /// The mailboxes to fetch for [peer]'s packets of version 4: today's,
+  /// yesterday's and the day before's, for every meeting key the contact
+  /// still has. `age` is 0 for today's.
+  Future<List<({Uint8List mailbox, int age})>> meetingMailboxes(
+    List<int> peer, {
+    required DateTime now,
+  });
+
+  /// Opens the outer lock of a version 4 [packet] fetched from the mailbox
+  /// [fetchedFrom], with the contact's meeting keys. The first packet that
+  /// opens with an unconfirmed meeting's key confirms the meeting, saved
+  /// before this returns. Null if no key opens it. OGRANSKAT (0029).
+  Future<OlmOpened?> openFromRelay(
+    List<int> peer,
+    Uint8List fetchedFrom,
+    Uint8List packet,
+  );
+
+  /// An ordinary message (not a profile, not an empty confirmation) came
+  /// in a packet that [openFromRelay] opened as newest: the contact has
+  /// switched to the new key, and what it had before can be closed 48
+  /// hours from now ([closeOldLocks]).
+  Future<void> contactHasSwitched(List<int> peer);
+
+  /// A packet came with what the contact had before (version 3, or an
+  /// older meeting's key) although a newer meeting is confirmed here, or
+  /// the contact's confirmation packet says it has not seen ours: the
+  /// confirmation packet is due again (at most once a day).
+  Future<void> contactUsedOldLock(List<int> peer);
+
+  /// Erases what the contact had before the newest confirmed meeting, if
+  /// [contactHasSwitched] was at least 48 hours before [fetchedAt]: the
+  /// time of a completed fetch of all the contact's mailboxes. True if
+  /// anything was erased. OGRANSKAT (0029).
+  Future<bool> closeOldLocks(List<int> peer, {required DateTime fetchedAt});
 
   /// Encrypts [texts] in order, as [encrypt] does each, but saves every
   /// packet in a vault entry of its own and the state once (0017): for the

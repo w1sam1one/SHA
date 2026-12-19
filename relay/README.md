@@ -161,7 +161,7 @@ Svaret:
 | Gräns | Värde | Varför |
 | --- | --- | --- |
 | Brevlåde-ID | 32 hextecken | `PacketV3.mailboxIdLength = 16` byte. |
-| Största paket | 65 712 byte | Paketformat 3 (0004 §5): huvud 1 + 16 + 1 och det största Olm-meddelandet, 65 694 byte (hinken 65 536, typ 0 och ett kedjeindex på upp till 3 byte). Storleken beror på hinken, Olm-typen och kedjeindex (0004 §4), men relayn kontrollerar bara största längd. Härledningen står i `limits.go`. |
+| Största paket | 65 740 byte | Paketformat 4 (0029): paketformat 3:s största paket, 65 712 byte, plus det yttre låsets nonce och tagg, 28 byte. Format 3 (0004 §5): huvud 1 + 16 + 1 och det största Olm-meddelandet, 65 694 byte (hinken 65 536, typ 0 och ett kedjeindex på upp till 3 byte). Storleken beror på hinken, Olm-typen och kedjeindex (0004 §4), men relayn kontrollerar bara största längd. Härledningen står i `limits.go`. |
 | Tom kropp | avvisas | Ett paket är aldrig tomt. |
 | Livslängd | 48 timmar | Appen hämtar dagens, gårdagens och förrgårdagens brevlåda (`inboxMailboxes`), så ett paket hämtas tills det går ut. Paketen raderas automatiskt; städningen körs var 30:e sekund, och utgångna paket lämnas aldrig ut. |
 | Paket per brevlåda | 1 000 | En brevlåda är en riktning i en konversation under ett dygn. |
@@ -281,8 +281,8 @@ server {
 
     # Största paket, se relay/limits.go. Bufferten lika stor, så att nginx
     # håller kroppen i minnet i stället för att skriva den till en temporär fil.
-    client_max_body_size    65712;
-    client_body_buffer_size 65712;
+    client_max_body_size    65740;
+    client_body_buffer_size 65740;
     # Skriv inte heller svar till temporära filer på disk.
     proxy_max_temp_file_size 0;
 
@@ -350,7 +350,11 @@ certifikat på samma maskin, då med gränsen 65 581 byte (paketformat 2).
   någon skillnad med eller utan inställningen. Den är kvar enligt nginx
   dokumentation.
 
-**Den nya gränsen 65 712 byte** (paketformat 3) provades 2026-11-16 på samma
+**Gränsen 65 740 byte** (paketformat 4, 0029) är inte provad med nginx:
+bara relayns egna tester och appens kedjetester har kört den. Provet nedan
+gjordes med den förra gränsen.
+
+**Gränsen 65 712 byte** (paketformat 3) provades 2026-11-16 på samma
 sätt, med nginx 1.24 och exemplet ovan. Spamgränsen provades inte om.
 - Två `POST` med 65 712 byte gav `204`. `GET` gav 131 432 byte
   (2 × (4 + 65 712)), lika med de två paketen.

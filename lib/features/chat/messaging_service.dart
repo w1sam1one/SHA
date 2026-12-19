@@ -8,6 +8,7 @@ import '../../crypto/crypto.dart';
 import '../contacts/contacts_store.dart';
 import '../profile/profile.dart';
 import 'chat_image.dart';
+import 'confirmation_payload.dart';
 import 'message_payload.dart';
 import 'message_store.dart';
 import 'pieces.dart';
@@ -158,6 +159,33 @@ class MessagingService {
     return _crypto.olm.encrypt(olm.identityKey, payload.encode());
   }
 
+  /// The packet that confirms a meeting (0029, "Bekräftelsen"), saved in
+  /// the outbox. OGRANSKAT (0029).
+  Future<OlmOutgoing> sendConfirmation(
+    Contact contact, {
+    required bool asks,
+  }) async {
+    final olm = contact.olm;
+    if (olm == null) throw const CryptoException('Contact has no session');
+    final payload = ConfirmationPayload(
+      id: newId(),
+      sentAt: _clock(),
+      asks: asks,
+    );
+    return _crypto.olm.encrypt(
+      olm.identityKey,
+      payload.encode(),
+      confirmation: true,
+    );
+  }
+
+  /// True for the text of a confirmation packet: never shown, never kept.
+  bool isConfirmation(String text) => ConfirmationPayload.decode(text) != null;
+
+  /// True for a confirmation packet whose sender has not seen ours.
+  bool asksForConfirmation(String text) =>
+      ConfirmationPayload.decode(text)?.asks ?? false;
+
   /// The profile in an Olm message's text; null if it is not one. A
   /// profile is never shown as a message and never kept in the history.
   Profile? profileIn(String text) => ProfilePayload.decode(text)?.profile;
@@ -208,7 +236,8 @@ class MessagingService {
   /// A profile (0015) counts as written by the contact too.
   DateTime? writtenAt(String text) =>
       MessagePayload.decode(text)?.sentAt ??
-      ProfilePayload.decode(text)?.sentAt;
+      ProfilePayload.decode(text)?.sentAt ??
+      ConfirmationPayload.decode(text)?.sentAt;
 
   /// Today's mailbox for messages to [contact].
   Future<Uint8List> outgoingMailbox(Contact contact) async => _crypto.mailboxId(
@@ -224,12 +253,29 @@ class MessagingService {
   /// app was not opened on day D + 1 (helhetsgranskningen 2026-11).
   /// The extra day also covers clock skew between the phones.
   Future<List<Uint8List>> inboxMailboxes(Contact contact) async {
+    // A contact met with `shaid:3` has no addressing key (0029): all its
+    // mailboxes come from the meeting's key ([meetingInbox]).
+    // After version 3 is closed for a contact they are not asked for.
+    final olm = contact.olm;
+    if (olm != null && (olm.addressingKey == null || !olm.receivesV3)) {
+      return const [];
+    }
     final keys = await _keysFor(contact);
     final today = WireFormat.epochOf(_clock());
     return [
       for (final epoch in [today, today - 1, today - 2])
         await _crypto.mailboxId(keys, MessageDirection.incoming, epoch),
     ];
+  }
+
+  /// The mailboxes for [contact]'s packets of version 4 (0029): three days
+  /// for every meeting key the contact still has.
+  Future<List<({Uint8List mailbox, int age})>> meetingInbox(
+    Contact contact,
+  ) async {
+    final olm = contact.olm;
+    if (olm == null) return const [];
+    return _crypto.olm.meetingMailboxes(olm.identityKey, now: _clock());
   }
 
   /// Destroys all cached conversation keys.
@@ -241,6 +287,12 @@ class MessagingService {
   }
 
   Future<ConversationKeys> _keysFor(Contact contact) async {
+    // No addressing key (0029): there are no version 3 mailboxes, and the
+    // identity key must never stand in for one.
+    final olm = contact.olm;
+    if (olm != null && olm.addressingKey == null) {
+      throw const CryptoException('Contact has no version 3 mailboxes');
+    }
     final cached = _keys[contact.id];
     if (cached != null) return cached;
     final pending = _crypto.conversationKeys(contact.identity);

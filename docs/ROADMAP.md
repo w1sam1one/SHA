@@ -147,7 +147,9 @@ PR:erna och att ägaren läser texterna i efterhand
   - [x] mötets koder och nycklar i valvet (`OlmService`): lediga och
     bundna koder enligt reglerna, och mötets nyckel sparad hos kontakten
     som obekräftad. Används inte av appen än;
-  - [ ] paket version 4 i transporten, bekräftelsen, och relayns gräns;
+  - [x] paket version 4 i transporten, bekräftelsen, och relayns gräns
+    (65 740 byte). Kontakter får version 4 först när båda har skannat en
+    `shaid:3`, och det går inte i appen förrän nästa steg;
   - [ ] `shaid:3` och mötet i appen (Min QR, skannern, NFC);
   - [ ] befintliga kontakter, raderna och texterna.
 - [ ] **F17 – Inställningar.** Kvar:

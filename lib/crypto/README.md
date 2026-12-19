@@ -29,7 +29,7 @@ Kotlin. Inga primitiver är egenimplementerade.
 | `src/padding.dart` | Utfyllnad till fasta storlekar. |
 | `src/wire_format.dart` | Paketformat 2 (används inte av appen sedan P6; bara brevlådenycklarna och `epochOf`). |
 | `src/olm_wire_format.dart`, `src/olm_padding.dart` | Paketformat 3 och utfyllnaden till Olm-meddelandena (0004 §4–§5). |
-| `src/meeting_key.dart`, `src/packet_v4.dart` | Mötets nyckel och paketformat 4, det yttre låset (0029). `OGRANSKAT (0029)`. Används inte av appen än. |
+| `src/meeting_key.dart`, `src/packet_v4.dart` | Mötets nyckel och paketformat 4, det yttre låset (0029). `OGRANSKAT (0029)`. Transporten använder dem för kontakter som har mötts med `shaid:3`. |
 | `src/meeting_code_text.dart` | Texten `shaid:3` i QR-koden och över NFC (0029). Innehåller mötets hemlighet. |
 | `src/olm_service.dart`, `src/sha_olm_service.dart` | Olm: konto, sessioner, in- och utkorg, historik (0004). |
 | `src/hashing.dart`, `src/wipe.dart` | SHA-256/HMAC, nollställning av minne. |

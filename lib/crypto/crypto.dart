@@ -23,6 +23,7 @@ export 'src/olm_service.dart'
         OlmMeetingProblem,
         OlmMeetingState,
         OlmNewFile,
+        OlmOpened,
         OlmOutgoing,
         OlmPendingMeeting,
         OlmReceiveFailure,

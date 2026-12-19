@@ -26,7 +26,12 @@ före punkterna nedan.
   `test/crypto/meeting_key_test.dart`, och reglerna för mötets kod i
   `lib/crypto/src/sha_olm_service.dart` (`showMeetingCode`,
   `scanMeetingCode`, `acceptMeeting`), med flödena i
-  `test/crypto/olm_meeting_test.dart`. Bakgrunden står i
+  `test/crypto/olm_meeting_test.dart`, och det yttre låset, bekräftelsen
+  och stängningen av det gamla i samma fil (`sealForRelay`,
+  `openFromRelay`, `closeOldLocks`) och i
+  `lib/features/transport/transport.dart`, med flödena i
+  `test/crypto/olm_meeting_lock_test.dart` och
+  `test/features/meeting_transport_test.dart`. Bakgrunden står i
   [0025](../decisions/0025-kvantresistens.md), del 1, och rollen som
   huvudlås i 0027. Ingen människa har granskat sammansättningen: den
   följer AI-granskningen 2026-12-18

@@ -13,8 +13,10 @@ import 'meeting_code_text.dart';
 import 'meeting_key.dart';
 import 'olm_padding.dart';
 import 'olm_service.dart';
+import 'packet_v4.dart';
 import 'types.dart';
 import 'wipe.dart';
+import 'wire_format.dart';
 
 /// Default [OlmService] (P3 in docs/ROADMAP.md).
 ///
@@ -86,6 +88,11 @@ final class ShaOlmService implements OlmService {
   final Sha256Hasher _hasher = Sha256Hasher();
   final Random _ids = Random.secure();
   final MeetingKey _meeting = MeetingKey();
+  final PacketV4 _v4 = PacketV4();
+
+  /// 0029, "Bekräftelsen": the confirmation packet is sent again this often
+  /// while it is needed.
+  static const Duration confirmAgainAfter = Duration(hours: 24);
 
   /// Scanned codes waiting for the user's answer (0029). Only in memory:
   /// a closed sheet or a restart leaves nothing behind.
@@ -500,6 +507,20 @@ final class ShaOlmService implements OlmService {
       ..boundBy = pending.by
       ..peer = peerKey
       ..digits = pending.digits;
+    // What was sent and held for the replaced meeting goes out again with
+    // the new key, in the same order (0029, "Bekräftelsen").
+    for (final o in next.outbox) {
+      if (o.peer == peerKey && o.held != null) {
+        o
+          ..held = null
+          ..again = true;
+      }
+    }
+    // A confirmation packet is owed after every accepted meeting, also if
+    // the contact's own arrives first (0029, "Bekräftelsen").
+    next.contact(peerKey)
+      ..confirmSent = null
+      ..confirmAgain = true;
     // A new meeting replaces one that was not confirmed (0029).
     next.contact(peerKey).meetings
       ..removeWhere((m) => !m.confirmed)
@@ -699,7 +720,11 @@ final class ShaOlmService implements OlmService {
   }
 
   @override
-  Future<OlmOutgoing> encrypt(List<int> peer, String text) => _serial(() async {
+  Future<OlmOutgoing> encrypt(
+    List<int> peer,
+    String text, {
+    bool confirmation = false,
+  }) => _serial(() async {
     final (state, key) = await _require();
     final peerKey = _peerKey(peer);
     final next = state.copy();
@@ -721,7 +746,15 @@ final class ShaOlmService implements OlmService {
       packet: base64.encode(packet),
       text: text,
       session: chosen.id,
+      confirm: confirmation,
     );
+    if (confirmation) {
+      // Noted when it is written, so that a second one is not made while
+      // this one waits for the server.
+      contact
+        ..confirmSent = _now()
+        ..confirmAgain = false;
+    }
     chosen.pickle = session.toPickleEncrypted(key);
     next.outbox.add(outgoing);
     // 2. Save the session and the packet in one write. Only then may the
@@ -835,6 +868,8 @@ final class ShaOlmService implements OlmService {
     final out = <OlmOutgoing>[];
     final lost = <String>[];
     for (final o in state.outbox) {
+      // Sent, and waiting for the meeting to be confirmed (0029).
+      if (o.held != null) continue;
       final name = o.entry;
       if (name == null) {
         out.add(o.toPublic());
@@ -1077,15 +1112,42 @@ final class ShaOlmService implements OlmService {
     var state = await _load();
     if (state == null) return;
     final sent = state.outbox.where((o) => o.id == id).firstOrNull;
+    final sealed = _sealedWith.remove(id);
     if (sent == null) return;
-    // A message from [encryptAll] has no text to keep.
-    if (keep && sent.entry == null) {
+    // Sealed with a meeting that a new one has replaced since: the contact
+    // cannot open it, so it stays in the outbox and goes again.
+    if (sealed != null &&
+        !(state.contacts[sent.peer]?.meetings.any((m) => m.code == sealed) ??
+            false)) {
+      return;
+    }
+    // A message from [encryptAll] has no text to keep. One that is sent
+    // again after a new meeting was kept the first time.
+    if (keep && sent.entry == null && !sent.again) {
       // In the history before it leaves the outbox (0010 (B)).
       await _keepInHistory(sent.peer, id: id, text: sent.text, outgoing: true);
       state = (await _load())!;
     }
-    final next = state.copy()..outbox.removeWhere((o) => o.id == id);
-    if (sent.entry != null) next.spare.add(sent.entry!);
+    final next = state.copy();
+    final now = _now();
+    // 0029, "Bekräftelsen": to a new contact whose meeting is not
+    // confirmed, what is sent stays here, to be sent again if the meeting
+    // is replaced by a new one.
+    final hold = _sendsOnlyOnUnconfirmed(next.contacts[sent.peer]);
+    if (hold) {
+      next.outbox.firstWhere((o) => o.id == id)
+        ..held = now
+        ..again = false
+        ..text = '';
+    } else {
+      next.outbox.removeWhere((o) => o.id == id);
+      if (sent.entry != null) next.spare.add(sent.entry!);
+    }
+    if (sent.confirm) {
+      next.contacts[sent.peer]
+        ?..confirmSent = now
+        ..confirmAgain = false;
+    }
     // The last piece of a file (0017): the file is history from now, or
     // goes, in the same write.
     String? gone;
@@ -1094,7 +1156,10 @@ final class ShaOlmService implements OlmService {
         : _fileIn(next, sent.peer, sent.file!, true);
     if (file != null &&
         file.at == null &&
-        !next.outbox.any((o) => o.peer == sent.peer && o.file == sent.file)) {
+        !sent.again &&
+        !next.outbox.any(
+          (o) => o.peer == sent.peer && o.file == sent.file && o.held == null,
+        )) {
       if (keep) {
         file.at = _now();
       } else {
@@ -1114,9 +1179,248 @@ final class ShaOlmService implements OlmService {
           ..qualified = null;
       }
     }
+    final released = _releaseHeld(next, now, null);
     await _save(next);
-    await _dropLarge([sent.entry, gone]);
+    await _dropLarge([if (!hold) sent.entry, gone, ...released]);
   });
+
+  // ---- Sending and receiving with the meeting's key (0029). ----
+
+  /// Which meeting (its own code) each outbox entry was last sealed with,
+  /// in memory: [markSent] must not count a packet as sent with a meeting
+  /// that was replaced between the sealing and the answer.
+  final Map<String, String> _sealedWith = {};
+
+  MeetingSecret _secretOf(_Meeting m) => MeetingSecret(
+    ikm: base64.decode(m.ikm),
+    transcript: base64.decode(m.transcript),
+    ownIsLow: m.ownIsLow,
+  );
+
+  static _Meeting? _unconfirmed(_Contact c) =>
+      c.meetings.where((m) => !m.confirmed).lastOrNull;
+
+  /// The confirmed meeting that was accepted last. The list is in the
+  /// order the meetings were accepted, and at most the last one is
+  /// unconfirmed, so the clock is not asked.
+  static _Meeting? _newestConfirmed(_Contact c) =>
+      c.meetings.where((m) => m.confirmed).lastOrNull;
+
+  static bool _v3Open(_Contact c) =>
+      c.profile?.addressingKey != null && !c.v3Closed;
+
+  /// The meeting whose key a packet goes out with, or null for version 3
+  /// (0029, "Bekräftelsen"): the confirmation packet goes with the new
+  /// key, everything else with what the phone has seen work.
+  static _Meeting? _sendMeeting(_Contact c, {required bool confirm}) {
+    final pending = _unconfirmed(c);
+    if (confirm && pending != null) return pending;
+    final confirmed = _newestConfirmed(c);
+    if (confirmed != null) return confirmed;
+    if (_v3Open(c)) return null;
+    return pending;
+  }
+
+  /// True for a new contact: nothing but an unconfirmed meeting to send on.
+  static bool _sendsOnlyOnUnconfirmed(_Contact? c) =>
+      c != null &&
+      _unconfirmed(c) != null &&
+      _newestConfirmed(c) == null &&
+      !_v3Open(c);
+
+  /// Lets go of what was sent and held for a meeting to be confirmed: for
+  /// [peer] now, and for anyone after 48 hours (the relay keeps a packet
+  /// no longer). Gives the vault names to remove after the state is saved.
+  List<String> _releaseHeld(_State next, int now, String? peer) {
+    final names = <String>[];
+    next.outbox.removeWhere((o) {
+      final held = o.held;
+      if (held == null) return false;
+      if (o.peer != peer && now - held < relayKeepsPackets.inMilliseconds) {
+        return false;
+      }
+      if (o.entry != null) {
+        next.spare.add(o.entry!);
+        names.add(o.entry!);
+      }
+      return true;
+    });
+    return names;
+  }
+
+  @override
+  Future<Uint8List?> sealForRelay(OlmOutgoing out, {required DateTime now}) =>
+      _serial(() async {
+        final state = await _load();
+        if (state == null) return null;
+        final saved = state.outbox.where((o) => o.id == out.id).firstOrNull;
+        final contact = state.contacts[_peerKey(out.peer)];
+        if (saved == null || contact == null) return null;
+        final meeting = _sendMeeting(contact, confirm: saved.confirm);
+        if (meeting == null) return null;
+        _sealedWith[saved.id] = meeting.code;
+        final secret = _secretOf(meeting);
+        final keys = await _meeting.keys(secret);
+        try {
+          final mailbox = await _meeting.mailboxId(
+            keys.sendMailboxKey,
+            WireFormat.epochOf(now),
+          );
+          return await _v4.seal(keys.sendKey, mailbox, out.packet);
+        } finally {
+          keys.destroy();
+          secret.destroy();
+        }
+      });
+
+  @override
+  Future<List<({Uint8List mailbox, int age})>> meetingMailboxes(
+    List<int> peer, {
+    required DateTime now,
+  }) => _serial(() async {
+    final state = await _load();
+    final contact = state?.contacts[_peerKey(peer)];
+    if (contact == null) return const [];
+    final today = WireFormat.epochOf(now);
+    final out = <({Uint8List mailbox, int age})>[];
+    for (final m in contact.meetings) {
+      final secret = _secretOf(m);
+      final keys = await _meeting.keys(secret);
+      try {
+        for (var age = 0; age < 3; age++) {
+          out.add((
+            mailbox: await _meeting.mailboxId(
+              keys.receiveMailboxKey,
+              today - age,
+            ),
+            age: age,
+          ));
+        }
+      } finally {
+        keys.destroy();
+        secret.destroy();
+      }
+    }
+    return out;
+  });
+
+  @override
+  Future<OlmOpened?> openFromRelay(
+    List<int> peer,
+    Uint8List fetchedFrom,
+    Uint8List packet,
+  ) => _serial(() async {
+    final state = await _load();
+    final peerKey = _peerKey(peer);
+    final contact = state?.contacts[peerKey];
+    if (state == null || contact == null) return null;
+    for (var i = contact.meetings.length - 1; i >= 0; i--) {
+      final secret = _secretOf(contact.meetings[i]);
+      final keys = await _meeting.keys(secret);
+      final Uint8List olmPacket;
+      try {
+        olmPacket = await _v4.open(keys.receiveKey, fetchedFrom, packet);
+      } on CryptoException {
+        continue;
+      } finally {
+        keys.destroy();
+        secret.destroy();
+      }
+      final next = state.copy();
+      final c = next.contacts[peerKey]!;
+      final m = c.meetings[i];
+      final now = _now();
+      var changed = false;
+      var released = const <String>[];
+      if (!m.confirmed) {
+        // The meeting is confirmed: this phone has seen its key work.
+        m
+          ..confirmed = true
+          ..confirmedAt = now;
+        // What the contact had before is closed only after it is seen to
+        // have switched to this key.
+        c.switchedAt = null;
+        released = _releaseHeld(next, now, peerKey);
+        _cleanCodes(next, now);
+        changed = true;
+      }
+      final newest = identical(_newestConfirmed(c), m);
+      if (!newest && !c.confirmAgain) {
+        // The contact still sends with an older key.
+        c.confirmAgain = true;
+        changed = true;
+      }
+      if (changed) {
+        await _save(next);
+        await _dropLarge(released);
+      }
+      return OlmOpened(olmPacket: olmPacket, newest: newest);
+    }
+    return null;
+  });
+
+  @override
+  Future<void> contactHasSwitched(List<int> peer) => _serial(() async {
+    final state = await _load();
+    final peerKey = _peerKey(peer);
+    final contact = state?.contacts[peerKey];
+    if (state == null || contact == null || contact.switchedAt != null) return;
+    final newest = _newestConfirmed(contact);
+    if (newest == null) return;
+    final hasOld =
+        _v3Open(contact) ||
+        contact.meetings.any((m) => m.confirmed && !identical(m, newest));
+    if (!hasOld) return;
+    final next = state.copy();
+    next.contacts[peerKey]!.switchedAt = _now();
+    await _save(next);
+  });
+
+  @override
+  Future<void> contactUsedOldLock(List<int> peer) => _serial(() async {
+    final state = await _load();
+    final peerKey = _peerKey(peer);
+    final contact = state?.contacts[peerKey];
+    if (state == null ||
+        contact == null ||
+        contact.confirmAgain ||
+        _newestConfirmed(contact) == null) {
+      return;
+    }
+    final next = state.copy();
+    next.contacts[peerKey]!.confirmAgain = true;
+    await _save(next);
+  });
+
+  @override
+  Future<bool> closeOldLocks(List<int> peer, {required DateTime fetchedAt}) =>
+      _serial(() async {
+        final state = await _load();
+        final peerKey = _peerKey(peer);
+        final contact = state?.contacts[peerKey];
+        final switched = contact?.switchedAt;
+        if (state == null || contact == null || switched == null) {
+          return false;
+        }
+        if (fetchedAt.toUtc().millisecondsSinceEpoch - switched <
+            relayKeepsPackets.inMilliseconds) {
+          return false;
+        }
+        final next = state.copy();
+        final c = next.contacts[peerKey]!;
+        final newest = _newestConfirmed(c);
+        if (newest == null) return false;
+        final before = c.meetings.length;
+        c.meetings.removeWhere((m) => m.confirmed && !identical(m, newest));
+        final closesV3 = _v3Open(c);
+        if (c.meetings.length == before && !closesV3) return false;
+        c
+          ..v3Closed = true
+          ..switchedAt = null
+          ..confirmAgain = false;
+        await _save(next);
+        return true;
+      });
 
   @override
   Future<OlmReceiveResult> receive(
@@ -1773,7 +2077,13 @@ final class ShaOlmService implements OlmService {
     final removed = _removeOld(next);
     // The meeting codes whose time is out go here too (0029, rule 6).
     final cleaned = _cleanCodes(next, _now());
-    if (removed > 0 || cleaned) await _save(next);
+    // And what was held for a meeting nobody confirmed in 48 hours.
+    final waiting = next.outbox.length;
+    final released = _releaseHeld(next, _now(), null);
+    if (removed > 0 || cleaned || next.outbox.length != waiting) {
+      await _save(next);
+    }
+    await _dropLarge(released);
     // Shown one-time keys nobody used in time go here too, not only when
     // the QR code is shown again (helhetsgranskningen 2026-11, a-2). Only
     // then is the pickle key needed (review of #79).
@@ -2000,6 +2310,12 @@ final class ShaOlmService implements OlmService {
           : c.meetings.any((m) => m.confirmed)
           ? OlmMeetingState.confirmed
           : OlmMeetingState.unconfirmed,
+      receivesV3: _v3Open(c),
+      awaitsConfirmation: _unconfirmed(c) != null,
+      confirmationDue:
+          (_unconfirmed(c) != null || c.confirmAgain) &&
+          (c.confirmSent == null ||
+              _now() - c.confirmSent! >= confirmAgainAfter.inMilliseconds),
     );
   }
 
@@ -2242,6 +2558,10 @@ final class _Contact {
     this.profile,
     List<String>? usedOneTimeKeys,
     List<_Meeting>? meetings,
+    this.switchedAt,
+    this.confirmSent,
+    this.confirmAgain = false,
+    this.v3Closed = false,
   }) : sessions = sessions ?? [],
        meetings = meetings ?? [],
        usedOneTimeKeys = usedOneTimeKeys ?? [];
@@ -2264,6 +2584,10 @@ final class _Contact {
       for (final m in (j['meetings'] as List<Object?>?) ?? const [])
         _Meeting.fromJson(m! as Map<String, Object?>),
     ],
+    switchedAt: j['switchedAt'] as int?,
+    confirmSent: j['confirmSent'] as int?,
+    confirmAgain: (j['confirmAgain'] as bool?) ?? false,
+    v3Closed: (j['v3Closed'] as bool?) ?? false,
   );
 
   final List<_Session> sessions;
@@ -2271,6 +2595,19 @@ final class _Contact {
   /// The keys from meetings (0029): at most an unconfirmed one beside what
   /// is confirmed.
   final List<_Meeting> meetings;
+
+  /// When the contact was seen to send with the newest confirmed meeting's
+  /// key (ms); what it had before is closed 48 hours later (0029).
+  int? switchedAt;
+
+  /// When a confirmation packet was last sent (ms).
+  int? confirmSent;
+
+  /// The contact still sends with what it had before: confirm again.
+  bool confirmAgain;
+
+  /// Version 3 and the mailboxes from the addressing key are closed.
+  bool v3Closed;
   int unreadable;
   int tooLate;
   int gapTooBig;
@@ -2298,6 +2635,10 @@ final class _Contact {
     'profile': profile?.toJson(),
     'usedOneTimeKeys': usedOneTimeKeys,
     'meetings': [for (final m in meetings) m.toJson()],
+    'switchedAt': switchedAt,
+    'confirmSent': confirmSent,
+    'confirmAgain': confirmAgain,
+    'v3Closed': v3Closed,
   };
 }
 
@@ -2373,6 +2714,7 @@ final class _Meeting {
     required this.code,
     required this.at,
     this.confirmed = false,
+    this.confirmedAt,
   });
 
   factory _Meeting.fromJson(Map<String, Object?> j) => _Meeting(
@@ -2382,6 +2724,7 @@ final class _Meeting {
     code: j['code']! as String,
     at: j['at']! as int,
     confirmed: j['confirmed']! as bool,
+    confirmedAt: j['confirmedAt'] as int?,
   );
 
   final String ikm;
@@ -2392,6 +2735,7 @@ final class _Meeting {
   final String code;
   final int at;
   bool confirmed;
+  int? confirmedAt;
 
   Map<String, Object?> toJson() => {
     'ikm': ikm,
@@ -2400,6 +2744,7 @@ final class _Meeting {
     'code': code,
     'at': at,
     'confirmed': confirmed,
+    'confirmedAt': confirmedAt,
   };
 }
 
@@ -2498,6 +2843,9 @@ final class _Outgoing {
     required this.session,
     this.entry,
     this.file,
+    this.confirm = false,
+    this.held,
+    this.again = false,
   });
 
   factory _Outgoing.fromJson(Map<String, Object?> j) => _Outgoing(
@@ -2511,12 +2859,28 @@ final class _Outgoing {
     entry: j['entry'] as String?,
     // Missing in states saved before F26b.
     file: j['file'] as String?,
+    // Missing in states saved before F33.
+    confirm: (j['confirm'] as bool?) ?? false,
+    held: j['held'] as int?,
+    again: (j['again'] as bool?) ?? false,
   );
 
   final String id;
   final String peer;
   final String packet;
-  final String text;
+  String text;
+
+  /// The packet that confirms a meeting (0029): it goes with the new
+  /// meeting's key before the meeting is confirmed.
+  final bool confirm;
+
+  /// When it was sent (ms), for a packet that stays until the meeting is
+  /// confirmed (0029, "Bekräftelsen"). Not in [OlmService.outbox].
+  int? held;
+
+  /// Sent before, and due again after a new meeting: not kept in the
+  /// history a second time.
+  bool again;
 
   /// The ID of the file this is a piece of, if it is kept (0017).
   final String? file;
@@ -2544,6 +2908,9 @@ final class _Outgoing {
     'session': session,
     if (entry != null) 'entry': entry,
     if (file != null) 'file': file,
+    if (confirm) 'confirm': true,
+    if (held != null) 'held': held,
+    if (again) 'again': true,
   };
 }
 

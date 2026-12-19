@@ -584,6 +584,6 @@ per sekund:
   sekunder och `429`.
 - Städningen var 30:e sekund när relayn har hundratusentals brevlådor (den
   går igenom alla under samma lås som anropen).
-- Stora paket (upp till 65 712 byte) och fulla brevlådor (svar på 8 MiB):
+- Stora paket (upp till 65 740 byte) och fulla brevlådor (svar på 8 MiB):
   testet använder bara paket på 322 byte.
 - Batteriet i telefonen.

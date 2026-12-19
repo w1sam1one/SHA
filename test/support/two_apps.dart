@@ -316,6 +316,10 @@ final class App {
       for (final m in await messaging.inboxMailboxes(c)) {
         await transport.fetch(c, m);
       }
+      // The mailboxes from the meeting's keys (0029), oldest first.
+      for (final m in (await messaging.meetingInbox(c)).reversed) {
+        await transport.fetch(c, m.mailbox);
+      }
     }
   }
 
@@ -400,4 +404,40 @@ Future<void> exchange(App alice, App bob) async {
         name: 'Alice',
         metAt: bob.now,
       );
+}
+
+/// Two apps on one relay, with the Olm service and the messages on the
+/// app's clock ([App.now]).
+Future<(App, App)> twoOnAppClock() async {
+  final relay = FakeRelay();
+  final alice = await App(relay, null, null, true, true).start();
+  final bob = await App(relay, null, null, true, true).start();
+  return (alice, bob);
+}
+
+/// A meeting with `shaid:3` (0029): [a] shows, [b] scans and accepts, [b]
+/// shows the reply, and [a] scans and accepts. New contacts get the names
+/// "Alice" (for [a]) and "Bob" (for [b]).
+Future<void> meet(App a, App b) async {
+  await halfMeet(a, b);
+  final reply = await b.crypto.olm.showMeetingCode();
+  final atA = await a.crypto.olm.scanMeetingCode(reply.text);
+  await a.crypto.olm.acceptMeeting(
+    atA,
+    name: atA.knownContact ? null : 'Bob',
+    metAt: a.now,
+  );
+  await a.container.read(contactsProvider.notifier).reload();
+}
+
+/// Only [b] scans [a]'s code and accepts.
+Future<void> halfMeet(App a, App b) async {
+  final shown = await a.crypto.olm.showMeetingCode(fresh: true);
+  final atB = await b.crypto.olm.scanMeetingCode(shown.text);
+  await b.crypto.olm.acceptMeeting(
+    atB,
+    name: atB.knownContact ? null : 'Alice',
+    metAt: b.now,
+  );
+  await b.container.read(contactsProvider.notifier).reload();
 }

@@ -59,8 +59,8 @@ den interna prototypen:
   att mötet är bekräftat.
 - **0015, punkt 6 och (C2)**: ett paket skickas inom en timme efter
   varje godtaget möte, också till en kontakt som redan har profilen och
-  också av den som inte har någon profil (se "Bekräftelsen"). Tiden är
-  densamma som i (C2).
+  också av den som inte har någon profil (se "Bekräftelsen"). Paketet är
+  tomt och är inte profilen. Tiden är densamma som i (C2).
 - **0027, "Ingen egen text för halvvägs"**: ett möte som inte är
   bekräftat får en egen rad (se "Bekräftelsen"), eftersom en gemensam
   nyckel kräver att båda har skannat.
@@ -218,13 +218,27 @@ för en nyckel som den inte har sett fungera.
   gått att öppna med mötets nyckel.
 - **Bekräftelsepaketet.** Efter ett godtaget möte skickar telefonen ett
   paket med den nya nyckeln, vid en slumpad tid inom en timme medan appen
-  är öppen, som profilen i dag (0015 (C2)). Har användaren en profil är
-  det profilen, också till en kontakt som redan har fått den. Annars är
-  det ett Olm-meddelande utan innehåll, av en egen typ som inte visas,
-  utfyllt till den minsta storleken. Så länge telefonens eget möte är
-  obekräftat skickas paketet om en gång per dygn. En blockerad kontakt
-  får inget förrän blockeringen hävs. En profil som skickas som
-  bekräftelse räknas som levererad först när mötet är bekräftat.
+  är öppen, som profilen i dag (0015 (C2)). Det är alltid ett
+  Olm-meddelande utan innehåll, av en egen typ som inte visas och inte
+  sparas i historiken, utfyllt till den minsta storleken. Så länge
+  telefonens eget möte är obekräftat skickas paketet om en gång per
+  dygn. En blockerad kontakt får inget förrän blockeringen hävs.
+  Profilen skickas som i dag, för sig. (Ändrat 2026-12-19 när steget
+  byggdes: först stod det att profilen var bekräftelsepaketet för den
+  som har en. Då hade en profil behövt två regler för när den räknas
+  som levererad. Ett eget tomt paket är enklare och lika stort för
+  alla. Den som har en profil skickar alltså två paket inom timmen till
+  en ny kontakt: det tomma och profilen.)
+- **Paketet är skyldigt efter varje godtaget möte**, också när
+  telefonens eget möte hinner bli bekräftat innan paketet har gått.
+  Annars blir den andra telefonen aldrig bekräftad om ingen skriver.
+- **Fråga och svar.** Paketet säger, innanför Olm, om avsändarens eget
+  möte var obekräftat när det skrevs. Då har avsändaren inte sett vårt
+  paket, och telefonen skickar sitt en gång till, högst en gång per
+  dygn. Ett paket från en telefon vars möte är bekräftat besvaras inte,
+  så två bekräftade telefoner skickar inget mer till varandra. (Tillagt
+  2026-12-19 efter granskningen av steget: utan det blev en telefon vars
+  bekräftelse kom bort stående som obekräftad tills den andra skrev.)
 - **En kontakt som redan fanns:** tills mötet är bekräftat skickas allt
   annat som förut, med det kontakten hade innan (version 3, eller ett
   äldre mötes nyckel). Det gäller också en ändrad profil.
@@ -348,13 +362,22 @@ nyckel används adresseringsnyckeln inte alls.
   en profil eller en tom bekräftelse (en obekräftad telefon skickar allt
   sådant med det gamla). Sedan väntar den 48 timmar, så länge sparar
   servern ett paket, hämtar de gamla brevlådorna en sista gång och raderar
-  det gamla. Därefter gäller bara version 4 med den nya nyckeln (ingen
+  det gamla. I läget "Direkt" räknas en brevlåda som hämtad också när
+  servern inte hade något nytt i den, men bara om den stod före den
+  sista brevlådan i svaret eller svaret var tomt (ett för långt svar
+  slutar mitt i). Därefter gäller bara version 4 med den nya nyckeln (ingen
   nedgradering, 0025 del 1).
 - **Kända brister:**
   - Skriver den andra aldrig något, ligger det gamla kvar. Så länge det
     tas emot kan den som har knäckt Olms nycklar lägga in ett paket i
     version 3. Hon kan inte läsa något nytt: allt som skickas har det
     yttre låset. (Fråga 72.)
+  - Har den ena godtagit ett möte till, som den andra inte har, innan
+    hennes bekräftelse för det förra har gått, skickas bekräftelsen med
+    det nya mötets nyckel, som den andra inte kan öppna. Den andra står
+    då kvar som obekräftad och frågar en gång per dygn, tills den första
+    skriver ett vanligt meddelande eller de ses igen. (Hittat i
+    granskningen av steg 3, 2026-12-19.)
   - En server som slänger alla paket med den nya nyckeln håller kvar den
     andra på det gamla låset. Raden syns då hos den personen.
 - Appen läser bara `shaid:3`. En `shaid:2`-kod ger "Koden kommer från en

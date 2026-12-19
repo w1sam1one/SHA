@@ -114,9 +114,10 @@ func packetOf(size int, fill byte) []byte {
 }
 
 func TestMaxPacketSizeMatchesWireFormat(t *testing.T) {
-	// 18 + 65692 + 2 (0004 §5), see limits.go and PacketV3.maxPacketSize.
-	if maxPacketSize != 65712 {
-		t.Fatalf("maxPacketSize = %d, want 65712", maxPacketSize)
+	// 18 + 65692 + 2 (0004 §5) is format 3's largest, 65712; format 4
+	// adds 28 (0029). See limits.go and PacketV4.maxPacketSize.
+	if maxPacketSize != 65740 {
+		t.Fatalf("maxPacketSize = %d, want 65740", maxPacketSize)
 	}
 	// The pieces match the size table in 0004 §4 (chain index under 128,
 	// so 2 bytes less than the largest).
