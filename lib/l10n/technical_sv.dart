@@ -80,8 +80,14 @@ const technicalSv = TechnicalInfo(
       title: 'Servern',
       lines: [
         'Meddelanden går via en server som du ställer in. Servern tar '
-            'bara emot och lämnar ut paket. Den har inga konton och '
-            'skickar inga notiser.',
+            'bara emot och lämnar ut paket. Den har inga konton.',
+        'Notiser när appen är stängd är av från början. Slår du på dem '
+            'skickar servern en tom signal genom appen ntfy när det kommer '
+            'något till dig, högst en per minut. Servern får då veta vilka '
+            'brevlådor som är dina för i dag och 3 dygn framåt, och ntfy '
+            'ser telefonens IP-adress dygnet runt. Signalen innehåller '
+            'inget, och SHA hämtar eller dekrypterar ingenting förrän du '
+            'öppnar appen.',
         'Ett paket är adresserat till ett brevlåde-id som byts varje '
             'dygn och skiljer sig per kontakt och riktning. Servern ser '
             'brevlåde-id, paketets storlek, när paketet kom fram, när '

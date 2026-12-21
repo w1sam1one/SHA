@@ -21,6 +21,7 @@ type config struct {
 	maxWaitingPer  int           // held requests per client
 	waitUnit       time.Duration // one second; shorter in tests
 	trustedProxies []netip.Prefix
+	push           pushConfig // 0024, F35: off when push.base is ""
 	now            func() time.Time
 	logger         *log.Logger
 }
@@ -53,6 +54,9 @@ type counters struct {
 	rejectedRate, rejectedFull, rejectedHead atomic.Int64
 	expired, readErrors, writeErrors         atomic.Int64
 	serverErrors                             atomic.Int64
+	pushRegistered, pushUnregistered         atomic.Int64
+	pushRejected, pushSent, pushDropped      atomic.Int64
+	pushErrors                               atomic.Int64
 }
 
 type relay struct {
@@ -66,12 +70,13 @@ type relay struct {
 	ips      ipResolver
 	log      *log.Logger
 	stats    counters
+	push     *pushRegistry // nil when push is off
 }
 
 func newRelay(cfg config) *relay {
 	var instance [8]byte
 	rand.Read(instance[:]) // never fails (crypto/rand, Go 1.24 and later)
-	return &relay{
+	r := &relay{
 		cfg:      cfg,
 		instance: instance,
 		store:    newStore(cfg.limits, cfg.now()),
@@ -80,16 +85,26 @@ func newRelay(cfg config) *relay {
 		ips:      ipResolver{trusted: cfg.trustedProxies},
 		log:      cfg.logger,
 	}
+	if cfg.push.base != "" {
+		sender := newPushSender(cfg.push, &r.stats)
+		r.push = newPushRegistry(cfg.push, cfg.now, sender.send)
+	}
+	return r
 }
 
-// handler serves exactly four routes. Anything else is 404, or 405 for a
-// known path with another method.
+// handler serves exactly four routes, and two more for push when it is on
+// (0024, F35). Anything else is 404, or 405 for a known path with another
+// method.
 func (r *relay) handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /v1/mailbox/{id}", r.handlePost)
 	mux.HandleFunc("GET /v1/mailbox/{id}", r.handleGet)
 	mux.HandleFunc("POST /v2/fetch", r.handleFetch)
 	mux.HandleFunc("GET /healthz", r.handleHealth)
+	if r.push != nil {
+		mux.HandleFunc("POST /v2/push/register", r.handlePushRegister)
+		mux.HandleFunc("POST /v2/push/unregister", r.handlePushUnregister)
+	}
 	return r.recoverPanics(mux)
 }
 
@@ -132,6 +147,9 @@ func (r *relay) handlePost(w http.ResponseWriter, req *http.Request) {
 		return
 	}
 	r.stats.stored.Add(1)
+	if r.push != nil {
+		r.push.notify(id)
+	}
 	noStore(w)
 	w.WriteHeader(http.StatusNoContent)
 }
@@ -263,6 +281,9 @@ func (r *relay) sweep() {
 	now := r.cfg.now()
 	r.stats.expired.Add(int64(r.store.sweep(now)))
 	r.limiter.sweep(now)
+	if r.push != nil {
+		r.push.sweep()
+	}
 }
 
 // logCounters writes totals only: no address, mailbox id or packet.
@@ -270,17 +291,25 @@ func (r *relay) logCounters() {
 	s := r.store.stats()
 	c := &r.stats
 	waiting, _ := r.waiting.size()
+	endpoints, entries := 0, 0
+	if r.push != nil {
+		endpoints, entries = r.push.size()
+	}
 	r.log.Printf("counters: stored=%d fetched=%d fetched_many=%d held=%d wait_refused=%d waiting=%d "+
 		"rejected_fetch=%d health=%d rejected_id=%d rejected_size=%d "+
 		"rejected_empty=%d rejected_rate=%d rejected_full=%d rejected_head=%d rejected_cursor=%d expired=%d "+
-		"read_errors=%d write_errors=%d server_errors=%d mailboxes=%d packets=%d bytes=%d",
+		"read_errors=%d write_errors=%d server_errors=%d mailboxes=%d packets=%d bytes=%d "+
+		"push_registered=%d push_unregistered=%d push_rejected=%d push_sent=%d push_dropped=%d "+
+		"push_errors=%d push_endpoints=%d push_entries=%d",
 		c.stored.Load(), c.fetched.Load(), c.fetchedMany.Load(), c.held.Load(),
 		c.waitRefused.Load(), waiting, c.rejectedFetch.Load(),
 		c.health.Load(), c.rejectedID.Load(),
 		c.rejectedSize.Load(), c.rejectedEmpty.Load(), c.rejectedRate.Load(),
 		c.rejectedFull.Load(), c.rejectedHead.Load(), c.rejectedCursor.Load(), c.expired.Load(),
 		c.readErrors.Load(), c.writeErrors.Load(), c.serverErrors.Load(),
-		s.mailboxes, s.packets, s.bytes)
+		s.mailboxes, s.packets, s.bytes,
+		c.pushRegistered.Load(), c.pushUnregistered.Load(), c.pushRejected.Load(),
+		c.pushSent.Load(), c.pushDropped.Load(), c.pushErrors.Load(), endpoints, entries)
 }
 
 // suppressedErrors replaces net/http's own error log, whose lines can contain

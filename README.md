@@ -132,12 +132,12 @@ Texten fylls ut till fem fasta storlekar innan Olm krypterar den. Detaljer i
   eller enhetsöverföring.
 - `FLAG_SECURE` – inga skärmdumpar eller förhandsvisning i "senaste appar".
 - Release-bygget begär `CAMERA`, `INTERNET`, `USE_BIOMETRIC`,
-  `RECORD_AUDIO` och `NFC`, inget annat i appens eget manifest.
+  `RECORD_AUDIO`, `NFC` och `POST_NOTIFICATIONS`, inget annat i appens
+  eget manifest.
   - `CAMERA` behövs bara för att skanna QR-koder.
   - `INTERNET` behövs bara för servern som du själv ställer in under
     Inställningar (P6, 0002). Appen lämnar och hämtar krypterade paket där,
-    bara över `https` och bara medan appen är öppen. Inga notiser, inga
-    konton. Ingen annan av appens egen kod använder nätet (läst, inte
+    bara över `https` och bara medan appen är öppen. Inga konton. Ingen annan av appens egen kod använder nätet (läst, inte
     testat). Vad Googles bibliotek CameraX och media3 gör är inte
     kontrollerat (`docs/data-safety.md`).
   - `USE_BIOMETRIC` behövs bara för app-låset (F4, 0011 (B)): telefonens eget
@@ -150,6 +150,11 @@ Texten fylls ut till fem fasta storlekar innan Olm krypterar den. Detaljer i
     NFC är på först efter telefonens lås, bara medan sidan är öppen, och av
     efter ett byte eller 60 sekunder. Det som skickas är samma offentliga
     text som i QR-koden. Android frågar inget om den behörigheten.
+  - `POST_NOTIFICATIONS` behövs bara för notiser när appen är stängd (F35,
+    0024), av från början. Appen frågar när du slår på dem. ntfy-appen
+    väcker SHA med en tom signal från servern, och SHA visar bara "Nytt
+    meddelande" utan att hämta eller dekryptera något. Mottagaren som
+    ntfy når är avstängd tills notiser slås på. `OGRANSKAT (0024)`.
 - Typsnitten (Manrope, JetBrains Mono, SIL OFL) är inbäddade i `assets/fonts/`,
   så appen hämtar inga typsnitt från nätet.
 

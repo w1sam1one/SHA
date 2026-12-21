@@ -587,3 +587,136 @@ per sekund:
 - Stora paket (upp till 65 740 byte) och fulla brevlådor (svar på 8 MiB):
   testet använder bara paket på 322 byte.
 - Batteriet i telefonen.
+
+## 9. Notiser med ntfy (F35, 0024)
+
+Bara om ägaren vill ha notiser när appen är stängd. ntfy körs som ett eget
+program på samma maskin som relayn, bakom samma nginx, på ett eget namn
+(här `push.example.se`). Relayn skickar bara till ntfy på `127.0.0.1`, och
+utifrån får telefonerna bara lyssna. `OGRANSKAT (0024)`. Provat först på
+test-Pi:n i hemnätet (se `docs/testprotokoll.md`, 5e).
+
+1. **Installera ntfy** från GitHub-releaserna, med kontrollsumman jämförd
+   mot `checksums.txt` i samma release. Ingen apt-källa och ingen Docker.
+   Arkivet heter `ntfy_<version>_linux_amd64.tar.gz` (VPS) eller
+   `…_linux_armv7.tar.gz` (Raspberry Pi med 32-bitars system). Lägg
+   `ntfy` i `/usr/local/bin/`, och skapa användaren:
+   `useradd --system --home /var/lib/ntfy --create-home --shell /usr/sbin/nologin ntfy`.
+2. **`/etc/ntfy/server.yml`:**
+
+   ```yaml
+   base-url: "https://push.example.se"
+   listen-http: "127.0.0.1:2586"
+   behind-proxy: true
+   # Inget sparas: en signal går bara till den som är ansluten just då.
+   cache-duration: "0"
+   # Användare och åtkomst (inga meddelanden, inga IP-adresser).
+   auth-file: "/var/lib/ntfy/user.db"
+   auth-default-access: "deny-all"
+   # Raderna med visitor_ip skrivs på nivån info: de ska aldrig skrivas.
+   log-level: "error"
+   web-root: "disable"
+   enable-signup: false
+   enable-login: false
+   ```
+
+   Ingen `cache-file`, ingen `attachment-cache-dir`, ingen e-post, ingen
+   `upstream-base-url` (den skulle skicka vidare till ntfy.sh) och ingen
+   Firebase.
+3. **Åtkomst:** relayn får skriva till ämnen som börjar med `up`, alla får
+   läsa dem (telefonerna har inget konto), och inget annat:
+
+   ```sh
+   sudo -u ntfy ntfy user add --role=user sharelay
+   sudo -u ntfy ntfy access sharelay 'up*' write-only
+   sudo -u ntfy ntfy access everyone 'up*' read-only
+   sudo -u ntfy ntfy token add sharelay
+   ```
+
+   Lösenordet behövs aldrig mer. Lägg den token som skrivs ut i
+   `/etc/sha-relay/ntfy-token` (`chmod 600`, ägd av root).
+4. **systemd, `/etc/systemd/system/ntfy.service`:**
+
+   ```ini
+   [Unit]
+   Description=ntfy for SHA (0024)
+   After=network.target
+
+   [Service]
+   User=ntfy
+   Group=ntfy
+   ExecStart=/usr/local/bin/ntfy serve --no-log-dates
+   Restart=on-failure
+   # Inget på disk från ntfy:s utskrifter, och inget minne i swap.
+   StandardOutput=null
+   StandardError=null
+   MemoryMax=100M
+   MemorySwapMax=0
+   LimitCORE=0
+   IPAddressDeny=any
+   IPAddressAllow=localhost
+   NoNewPrivileges=yes
+   ProtectSystem=strict
+   ReadWritePaths=/var/lib/ntfy
+   ProtectHome=yes
+   PrivateTmp=yes
+   PrivateDevices=yes
+
+   [Install]
+   WantedBy=multi-user.target
+   ```
+
+   `IPAddressAllow=localhost` räcker: telefonerna når ntfy genom nginx på
+   samma maskin.
+5. **Relayn:** i `sha-relay.service`, lägg till
+   `LoadCredential=ntfy-token:/etc/sha-relay/ntfy-token` och flaggorna
+   `-push-base https://push.example.se/ -push-token-file %d/ntfy-token` i
+   `ExecStart`. Lägg till blocket för `/v2/push/` i relayns nginx
+   (`README.md`, "TLS-proxy").
+6. **nginx** för `push.example.se`, med samma TLS och samma avstängda
+   loggar som relayn. Utifrån bara `GET` (att lyssna); `POST` och `PUT`
+   avvisas redan här. ntfy-appen håller anslutningen öppen länge, så
+   nginx får inte stänga den efter 60 sekunder:
+
+   ```nginx
+   server {
+       listen 443 ssl;
+       listen [::]:443 ssl;
+       server_name push.example.se;
+       ssl_certificate     /etc/letsencrypt/live/push.example.se/fullchain.pem;
+       ssl_certificate_key /etc/letsencrypt/live/push.example.se/privkey.pem;
+       ssl_protocols TLSv1.2 TLSv1.3;
+       ssl_ecdh_curve X25519MLKEM768:secp384r1;
+       ssl_session_tickets off;
+       ssl_session_cache   off;
+       access_log off;
+       error_log /dev/null crit;
+       client_max_body_size 1k;
+       proxy_max_temp_file_size 0;
+
+       location / {
+           limit_except GET { deny all; }
+           proxy_pass http://127.0.0.1:2586;
+           proxy_http_version 1.1;
+           proxy_set_header Host $host;
+           proxy_set_header X-Forwarded-For $remote_addr;
+           proxy_set_header Upgrade $http_upgrade;
+           proxy_set_header Connection $connection_upgrade;
+           proxy_buffering off;
+           proxy_read_timeout 3h;
+       }
+   }
+   ```
+
+   `$connection_upgrade` kräver en `map` i `http { … }` om den inte redan
+   finns: `map $http_upgrade $connection_upgrade { default upgrade; '' close; }`.
+7. **Prov:** starta om båda, slå på notiser i appen och skicka ett
+   meddelande från den andra telefonen. Kontrollera sedan att ingen
+   IP-adress hamnat någonstans: `journalctl -u ntfy -u sha-relay --since today`
+   ska bara visa relayns räknare, och
+   `sudo grep -rIl '<telefonens IP-adress>' /var/lib/ntfy /var/log`
+   ska inte hitta något.
+
+**Ej provat** när det här skrevs: hela kedjan med en riktig ntfy och
+ntfy-appen, `cache-duration: "0"` mot appen, att nginx håller
+anslutningen, och minnet på en Pi med 512 MB.

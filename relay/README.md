@@ -47,6 +47,9 @@ Flaggor (`go run . -h`):
 | `-max-packets-per-mailbox` | `1000` | Paket per brevlåda, högst 65 535. |
 | `-max-mailbox-mib` | `8` | MiB per brevlåda. |
 | `-max-total-mib` | `512` | MiB för alla paket tillsammans. |
+| `-push-base` | tomt | Notiser (F35, 0024): den egna ntfy-serverns publika adress, `https://…/`. Tomt = inga notiser, och anropen under `/v2/push/` finns inte. |
+| `-push-local` | `http://127.0.0.1:2586` | Där relayn når samma ntfy-server. Bara en adress på maskinen själv godtas. |
+| `-push-token-file` | tomt | Fil med den token relayn skickar till ntfy med (`Authorization: Bearer`). |
 
 ## API
 
@@ -57,6 +60,8 @@ Flaggor (`go run . -h`):
 | `GET /v1/mailbox/{id}?after={markör}&instance={instans}` | `200` med paketen efter markören · `400` fel ID, markör eller instans · `429` spamgräns |
 | `POST /v2/fetch` med flera brevlådor i kroppen (se nedan) | `200` med de nya paketen, direkt eller efter en väntan · `400` fel i kroppen · `413` för stor kropp · `429` spamgräns |
 | `GET /healthz` | `200` och `ok` |
+| `POST /v2/push/register` (bara med `-push-base`, se nedan) | `200` med antal godtagna och avvisade · `400` fel i kroppen · `403` adressen är inte på den egna push-servern · `413` för stor · `429` spamgräns |
+| `POST /v2/push/unregister` (bara med `-push-base`) | `204` · `400` · `403` · `429` |
 
 Allt annat ger `404`, eller `405` för fel metod på en känd sökväg, även
 `HEAD`.
@@ -303,6 +308,13 @@ server {
     location = /healthz {
         proxy_pass http://127.0.0.1:8080;
     }
+    # Notiser (F35, 0024), bara om relayn startas med -push-base. Kroppen
+    # är högst 9 709 byte (relay/push.go).
+    location ~ ^/v2/push/(register|unregister)$ {
+        proxy_pass http://127.0.0.1:8080;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        client_max_body_size 9709;
+    }
     location / {
         return 404;
     }
@@ -371,3 +383,36 @@ sätt, med nginx 1.24 och exemplet ovan. Spamgränsen provades inte om.
 - `ssl_session_tickets off` och `ssl_session_cache off` (tillagda
   2026-11-30): nginx fanns inte i molnsessionen. Prova med
   `openssl s_client -reconnect` att ingen anslutning säger "Reused".
+
+## Notiser (F35, 0024)
+
+Av från början. Med `-push-base` tar relayn emot anmälningar från appen
+och skickar en tom signal till ägarens egen ntfy-server när ett paket kommer
+till en anmäld brevlåda. Beslutet och vad servern då får veta står i
+[0024](../docs/decisions/0024-notiser-utan-google.md). Hur ntfy sätts upp
+står i [`DRIFT.md`](DRIFT.md), avsnitt 9. `OGRANSKAT (0024)`.
+
+- **Anmälan** (`POST /v2/push/register`), alla tal big-endian: version (1
+  byte, `1`), längd (2 byte) och push-adressen (UTF-8, högst 1 000 byte),
+  antal (2 byte, 1–512) och för varje brevlåda dess ID (16 byte) och hur
+  många dygn fram dess dygn är (1 byte, 0–3). Svar `200` med antal
+  godtagna (2 byte) och avvisade (2 byte).
+- **Bara den egna push-servern:** adressen måste börja med `-push-base`,
+  följt av `up` och 12–64 bokstäver, siffror, `-` eller `_`, och kan sluta
+  med `?up=1` (ntfy:s UnifiedPush-adresser). Annars `403`. Relayn skickar
+  aldrig till adressen själv, bara till ämnet på `-push-local`.
+- **Gränser:** högst 4 adresser per brevlåda och 20 000 par totalt. En ny
+  anmälan ersätter aldrig en annan, den avvisas. Samma adress igen flyttar
+  bara fram tiden.
+- **Glöms:** en brevlåda glöms 48 timmar efter att dess dygn är slut, räknat
+  från anmälan (dygn 0: efter högst 3 dygn, dygn 3: efter högst 6). Allt
+  ligger bara i RAM.
+- **Avanmälan** (`POST /v2/push/unregister`): version, längd och adressen.
+  Adressen glöms för alla brevlådor. `204` också för en okänd adress.
+- **Signalen:** en tom `POST` till `-push-local`/ämnet, med `Cache: no` och
+  `Firebase: no`, högst en per adress och minut. Kommer fler paket inom
+  minuten blir de en signal när minuten har gått. Den bär inget
+  brevlåde-ID, inget antal och ingen tid (ntfy byter den tomma texten mot
+  sitt eget "triggered").
+- **Loggen** har bara antal (`push_registered`, `push_sent` och så vidare),
+  aldrig adress, ämne, token eller brevlåde-ID (`push_test.go`).

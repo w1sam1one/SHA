@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/theme.dart';
 import '../../l10n/app_texts.dart';
 import '../contacts/contacts_store.dart';
+import '../push/push_platform.dart';
 import '../transport/transport.dart';
 import 'settings_page.dart';
 
@@ -47,6 +50,10 @@ class _ChatsSettingsPageState extends ConsumerState<ChatsSettingsPage> {
     });
     try {
       await ref.read(transportProvider).deleteAllChats();
+      // The notice "Nytt meddelande" goes too (F35, 0024).
+      unawaited(
+        ref.read(pushPlatformProvider).clearNotice().catchError((_) {}),
+      );
       if (mounted) {
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text(t.deleteAllDone)));

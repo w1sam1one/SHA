@@ -20,6 +20,10 @@
          exchange or 60 seconds. It carries the same public text as the QR
          code. A normal permission: Android asks nothing. -->
     <uses-permission android:name="android.permission.NFC"/>
+    <!-- Only for notifications when the app is closed (F35, 0024): asked
+         for when the user turns them on under Inställningar. The notice
+         only says "Nytt meddelande", never on the lock screen. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <!-- A phone without NFC can still install the app, and uses QR. -->
     <uses-feature android:name="android.hardware.nfc" android:required="false"/>
     <uses-feature android:name="android.hardware.nfc.hce" android:required="false"/>
@@ -98,6 +102,32 @@
                 android:name="android.nfc.cardemulation.host_apdu_service"
                 android:resource="@xml/nfc_card_service"/>
         </service>
+        <!-- Notifications when the app is closed (F35, 0024, UnifiedPush
+             AND_3): the ntfy app sends the endpoint and the empty signal
+             here, and may bind to the service for 5 seconds while it does.
+             Exported because the distributor is another app; disabled here,
+             and on only while notifications are (PushStore.setComponents).
+             The receiver ignores anything without SHA's own token.
+             .github/scripts/check-manifest.py checks both. -->
+        <receiver
+            android:name="se.sha.sha.push.PushReceiver"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="org.unifiedpush.android.connector.NEW_ENDPOINT"/>
+                <action android:name="org.unifiedpush.android.connector.MESSAGE"/>
+                <action android:name="org.unifiedpush.android.connector.UNREGISTERED"/>
+                <action android:name="org.unifiedpush.android.connector.REGISTRATION_FAILED"/>
+            </intent-filter>
+        </receiver>
+        <service
+            android:name="se.sha.sha.push.PushRaiseService"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="org.unifiedpush.android.connector.RAISE_TO_FOREGROUND"/>
+            </intent-filter>
+        </service>
         <!-- androidx.profileinstaller (pulled in by AndroidX) adds an exported
              receiver that installs baseline profiles when a developer sends
              a broadcast with adb. The app needs no such profile, and the only
@@ -117,6 +147,11 @@
 
          In particular, this is used by the Flutter engine in io.flutter.plugin.text.ProcessTextPlugin. -->
     <queries>
+        <!-- F35 (0024): finding the ntfy app, which takes UnifiedPush
+             registrations. -->
+        <intent>
+            <action android:name="org.unifiedpush.android.distributor.REGISTER"/>
+        </intent>
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>

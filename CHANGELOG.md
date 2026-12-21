@@ -62,6 +62,9 @@ en kryptoexpert har granskat kryptot (G6) och koden har licensen AGPL-3.0
 - QR-koden läses på telefonen, utan Googles ML Kit.
 - Appens ikon är loggan "Länkade ringar": en sköld med två ringar som
   griper i varandra, också som temaikon på Android 13 och senare.
+- Notiser när appen är stängd, bara om du slår på dem. De kräver appen
+  ntfy och en server med notiser påslagna. Notisen säger bara "Nytt
+  meddelande", aldrig namn eller text, och syns inte på låsskärmen.
 - Appen kräver Android 9 eller senare.
 - Skärmdumpar är avstängda i appen.
 - "Teknisk information" beskriver vad servern ser, och en licenssida visar
@@ -69,7 +72,7 @@ en kryptoexpert har granskat kryptot (G6) och koden har licensen AGPL-3.0
 
 ### Det här finns inte med
 
-- Notiser och hämtning i bakgrunden.
+- Hämtning i bakgrunden.
 - Säkerhetskopia. Tappar du telefonen måste ni träffas och skanna
   varandras QR-koder igen.
 - Grupper, iOS och flera servrar.

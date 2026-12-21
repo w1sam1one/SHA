@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 
 import '../crypto/crypto.dart';
 import '../features/qr/contact_code.dart';
+import '../features/push/push_service.dart';
 import '../features/transport/transport_settings.dart';
 import '../ui/time_format.dart';
 import 'technical_info.dart';
@@ -147,6 +148,17 @@ abstract class AppTexts {
   String get noticeNamesText;
   String get noticeVibrate;
   String get noticeVibrateText;
+
+  // Inställningar › Notiser när appen är stängd (F35, the words of 0024).
+  String get pushTitle;
+  String get pushHint;
+  String get pushSwitch;
+  String get pushText;
+  String get pushConfirmTitle;
+  String get pushConfirmText;
+  String get pushTurnOn;
+  String get pushOnNote;
+  String pushProblem(PushProblem problem);
 
   // Days and times. `10:04` is the same in every language.
   /// `12 okt`

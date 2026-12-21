@@ -22,8 +22,11 @@ Allt nedan är läst i koden, inte provat på en telefon (G3).
 | IP-adress | Servern ser den, som vid all trafik | Relayns kod sparar den inte på disk eller i loggar. För spamgränsen finns den i RAM så länge det kommer anrop från adressen, även från andra på samma nät, och högst 90 sekunder efter det sista. Med valet "Använd Tor (kräver Orbot)" (0019, av från början) går trafiken genom Orbot och Tor-nätet, och servern ser en adress i Tor-nätet i stället; appen kan inte kontrollera att det är Orbot som svarar på porten | `relay/README.md`, `relay/ratelimit.go`, 0002, `lib/features/transport/relay_client.dart` |
 
 Inget annat skickas av appens egen kod: inga konton, ingen analys, inga
-kraschrapporter, inga annonser och ingen push. Det enda stället i `lib/`
-som använder nätet är `lib/features/transport/relay_client.dart`
+kraschrapporter och inga annonser. Push finns bara om användaren slår på
+notiser när appen är stängd (F35, 0024): då får servern push-adressen från
+ntfy och telefonens inkommande brevlåde-ID för i dag och 3 dygn framåt,
+och ntfy-servern ser telefonens IP-adress dygnet runt. Det enda stället i
+`lib/` som använder nätet är `lib/features/transport/relay_client.dart`
 (`HttpClient`), och `pubspec.yaml` har inga paket för analys eller push.
 Det är läst, inte testat: inget test hindrar att nätet används någon
 annanstans.
@@ -87,6 +90,9 @@ avinstallation allt.
   text som QR-koden; inget sparas om den andra förrän användaren har
   bekräftat kontrollkoden
   (`android/app/src/main/kotlin/se/sha/sha/nfc/`, `lib/features/qr/nfc_meeting.dart`).
+- `POST_NOTIFICATIONS` (0024): bara för notiser när appen är stängd, av
+  från början. Notisen säger bara "Nytt meddelande", och inget syns på
+  låsskärmen (`android/app/src/main/kotlin/se/sha/sha/push/`).
 - `INTERNET`: i appens egen kod bara för servern
   (`android/app/src/main/AndroidManifest.xml`). Behörigheten gäller hela
   appen, även biblioteken (se CameraX och media3 ovan).
@@ -94,7 +100,7 @@ avinstallation allt.
   `READ_EXTERNAL_STORAGE` och `ACCESS_NETWORK_STATE`) tas bort ur
   manifestet. Kamerapluginen lägger också till `RECORD_AUDIO`, som appen
   nu begär själv. CI kontrollerar att release-manifestet bara begär `CAMERA`,
-  `INTERNET`, `USE_BIOMETRIC`, `RECORD_AUDIO`, `NFC` och androidx.core:s interna
+  `INTERNET`, `USE_BIOMETRIC`, `RECORD_AUDIO`, `NFC`, `POST_NOTIFICATIONS` och androidx.core:s interna
   `io.github.w1sam1one.sha.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`
   (`.github/scripts/check-manifest.py`, `docs/release.md`, punkt 0).
 

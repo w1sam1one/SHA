@@ -78,8 +78,14 @@ const technicalEn = TechnicalInfo(
       title: 'The server',
       lines: [
         'Messages go through a server that you set. The server only takes '
-            'in and hands out packets. It has no accounts and sends no '
-            'notifications.',
+            'in and hands out packets. It has no accounts.',
+        'Notifications when the app is closed are off from the start. If '
+            'you turn them on, the server sends an empty signal through the '
+            'ntfy app when something comes to you, at most one a minute. '
+            'The server then learns which mailboxes are yours for today and '
+            'the next 3 days, and ntfy sees the phone\'s IP address around '
+            'the clock. The signal holds nothing, and SHA fetches or '
+            'decrypts nothing until you open the app.',
         'A packet is addressed to a mailbox ID that changes every day and '
             'differs per contact and direction. The server sees the mailbox '
             'ID, the size of the packet, when the packet arrived, when you '
