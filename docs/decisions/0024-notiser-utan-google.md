@@ -51,8 +51,16 @@ Svaren på frågorna under "Ägaren beslutar" blir då:
 11. **Ja** till texterna i appen.
 12. **Efter G2**, för ägarens egna telefoner, märkt `OGRANSKAT (0024)`.
 
-Inget av detta är byggt eller provat än. Allt under "Ej verifierat"
-gäller fortfarande och provas när det byggs.
+**Ändring 2026-12-21:** punkt 12 gäller före G2 för test-Pi:n i
+hemnätet. Ägaren skrev i projektet 2026-12-21, kl. 19:17 UTC: "jag vill
+kunna få det o funka o testa det nu". Byggt samma dag (F35, se
+`docs/ROADMAP.md`). Standarden lästes i original i UnifiedPush:s spegel på
+GitHub (`UnifiedPush/specifications`, AND_3.0.0, maj 2025), eftersom
+unifiedpush.org och codeberg.org inte gick att nå från molnet. Ingen
+annan än ägaren får notiser förrän kryptoexperten har svarat.
+
+Inget av detta är provat på telefon än. Allt under "Ej verifierat"
+gäller fortfarande och provas på telefonerna.
 
 Resten av underlaget står kvar som det skrevs 2026-12-01, före beslutet.
 Där det står "förslag", "ägaren beslutar" eller att "Målet" säger "ingen

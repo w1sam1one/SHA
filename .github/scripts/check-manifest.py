@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Checks the merged release manifest (ci.yml, job "app-android").
 
-Decisions 0012 (C1), 0011 (B), 0018 and 0026, and README: the app asks only
-for CAMERA, INTERNET, USE_BIOMETRIC (the app lock), RECORD_AUDIO (voice
-messages, the owner's decision 6 in 0018) and NFC (the meeting, 0026), and
+Decisions 0012 (C1), 0011 (B), 0018, 0026 and 0024, and README: the app asks
+only for CAMERA, INTERNET, USE_BIOMETRIC (the app lock), RECORD_AUDIO (voice
+messages, the owner's decision 6 in 0018), NFC (the meeting, 0026) and
+POST_NOTIFICATIONS (notifications when the app is closed, 0024), and
 no hardware feature is
 required, so a phone without a camera or a microphone can still install the
 app and show its QR code. Libraries may add permissions and
@@ -22,7 +23,8 @@ service, receiver and provider says exported explicitly, and only a
 component with the MAIN/LAUNCHER intent filter may say "true"
 (helhetsgranskningen 2026-11, f-small). The one exception is the NFC card
 service of 0026, and only disabled, guarded by BIND_NFC_SERVICE and with
-the HCE action alone.
+the HCE action alone, and the receiver and service of UnifiedPush (F35,
+0024), only disabled and with exactly their standard actions.
 
 Usage: check-manifest.py MANIFEST.xml [APPLICATION_ID]
 The merged release manifest from Gradle. APPLICATION_ID defaults to the
@@ -44,6 +46,9 @@ REQUIRED = {
     "android.permission.RECORD_AUDIO",
     # NFC at the meeting (F31, 0026): a normal permission, no prompt.
     "android.permission.NFC",
+    # Notifications when the app is closed (F35, 0024, the owner's answer 8):
+    # asked for when the user turns them on.
+    "android.permission.POST_NOTIFICATIONS",
 }
 
 # The one service other apps' code may reach (0026, decision 5): the NFC
@@ -51,6 +56,21 @@ REQUIRED = {
 # (BIND_NFC_SERVICE), and it is disabled until the meeting page turns NFC on.
 NFC_SERVICE = "se.sha.sha.nfc.NfcCardService"
 NFC_ACTION = "android.nfc.cardemulation.action.HOST_APDU_SERVICE"
+
+# The two components the ntfy app reaches for notifications when SHA is
+# closed (F35, 0024, UnifiedPush AND_3): disabled in the manifest (on only
+# while notifications are), and each with exactly its standard actions.
+PUSH_COMPONENTS = {
+    ("receiver", "se.sha.sha.push.PushReceiver"): {
+        "org.unifiedpush.android.connector.NEW_ENDPOINT",
+        "org.unifiedpush.android.connector.MESSAGE",
+        "org.unifiedpush.android.connector.UNREGISTERED",
+        "org.unifiedpush.android.connector.REGISTRATION_FAILED",
+    },
+    ("service", "se.sha.sha.push.PushRaiseService"): {
+        "org.unifiedpush.android.connector.RAISE_TO_FOREGROUND",
+    },
+}
 
 
 def problems(manifest, application_id=None):
@@ -99,6 +119,18 @@ def is_nfc_card(component):
     return actions == {NFC_ACTION}
 
 
+def is_push(component):
+    """Whether the component is one of F35's, disabled and as 0024 says."""
+    want = PUSH_COMPONENTS.get((component.tag, component.get(ANDROID + "name")))
+    if want is None or component.get(ANDROID + "enabled") != "false":
+        return False
+    filters = list(component.iter("intent-filter"))
+    if len(filters) != 1 or list(filters[0].iter("category")) or list(filters[0].iter("data")):
+        return False
+    actions = {a.get(ANDROID + "name") for a in filters[0].iter("action")}
+    return actions == want
+
+
 def application_problems(root):
     out = []
     app = root.find("application")
@@ -115,7 +147,8 @@ def application_problems(root):
             if exported is None:
                 out.append(f"{tag} {name}: exported not set")
             elif (exported == "true" and not is_launcher(component)
-                    and not is_nfc_card(component)):
+                    and not is_nfc_card(component)
+                    and not is_push(component)):
                 out.append(f"{tag} {name}: exported, but not the launcher")
     # 0015, "Manifestet": the picture chooser that Google Play services can
     # add to older phones is asked for with a component of this name. The
@@ -135,9 +168,10 @@ def main(path, application_id=None):
     if not found:
         print(
             "manifest ok: only CAMERA, INTERNET, USE_BIOMETRIC, "
-            "RECORD_AUDIO and NFC, "
+            "RECORD_AUDIO, NFC and POST_NOTIFICATIONS, "
             "no required feature, no backup, no cleartext, "
-            "only the launcher and the guarded NFC card exported"
+            "only the launcher, the guarded NFC card and the disabled "
+            "UnifiedPush receiver and service exported"
         )
     return 1 if found else 0
 

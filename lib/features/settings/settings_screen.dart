@@ -11,6 +11,7 @@ import 'chats_settings_page.dart';
 import 'history_settings_page.dart';
 import 'notice_settings_page.dart';
 import 'privacy_settings_page.dart';
+import 'push_settings_page.dart';
 import 'server_settings_page.dart';
 
 /// Inställningar (F17): one page per area. On purpose there are no read
@@ -71,6 +72,12 @@ class SettingsScreen extends ConsumerWidget {
             title: t.noticeTitle,
             subtitle: t.settingsNoticeHint,
             page: const NoticeSettingsPage(),
+          ),
+          _Entry(
+            icon: Icons.notifications_active_outlined,
+            title: t.pushTitle,
+            subtitle: t.pushHint,
+            page: const PushSettingsPage(),
           ),
           _Entry(
             icon: Icons.history_rounded,

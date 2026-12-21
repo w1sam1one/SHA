@@ -166,8 +166,8 @@ PR:erna och att ägaren läser texterna i efterhand
   fingeravtryck.
 - [ ] **F17 – Inställningar.** Kvar:
   - Notiser: beslutade 2026-12-03
-    ([0024](decisions/0024-notiser-utan-google.md), G22) och byggs i F35,
-    efter G2;
+    ([0024](decisions/0024-notiser-utan-google.md), G22) och byggda i F35
+    2026-12-21, provas på telefon;
   - med flit inte: läskvitton, "skriver…", "senast online" och
     länkförhandsvisningar.
 - [ ] **F20 – Inbyggd serveradress i release-bygget**, som går att ändra
@@ -184,11 +184,17 @@ PR:erna och att ägaren läser texterna i efterhand
   X25519MLKEM768 först, och `test/chain/tls_resumption_test.dart` låser
   vilka grupper appen erbjuder (kört på Linux, inte på en telefon).
   Kvar: provet på servern vid G2, med nginx. Sedan flyttas F32 till arkivet.
-- [ ] **F35 – Notiser utan Google** (0024 (N1), (R1), (B1)), efter G2.
-  UnifiedPush med ntfy på samma VPS som relayn, och bara notisen "Nytt
-  meddelande". Byggs för ägarens egna telefoner, märkt
-  `OGRANSKAT (0024)`. Inga nya beroenden: går standarden inte att läsa i
-  original stannar Claude och frågar.
+- [ ] **F35 – Notiser utan Google** (0024 (N1), (R1), (B1)). Byggt
+  2026-12-21, före G2, mot test-Pi:n i hemnätet och bara för ägarens egna
+  telefoner, märkt `OGRANSKAT (0024)`. Ägaren skrev i projektet
+  2026-12-21, kl. 19:17 UTC: "jag vill kunna få det o funka o testa det
+  nu". Relayn (`relay/push.go`, `-push-base`), appens egen Kotlin för
+  UnifiedPush AND_3 (`android/…/push/`, inga nya beroenden; standarden
+  läst i original i UnifiedPush:s spegel på GitHub, version AND_3.0.0),
+  `POST_NOTIFICATIONS`, sidan Inställningar › Notiser när appen är stängd
+  och `relay/DRIFT.md`, avsnitt 9. Kvar: ntfy på Pi:n, provet i
+  `docs/testprotokoll.md` 5e på två telefoner, och samma sak på VPS:en vid
+  G2. Sedan flyttas F35 till arkivet.
 
 ### Grindar (bara ägaren)
 

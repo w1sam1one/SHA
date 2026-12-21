@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 )
 
@@ -40,6 +41,9 @@ func run(ctx context.Context, args []string, logger *log.Logger, ready func(port
 	fs.IntVar(&cfg.limits.maxPacketsPerMailbox, "max-packets-per-mailbox", cfg.limits.maxPacketsPerMailbox, "packets per mailbox")
 	mailboxMiB := fs.Int64("max-mailbox-mib", cfg.limits.maxMailboxBytes>>20, "MiB per mailbox")
 	totalMiB := fs.Int64("max-total-mib", cfg.limits.maxTotalBytes>>20, "MiB for all packets")
+	pushBase := fs.String("push-base", "", "public https base of the own ntfy server, ending in /; empty = no push (0024)")
+	pushLocal := fs.String("push-local", defaultPushLocal, "where the relay reaches that ntfy server; loopback only")
+	pushTokenFile := fs.String("push-token-file", "", "file with the ntfy access token the relay publishes with; empty = none")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
@@ -49,6 +53,18 @@ func run(ctx context.Context, args []string, logger *log.Logger, ready func(port
 		return err
 	}
 	cfg.trustedProxies = proxies
+	token := ""
+	if *pushTokenFile != "" {
+		b, err := os.ReadFile(*pushTokenFile)
+		if err != nil {
+			return errors.New("config: could not read -push-token-file")
+		}
+		token = strings.TrimSpace(string(b))
+	}
+	cfg.push, err = parsePushConfig(*pushBase, *pushLocal, token)
+	if err != nil {
+		return err
+	}
 	cfg.limits.maxMailboxBytes = *mailboxMiB << 20
 	cfg.limits.maxTotalBytes = *totalMiB << 20
 	// The count of packets per mailbox is two bytes in a fetch of several.
@@ -89,10 +105,10 @@ func run(ctx context.Context, args []string, logger *log.Logger, ready func(port
 	_, port, _ := net.SplitHostPort(ln.Addr().String())
 	logger.Printf("started: port=%s ttl=%s max_packet=%d max_packets_per_mailbox=%d "+
 		"max_mailbox_bytes=%d max_total_bytes=%d rate_limit=%d/min max_waiting=%d "+
-		"max_waiting_per_client=%d trusted_proxies=%d",
+		"max_waiting_per_client=%d trusted_proxies=%d push=%t",
 		port, cfg.limits.ttl, maxPacketSize, cfg.limits.maxPacketsPerMailbox,
 		cfg.limits.maxMailboxBytes, cfg.limits.maxTotalBytes, cfg.rateLimit,
-		cfg.maxWaiting, cfg.maxWaitingPer, len(proxies))
+		cfg.maxWaiting, cfg.maxWaitingPer, len(proxies), cfg.push.base != "")
 	if ready != nil {
 		ready(port)
 	}

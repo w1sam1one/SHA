@@ -5,6 +5,14 @@ Loggen över paket och körningar, flyttad hit ur
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-12-21 – F35: notiser när appen är stängd (0024), före G2 efter
+  ägarens ord samma dag. Relayn tar emot anmälningar under `/v2/push/`
+  med `-push-base` och skickar en tom signal till ntfy på maskinen, högst
+  en per adress och minut. Appen har egen Kotlin för UnifiedPush AND_3,
+  notisen "Nytt meddelande" utan något på låsskärmen, `POST_NOTIFICATIONS`
+  och en egen sida under Inställningar. `check-manifest.py` släpper bara
+  igenom mottagaren och tjänsten avstängda. Inte provat på telefon.
+  `OGRANSKAT (0024)`.
 - 2026-12-19 – F33, steg 5: raden om mötets nyckel under kontakten, i
   kontaktlistan, kontaktvyn och ovanför textfältet i chatten: "Saknar
   mötesnyckel …" för kontakter från före lagret, att den andra också

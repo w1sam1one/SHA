@@ -1,5 +1,6 @@
 import '../crypto/crypto.dart';
 import '../features/qr/contact_code.dart';
+import '../features/push/push_service.dart';
 import '../features/transport/transport_settings.dart';
 import 'app_texts.dart';
 import 'technical_sv.dart';
@@ -156,8 +157,8 @@ final class SvTexts extends AppTexts {
       'upptill på skärmen. Den kommer inte när chatten eller chattlistan '
       'redan är framme, och inte när du visar Min QR, skannar eller möts '
       'med NFC. Chattlistan visar vilka chattar som har nya meddelanden. '
-      'Appen hämtar bara när den är öppen, så det kommer inga notiser när '
-      'den är stängd.';
+      'Notiser när appen är stängd slår du på under Inställningar › Notiser '
+      'när appen är stängd.';
   @override
   String get noticeShow => 'Visa en ruta för nya meddelanden';
   @override
@@ -171,6 +172,51 @@ final class SvTexts extends AppTexts {
   @override
   String get noticeVibrateText =>
       'När rutan visas. Telefonens egna inställningar avgör om det känns.';
+
+  @override
+  String get pushTitle => 'Notiser när appen är stängd';
+  @override
+  String get pushHint => 'Av från början. Kräver appen ntfy.';
+  @override
+  String get pushSwitch => 'Visa en notis när det kommer något nytt';
+  @override
+  String get pushText =>
+      'Notisen säger bara "Nytt meddelande". Den visar aldrig namn eller '
+      'text.';
+  @override
+  String get pushConfirmTitle => 'Notiser';
+  @override
+  String get pushConfirmText =>
+      'För notiser behövs appen ntfy. Den håller en anslutning öppen till '
+      'servern hela tiden, också när SHA är stängt. Servern ser då '
+      'telefonens IP-adress dygnet runt och när du får meddelanden. Den '
+      'kan också se vilka brevlådor som är dina, och känna igen din telefon '
+      'när någon skriver till dig. Den kan fortfarande inte läsa något.';
+  @override
+  String get pushTurnOn => 'Slå på';
+  @override
+  String get pushOnNote =>
+      'Öppnar du inte SHA på 4 dygn slutar notiserna tills du öppnar appen '
+      'igen.';
+  @override
+  String pushProblem(PushProblem problem) => switch (problem) {
+    PushProblem.noServer =>
+      'Ställ in en server under Inställningar › Server först.',
+    PushProblem.noDistributor =>
+      'Installera appen ntfy och skriv in serverns push-adress som '
+          'standardserver där. Kom sedan tillbaka hit.',
+    PushProblem.noPermission =>
+      'Telefonen tillåter inte notiser från SHA. Du kan ändra det i '
+          'telefonens inställningar för appar.',
+    PushProblem.noEndpoint =>
+      'ntfy svarade inte. Öppna ntfy, se att den är ansluten och försök '
+          'igen.',
+    PushProblem.wrongServer =>
+      'ntfy är inställd på en annan server. SHA skickar bara notiser genom '
+          'sin egen server.',
+    PushProblem.serverOff => 'Servern har inte notiser påslagna.',
+    PushProblem.unavailable => 'Servern svarade inte. Försök igen.',
+  };
 
   static const _months = [
     'jan',
@@ -620,7 +666,7 @@ final class SvTexts extends AppTexts {
   @override
   String get fetchText =>
       'Appen hämtar bara när den är öppen: en gång när du öppnar den, '
-      'och sedan så ofta du väljer här. Inga notiser.';
+      'och sedan så ofta du väljer här.';
   @override
   String fetchInterval(FetchInterval interval) => switch (interval) {
     FetchInterval.direct => 'Direkt (medan appen är öppen)',
