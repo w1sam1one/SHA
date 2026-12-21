@@ -82,6 +82,7 @@ class PushChannel(private val activity: Activity) : MethodChannel.MethodCallHand
             "distributor" to store.distributor,
             "endpoint" to store.endpoint,
             "failed" to store.failed,
+            "language" to store.language,
         )
     }
 

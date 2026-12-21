@@ -75,7 +75,28 @@ final pushEndpointWaitProvider = Provider<Duration>(
 /// Blocked contacts' mailboxes are never sent. Nothing is fetched or
 /// decrypted in the background. OGRANSKAT (0024).
 class PushService {
-  PushService(this._ref);
+  PushService(this._ref) {
+    // A new, removed, blocked or unblocked contact: the relay is told now,
+    // not at the next opening.
+    _ref
+      ..listen(contactsProvider, (before, now) {
+        if (!_sameIds(before, now)) _soon();
+      })
+      ..listen(transportSettingsProvider, (before, now) {
+        final was = before?.value?.blockedChats;
+        final cur = now.value?.blockedChats;
+        if (was != null && cur != null && !_sameSet(was, cur)) _soon();
+      });
+  }
+
+  static bool _sameIds(List<Contact>? a, List<Contact> b) =>
+      a != null &&
+      _sameSet({for (final c in a) c.id}, {for (final c in b) c.id});
+
+  static bool _sameSet(Set<String> a, Set<String> b) =>
+      a.length == b.length && a.containsAll(b);
+
+  void _soon() => unawaited(refresh(force: true).catchError((_) {}));
 
   final Ref _ref;
 
@@ -101,12 +122,15 @@ class PushService {
     // server is ntfy (0024 (N1)).
     final distributor = distributors.contains(ntfy) ? ntfy : distributors.first;
     await _platform.register(distributor, language);
-    final endpoint = await _waitForEndpoint();
-    if (endpoint == null) {
-      await _platform.unregister();
-      return PushProblem.noEndpoint;
+    PushProblem? problem;
+    try {
+      final endpoint = await _waitForEndpoint();
+      problem = endpoint == null
+          ? PushProblem.noEndpoint
+          : await _register(endpoint);
+    } catch (_) {
+      problem = PushProblem.unavailable;
     }
-    final problem = await _register(endpoint);
     if (problem != null) {
       // The registration at ntfy goes too: nothing half on.
       await _platform.unregister();
@@ -144,9 +168,13 @@ class PushService {
     if (!force && last != null && now.difference(last) < refreshEvery) return;
     final s = await _platform.status();
     final distributor = s.distributor;
-    final endpoint = s.endpoint;
-    if (!s.on || distributor == null || endpoint == null) return;
+    if (!s.on || distributor == null || s.endpoint == null) return;
     await _platform.clearNotice();
+    // AND_3: register again with the same token. ntfy answers with the
+    // address, a new one if it lost the old.
+    await _platform.register(distributor, s.language);
+    final endpoint = await _waitForEndpoint();
+    if (endpoint == null) return;
     if (await _register(endpoint) == null) _lastRefresh = now;
   }
 

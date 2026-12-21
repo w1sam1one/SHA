@@ -243,9 +243,56 @@ void main() {
     bob.now = bob.now.add(PushService.refreshEvery);
     await push.service.refresh();
     expect(push.relay.registered, hasLength(2));
-    expect(push.platform.calls.last, 'clear');
+    // The notice goes away, and ntfy is asked again with the same token,
+    // so a lost address comes back (AND_3).
+    final calls = push.platform.calls;
+    expect(calls.sublist(calls.length - 2), [
+      'clear',
+      'register io.heckel.ntfy',
+    ]);
     await push.service.refresh(force: true);
     expect(push.relay.registered, hasLength(3));
+  });
+
+  test('a new contact or a blocking is sent at once, not at the next '
+      'opening', () async {
+    final relay = FakeRelay();
+    final bob = await App(relay).start();
+    final alice = await App(relay).start();
+    await exchange(alice, bob);
+    final push = Push(bob);
+    expect(await push.service.enable('sv'), isNull);
+    expect(push.relay.registered, hasLength(1));
+
+    final before = {for (final c in bob.contacts) c.id};
+    final carl = await App(relay).start();
+    await exchange(carl, bob);
+    await pumpEventQueue();
+    expect(push.relay.registered, hasLength(2), reason: 'a new contact');
+    final carlId = bob.contacts.firstWhere((c) => !before.contains(c.id)).id;
+    final carlBoxes = await bob.messaging.pushMailboxes(
+      bob.contacts.firstWhere((c) => c.id == carlId),
+    );
+    final last = {
+      for (final b in push.relay.registered.last.$2) hex(b.mailbox),
+    };
+    expect(
+      last.containsAll({for (final b in carlBoxes) hex(b.mailbox)}),
+      isTrue,
+    );
+
+    await bob.container
+        .read(transportSettingsProvider.notifier)
+        .change((s) => s.withBlocked(carlId, true));
+    await pumpEventQueue();
+    expect(push.relay.registered, hasLength(3), reason: 'a blocking');
+    final after = {
+      for (final b in push.relay.registered.last.$2) hex(b.mailbox),
+    };
+    expect(
+      after.intersection({for (final b in carlBoxes) hex(b.mailbox)}),
+      isEmpty,
+    );
   });
 
   test('turned off: ntfy and the relay are told', () async {

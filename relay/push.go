@@ -45,6 +45,7 @@ const (
 	maxPushMailboxes       = 512
 	maxPushDaysAhead       = 3 // 0024, the owner's answer 4
 	maxEndpointsPerMailbox = 4 // 0024, "Vem som får anmäla"
+	maxBoxesPerEndpoint    = 512
 	defaultMaxPushEntries  = 20000
 	pushMinGap             = time.Minute // 0024: at most one signal a minute
 	pushKeepAfterDay       = 48 * time.Hour
@@ -54,7 +55,7 @@ const (
 	maxPushSending         = 8
 	defaultPushLocal       = "http://127.0.0.1:2586"
 	minTopicLen            = 12
-	maxTopicLen            = 64
+	maxTopicLen            = 64 // ntfy's own limit, "up" included
 )
 
 type pushConfig struct {
@@ -94,7 +95,7 @@ func parsePushConfig(base, local, token string) (pushConfig, error) {
 }
 
 // topicOf gives the ntfy topic of an endpoint on this relay's push server:
-// base + "up" + 12–64 letters, digits, - or _, and optionally "?up=1"
+// base + "up" + 12–62 letters, digits, - or _, and optionally "?up=1"
 // (ntfy's UnifiedPush addresses). ok is false for anything else.
 func (c pushConfig) topicOf(endpoint string) (topic string, ok bool) {
 	rest, found := strings.CutPrefix(endpoint, c.base)
@@ -102,7 +103,7 @@ func (c pushConfig) topicOf(endpoint string) (topic string, ok bool) {
 		return "", false
 	}
 	rest = strings.TrimSuffix(rest, "?up=1")
-	if !strings.HasPrefix(rest, "up") || len(rest) < 2+minTopicLen || len(rest) > 2+maxTopicLen {
+	if !strings.HasPrefix(rest, "up") || len(rest) < 2+minTopicLen || len(rest) > maxTopicLen {
 		return "", false
 	}
 	for _, ch := range rest {
@@ -167,7 +168,8 @@ func (p *pushRegistry) register(topic string, items []pushItem) (accepted, refus
 			accepted++
 			continue
 		}
-		if len(p.byBox[it.id]) >= maxEndpointsPerMailbox || p.entries >= p.cfg.maxEntries {
+		if len(p.byBox[it.id]) >= maxEndpointsPerMailbox || p.entries >= p.cfg.maxEntries ||
+			len(ep.boxes) >= maxBoxesPerEndpoint {
 			refused++
 			continue
 		}
@@ -283,10 +285,12 @@ type pushSender struct {
 func newPushSender(cfg pushConfig, stats *counters) *pushSender {
 	tr := &http.Transport{Proxy: nil, MaxIdleConns: 4, IdleConnTimeout: 30 * time.Second}
 	return &pushSender{
-		cfg:    cfg,
-		client: &http.Client{Transport: tr, Timeout: pushSendTimeout},
-		slots:  make(chan struct{}, maxPushSending),
-		stats:  stats,
+		cfg: cfg,
+		// Never follow a redirect: the relay calls nothing but -push-local.
+		client: &http.Client{Transport: tr, Timeout: pushSendTimeout,
+			CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }},
+		slots: make(chan struct{}, maxPushSending),
+		stats: stats,
 	}
 }
 
@@ -448,4 +452,12 @@ func (r *relay) handlePushUnregister(w http.ResponseWriter, req *http.Request) {
 	r.stats.pushUnregistered.Add(1)
 	noStore(w)
 	w.WriteHeader(http.StatusNoContent)
+}
+
+// handlePushOff answers 404 when push is off, after reading the body: a
+// server that closes the connection with the body unread can reset it, and
+// the app would then see "no answer" instead of "no push here".
+func handlePushOff(w http.ResponseWriter, req *http.Request) {
+	_, _ = io.Copy(io.Discard, http.MaxBytesReader(w, req.Body, maxPushBody))
+	http.NotFound(w, req)
 }

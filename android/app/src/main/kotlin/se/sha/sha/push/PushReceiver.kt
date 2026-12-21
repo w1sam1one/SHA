@@ -34,7 +34,7 @@ class PushReceiver : BroadcastReceiver() {
                 ack(context, store, mine, intent)
             }
             ACTION_MESSAGE -> {
-                PushNotice.show(context, store.language)
+                if (!PushNotice.inFront) PushNotice.show(context, store.language)
                 ack(context, store, mine, intent)
             }
             ACTION_UNREGISTERED -> {

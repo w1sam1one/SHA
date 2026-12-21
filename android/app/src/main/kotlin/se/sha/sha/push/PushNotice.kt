@@ -19,6 +19,13 @@ object PushNotice {
     private const val CHANNEL = "sha_new_messages"
     private const val ID = 1
 
+    /**
+     * True while SHA is in front (MainActivity): then the app fetches by
+     * itself, and no notice is shown over it.
+     */
+    @Volatile
+    var inFront = false
+
     fun title(language: String): String =
         if (language == "en") "New message" else "Nytt meddelande"
 

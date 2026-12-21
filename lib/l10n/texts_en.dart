@@ -202,8 +202,8 @@ final class EnTexts extends AppTexts {
   String pushProblem(PushProblem problem) => switch (problem) {
     PushProblem.noServer => 'Set a server under Settings › Server first.',
     PushProblem.noDistributor =>
-      'Install the ntfy app and enter the server\'s address there. Then '
-          'come back here.',
+      'Install the ntfy app and enter the server\'s push address as the '
+          'default server there. Then come back here.',
     PushProblem.noPermission =>
       'The phone does not allow notifications from SHA. You can change it '
           'in the phone\'s settings for apps.',

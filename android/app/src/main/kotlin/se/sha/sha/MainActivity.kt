@@ -73,6 +73,7 @@ class MainActivity : FlutterActivity() {
         super.onResume()
         voice?.inFront = true
         // SHA is open: the notice "Nytt meddelande" has done its part (0024).
+        PushNotice.inFront = true
         PushNotice.cancel(applicationContext)
     }
 
@@ -83,6 +84,12 @@ class MainActivity : FlutterActivity() {
         voice?.discard()
         nfc?.onPause()
         super.onPause()
+    }
+
+    // SHA is no longer seen: a signal shows the notice again (0024).
+    override fun onStop() {
+        PushNotice.inFront = false
+        super.onStop()
     }
 
     override fun onRequestPermissionsResult(

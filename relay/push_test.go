@@ -60,7 +60,7 @@ func TestPushTopicOf(t *testing.T) {
 	for _, ok := range []string{
 		testEndpoint(testTopic),
 		testPushBase + testTopic,
-		testPushBase + "up" + strings.Repeat("a", 64),
+		testPushBase + "up" + strings.Repeat("a", 62),
 		testPushBase + "up_-09azAZxxxxxx",
 	} {
 		if _, got := cfg.topicOf(ok); !got {
@@ -73,7 +73,7 @@ func TestPushTopicOf(t *testing.T) {
 		"https://push.example.evil/" + testTopic,      // prefix trick
 		testPushBase + "xy" + testTopic[2:],           // not an UnifiedPush topic
 		testPushBase + "upshort",                      // too short
-		testPushBase + "up" + strings.Repeat("a", 65), // too long
+		testPushBase + "up" + strings.Repeat("a", 63), // too long for ntfy
 		testPushBase + "up/../../admin12345",          // a path
 		testPushBase + testTopic + "?up=1&x=2",        // other query
 		testPushBase + testTopic + "/json",            // ntfy's subscribe path
@@ -430,6 +430,14 @@ func TestPushOffByDefault(t *testing.T) {
 		if rec := do(t, h, http.MethodPost, p, body); rec.Code != http.StatusNotFound {
 			t.Errorf("%s with push off: %d, want 404", p, rec.Code)
 		}
+		// The body is read before the answer, so the connection is not
+		// reset under the app (seen as "no answer" in push_chain_test).
+		left := bytes.NewReader(body)
+		req := httptest.NewRequest(http.MethodPost, p, left)
+		h.ServeHTTP(httptest.NewRecorder(), req)
+		if left.Len() != 0 {
+			t.Errorf("%s with push off: %d bytes left unread", p, left.Len())
+		}
 	}
 }
 
@@ -491,5 +499,39 @@ func TestPushLogsHoldNoTopicsOrMailboxIDs(t *testing.T) {
 		if strings.Contains(out, s) {
 			t.Errorf("log contains %q:\n%s", s, out)
 		}
+	}
+}
+
+func TestPushBoxesPerEndpointCap(t *testing.T) {
+	clock := &pushClock{t: time.Unix(1_800_000_000, 0)}
+	p := newTestRegistry(clock, newSentLog())
+	items := make([]pushItem, maxBoxesPerEndpoint+1)
+	for i := range items {
+		binary.BigEndian.PutUint16(items[i].id[:2], uint16(i))
+	}
+	if a, r := p.register(testTopic, items); a != maxBoxesPerEndpoint || r != 1 {
+		t.Fatalf("cap per endpoint: %d %d", a, r)
+	}
+}
+
+func TestPushNeverFollowsRedirects(t *testing.T) {
+	elsewhere := newFakeNtfy(t)
+	redirect := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, elsewhere.srv.URL+r.URL.Path, http.StatusTemporaryRedirect)
+	}))
+	t.Cleanup(redirect.Close)
+	cfg, err := parsePushConfig(testPushBase, redirect.URL, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var stats counters
+	newPushSender(cfg, &stats).send(testTopic)
+	if stats.pushErrors.Load() != 1 || stats.pushSent.Load() != 0 {
+		t.Fatalf("errors %d sent %d", stats.pushErrors.Load(), stats.pushSent.Load())
+	}
+	select {
+	case <-elsewhere.got:
+		t.Fatal("the redirect was followed")
+	case <-time.After(100 * time.Millisecond):
 	}
 }

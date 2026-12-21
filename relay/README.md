@@ -398,10 +398,13 @@ står i [`DRIFT.md`](DRIFT.md), avsnitt 9. `OGRANSKAT (0024)`.
   många dygn fram dess dygn är (1 byte, 0–3). Svar `200` med antal
   godtagna (2 byte) och avvisade (2 byte).
 - **Bara den egna push-servern:** adressen måste börja med `-push-base`,
-  följt av `up` och 12–64 bokstäver, siffror, `-` eller `_`, och kan sluta
+  följt av `up` och 12–62 bokstäver, siffror, `-` eller `_`, och kan sluta
   med `?up=1` (ntfy:s UnifiedPush-adresser). Annars `403`. Relayn skickar
   aldrig till adressen själv, bara till ämnet på `-push-local`.
-- **Gränser:** högst 4 adresser per brevlåda och 20 000 par totalt. En ny
+- **Gränser:** högst 4 adresser per brevlåda, 512 brevlådor per adress och
+  20 000 par totalt. Vem som helst kan fylla de 20 000 med påhittade
+  adresser i upp till 6 dygn; det godtas för testet, och tas upp igen före
+  G2. En ny
   anmälan ersätter aldrig en annan, den avvisas. Samma adress igen flyttar
   bara fram tiden.
 - **Glöms:** en brevlåda glöms 48 timmar efter att dess dygn är slut, räknat

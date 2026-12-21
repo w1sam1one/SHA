@@ -203,8 +203,8 @@ final class SvTexts extends AppTexts {
     PushProblem.noServer =>
       'Ställ in en server under Inställningar › Server först.',
     PushProblem.noDistributor =>
-      'Installera appen ntfy och skriv in serverns adress där. Kom sedan '
-          'tillbaka hit.',
+      'Installera appen ntfy och skriv in serverns push-adress som '
+          'standardserver där. Kom sedan tillbaka hit.',
     PushProblem.noPermission =>
       'Telefonen tillåter inte notiser från SHA. Du kan ändra det i '
           'telefonens inställningar för appar.',

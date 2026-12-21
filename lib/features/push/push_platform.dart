@@ -8,6 +8,7 @@ final class PushStatus {
     this.distributor,
     this.endpoint,
     this.failed,
+    this.language = 'sv',
   });
 
   /// Notifications are on: SHA has a registration with the distributor.
@@ -21,6 +22,9 @@ final class PushStatus {
 
   /// Why the last registration failed (UnifiedPush AND_3), or null.
   final String? failed;
+
+  /// The words of the notice: `sv` or `en`.
+  final String language;
 
   static const off = PushStatus(on: false);
 }
@@ -70,6 +74,7 @@ final class MethodChannelPush implements PushPlatform {
       distributor: m['distributor'] as String?,
       endpoint: m['endpoint'] as String?,
       failed: m['failed'] as String?,
+      language: m['language'] == 'en' ? 'en' : 'sv',
     );
   }
 

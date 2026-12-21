@@ -92,9 +92,9 @@ func newRelay(cfg config) *relay {
 	return r
 }
 
-// handler serves exactly four routes, and two more for push when it is on
-// (0024, F35). Anything else is 404, or 405 for a known path with another
-// method.
+// handler serves exactly four routes, and two more for push (0024, F35),
+// which answer 404 when push is off. Anything else is 404, or 405 for a
+// known path with another method.
 func (r *relay) handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /v1/mailbox/{id}", r.handlePost)
@@ -104,6 +104,9 @@ func (r *relay) handler() http.Handler {
 	if r.push != nil {
 		mux.HandleFunc("POST /v2/push/register", r.handlePushRegister)
 		mux.HandleFunc("POST /v2/push/unregister", r.handlePushUnregister)
+	} else {
+		mux.HandleFunc("POST /v2/push/register", handlePushOff)
+		mux.HandleFunc("POST /v2/push/unregister", handlePushOff)
 	}
 	return r.recoverPanics(mux)
 }

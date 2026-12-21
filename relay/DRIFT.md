@@ -615,6 +615,7 @@ test-Pi:n i hemnätet (se `docs/testprotokoll.md`, 5e).
    auth-default-access: "deny-all"
    # Raderna med visitor_ip skrivs på nivån info: de ska aldrig skrivas.
    log-level: "error"
+   visitor-request-limit-exempt-hosts: "127.0.0.1"
    web-root: "disable"
    enable-signup: false
    enable-login: false
@@ -622,7 +623,10 @@ test-Pi:n i hemnätet (se `docs/testprotokoll.md`, 5e).
 
    Ingen `cache-file`, ingen `attachment-cache-dir`, ingen e-post, ingen
    `upstream-base-url` (den skulle skicka vidare till ntfy.sh) och ingen
-   Firebase.
+   Firebase. ntfy har en egen spamgräns per avsändare (ungefär 12 i
+   minuten efter de första 60). Relayn skickar från 127.0.0.1 och är
+   därför undantagen med `visitor-request-limit-exempt-hosts`, annars
+   tappas signaler när många telefoner får meddelanden samtidigt.
 3. **Åtkomst:** relayn får skriva till ämnen som börjar med `up`, alla får
    läsa dem (telefonerna har inget konto), och inget annat:
 

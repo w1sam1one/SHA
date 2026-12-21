@@ -110,8 +110,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(
       find.text(
-        'Installera appen ntfy och skriv in serverns adress där. Kom sedan '
-        'tillbaka hit.',
+        'Installera appen ntfy och skriv in serverns push-adress som '
+        'standardserver där. Kom sedan tillbaka hit.',
       ),
       findsOneWidget,
     );
