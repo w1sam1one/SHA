@@ -57,6 +57,23 @@ låsta.
   med en annan Flutter än 3.47.7; `pubspec.yaml` låser nu Flutter (`flutter: 3.47.9` sedan 2026-12-18),
   och förslaget till hur paketen sköts står i 0004 §12, punkt 4, och väntar
   på G7. Alerts och security updates väntar också på G7.
+- **Kända sårbarheter i Rust och Go** letas efter varje måndag av jobbet
+  "Known vulnerabilities" i `ci.yml` (kodgranskningen 2026-12-07, fynd 5):
+  `cargo audit` mot pluginets egen `Cargo.lock` (262 paket) och
+  `govulncheck` mot relayn. Dependabot ser ingetdera. Första körningen,
+  2026-12-23, gav fyra träffar i `Cargo.lock`. Ingen av dem når appen
+  enligt en läsning av varningarna och av vodozemacs kod, och skälen står i
+  `.github/scripts/audit-rust.sh`:
+  - `curve25519-dalek` 5.0.0 (RUSTSEC-2026-0620) räknar fel med AVX-512.
+    Det gäller bara x86-datorer med ett särskilt bygge, inte telefoner, och
+    inte X25519.
+  - `serde_json` 1.0.154 (RUSTSEC-2026-0649, 0650 och 0659): vodozemac
+    läser bara sina egna sparade tillstånd med det, inget från en kontakt
+    eller servern.
+
+  Undantagen tas bort när `flutter_vodozemac` uppdateras. En träff som inte
+  är undantagen gör jobbet rött, och GitHub mejlar. Paket utan underhåll
+  skrivs bara ut.
 - **Debug och release:** debug-bygget har utvecklarhjälp (kopiera koden,
   ange koden för hand: `kDebugMode`) och går att felsöka. Hur appen delas
   ut: som APK från hemsidan och GitHub Releases (0014).

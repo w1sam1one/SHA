@@ -47,7 +47,7 @@ gradle.taskGraph.whenReady {
         // flutter build runs Gradle with -q, which hides warn(); quiet() is shown.
         logger.quiet(
             "VARNING: android/key.properties saknas. Release-bygget blir OSIGNERAT " +
-                "och kan inte laddas upp till Google Play. Det signeras aldrig med " +
+                "och kan inte delas ut på hemsidan eller GitHub Releases. Det signeras aldrig med " +
                 "debugnyckeln. Se docs/release.md.",
         )
     }

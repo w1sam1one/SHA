@@ -14,8 +14,9 @@ class SettingsPage extends ConsumerStatefulWidget {
 
   final String title;
 
-  /// The page's content. [save] stores a changed copy of [current]; [busy]
-  /// is true while it does.
+  /// The page's content. [save] changes the settings as they are when it is
+  /// its turn, not as they were when the page was built, so that a change
+  /// made meanwhile is not undone; [busy] is true while it does.
   final List<Widget> Function(
     BuildContext context,
     TransportSettings current,
@@ -28,20 +29,22 @@ class SettingsPage extends ConsumerStatefulWidget {
   ConsumerState<SettingsPage> createState() => _SettingsPageState();
 }
 
-typedef SettingsSaver = Future<bool> Function(TransportSettings next);
+typedef SettingsSaver = Future<bool> Function(
+  TransportSettings Function(TransportSettings) to,
+);
 
 class _SettingsPageState extends ConsumerState<SettingsPage> {
   bool _busy = false;
   String? _error;
 
-  /// Saves [next]. Returns whether it was saved.
-  Future<bool> _save(TransportSettings next) async {
+  /// Saves the change [to]. Returns whether it was saved.
+  Future<bool> _save(TransportSettings Function(TransportSettings) to) async {
     setState(() {
       _busy = true;
       _error = null;
     });
     try {
-      await ref.read(transportSettingsProvider.notifier).save(next);
+      await ref.read(transportSettingsProvider.notifier).change(to);
       return true;
     } catch (e) {
       if (mounted) {

@@ -21,8 +21,7 @@ class AboutYouPage extends ConsumerWidget {
     final t = AppTexts.of(context);
     final incognito = ref.watch(incognitoKeyboardProvider);
     // One change at a time on this page: a name saved while a picture is
-    // being saved would write over it. (Other settings pages save a copy
-    // of what they were built with too; see the PR of F24b part 3.)
+    // being saved would wait for it.
     final picturing = ref.watch(ownImageProvider) == OwnImageState.working;
     return SettingsPage(
       title: t.aboutYouTitle,
@@ -85,9 +84,10 @@ class _OwnNameState extends State<_OwnName> {
     // What is kept is the cleaned name: show that.
     _name.text = next.profileName;
     if (identical(next, widget.current)) return;
+    final name = next.profileName;
     final messenger = ScaffoldMessenger.of(context);
     final saved = AppTexts.of(context).ownNameSaved;
-    if (await widget.save(next)) {
+    if (await widget.save((s) => s.withProfileName(name, widget.now()))) {
       messenger.showSnackBar(SnackBar(content: Text(saved)));
     }
   }

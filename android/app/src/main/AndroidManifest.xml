@@ -20,6 +20,15 @@
          exchange or 60 seconds. It carries the same public text as the QR
          code. A normal permission: Android asks nothing. -->
     <uses-permission android:name="android.permission.NFC"/>
+    <!-- Only for the check in the background (F37, 0030), which is off
+         until the user turns it on under Inställningar › Hämtning: the
+         notice that only says "Nytt meddelande", never on the lock screen
+         (asked for when the check is turned on), the check going on after
+         a restart of the phone (no receiver: Android keeps the job), and
+         the job's condition "any network". -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
     <!-- A phone without NFC can still install the app, and uses QR. -->
     <uses-feature android:name="android.hardware.nfc" android:required="false"/>
     <uses-feature android:name="android.hardware.nfc.hce" android:required="false"/>
@@ -37,12 +46,12 @@
          WRITE_EXTERNAL_STORAGE; its report names no library for it. The app
          reads no shared storage. -->
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" tools:node="remove"/>
-    <!-- androidx.media3:media3-common adds this; it comes with CameraX's
-         video use case, which the camera plugin binds only when a video
-         recording starts. The scanner uses only the preview and the image
-         stream, so media3's network code should not run (read in the
-         plugin's code; not tried on a phone, G3). -->
-    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove"/>
+    <!-- androidx.media3:media3-common also asks for ACCESS_NETWORK_STATE,
+         which the app now has for the check in the background (above). It
+         comes with CameraX's video use case, which the camera plugin binds
+         only when a video recording starts. The scanner uses only the
+         preview and the image stream, so media3's network code should not
+         run (read in the plugin's code; not tried on a phone, G3). -->
     <uses-feature android:name="android.hardware.camera.any" android:required="false"
         tools:replace="android:required"/>
 
@@ -98,6 +107,13 @@
                 android:name="android.nfc.cardemulation.host_apdu_service"
                 android:resource="@xml/nfc_card_service"/>
         </service>
+        <!-- The check in the background (F37, 0030): started only by
+             Android's job scheduler (BIND_JOB_SERVICE), never by another
+             app. It runs only after the user has turned the check on. -->
+        <service
+            android:name="se.sha.sha.background.BackgroundJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE"/>
         <!-- androidx.profileinstaller (pulled in by AndroidX) adds an exported
              receiver that installs baseline profiles when a developer sends
              a broadcast with adb. The app needs no such profile, and the only

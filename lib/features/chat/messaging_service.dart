@@ -28,6 +28,9 @@ class MessagingService {
   MessagingService(this._crypto, {DateTime Function()? clock})
     : _clock = clock ?? DateTime.now;
 
+  /// In UTF-16 units (`String.length`), which bounds the size of the
+  /// payload. An emoji is two or more. The chat's text field counts the
+  /// same way.
   static const int maxTextLength = 4000;
 
   final CryptoService _crypto;
@@ -35,18 +38,20 @@ class MessagingService {
   final Map<String, Future<ConversationKeys>> _keys = {};
 
   /// Encrypts [text] for [contact] and saves it in the outbox. Send the
-  /// packet only after this returns. With [asksReceipt] the message asks
-  /// to be told when it has been shown (0031).
+  /// packet only after this returns. [id] is the message's ID in the chat;
+  /// one is made if none is given. With [asksReceipt] the message asks to
+  /// be told when it has been shown (0031).
   Future<(OlmOutgoing, ChatMessage)> send({
     required Contact contact,
     required String text,
+    String? id,
     bool asksReceipt = false,
   }) async {
     if (text.length > maxTextLength) throw const MessageTooLongException();
     final olm = contact.olm;
     if (olm == null) throw const CryptoException('Contact has no session');
     final payload = MessagePayload(
-      id: newId(),
+      id: id ?? newId(),
       sentAt: _clock(),
       text: text,
       asksReceipt: asksReceipt,
@@ -325,6 +330,62 @@ class MessagingService {
     if (olm == null) return const [];
     return _crypto.olm.meetingMailboxes(olm.identityKey, now: _clock());
   }
+
+  /// Destroys the cached conversation keys of a contact that is removed.
+  void forgetContact(String contactId) =>
+      _keys.remove(contactId)?.then(_crypto.forget, onError: (_) {}).ignore();
+
+  /// The mailboxes the check in the background asks about (F37, 0030, the
+  /// owner's answer 3): [contact]'s incoming mailboxes for the days the
+  /// app fetches now (today's and the two before) and for the next
+  /// [backgroundDaysAhead] days, each with the start of its day. The same
+  /// mailboxes that [inboxMailboxes] and [meetingInbox] give on those
+  /// days. OGRANSKAT (0030).
+  Future<List<({Uint8List mailbox, DateTime from})>> backgroundMailboxes(
+    Contact contact,
+  ) async {
+    final olm = contact.olm;
+    if (olm == null) return const [];
+    final out = <({Uint8List mailbox, DateTime from})>[];
+    final now = _clock();
+    final today = WireFormat.epochOf(now);
+    DateTime startOf(int epoch) => DateTime.fromMillisecondsSinceEpoch(
+      epoch * Duration.millisecondsPerDay,
+      isUtc: true,
+    );
+    if (olm.addressingKey != null && olm.receivesV3) {
+      final keys = await _keysFor(contact);
+      for (var days = -2; days <= backgroundDaysAhead; days++) {
+        out.add((
+          mailbox: await _crypto.mailboxId(
+            keys,
+            MessageDirection.incoming,
+            today + days,
+          ),
+          from: startOf(today + days),
+        ));
+      }
+    }
+    for (var days = 0; days <= backgroundDaysAhead; days++) {
+      final on = now.add(Duration(days: days));
+      for (final m in await _crypto.olm.meetingMailboxes(
+        olm.identityKey,
+        now: on,
+      )) {
+        // Today all three ages; a coming day only its own new mailbox.
+        if (days == 0 || m.age == 0) {
+          out.add((
+            mailbox: m.mailbox,
+            from: startOf(WireFormat.epochOf(on) - m.age),
+          ));
+        }
+      }
+    }
+    return out;
+  }
+
+  /// 0030, the owner's answer 3: 3 days ahead.
+  static const int backgroundDaysAhead = 3;
 
   /// Destroys all cached conversation keys.
   void dispose() {

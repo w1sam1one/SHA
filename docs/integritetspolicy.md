@@ -62,6 +62,17 @@ gissa att det är ett kvitto. På telefonen sparas bara att ett meddelande är
 läst, inte när. Appen berättar aldrig för någon att ett meddelande har
 hämtats men inte lästs, eller när du senast hade appen öppen.
 
+**Notis när appen är stängd är frivillig** (Inställningar › Hämtning,
+"Också i bakgrunden", av från början). När valet är på frågar appen
+servern med jämna mellanrum om det har kommit något, också när appen är
+stängd, och visar notisen "Nytt meddelande". Meddelandet hämtas först när
+du öppnar appen. Servern ser då din IP-adress vid varje fråga, dygnet runt,
+och kan räkna ut vilka brevlådor som är dina och känna igen din telefon
+från dag till dag. Med Tor ser den mindre. För att frågan ska gå att ställa
+med låst telefon sparas serverns adress och brevlådornas ID för de närmaste
+dygnen på telefonen utanför appens krypterade lagring. Inga nycklar, namn
+eller meddelanden sparas där, och allt tas bort när du stänger av valet.
+
 **Ditt eget namn och din egen bild** är frivilliga (Inställningar › Om
 dig). De skickas krypterade till dina kontakter, som ett meddelande, och
 servern kan inte läsa dem. Servern ser att ett paket går till varje kontakt,

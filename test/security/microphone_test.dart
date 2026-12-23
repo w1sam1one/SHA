@@ -48,7 +48,8 @@ List<String> manifestProblems(String xml) {
     for (final name in [
       'WRITE_EXTERNAL_STORAGE',
       'READ_EXTERNAL_STORAGE',
-      'ACCESS_NETWORK_STATE',
+      // ACCESS_NETWORK_STATE was removed too until F37: the check in the
+      // background asks for it itself (0030, the owner's answer 6).
     ])
       if (!xml.contains(
         '<uses-permission android:name="android.permission.$name" '

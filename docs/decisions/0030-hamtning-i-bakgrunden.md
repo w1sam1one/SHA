@@ -1,9 +1,10 @@
 # 0030 – Hämtning i bakgrunden med eget intervall (G27)
 
-Status: **Proposed – owner decides.**
+Status: **Beslutat av ägaren 2026-12-23: ja, med alla
+rekommendationer** (se "Ägarens beslut" nedan). Steg ett, (M1), är byggt
+samma dag i F37, märkt `OGRANSKAT (0030)` och inte provat på telefon.
 Skrivet 2026-12-23, efter ägarens beställning samma dag. Följer på
-[0023](0023-notiser.md) och [0024](0024-notiser-utan-google.md). Inget är
-byggt förrän ägaren har läst underlaget och svarat på frågorna sist.
+[0023](0023-notiser.md) och [0024](0024-notiser-utan-google.md).
 Förslaget ändrar inget i `lib/crypto/`. Push genom ntfy (F35) tas bort
 enligt ägarens beslut samma dag, i en egen PR (se "Push tas bort").
 
@@ -17,6 +18,92 @@ den ser telefonens IP-adress vid varje fråga, dygnet runt, och kan utan
 Tor räkna ut vilka brevlådor som hör ihop och följa telefonen från dag
 till dag. Android bestämmer delvis över intervallet: under 15 minuter
 krävs en notis som syns hela tiden.
+
+## Ägarens beslut (2026-12-23)
+
+Projektets samordnare (en annan Claude) frågade ägaren i projektet kl.
+07:01 UTC, med länk till det här underlaget: "Vill du köra på det här?
+Ett ja godkänner alla nio punkterna sist i underlaget, även
+behörigheterna och texterna i appen." Kl. 08:40 och 08:56 UTC gick
+samordnaren igenom rekommendationerna igen och frågade: "Om det stämmer
+med vad du vill ha, ska jag börja bygga?" Ägaren svarade i projektet kl.
+08:56 UTC:
+
+> Ja
+
+Svaren på frågorna under "Ägaren beslutar" blir då, med
+rekommendationerna:
+
+1. **Ja.** Läget finns, som "kolla, inte hämta", avstängt från början.
+2. **(M1) först**, med minst 15 minuter. (M2), 1 till 14 minuter med fast
+   notis, är steg två, när (M1) är provat på telefon.
+3. **Ja**, brevlådor för de närmaste dygnen, egna markörer,
+   serveradressen och inställningen för Tor sparas utanför valvet.
+   **3 dygn** framåt.
+4. **Ja.** Krav 4 i 0004 §3 släpps mot servern för den som slår på
+   läget. Det står under "Före första utdelning" tills kryptoexperten
+   har svarat på frågorna 74–78.
+5. **(K1)** Dart i bakgrunden.
+6. **Ja** till behörigheterna, också `RECEIVE_BOOT_COMPLETED`.
+7. **Ja** till meningen i "Målet". Den är inskriven i `CLAUDE.md` i
+   samma PR som bygget, ordagrant som förslaget nedan.
+8. **Ja** till texterna i appen.
+9. **Nu**, för ägarens egna telefoner, märkt `OGRANSKAT (0030)`.
+
+### Så blev det byggt (F37, steg ett)
+
+Det mesta är som förslaget. Det här är preciserat eller annorlunda:
+
+- **(K1) är byggt utan provet på telefon.** Underlaget sa "om ett prov
+  visar att det går". Molnmiljön kan inte bygga för Android, så provet
+  är ägarens, på telefonerna (`docs/testprotokoll.md`, 5e). Kotlin-delen
+  kompileras i CI. Håller det inte på telefon stannar Claude och frågar
+  om (K2).
+- **Markörerna går åt ett håll.** Appen kopierar sina egna markörer ut
+  till bakgrunden varje gång den skriver om listan (när den öppnas, när
+  den har tagit emot något, och när kontakter eller inställningar
+  ändras). Då ger det appen redan har tagit emot ingen notis. Inget
+  kommer tillbaka från bakgrunden: appens kanal till telefonen har inget
+  anrop som läser listan (`test/security/background_test.dart`).
+- **Öppnas appen utan att hinna hämta** (utan nät, eller bara en kort
+  stund) skrivs bakgrundens markör över med appens äldre, och ett paket
+  som redan har gett en notis ger en till vid nästa kontroll.
+  Meddelandet är fortfarande oläst då. Efter en omstart av relayn kan
+  det också komma en notis utan något nytt.
+- **"Öppna SHA för att fortsätta få notiser" visas en gång**, det första
+  dygn som ingen sparad brevlåda gäller för, alltså det fjärde dygnet
+  utan att appen har öppnats. Äldre brevlådor frågas fortfarande tills
+  de har gått ut. Den som inte har några kontakter får ingen sådan
+  notis.
+- **Ändringar skrivs direkt.** En blockerad eller borttagen kontakt, en
+  annan server eller ett ändrat Tor-val skrivs till listan genast. Går
+  det inte stängs läget av. När identiteten återställs stängs läget av
+  och listan raderas.
+- **Försvinner jobbet** (Android tar bort det när appen tvångsstoppas)
+  läggs det tillbaka nästa gång appen öppnas.
+- **`ACCESS_NETWORK_STATE` behövs** för jobbets villkor "något nät"
+  (från minnet, inte läst i dag; underlaget sa "troligen"). Appens
+  manifest tog förut bort den behörigheten, som media3 lägger till. Nu
+  har appen den.
+- **Ingen mottagare för omstart.** `RECEIVE_BOOT_COMPLETED` behövs bara
+  för att Android ska behålla jobbet över en omstart.
+- **Jobbet är inte exporterat** och skyddas av `BIND_JOB_SERVICE`. Att
+  Androids schemaläggare ändå når det är från minnet och provas på
+  telefon.
+- **Ingen kontroll medan SHA syns på skärmen.** Då hämtar appen själv.
+- **Högst 100 anrop i minuten och högst 7 minuter per kontroll.** Med
+  fler brevlådor än så hinner en kontroll inte alla. Ordningen är
+  slumpad varje gång, så resten kommer med nästa gång.
+- **Eget värde är 15 minuter till ett dygn.**
+- **Notisens språk** sparas också utanför valvet, som i F35.
+- **Vid `429`** från servern avbryts kontrollen. Andra fel hoppar över
+  den brevlådan.
+
+Inget av detta är provat på telefon. Allt under "Ej verifierat" gäller
+fortfarande.
+
+Resten av underlaget står kvar som det skrevs före beslutet. Där det
+står "förslag" eller "ägaren beslutar" beskriver texten läget då.
 
 ## Ägarens beställning (2026-12-23)
 
@@ -404,6 +491,9 @@ metadata och lagring ändras. Frågorna står också i
     eller Tor via Orbot för den som slår på läget?
 
 ## Ägaren beslutar
+
+Besvarade 2026-12-23, se "Ägarens beslut" överst. Frågorna står kvar som
+de ställdes.
 
 1. Ska läget finnas, som "kolla, inte hämta"? Ja eller nej.
    Rekommenderas: ja.

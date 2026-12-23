@@ -10,7 +10,8 @@ pröva är märkt **ej verifierat**.
 > av en kryptoexpert (G6), och appen får inte delas ut till någon annan än
 > ägaren förrän det är gjort, `LICENSE` är AGPL-3.0 (G8) och allt under
 > "Före första utdelning" i [`ROADMAP.md`](ROADMAP.md) är klart. Appen
-> hämtar aldrig i bakgrunden (0002; se punkt 7). App-låset döljer bara
+> hämtar aldrig i bakgrunden (0002; se punkt 7). Med valet "Också i
+> bakgrunden" (0030, av från början) frågar den bara om något har kommit. App-låset döljer bara
 > skärmen. Hemsidan och releasen får inte lova något annat.
 
 ## 0. Innan du börjar

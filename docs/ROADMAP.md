@@ -51,7 +51,9 @@ Alla klara, se [`roadmap-arkiv.md`](roadmap-arkiv.md).
 - **G1 – Aktivera.** Merga PR:en med `CLAUDE.md`. Innan dess gör den
   schemalagda körningen ingenting.
 - **G2 – Relayn på riktigt.** Efter P8: hyr en VPS i EU och sätt upp relayn
-  enligt `relay/README.md`. Claude kan hjälpa till steg för steg.
+  enligt `relay/README.md`. Claude kan hjälpa till steg för steg. Bestäm
+  samtidigt om servern ska ha ett skydd mot den som fyller hela minnet
+  (`relay/README.md`, "Hela servern kan fyllas").
 - **G3 – Två riktiga telefoner.** Prova prototypen. Kör även spiken på en
   arm64-telefon (villkor 1 i 0003).
 
@@ -201,10 +203,18 @@ PR:erna och att ägaren läser texterna i efterhand
   steg för "mottaget". Märkt `OGRANSKAT (0031)`. Kvar: prov på två
   telefoner (`docs/testprotokoll.md`, 5c.17 till 5c.19).
 - [ ] **F37 – Kontroll i bakgrunden med eget intervall**
-  ([0030](decisions/0030-hamtning-i-bakgrunden.md)), efter G27. Bara
-  underlag nu (ägarens beställning 2026-12-23). Inget byggs förrän
-  ägaren har svarat. Push (F35) är borttaget (ägarens beslut samma
-  dag).
+  ([0030](decisions/0030-hamtning-i-bakgrunden.md), (M1) och (K1)).
+  Steg ett byggt 2026-12-23, efter ägarens ja samma dag (G27), bara för
+  ägarens egna telefoner och märkt `OGRANSKAT (0030)`. Inställningar ›
+  Hämtning har två lägen: bara när SHA är öppen, eller också i
+  bakgrunden var 15:e minut, var 30:e, varje timme eller ett eget värde
+  från 15 minuter. I bakgrunden frågar appen bara om något nytt finns
+  (`lib/features/background/`, Androids egen schemaläggare i
+  `android/…/background/`, inga nya beroenden) och visar notisen "Nytt
+  meddelande". Nya behörigheter: `POST_NOTIFICATIONS`,
+  `RECEIVE_BOOT_COMPLETED` och `ACCESS_NETWORK_STATE`. Kvar: provet i
+  `docs/testprotokoll.md` 5e på två telefoner, som också är provet av
+  (K1), och sedan steg två, (M2): 1 till 14 minuter med fast notis.
 
 ### Grindar (bara ägaren)
 
@@ -237,10 +247,11 @@ PR:erna och att ägaren läser texterna i efterhand
 - **G26 – Kontrollkoden över hela koden. Klar 2026-12-07:** ägaren valde
   (P2) i 0028, hela koden från båda telefonerna. Byggs i F33, före G6
   enligt ägarens beslut 2026-12-18 (0029).
-- **G27 – Hämtning i bakgrunden.** Ägaren svarar på frågorna i
-  [0030](decisions/0030-hamtning-i-bakgrunden.md): om appen får kolla
-  efter nytt i bakgrunden med ett eget intervall. Ändrar "Målet" i
-  `CLAUDE.md`, 0002 och 0004 §9. Kryptoexperten får frågorna 74–78 i `docs/granskning/fragor.md` (G6).
+- **G27 – Hämtning i bakgrunden. Klar 2026-12-23:** ägaren sa ja till
+  [0030](decisions/0030-hamtning-i-bakgrunden.md) med alla
+  rekommendationer. "Målet" i `CLAUDE.md`, 0002 och 0004 §9 har den nya
+  meningen. Kryptoexperten får frågorna 74–78 i
+  `docs/granskning/fragor.md` (G6).
 
 ## Före första utdelning
 
@@ -298,6 +309,11 @@ någon annan än ägaren (0003, 0004 §13):
   kryptoexperten (G6). Den är byggd enligt (iv) i 0009 och märkt
   `OGRANSKAT (0009)`. Utan den skulle gamla sessioners nycklar ligga kvar i
   telefonen.
+- Kontrollen i bakgrunden ([0030](decisions/0030-hamtning-i-bakgrunden.md),
+  F37, `OGRANSKAT (0030)`) är granskad av kryptoexperten (frågorna 74–78):
+  att servern kan koppla ihop brevlådorna för den som slår på den (krav 4
+  i 0004 §3), och att brevlåde-ID för några dygn ligger utanför valvet.
+  Ingen annan än ägaren får bygget med den förrän dess.
 - Flutter/Dart-lagret och bygget är granskade (F1, G6).
 - Planen för säkerhetsuppdateringar (0004 §12) är godkänd, och Dependabot
   alerts och security updates är påslagna (G7).

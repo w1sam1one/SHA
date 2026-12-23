@@ -21,7 +21,7 @@ class HistorySettingsPage extends StatelessWidget {
           label: t.historyLength,
           subtitle: (h) => h == HistoryLength.forever ? t.historyForever : null,
           chosen: current.history,
-          onChosen: busy ? null : (h) => save(current.copyWith(history: h)),
+          onChosen: busy ? null : (h) => save((s) => s.copyWith(history: h)),
         ),
       ],
     );

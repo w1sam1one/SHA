@@ -66,7 +66,7 @@ användare.
 
 ## 2. Relayn som tjänst
 
-Bygg på din dator, med samma Go som i CI (1.27.4, `ci.yml`; `relay/go.mod`
+Bygg på din dator, med samma Go som i CI (1.27.5, `ci.yml`; `relay/go.mod`
 kräver minst 1.26), för serverns processor (`amd64` för de flesta VPS:er,
 `arm64` för ARM) och utan C-bibliotek, så att filen fungerar på servern
 oavsett din dator. Har servern ARM: byt `GOARCH=amd64` mot `GOARCH=arm64`.
@@ -153,6 +153,19 @@ systemctl status sha-relay
 Relayn skriver inga filer. Dess loggrader (start, räknare var 15:e minut)
 innehåller varken adresser eller brevlåde-ID (`relay/README.md`,
 "Loggning") och hamnar i journald: `journalctl -u sha-relay`.
+
+**Höj inte gränserna för svaren.** Appen tar emot högst 8 MiB (plus 4 byte
+per paket, högst 1 000 paket) i ett svar (`relay_client.dart`,
+`maxResponseBytes`). Höjs `-max-mailbox-mib` över 8 eller
+`-max-packets-per-mailbox` över 1 000 nekar appen svaret från en full
+brevlåda, och då kommer de meddelandena aldrig fram. Lägre går bra.
+
+**Är minnet fullt?** Raden `counters:` i loggen har `bytes=` (det som
+räknas mot `-max-total-mib`) och `rejected_full=` (paket som nekats sedan
+start). Stiger `rejected_full` medan `bytes` ligger nära taket (192 MiB är
+201 326 592) är hela servern full, kanske med skräp (`README.md`, "Hela
+servern kan fyllas"). En omstart tömmer allt, också riktiga meddelanden som
+inte har hämtats.
 
 ## 3. TLS
 
@@ -349,7 +362,7 @@ Fallen i de två första:
 
 Mätt 2026-11-30 i Claudes molnmaskin: Intel Xeon Processor @ 2,30 GHz
 (familj 6, modell 173), 4 virtuella kärnor under KVM, 16 GB RAM, Linux
-6.18, Go 1.27.4 (samma som CI). Klienten och relayn på samma maskin, via
+6.18, Go 1.27.4 (samma som CI då). Klienten och relayn på samma maskin, via
 loopback.
 
 En annan session körde Flutter-tester på samma maskin under mätningen,

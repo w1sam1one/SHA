@@ -35,6 +35,10 @@ final class _Settings extends TransportSettingsStore {
     saved.add(settings);
     state = AsyncData(settings);
   }
+
+  @override
+  Future<void> change(TransportSettings Function(TransportSettings) to) async =>
+      save(to(await future));
 }
 
 Future<void> pumpApp(WidgetTester tester, TransportSettings settings) async {

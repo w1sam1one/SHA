@@ -147,6 +147,7 @@ final class ShaOlmService implements OlmService {
     _pending.clear();
     _saved = null;
     _large.clear();
+    _oldestIn.clear();
     _spareClean = false;
     final key = _pickleKey;
     if (key != null) wipe(key);
@@ -1927,11 +1928,29 @@ final class ShaOlmService implements OlmService {
     if (changed) await _save(next);
     kept.add(_HistoryItem(id: id, outgoing: outgoing, at: now, text: text));
     final bytes = _encodeEntry(kept);
+    // Not known while it is written: a write that throws may have saved.
+    _oldestIn.remove(ref.name);
     try {
       await _vault.write(ref.name, bytes);
     } finally {
       wipe(bytes);
     }
+    _noteOldest(ref.name, kept);
+  }
+
+  /// When the oldest message in each history entry was kept (ms), for the
+  /// entries read or written since the app started. Pruning runs every round
+  /// and would otherwise read and decrypt the whole history each time
+  /// (kodgranskningen 2026-12-07, finding 8). Only in memory: the first
+  /// pruning after a start reads the entries once.
+  final Map<String, int> _oldestIn = {};
+
+  void _noteOldest(String name, List<_HistoryItem> items) {
+    if (items.isEmpty) {
+      _oldestIn.remove(name);
+      return;
+    }
+    _oldestIn[name] = items.map((i) => i.at).reduce((a, b) => a < b ? a : b);
   }
 
   /// Removes what was kept before [cutoff] (ms), or everything if it is
@@ -1950,23 +1969,31 @@ final class ShaOlmService implements OlmService {
       for (final ref in [...refs]) {
         if (cutoff == null || ref.newest < cutoff) {
           await _vault.delete(ref.name);
+          _oldestIn.remove(ref.name);
           refs.remove(ref);
           changed = true;
           continue;
         }
+        final oldest = _oldestIn[ref.name];
+        if (oldest != null && oldest >= cutoff) continue;
         final items = await _readEntry(ref.name);
         if (items == null) continue;
         final left = [
           for (final i in items)
             if (i.at >= cutoff) i,
         ];
-        if (left.length == items.length) continue;
+        if (left.length == items.length) {
+          _noteOldest(ref.name, items);
+          continue;
+        }
         final bytes = _encodeEntry(left);
+        _oldestIn.remove(ref.name);
         try {
           await _vault.write(ref.name, bytes);
         } finally {
           wipe(bytes);
         }
+        _noteOldest(ref.name, left);
       }
     }
     next.history.removeWhere((_, refs) => refs.isEmpty);

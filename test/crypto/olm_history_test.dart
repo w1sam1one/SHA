@@ -19,6 +19,17 @@ final class Clock {
   DateTime call() => now;
 }
 
+/// Counts the reads of history entries.
+final class CountingVault extends CrashingVault {
+  int historyReads = 0;
+
+  @override
+  Future<Uint8List?> read(String name) {
+    if (entryName.hasMatch(name)) historyReads++;
+    return super.read(name);
+  }
+}
+
 List<String> historyEntries(Person p) =>
     [for (final name in p.vault.values.keys) name]
         .where(entryName.hasMatch)
@@ -202,6 +213,43 @@ void main() {
     expect(await bob.olm.history(), isEmpty);
     expect(historyEntries(bob), isEmpty);
     expect(knownEntries(bob), isEmpty);
+  });
+
+  test('pruning reads an entry once, and then only when something in it is '
+      'too old (kodgranskningen 2026-12-07, finding 8)', () async {
+    final clock = Clock();
+    final vault = CountingVault();
+    final (_, bob, inbox) = await received(
+      ['a', 'b', 'c'],
+      clock: clock,
+      bobVault: vault,
+    );
+    final start = clock.now;
+    for (final (i, m) in inbox.indexed) {
+      clock.now = start.add(Duration(days: i));
+      await bob.olm.markShown(m.id, keep: true);
+    }
+    // Known from when it was written.
+    vault.historyReads = 0;
+    await bob.olm.pruneHistory(start);
+    expect(vault.historyReads, 0);
+
+    // After a start it is read once.
+    bob.restart();
+    for (var i = 0; i < 3; i++) {
+      await bob.olm.pruneHistory(start);
+    }
+    expect(vault.historyReads, 1);
+    expect((await bob.olm.history()).map((h) => h.text), ['a', 'b', 'c']);
+
+    // One message at a time becomes too old, to the millisecond.
+    const ms = Duration(milliseconds: 1);
+    await bob.olm.pruneHistory(start.add(ms));
+    expect((await bob.olm.history()).map((h) => h.text), ['b', 'c']);
+    await bob.olm.pruneHistory(start.add(const Duration(days: 1)));
+    expect((await bob.olm.history()).map((h) => h.text), ['b', 'c']);
+    await bob.olm.pruneHistory(start.add(const Duration(days: 1) + ms));
+    expect((await bob.olm.history()).map((h) => h.text), ['c']);
   });
 
   test(

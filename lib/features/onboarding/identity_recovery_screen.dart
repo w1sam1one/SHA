@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/theme.dart';
 import '../../l10n/app_texts.dart';
 import '../../core/providers.dart';
+import '../background/background_service.dart';
 import '../chat/chat_controller.dart';
 import '../chat/message_store.dart';
 import '../chat/messaging_service.dart';
@@ -40,6 +41,12 @@ class _IdentityRecoveryScreenState
       _error = null;
     });
     try {
+      // The check in the background goes with the identity (F37, 0030):
+      // its list of mailboxes outside the vault is the old identity's.
+      // Whatever goes wrong there, the reset goes on.
+      try {
+        await container.read(backgroundServiceProvider).disable();
+      } catch (_) {}
       await container.read(cryptoServiceProvider).resetIdentity();
     } catch (e) {
       if (mounted) {

@@ -13,6 +13,7 @@ import 'package:sha/features/contacts/contacts_store.dart';
 import 'package:sha/features/app_info/app_signature.dart';
 import 'package:sha/features/app_info/app_version.dart';
 import 'package:sha/features/settings/about_page.dart';
+import 'package:sha/features/settings/background_settings_page.dart';
 import 'package:sha/features/settings/chats_settings_page.dart';
 import 'package:sha/features/settings/history_settings_page.dart';
 import 'package:sha/features/settings/privacy_settings_page.dart';
@@ -41,6 +42,10 @@ final class _RecordingSettings extends TransportSettingsStore {
     saved.add(settings);
     state = AsyncData(settings);
   }
+
+  @override
+  Future<void> change(TransportSettings Function(TransportSettings) to) async =>
+      save(to(await future));
 }
 
 final class _RecordingTransport extends Transport {
@@ -132,6 +137,7 @@ void main() {
       (sv.serverTitle, ServerSettingsPage),
       (sv.privacyTitle, PrivacySettingsPage),
       (sv.noticeTitle, NoticeSettingsPage),
+      (sv.backgroundTitle, BackgroundSettingsPage),
       (sv.historyTitle, HistorySettingsPage),
       (sv.chatsTitle, ChatsSettingsPage),
       (sv.aboutTitle, AboutPage),
@@ -144,7 +150,11 @@ void main() {
       await tester.pageBack();
       await tester.pumpAndSettle();
     }
+    // One entry more since F37: the list no longer fits, so each is
+    // scrolled to.
+    await tester.scrollUntilVisible(find.text(sv.serverTitle), -100);
     expect(find.text('Ingen server är inställd'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('30 dagar'), 100);
     expect(find.text('30 dagar'), findsOneWidget);
   });
 
@@ -264,6 +274,34 @@ void main() {
       scrollable: find.byType(Scrollable).first,
     );
     expect(warning, findsOneWidget);
+  });
+
+  testWidgets('Server och hämtning: what is saved while a dialog is open is '
+      'not undone (kodgranskningen 2026-12-07)', (tester) async {
+    final (:settings, container: _) = await pump(
+      tester,
+      const ServerSettingsPage(),
+      initial: const TransportSettings(tor: true),
+    );
+    await tester.scrollUntilVisible(
+      find.text('Orbots port: 8118'),
+      100,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('Ändra port'));
+    await tester.pumpAndSettle();
+    await settings.change((s) => s.withProfileSentTo('a' * 64));
+    await tester.enterText(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.byType(TextField),
+      ),
+      '9150',
+    );
+    await tester.tap(find.text('Spara'));
+    await tester.pumpAndSettle();
+    expect(settings.saved.last.torPort, 9150);
+    expect(settings.saved.last.profileSentTo, {'a' * 64});
   });
 
   testWidgets('the server entry says "direkt" for the fast choice', (

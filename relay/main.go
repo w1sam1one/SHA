@@ -7,6 +7,7 @@ import (
 	"errors"
 	"flag"
 	"log"
+	"math"
 	"net"
 	"net/http"
 	"os"
@@ -49,6 +50,12 @@ func run(ctx context.Context, args []string, logger *log.Logger, ready func(port
 		return err
 	}
 	cfg.trustedProxies = proxies
+	// Checked before they are made bytes: a larger number would wrap around,
+	// perhaps to one that looks allowed.
+	const maxMiB = math.MaxInt64 >> 20
+	if *mailboxMiB < 1 || *mailboxMiB > maxMiB || *totalMiB < 1 || *totalMiB > maxMiB {
+		return errors.New("config: max-mailbox-mib and max-total-mib must be positive and not absurdly large")
+	}
 	cfg.limits.maxMailboxBytes = *mailboxMiB << 20
 	cfg.limits.maxTotalBytes = *totalMiB << 20
 	// The count of packets per mailbox is two bytes in a fetch of several.
@@ -119,6 +126,11 @@ func newHTTPServer(r *relay) *http.Server {
 		IdleTimeout:       idleTimeout,
 		MaxHeaderBytes:    maxHeaderBytes,
 		ErrorLog:          log.New(suppressedErrors{r}, "", 0),
+		ConnState: func(c net.Conn, state http.ConnState) {
+			if tcp, ok := c.(*net.TCPConn); ok && state == http.StateNew {
+				_ = tcp.SetWriteBuffer(writeBuffer)
+			}
+		},
 	}
 	// A held request may wait longer than the shutdown does: wake them.
 	srv.RegisterOnShutdown(r.waiting.close)

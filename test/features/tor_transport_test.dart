@@ -3,6 +3,8 @@
 // with a fake relay; that Orbot and Tor then use different circuits is
 // for a real phone.
 
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sha/features/transport/relay_client.dart';
 import 'package:sha/features/transport/transport.dart';
@@ -62,6 +64,93 @@ void main() {
     expect(alice.direct, greaterThan(aliceBefore));
   });
 
+  test('Tor turned on while the outbox is being sent: the rest goes through '
+      'Tor (kodgranskningen 2026-12-07, finding 6)', () async {
+    final (alice, bob) = await met();
+    for (final text in ['ett', 'två', 'tre']) {
+      alice.relay.failDrop = const RelayUnavailable();
+      await alice.send(text);
+    }
+    expect(alice.relay.dropped, isEmpty);
+    final direct = alice.direct;
+    alice.relay.duringDrop = () => _choose(alice);
+    await alice.transport.sendPending();
+    expect(alice.relay.dropped, hasLength(3));
+    expect(alice.direct, direct + 1, reason: 'only the one on its way');
+    expect(alice.tor, hasLength(2));
+    await bob.fetchAll();
+    expect(bob.texts, ['ett', 'två', 'tre']);
+  });
+
+  test('Tor turned on while a mailbox is on its way: that call is given up, '
+      'and says nothing about the server (review of #174)', () async {
+    final (alice, bob) = await met();
+    await alice.send('hej');
+    final box = (await bob.messaging.inboxMailboxes(bob.peer)).first;
+    final gate = Completer<void>();
+    addTearDown(gate.complete);
+    bob.relay.duringFetch = () => gate.future;
+    final fetching = bob.transport.fetch(bob.peer, box);
+    await pumpEventQueue();
+    expect(bob.relay.fetches, 1);
+    // Something else that is changed does not end it.
+    await bob.container
+        .read(transportSettingsProvider.notifier)
+        .change((s) => s.copyWith(noticeVibrate: true));
+    await pumpEventQueue();
+    expect(bob.relay.aborted, 0);
+    final direct = bob.direct;
+    await _choose(bob);
+    await fetching;
+    expect(bob.relay.aborted, 1);
+    expect(bob.status, ServerStatus.ok);
+    await bob.transport.fetch(bob.peer, box);
+    expect(bob.texts, ['hej']);
+    expect(bob.direct, direct);
+    expect(bob.tor, hasLength(1));
+  });
+
+  test('a call that is slow to give up does not stop the new way, also when '
+      'Tor is turned off and on again (review of #174)', () async {
+    final (alice, bob) = await met();
+    await alice.send('hej');
+    final box = (await bob.messaging.inboxMailboxes(bob.peer)).first;
+    await _choose(bob);
+    bob.relay.slowAbort = Completer<void>();
+    bob.relay.duringFetch = () => Completer<void>().future;
+    final old = bob.transport.fetch(bob.peer, box);
+    await pumpEventQueue();
+    await _choose(bob, tor: false);
+    await _choose(bob);
+    await bob.transport.fetch(bob.peer, box);
+    expect(bob.texts, ['hej']);
+    bob.relay.slowAbort!.complete();
+    await old;
+  });
+
+  test('another server chosen while the outbox is being sent: the rest goes '
+      'there', () async {
+    final servers = <Uri>[];
+    final relay = FakeRelay();
+    final alice = await App(relay, null, (uri) {
+      servers.add(uri);
+      return relay;
+    }).start();
+    final bob = await App(relay).start();
+    await exchange(alice, bob);
+    for (final text in ['ett', 'två']) {
+      relay.failDrop = const RelayUnavailable();
+      await alice.send(text);
+    }
+    servers.clear();
+    final other = Uri.parse('https://annan.test');
+    relay.duringDrop = () => alice.container
+        .read(transportSettingsProvider.notifier)
+        .save(TransportSettings(server: other));
+    await alice.transport.sendPending();
+    expect(servers, [alice.server, other]);
+  });
+
   test('with the longer intervals every request has a name of its own for '
       'Tor (0019 (I2))', () async {
     final (alice, bob) = await met();
@@ -81,11 +170,12 @@ void main() {
     final (alice, bob) = await met();
     await _choose(bob, interval: FetchInterval.direct);
     final before = bob.direct;
+    await bob.send('före');
     bob.transport.resume();
     await pumpEventQueue();
     expect(bob.relay.manyAsks, hasLength(1));
     await alice.send('hej');
-    await bob.transport.sendPending();
+    await bob.send('under');
     // What was sent before the first fast round had begun has names of
     // its own. From the one call of the fast mode on, the name is the
     // same.
@@ -102,7 +192,7 @@ void main() {
     // A longer interval is chosen: what is sent has a name of its own
     // again, at once.
     await _choose(bob);
-    await bob.transport.sendPending();
+    await bob.send('efter');
     final after = bob.tor.last;
     expect(after.isolation(), isNot(after.isolation()));
     expect(after.isolation(), isNot(names.single));

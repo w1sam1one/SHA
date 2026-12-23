@@ -162,7 +162,7 @@ nycklar.
 | Någon på nätet | En liten uppladdning till medan appen är öppen. |
 | Den som kommer åt en upplåst telefon | Vilka skickade meddelanden som är lästa. Ingen tid. |
 
-**Med kontrollen i bakgrunden (0030), om den byggs:** ett kvitto är ett
+**Med kontrollen i bakgrunden (0030, F37, av från början):** ett kvitto är ett
 paket som alla andra, så det ger notisen "Nytt meddelande" fast det inte
 finns något nytt att läsa. Ägaren har godtagit det (se ovan). En egen
 brevlåda för kvitton skulle ta bort de falska notiserna, men kräver en ny
