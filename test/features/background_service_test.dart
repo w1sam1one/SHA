@@ -31,9 +31,12 @@ final class FakePlatform implements BackgroundPlatform {
     now = BackgroundStatus(on: true, minutes: minutes);
   }
 
+  bool failSave = false;
+
   @override
   Future<void> saveState(String state) async {
     calls.add('save');
+    if (failSave) throw StateError('the phone said no');
     if (now.on) this.state = state;
   }
 
@@ -88,6 +91,14 @@ class Background {
     );
     platform.state = r.state.encode();
     return r.outcome;
+  }
+}
+
+/// The app's crypto answers in real time: waits until [done], at most a
+/// few seconds.
+Future<void> until(bool Function() done) async {
+  for (var i = 0; i < 200 && !done(); i++) {
+    await Future<void>.delayed(const Duration(milliseconds: 25));
   }
 }
 
@@ -180,6 +191,47 @@ void main() {
     expect(saved.intersection(aliceBoxes), isEmpty);
   });
 
+  test('a contact blocked, or Tor chosen, while the check is on is written '
+      'at once, without waiting', () async {
+    final relay = FakeRelay();
+    final bob = await App(relay).start();
+    final alice = await App(relay).start();
+    final carl = await App(relay).start();
+    await exchange(alice, bob);
+    await exchange(carl, bob);
+    final bg = Background(bob);
+    expect(await bg.service.enable(15, 'sv'), isNull);
+    expect(bg.saved.boxes, hasLength(12));
+    final aliceId = bob.contacts.firstWhere((c) => c.name == 'Alice').id;
+    final settings = bob.container.read(transportSettingsProvider.notifier);
+    await settings.change((s) => s.withBlocked(aliceId, true));
+    await until(() => bg.saved.boxes.length == 6);
+    expect(bg.saved.boxes, hasLength(6));
+    expect(bg.saved.torPort, isNull);
+    await settings.change((s) => s.copyWith(tor: true));
+    await until(() => bg.saved.torPort != null);
+    expect(bg.saved.torPort, isNotNull);
+    // No server any more: the check goes off and the state goes.
+    await settings.save(const TransportSettings());
+    await until(() => !bg.platform.now.on);
+    expect(bg.platform.now.on, isFalse);
+    expect(bg.platform.state, isNull);
+  });
+
+  test('if a change cannot be written, the check is turned off rather '
+      'than left with the old list', () async {
+    final (_, bob) = await met();
+    final bg = Background(bob);
+    expect(await bg.service.enable(15, 'sv'), isNull);
+    bg.platform.failSave = true;
+    await bob.container
+        .read(transportSettingsProvider.notifier)
+        .change((s) => s.copyWith(tor: true));
+    await until(() => !bg.platform.now.on);
+    expect(bg.platform.calls.last, 'disable');
+    expect(bg.platform.state, isNull);
+  });
+
   test('with Tor chosen, Orbot\'s port is saved with the server', () async {
     final (_, bob) = await met();
     await bob.container
@@ -191,8 +243,7 @@ void main() {
   });
 
   test('a message gives a notice from the check, and is still received '
-      'when the app is opened: the background\'s marker is its own',
-      () async {
+      'when the app is opened: the background\'s marker is its own', () async {
     final (alice, bob) = await met();
     final bg = Background(bob);
     expect(await bg.service.enable(15, 'sv'), isNull);

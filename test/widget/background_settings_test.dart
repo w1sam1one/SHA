@@ -75,8 +75,9 @@ void main() {
       tester.widget<RadioGroup<bool>>(find.byType(RadioGroup<bool>)).groupValue;
 
   testWidgets('two ways, "Bara när SHA är öppen" from the start; the other '
-      'tells what the server learns first, and "Avbryt" changes nothing',
-      (tester) async {
+      'tells what the server learns first, and "Avbryt" changes nothing', (
+    tester,
+  ) async {
     await pump(tester);
     expect(find.text('Hämtning'), findsOneWidget);
     expect(find.text('Bara när SHA är öppen'), findsOneWidget);
@@ -137,8 +138,9 @@ void main() {
     expect(find.text('45 minuter'), findsOneWidget);
   });
 
-  testWidgets('a problem is told in plain words, and the choice stays',
-      (tester) async {
+  testWidgets('a problem is told in plain words, and the choice stays', (
+    tester,
+  ) async {
     await pump(tester);
     fake.problem = BackgroundProblem.noPermission;
     await tester.tap(find.text('Också i bakgrunden'));

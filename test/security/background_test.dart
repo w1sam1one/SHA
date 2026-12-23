@@ -44,8 +44,11 @@ void main() {
       },
     };
     for (final MapEntry(key: file, value: may) in allowed.entries) {
-      expect(importsOf('$dir/$file').toSet().difference(may), isEmpty,
-          reason: file);
+      expect(
+        importsOf('$dir/$file').toSet().difference(may),
+        isEmpty,
+        reason: file,
+      );
     }
     // And it names nothing of the vault or the crypto.
     for (final file in allowed.keys) {
@@ -84,16 +87,14 @@ void main() {
     final channel = read(
       'android/app/src/main/kotlin/se/sha/sha/background/BackgroundChannel.kt',
     );
-    final handled = RegExp(r'^\s+"(\w+)" ->', multiLine: true)
-        .allMatches(channel)
-        .map((m) => m.group(1))
-        .toSet();
+    final handled = RegExp(
+      r'^\s+"(\w+)" ->',
+      multiLine: true,
+    ).allMatches(channel).map((m) => m.group(1)).toSet();
     expect(handled, calls);
     // "status" gives on and minutes, nothing else.
     expect(
-      channel.contains(
-        'mapOf("on" to store.on, "minutes" to store.minutes)',
-      ),
+      channel.contains('mapOf("on" to store.on, "minutes" to store.minutes)'),
       isTrue,
     );
     expect(channel.contains('store.state'), isFalse);
@@ -101,11 +102,14 @@ void main() {
   });
 
   test('the app\'s own fetching takes nothing from the background', () {
-    for (final file in ['transport.dart', 'relay_client.dart', 'fetch_plan.dart']) {
+    for (final file in [
+      'transport.dart',
+      'relay_client.dart',
+      'fetch_plan.dart',
+    ]) {
       expect(
-        importsOf('lib/features/transport/$file').where(
-          (i) => i.contains('background'),
-        ),
+        importsOf('lib/features/transport/$file')
+            .where((i) => i.contains('background')),
         isEmpty,
         reason: file,
       );
@@ -133,18 +137,40 @@ void main() {
       isTrue,
     );
     // No receiver for the restart: Android keeps the job itself.
-    expect(manifest.contains('BOOT_COMPLETED"/>\n            </intent-filter>'),
-        isFalse);
+    expect(
+      manifest.contains('BOOT_COMPLETED"/>\n            </intent-filter>'),
+      isFalse,
+    );
     expect(manifest.contains('android.intent.action.BOOT_COMPLETED'), isFalse);
 
     final job = read(
       'android/app/src/main/kotlin/se/sha/sha/background/BackgroundJob.kt',
     );
-    expect(job.contains('FlutterEngine(applicationContext, null, false)'),
-        isTrue);
+    expect(
+      job.contains('FlutterEngine(applicationContext, null, false)'),
+      isTrue,
+    );
     expect(job.contains('NewMessageNotice.inFront) return false'), isTrue);
     expect(job.contains('KeystoreChannel'), isFalse);
     expect(job.contains('GeneratedPluginRegistrant'), isFalse);
+  });
+
+  test('the check is turned off before the identity is reset: the list '
+      'outside the vault is the old identity\'s', () {
+    final screen = read(
+      'lib/features/onboarding/identity_recovery_screen.dart',
+    );
+    final off = screen.indexOf('read(backgroundServiceProvider).disable()');
+    final reset = screen.indexOf('.resetIdentity()');
+    expect(off, greaterThan(0));
+    expect(off, lessThan(reset));
+    // Turning off takes the saved state and the job away.
+    final channel = read(
+      'android/app/src/main/kotlin/se/sha/sha/background/BackgroundChannel.kt',
+    );
+    final disable = channel.substring(channel.indexOf('fun disable('));
+    expect(disable.contains('cancel(BackgroundJob.JOB_ID)'), isTrue);
+    expect(disable.contains('BackgroundStore(context).clear()'), isTrue);
   });
 
   test('the notice has only its fixed words and shows nothing on the lock '

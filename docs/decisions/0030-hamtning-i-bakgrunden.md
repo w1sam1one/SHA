@@ -65,9 +65,22 @@ Det mesta är som förslaget. Det här är preciserat eller annorlunda:
   ändras). Då ger det appen redan har tagit emot ingen notis. Inget
   kommer tillbaka från bakgrunden: appens kanal till telefonen har inget
   anrop som läser listan (`test/security/background_test.dart`).
-- **Öppnas appen utan nät** skrivs bakgrundens markör över med appens
-  äldre, och ett paket som redan har gett en notis ger en till vid nästa
-  kontroll. Meddelandet är fortfarande oläst då.
+- **Öppnas appen utan att hinna hämta** (utan nät, eller bara en kort
+  stund) skrivs bakgrundens markör över med appens äldre, och ett paket
+  som redan har gett en notis ger en till vid nästa kontroll.
+  Meddelandet är fortfarande oläst då. Efter en omstart av relayn kan
+  det också komma en notis utan något nytt.
+- **"Öppna SHA för att fortsätta få notiser" visas en gång**, det första
+  dygn som ingen sparad brevlåda gäller för, alltså det fjärde dygnet
+  utan att appen har öppnats. Äldre brevlådor frågas fortfarande tills
+  de har gått ut. Den som inte har några kontakter får ingen sådan
+  notis.
+- **Ändringar skrivs direkt.** En blockerad eller borttagen kontakt, en
+  annan server eller ett ändrat Tor-val skrivs till listan genast. Går
+  det inte stängs läget av. När identiteten återställs stängs läget av
+  och listan raderas.
+- **Försvinner jobbet** (Android tar bort det när appen tvångsstoppas)
+  läggs det tillbaka nästa gång appen öppnas.
 - **`ACCESS_NETWORK_STATE` behövs** för jobbets villkor "något nät"
   (från minnet, inte läst i dag; underlaget sa "troligen"). Appens
   manifest tog förut bort den behörigheten, som media3 lägger till. Nu

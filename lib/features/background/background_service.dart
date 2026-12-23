@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../chat/messaging_service.dart';
 import '../contacts/contacts_store.dart';
 import '../transport/transport.dart';
+import '../transport/transport_settings.dart';
 import 'background_platform.dart';
 import 'background_state.dart';
 
@@ -45,13 +46,26 @@ bool isAllowedBackgroundMinutes(int minutes) =>
 class BackgroundService {
   BackgroundService(this._ref) {
     _ref
-      ..listen(contactsProvider, (before, now) => syncSoon())
-      ..listen(transportSettingsProvider, (before, now) => syncSoon())
+      // A new, removed, blocked or unblocked contact, another server or
+      // Tor setting: written at once, not after a while. If that fails the
+      // check is turned off, so that an old list, an old server or a
+      // setting without Tor is never left behind.
+      ..listen(contactsProvider, (before, now) => _changed())
+      ..listen(transportSettingsProvider, (before, now) => _changed())
+      // The transport is made again when the identity is reset.
+      ..listen(transportProvider, (before, now) {
+        unawaited(_moved?.cancel());
+        _moved = now.cursorSaved.listen((_) => syncSoon());
+      }, fireImmediately: true)
       ..onDispose(() {
         _timer?.cancel();
         unawaited(_moved?.cancel());
       });
-    _moved = _ref.read(transportProvider).cursorSaved.listen((_) => syncSoon());
+  }
+
+  void _changed() {
+    if (!_on) return;
+    unawaited(sync().catchError((_) => disable().catchError((_) {})));
   }
 
   final Ref _ref;
@@ -117,9 +131,26 @@ class BackgroundService {
     _timer = Timer(settle, () => unawaited(sync().catchError((_) {})));
   }
 
-  /// Saves the copy again if the check is on. One at a time.
-  Future<void> sync() =>
-      _syncing ??= _sync().whenComplete(() => _syncing = null);
+  /// Saves the copy again if the check is on. One at a time; a call that
+  /// comes while one runs gives one more run after it, so the last change
+  /// is always written.
+  Future<void> sync() {
+    final running = _syncing;
+    if (running != null) {
+      _again = true;
+      return running;
+    }
+    return _syncing = _syncAll().whenComplete(() => _syncing = null);
+  }
+
+  bool _again = false;
+
+  Future<void> _syncAll() async {
+    do {
+      _again = false;
+      await _sync();
+    } while (_again);
+  }
 
   Future<void> _sync() async {
     if (!_on) return;
@@ -130,7 +161,14 @@ class BackgroundService {
   }
 
   Future<BackgroundState?> _state() async {
-    final settings = await _ref.read(transportSettingsProvider.future);
+    // The value as it is now: while a change is being told, the future
+    // can still hold the settings from before it.
+    final TransportSettings settings;
+    if (_ref.read(transportSettingsProvider) case AsyncData(:final value)) {
+      settings = value;
+    } else {
+      settings = await _ref.read(transportSettingsProvider.future);
+    }
     final server = settings.server;
     if (server == null) return null;
     await _ref.read(contactsProvider.notifier).ready;

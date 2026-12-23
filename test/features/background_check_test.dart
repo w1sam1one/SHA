@@ -28,10 +28,9 @@ final class Relay implements RelayClient {
     final from = after == null || after.instance != instance
         ? 0
         : int.parse(after.cursor, radix: 16).clamp(0, all);
-    return RelayFetch(
-      [for (var i = from; i < all; i++) Uint8List.fromList([i])],
-      RelayCursor.tryParse(instance, all.toRadixString(16).padLeft(16, '0')),
-    );
+    return RelayFetch([
+      for (var i = from; i < all; i++) Uint8List.fromList([i]),
+    ], RelayCursor.tryParse(instance, all.toRadixString(16).padLeft(16, '0')));
   }
 
   @override
@@ -56,12 +55,13 @@ void main() {
   final now = day.add(const Duration(hours: 9));
   final server = Uri.parse('https://server.test');
 
-  BackgroundBox box(int n, {int from = 0, RelayCursor? cursor}) => BackgroundBox(
-    id: boxId(n),
-    from: day.add(Duration(days: from)),
-    until: day.add(Duration(days: from + 3)),
-    cursor: cursor,
-  );
+  BackgroundBox box(int n, {int from = 0, RelayCursor? cursor}) =>
+      BackgroundBox(
+        id: boxId(n),
+        from: day.add(Duration(days: from)),
+        until: day.add(Duration(days: from + 3)),
+        cursor: cursor,
+      );
 
   late Relay relay;
   late List<(Uri, int?)> made;
@@ -91,11 +91,10 @@ void main() {
       'and the markers stay', () async {
     final r = await check(stateOf([box(1), box(2), box(3, from: -2)]));
     expect(r.outcome, BackgroundOutcome.nothing);
-    expect({for (final (id, _) in relay.asked) id}, {
-      boxId(1),
-      boxId(2),
-      boxId(3),
-    });
+    expect(
+      {for (final (id, _) in relay.asked) id},
+      {boxId(1), boxId(2), boxId(3)},
+    );
     expect(relay.asked, hasLength(3));
     expect([for (final b in r.state.boxes) b.cursor], [null, null, null]);
     expect(made.single, (server, null));
@@ -124,25 +123,58 @@ void main() {
 
   test('a mailbox for a coming day is kept but not asked about, and one '
       'whose days have passed is dropped', () async {
-    final r = await check(
-      stateOf([box(1, from: 1), box(2, from: -3), box(3)]),
-    );
+    final r = await check(stateOf([box(1, from: 1), box(2, from: -3), box(3)]));
     expect([for (final (id, _) in relay.asked) id], [boxId(3)]);
     expect({for (final b in r.state.boxes) b.id}, {boxId(1), boxId(3)});
   });
 
-  test('every mailbox has run out: the app is asked to be opened, and the '
-      'server is not asked', () async {
+  test('every mailbox has run out: the app is asked to be opened, once, '
+      'and the server is not asked', () async {
     final r = await check(stateOf([box(1, from: -3), box(2, from: -5)]));
     expect(r.outcome, BackgroundOutcome.ranOut);
     expect(r.state.boxes, isEmpty);
     expect(made, isEmpty);
     expect(relay.asked, isEmpty);
+    // The next check says nothing more, also through the saved text.
+    final again = await check(BackgroundState.decode(r.state.encode())!);
+    expect(again.outcome, BackgroundOutcome.nothing);
   });
 
-  test('only coming days left is not "ran out"', () async {
-    final r = await check(stateOf([box(1, from: 1)]));
-    expect(r.outcome, BackgroundOutcome.nothing);
+  test('no mailbox for today: "ran out" on the first such day, once, while '
+      'the older mailboxes are still asked about', () async {
+    // Saved four days ago: the last day covered was yesterday.
+    final old = stateOf([box(1, from: -1), box(2, from: -2), box(3, from: -3)]);
+    final first = await check(old);
+    expect(first.outcome, BackgroundOutcome.ranOut);
+    expect({for (final (id, _) in relay.asked) id}, {boxId(1), boxId(2)});
+    expect(first.state.warned, isTrue);
+    final second = await check(first.state);
+    expect(second.outcome, BackgroundOutcome.nothing);
+
+    // Something new in an older mailbox is told first; the reminder comes
+    // at the next check.
+    relay.packets[boxId(1)] = 1;
+    final found = await check(old);
+    expect(found.outcome, BackgroundOutcome.somethingNew);
+    expect(found.state.warned, isFalse);
+    expect((await check(found.state)).outcome, BackgroundOutcome.ranOut);
+  });
+
+  test('today covered is never "ran out", and a state without mailboxes '
+      '(no contacts) says nothing', () async {
+    expect(
+      (await check(stateOf([box(1), box(2, from: -1)]))).outcome,
+      BackgroundOutcome.nothing,
+    );
+    made.clear();
+    final none = await check(stateOf([]));
+    expect(none.outcome, BackgroundOutcome.nothing);
+    expect(made, isEmpty);
+    relay.asked.clear();
+    // Only coming days cannot happen from the app, but is no reminder loop.
+    final ahead = await check(stateOf([box(1, from: 1)]));
+    expect(ahead.outcome, BackgroundOutcome.ranOut);
+    expect((await check(ahead.state)).outcome, BackgroundOutcome.nothing);
     expect(relay.asked, isEmpty);
   });
 
@@ -159,23 +191,25 @@ void main() {
     expect(r.outcome, BackgroundOutcome.nothing);
   });
 
-  test('429 stops the check; another failure only skips that mailbox',
-      () async {
-    relay.fail[boxId(1)] = const RelayUnavailable();
-    relay.packets[boxId(2)] = 1;
-    final r = await check(stateOf([box(1), box(2)]));
-    expect(relay.asked, hasLength(2));
-    expect(r.outcome, BackgroundOutcome.somethingNew);
+  test(
+    '429 stops the check; another failure only skips that mailbox',
+    () async {
+      relay.fail[boxId(1)] = const RelayUnavailable();
+      relay.packets[boxId(2)] = 1;
+      final r = await check(stateOf([box(1), box(2)]));
+      expect(relay.asked, hasLength(2));
+      expect(r.outcome, BackgroundOutcome.somethingNew);
 
-    relay
-      ..asked.clear()
-      ..fail.clear();
-    for (var i = 1; i <= 4; i++) {
-      relay.fail[boxId(i)] = const RelayBusy(Duration(seconds: 60));
-    }
-    await check(stateOf([for (var i = 1; i <= 4; i++) box(i)]));
-    expect(relay.asked, hasLength(1));
-  });
+      relay
+        ..asked.clear()
+        ..fail.clear();
+      for (var i = 1; i <= 4; i++) {
+        relay.fail[boxId(i)] = const RelayBusy(Duration(seconds: 60));
+      }
+      await check(stateOf([for (var i = 1; i <= 4; i++) box(i)]));
+      expect(relay.asked, hasLength(1));
+    },
+  );
 
   test('the requests are spread over time, and never more than 100 a '
       'minute', () async {
@@ -223,8 +257,7 @@ void main() {
       expect(back.boxes.last.cursor, isNull);
     });
 
-    test('holds only the server, the port, mailbox IDs, days and markers',
-        () {
+    test('holds only the server, the port, mailbox IDs, days and markers', () {
       final text = stateOf([box(1)], torPort: 8118).encode();
       expect(
         text,
@@ -241,7 +274,9 @@ void main() {
       expect(BackgroundState.decode('{"v":2}'), isNull);
       // Never plain http to another machine, and never a port out of range.
       expect(
-        BackgroundState.decode('{"v":1,"server":"http://server.test","boxes":[]}'),
+        BackgroundState.decode(
+          '{"v":1,"server":"http://server.test","boxes":[]}',
+        ),
         isNull,
       );
       expect(

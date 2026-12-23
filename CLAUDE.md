@@ -43,7 +43,7 @@ vad "klar" betyder står i `docs/ROADMAP.md` under "Klart när" för varje fas.
   själv slår på det får också en kontroll i bakgrunden med ett eget
   intervall: appen frågar då servern om det finns något nytt och visar
   bara notisen "Nytt meddelande", utan att ta emot eller dekryptera något
-  (0030, ägarens beslut 2026-12-23). VPN är en rekommendation (0002).
+  (0030). VPN är en rekommendation (0002).
 - Repot är publikt för insyn, men koden är "All rights reserved" och får inte
   kopieras eller delas ut. `LICENSE` byts till AGPL-3.0 före första
   utdelningen av appen (0002, "Licens"; G8). Då blir koden öppen källkod.

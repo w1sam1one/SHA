@@ -14,8 +14,9 @@ enum BackgroundOutcome {
   /// meddelande" is shown.
   somethingNew,
 
-  /// No saved mailbox is open any more: the app has not been opened for
-  /// too many days. The notice "Öppna SHA för att fortsätta få notiser".
+  /// No mailbox is saved for today: the app has not been opened for too
+  /// many days, and what comes now goes to mailboxes the check does not
+  /// know. The notice "Öppna SHA för att fortsätta få notiser", once.
   ranOut,
 }
 
@@ -23,7 +24,10 @@ enum BackgroundOutcome {
 typedef BackgroundResult = ({BackgroundOutcome outcome, BackgroundState state});
 
 /// How the check reaches the server. Swapped in tests.
-typedef BackgroundClientFactory = RelayClient Function(Uri server, int? torPort);
+typedef BackgroundClientFactory = RelayClient Function(
+  Uri server,
+  int? torPort,
+);
 
 /// A name for Tor of its own for each request (0019 (I2)).
 String _isolationName() {
@@ -68,6 +72,9 @@ const Duration backgroundDeadline = Duration(minutes: 7);
 ///   stops: nothing goes another way.
 /// - `429` stops the check too. Other failures skip that mailbox.
 /// - Mailboxes whose days have passed are dropped from the state.
+/// - When no mailbox is saved for today, the answer is "ran out", once
+///   for a state, unless something new was found in an older mailbox.
+///   A state that never had a mailbox (no contacts) says nothing.
 ///
 /// OGRANSKAT (0030).
 Future<BackgroundResult> runBackgroundCheck(
@@ -89,10 +96,12 @@ Future<BackgroundResult> runBackgroundCheck(
     for (final b in kept)
       if (b.isOpenAt(started)) b,
   ]..shuffle(rng);
+  final ranOut =
+      state.boxes.isNotEmpty && !state.warned && !state.coversDayOf(started);
   if (open.isEmpty) {
     return (
-      outcome: kept.isEmpty ? BackgroundOutcome.ranOut : BackgroundOutcome.nothing,
-      state: state.withBoxes(kept),
+      outcome: ranOut ? BackgroundOutcome.ranOut : BackgroundOutcome.nothing,
+      state: state.withBoxes(kept, warned: ranOut ? true : null),
     );
   }
   final relay = client(state.server, state.torPort);
@@ -129,11 +138,16 @@ Future<BackgroundResult> runBackgroundCheck(
       continue;
     }
   }
+  final outcome = found
+      ? BackgroundOutcome.somethingNew
+      : ranOut
+      ? BackgroundOutcome.ranOut
+      : BackgroundOutcome.nothing;
   return (
-    outcome: found ? BackgroundOutcome.somethingNew : BackgroundOutcome.nothing,
+    outcome: outcome,
     state: state.withBoxes([
       for (final b in kept) b.withCursor(cursors[b.id] ?? b.cursor),
-    ]),
+    ], warned: outcome == BackgroundOutcome.ranOut ? true : null),
   );
 }
 

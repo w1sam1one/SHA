@@ -37,6 +37,9 @@ class BackgroundChannel(private val activity: Activity) : MethodChannel.MethodCa
             when (call.method) {
                 "status" -> {
                     val store = BackgroundStore(context)
+                    // Android drops the job when the app is force-stopped:
+                    // it is asked for again when the app is opened.
+                    if (store.on && pending() == null) schedule(store.minutes)
                     result.success(mapOf("on" to store.on, "minutes" to store.minutes))
                 }
                 "enable" -> {
@@ -83,6 +86,9 @@ class BackgroundChannel(private val activity: Activity) : MethodChannel.MethodCa
             result.error(UNAVAILABLE, null, null)
         }
     }
+
+    private fun pending(): JobInfo? =
+        context.getSystemService(JobScheduler::class.java)?.getPendingJob(BackgroundJob.JOB_ID)
 
     private fun schedule(minutes: Int): Boolean {
         val scheduler = context.getSystemService(JobScheduler::class.java) ?: return false

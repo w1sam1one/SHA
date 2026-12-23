@@ -67,6 +67,7 @@ final class BackgroundState {
     required this.server,
     required this.torPort,
     required this.boxes,
+    this.warned = false,
   });
 
   final Uri server;
@@ -77,14 +78,34 @@ final class BackgroundState {
 
   final List<BackgroundBox> boxes;
 
-  BackgroundState withBoxes(List<BackgroundBox> boxes) =>
-      BackgroundState(server: server, torPort: torPort, boxes: boxes);
+  /// The notice "Öppna SHA för att fortsätta få notiser" has been shown
+  /// for this state: it is shown once. The app writes a new state, without
+  /// it, when it is opened.
+  final bool warned;
+
+  /// Whether a mailbox is saved for the day of [now]. When none is, the
+  /// app has not been opened for too many days: what comes today goes to
+  /// mailboxes the check does not know.
+  bool coversDayOf(DateTime now) => boxes.any(
+    (b) =>
+        !now.isBefore(b.from) &&
+        now.isBefore(b.from.add(const Duration(days: 1))),
+  );
+
+  BackgroundState withBoxes(List<BackgroundBox> boxes, {bool? warned}) =>
+      BackgroundState(
+        server: server,
+        torPort: torPort,
+        boxes: boxes,
+        warned: warned ?? this.warned,
+      );
 
   String encode() => jsonEncode({
     'v': 1,
     'server': server.toString(),
     'torPort': ?torPort,
     'boxes': [for (final b in boxes) b.toJson()],
+    if (warned) 'warned': true,
   });
 
   /// Null for anything that is not a state this version wrote.
@@ -103,13 +124,15 @@ final class BackgroundState {
     if (server is! String || boxes is! List) return null;
     final uri = Uri.tryParse(server);
     if (uri == null || !HttpRelayClient.isAllowedServer(uri)) return null;
-    if (torPort != null && (torPort is! int || !TorProxy.isAllowedPort(torPort))) {
+    if (torPort != null &&
+        (torPort is! int || !TorProxy.isAllowedPort(torPort))) {
       return null;
     }
     return BackgroundState(
       server: uri,
       torPort: torPort as int?,
       boxes: [for (final b in boxes) ?BackgroundBox.fromJson(b)],
+      warned: json['warned'] == true,
     );
   }
 }

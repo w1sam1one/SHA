@@ -162,7 +162,10 @@ class _BackgroundChoiceState extends ConsumerState<BackgroundChoice> {
         ),
         if (on == true) ...[
           const SizedBox(height: 8),
-          Text(t.backgroundEvery, style: Theme.of(context).textTheme.titleSmall),
+          Text(
+            t.backgroundEvery,
+            style: Theme.of(context).textTheme.titleSmall,
+          ),
           RadioGroup<int>(
             groupValue: isCustom ? -1 : _minutes,
             onChanged: (v) {

@@ -37,7 +37,8 @@ class BackgroundJob : JobService() {
         return try {
             start(store, state)
             true
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
+            // Also when the engine's library cannot be loaded: no check.
             close()
             false
         }
@@ -56,7 +57,10 @@ class BackgroundJob : JobService() {
                 "load" -> result.success(state)
                 "finish" -> {
                     result.success(null)
-                    finished(store, startedAt, call.argument<String>("outcome"), call.argument<String>("state"))
+                    val outcome = call.argument<String>("outcome")
+                    val after = call.argument<String>("state")
+                    // Not inside the engine's own call: it is destroyed here.
+                    handler.post { finished(store, startedAt, outcome, after) }
                 }
                 else -> result.notImplemented()
             }
