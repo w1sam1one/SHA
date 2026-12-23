@@ -197,9 +197,9 @@ PR:erna och att ägaren läser texterna i efterhand
   flytt till ny telefon (mål (G2)).
 - **G21 – Intervallen i `CLAUDE.md` och 0002. Klar 2026-12-01** (#126).
 - **G22 – Notiser utan Google. Klar 2026-12-03.** Ägaren sa ja till 0024
-  med alla rekommendationer. "Målet" i `CLAUDE.md` och 0002 har den nya
-  meningen om push. Kryptoexperten får frågorna 32–39 i
-  `docs/granskning/fragor.md` (G6).
+  med alla rekommendationer. Borttaget av ägaren 2026-12-23 ("Vi tar bort
+  ntfy iden nu."), så frågorna 32–39 i `docs/granskning/fragor.md` gäller
+  inte längre.
 - **G24 – NFC vid mötet. Klar 2026-12-03:** ja till 0026 med alla
   rekommendationer. Kontrollkoden är obligatorisk vid NFC. Kryptoexperten
   får frågorna 50–53 (G6), också om hemligheten i 0025 över NFC.

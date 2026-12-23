@@ -13,6 +13,10 @@ Det som byggdes i F35 (PR #169, före G2) är borttaget igen: ingen ntfy,
 inga anrop under `/v2/push/` i relayn och ingen UnifiedPush i appen.
 Hämtning i bakgrunden utreds i ett eget underlag (0030). Koden från F35
 finns kvar i historiken (commit 762a2bb) om något av den behövs där.
+Resten av underlaget nedan står kvar som bakgrund, som det var skrivet.
+
+## Underlaget (2026-12-01)
+
 Skrivet 2026-12-01, efter ägarens beställning samma dag. Följer på
 [0023](0023-notiser.md), där ägaren valde (D) vänta och bad om ett eget
 underlag om notiser utan Google. Inget är byggt. Det byggs först efter

@@ -195,7 +195,11 @@ utanför. Frågorna gäller hotmodellen.
     meddelandena och följa en konversation mellan dygn. Ska det påverka
     vad appen säger om Tor?
 
-## Från 0024, notiser utan Google (inte byggt)
+## Från 0024, notiser utan Google (borttaget)
+
+**Gäller inte längre:** ägaren tog bort ntfy-idén 2026-12-23 ("Vi tar
+bort ntfy iden nu."). Frågorna 32–39 står kvar som bakgrund och behöver
+inget svar.
 
 Förslaget i [0024](../decisions/0024-notiser-utan-google.md): relayn
 skickar en tom signal genom ägarens egen ntfy-server (UnifiedPush) när ett

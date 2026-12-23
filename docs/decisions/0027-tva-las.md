@@ -140,7 +140,7 @@ innehållet i meddelandena, och inget av det öppnar det yttre låset.
 - **TLS mellan appen och servern.** X25519 i dag, hybrid X25519MLKEM768
   när Dart har det (0025 del 2, F32, T0). Skyddar brevlåde-ID, tider och
   anrop mot den som lyssnar på nätet, inte innehållet: det är låst två
-  gånger innanför. Samma gäller notisservern ntfy (0024).
+  gånger innanför. (Notisservern ntfy i 0024 är borttagen 2026-12-23.)
 - **Tor via Orbot.** Tors kretsar använder asymmetriska nyckelutbyten.
   Om de tål kvantdatorer är ej verifierat (0025, "Ej verifierat"). Tor
   döljer IP-adressen, inte innehållet.
