@@ -5,6 +5,17 @@ Loggen över paket och körningar, flyttad hit ur
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-12-23 – Kodgranskningen 2026-12-07, fynd 3, 4 och 6–9 och
+  småsakerna (fynd 1 och 2 rättades i #158; fynd 5 får en egen PR). En full
+  brevlåda kommer fram också på en långsam lina: tidsgränsen gäller tystnad,
+  i appen och i relayn, och högst tio minuter för ett svar. Tor eller en ny
+  server gäller från nästa paket, också mitt i en sändning. Skrivfältet töms
+  direkt, och texten kommer bara tillbaka om inget sparades. Rensningen av
+  historiken läser inte allt varje runda. Mottagna bilder måste vara vanlig
+  JPEG. Inställningar som sparas skriver inte över varandra. Att vem som
+  helst kan fylla hela serverns minne står nu i hotmodellen och i
+  `relay/README.md`; skyddet är ett val för ägaren före G2. Relayn behöver
+  uppdateras på servern för att den långa skrivtiden ska gälla.
 - 2026-12-23 – F35 borttaget: ägaren skrev "Vi tar bort ntfy iden nu."
   All push från PR #169 är borttagen ur relayn, appen, manifestet och
   dokumenten (0024, "Ändring 2026-12-23"). Appen hämtar som före F35,

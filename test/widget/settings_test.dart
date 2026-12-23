@@ -41,6 +41,10 @@ final class _RecordingSettings extends TransportSettingsStore {
     saved.add(settings);
     state = AsyncData(settings);
   }
+
+  @override
+  Future<void> change(TransportSettings Function(TransportSettings) to) async =>
+      save(to(await future));
 }
 
 final class _RecordingTransport extends Transport {
@@ -264,6 +268,34 @@ void main() {
       scrollable: find.byType(Scrollable).first,
     );
     expect(warning, findsOneWidget);
+  });
+
+  testWidgets('Server och hämtning: what is saved while a dialog is open is '
+      'not undone (kodgranskningen 2026-12-07)', (tester) async {
+    final (:settings, container: _) = await pump(
+      tester,
+      const ServerSettingsPage(),
+      initial: const TransportSettings(tor: true),
+    );
+    await tester.scrollUntilVisible(
+      find.text('Orbots port: 8118'),
+      100,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('Ändra port'));
+    await tester.pumpAndSettle();
+    await settings.change((s) => s.withProfileSentTo('a' * 64));
+    await tester.enterText(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.byType(TextField),
+      ),
+      '9150',
+    );
+    await tester.tap(find.text('Spara'));
+    await tester.pumpAndSettle();
+    expect(settings.saved.last.torPort, 9150);
+    expect(settings.saved.last.profileSentTo, {'a' * 64});
   });
 
   testWidgets('the server entry says "direkt" for the fast choice', (

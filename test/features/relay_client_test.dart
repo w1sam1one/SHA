@@ -104,6 +104,75 @@ void main() {
     expect(server.requests[0].port, isNot(server.requests[1].port));
   });
 
+  group('a slow line (kodgranskningen 2026-12-07, finding 3)', () {
+    // Ten parts, 100 ms apart: longer in all than the client's timeout.
+    Future<void> slowly(HttpRequest req, List<int> body) async {
+      req.response.bufferOutput = false;
+      final step = (body.length / 10).ceil();
+      for (var at = 0; at < body.length; at += step) {
+        final end = at + step > body.length ? body.length : at + step;
+        req.response.add(body.sublist(at, end));
+        await req.response.flush();
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+      }
+    }
+
+    test('a whole answer may take longer than the timeout, as long as '
+        'something keeps coming', () async {
+      final packet = List.generate(1000, (i) => i & 0xff);
+      server.handle = (req, _) => slowly(req, frames([packet]));
+      final slow = HttpRelayClient(
+        server.uri,
+        timeout: const Duration(milliseconds: 500),
+      );
+      final watch = Stopwatch()..start();
+      expect(await slow.fetch(mailbox), [packet]);
+      expect(watch.elapsed, greaterThan(slow.timeout));
+    });
+
+    test('silence in the middle of an answer ends the call', () async {
+      final gate = Completer<void>();
+      addTearDown(gate.complete);
+      server.handle = (req, _) async {
+        req.response
+          ..bufferOutput = false
+          ..add([0, 0]);
+        await req.response.flush();
+        await gate.future;
+      };
+      final slow = HttpRelayClient(
+        server.uri,
+        timeout: const Duration(milliseconds: 300),
+      );
+      await expectLater(
+        slow.fetch(mailbox).timeout(const Duration(seconds: 5)),
+        throwsA(isA<RelayUnavailable>()),
+      );
+    });
+
+    test(
+      'an answer that never ends is given up after the longest time',
+      () async {
+        server.handle = (req, _) async {
+          try {
+            await slowly(req, frames([List.filled(1000, 1)]));
+          } on Object {
+            // The client has closed the connection.
+          }
+        };
+        final slow = HttpRelayClient(
+          server.uri,
+          timeout: const Duration(milliseconds: 500),
+          maxTransfer: const Duration(milliseconds: 300),
+        );
+        await expectLater(
+          slow.fetch(mailbox),
+          throwsA(isA<RelayUnavailable>()),
+        );
+      },
+    );
+  });
+
   test('507 is RelayFull', () async {
     server.handle = (req, _) async => req.response.statusCode = 507;
     await expectLater(

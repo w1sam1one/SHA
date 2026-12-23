@@ -126,10 +126,6 @@ class _ChatsSettingsPageState extends ConsumerState<ChatsSettingsPage> {
       );
       if (sure != true || !mounted) return;
     }
-    // Read after the dialog, so that nothing saved meanwhile is undone
-    // (review of #98).
-    final settings = ref.read(transportSettingsProvider).value;
-    if (settings == null) return;
     setState(() {
       _busy = true;
       _error = null;
@@ -137,7 +133,7 @@ class _ChatsSettingsPageState extends ConsumerState<ChatsSettingsPage> {
     try {
       await ref
           .read(transportSettingsProvider.notifier)
-          .save(settings.withBlocked(contact.id, blocked));
+          .change((s) => s.withBlocked(contact.id, blocked));
     } catch (e) {
       if (mounted) {
         setState(() => _error = t.describeError(e));

@@ -22,7 +22,7 @@ const String pickleKeyName = 'olm.pickle-key.v1';
 
 /// An in-memory vault that can refuse the next write, like a crash or a
 /// full disk at the moment of saving.
-final class CrashingVault extends InMemoryVault {
+base class CrashingVault extends InMemoryVault {
   bool failNextWrite = false;
   int writes = 0;
 

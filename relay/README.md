@@ -171,7 +171,30 @@ Svaret:
 | Spamgräns | 120 anrop per minut och klient | Räknas per IPv4-adress och per IPv6-/64 (ett nät får oftast hela /64). `429` med `Retry-After`. Gäller `POST` och `GET` på brevlådor och `/v2/fetch` (inte `/healthz`) och kontrolleras innan något annat läses. |
 | Samlad hämtning | 256 brevlådor, väntan högst 25 s, svar högst 8 MiB | 0016, ägarens beslut 2026-11-30 (fråga 7). 256 brevlådor räcker till 85 kontakter med tre brevlådor var. |
 | Väntande anrop | 2 000 totalt, 50 per klient | Begränsar minnet och antalet öppna anslutningar. Över taket svarar relayn direkt, utan `429`. |
-| HTTP | huvuden 5 s, läsning 30 s, skrivning 2 min, inaktiv 60 s, huvuden högst 8 KiB | Mot långsamma eller hängande anslutningar. Skrivtiden räcker för ett fullt `GET`-svar på 8 MiB om klienten tar emot minst cirka 0,6 Mbit/s. |
+| HTTP | huvuden 5 s, läsning 30 s, skrivning 30 s per paket och högst 10 min för ett svar, inaktiv 60 s, huvuden högst 8 KiB | Mot långsamma eller hängande anslutningar. En klient som inte tar emot något tappas efter 30 s. Tio minuter räcker för ett fullt svar på 8 MiB om klienten tar emot minst cirka 0,11 Mbit/s (`slowwriter.go`; kodgranskningen 2026-12-07, fynd 3: med 2 minuter för hela svaret kom en full brevlåda aldrig fram på en långsam lina). Nackdel: den som läser långsamt med flit kan hålla en anslutning i tio minuter i stället för två. |
+
+### Kända begränsningar: hela servern kan fyllas
+
+Relayn tar emot paket till vilket brevlåde-ID som helst: den kan inte veta
+vilka som hör till en riktig konversation. Den som skickar skräp till
+slumpade ID:n behöver alltså inte kunna något ID för att fylla hela
+`-max-total-mib`. Sedan får alla `507` när de skickar, tills skräpet går ut
+efter högst 48 timmar (kodgranskningen 2026-12-07, fynd 4).
+
+- **Räknat, inte kört:** med `-max-total-mib 192` (`DRIFT.md`) ryms cirka
+  3 060 paket av största storlek. Med 120 anrop per minut fyller en enda
+  adress det på cirka 25 minuter, och håller det sedan fullt med lite
+  trafik. Med standardvärdet 512 MiB tar det cirka 70 minuter.
+- **Vad som händer:** inget meddelande läses eller tappas. Det som redan
+  ligger på servern hämtas som vanligt, och appen behåller det som inte
+  gick att skicka och försöker igen.
+- **Så syns det:** `bytes=` och `rejected_full=` i loggens räknare
+  (`DRIFT.md`, "Är minnet fullt?").
+- **Skydd som inte är byggda.** Vart och ett är ett val för ägaren före G2,
+  och inget av dem stoppar den som har många adresser: ett tak för hur
+  många byte en adress får lämna per timme (relayn måste då minnas adressen
+  en timme i RAM i stället för högst 90 sekunder), eller en gräns i nginx
+  (`limit_req`).
 
 ### Spamgränsen och IP-adresser
 

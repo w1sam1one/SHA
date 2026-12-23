@@ -30,15 +30,15 @@ class _ServerSettingsPageState extends ConsumerState<ServerSettingsPage> {
     super.dispose();
   }
 
-  Future<void> _save(TransportSettings current, {Uri? server}) async {
+  /// Changes the settings as they are now, not as they were when the page
+  /// or a dialog on it was opened.
+  Future<void> _save(TransportSettings Function(TransportSettings) to) async {
     setState(() {
       _busy = true;
       _error = null;
     });
     try {
-      await ref
-          .read(transportSettingsProvider.notifier)
-          .save(current.copyWith(server: server));
+      await ref.read(transportSettingsProvider.notifier).change(to);
     } catch (e) {
       if (mounted) {
         setState(() => _error = AppTexts.of(context).describeError(e));
@@ -57,7 +57,7 @@ class _ServerSettingsPageState extends ConsumerState<ServerSettingsPage> {
     );
     if (seconds == null || !mounted) return;
     await _save(
-      current.copyWith(
+      (s) => s.copyWith(
         interval: FetchInterval.custom,
         customInterval: Duration(seconds: seconds),
       ),
@@ -72,10 +72,10 @@ class _ServerSettingsPageState extends ConsumerState<ServerSettingsPage> {
       builder: (context) => _TorPortDialog(initial: current.torPort),
     );
     if (port == null || !mounted) return;
-    await _save(current.copyWith(torPort: port));
+    await _save((s) => s.copyWith(torPort: port));
   }
 
-  Future<void> _saveAddress(TransportSettings current) async {
+  Future<void> _saveAddress() async {
     final Uri server;
     try {
       server = TransportSettings.parseServer(_address.text);
@@ -84,7 +84,7 @@ class _ServerSettingsPageState extends ConsumerState<ServerSettingsPage> {
       return;
     }
     _address.text = server.toString();
-    await _save(current, server: server);
+    await _save((s) => s.copyWith(server: server));
     if (mounted && _error == null) {
       ScaffoldMessenger.of(
         context,
@@ -142,13 +142,13 @@ class _ServerSettingsPageState extends ConsumerState<ServerSettingsPage> {
             errorText: _error,
             errorMaxLines: 3,
           ),
-          onSubmitted: (_) => _saveAddress(current),
+          onSubmitted: (_) => _saveAddress(),
         ),
         const SizedBox(height: 12),
         Align(
           alignment: Alignment.centerLeft,
           child: FilledButton(
-            onPressed: _busy ? null : () => _saveAddress(current),
+            onPressed: _busy ? null : () => _saveAddress(),
             child: Text(t.serverSave),
           ),
         ),
@@ -158,7 +158,7 @@ class _ServerSettingsPageState extends ConsumerState<ServerSettingsPage> {
           contentPadding: EdgeInsets.zero,
           title: Text(t.torUse),
           value: current.tor,
-          onChanged: _busy ? null : (on) => _save(current.copyWith(tor: on)),
+          onChanged: _busy ? null : (on) => _save((s) => s.copyWith(tor: on)),
         ),
         Text(t.torText, style: TextStyle(color: context.sha.textSecondary)),
         if (current.tor) ...[
@@ -187,7 +187,7 @@ class _ServerSettingsPageState extends ConsumerState<ServerSettingsPage> {
             if (i == FetchInterval.custom) {
               _chooseCustom(current);
             } else {
-              _save(current.copyWith(interval: i));
+              _save((s) => s.copyWith(interval: i));
             }
           },
           child: Column(

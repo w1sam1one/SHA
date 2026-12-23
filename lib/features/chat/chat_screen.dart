@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../contacts/meeting_row.dart';
@@ -133,11 +134,21 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     final text = _input.text;
     if (text.trim().isEmpty || _sending) return;
     setState(() => _sending = true);
+    // Emptied at once: what is written while this is saved belongs to the
+    // next message (kodgranskningen 2026-12-07, finding 7).
+    _input.clear();
     try {
       await ref.read(chatProvider(widget.contactId).notifier).send(text);
-      _input.clear();
     } catch (e) {
       if (mounted) {
+        // Nothing was saved: the text comes back, before what was written
+        // meanwhile.
+        final since = _input.text;
+        final back = since.isEmpty ? text : '$text\n$since';
+        _input.value = TextEditingValue(
+          text: back,
+          selection: TextSelection.collapsed(offset: back.length),
+        );
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
@@ -233,7 +244,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     try {
       await ref
           .read(transportSettingsProvider.notifier)
-          .save(settings.withChatTheme(widget.contactId, theme));
+          .change((s) => s.withChatTheme(widget.contactId, theme));
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -484,8 +495,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                           controller: _input,
                           minLines: 1,
                           maxLines: 5,
-                          maxLength: MessagingService.maxTextLength,
-                          buildCounter: _hideCounter,
+                          inputFormatters: const [
+                            MaxTextLength(MessagingService.maxTextLength),
+                          ],
                           // Ask the keyboard not to learn from what is typed,
                           // unless the user has turned it off (F17).
                           enableIMEPersonalizedLearning: !incognito,
@@ -578,12 +590,38 @@ String? _statusText(
   };
 }
 
-Widget? _hideCounter(
-  BuildContext context, {
-  required int currentLength,
-  required int? maxLength,
-  required bool isFocused,
-}) => null;
+/// Stops the text at [max] UTF-16 units, counted as
+/// [MessagingService.send] counts them. `TextField.maxLength` counts what
+/// is seen as one character, so a text with many emojis fitted in the field
+/// and was then refused as too long.
+class MaxTextLength extends TextInputFormatter {
+  const MaxTextLength(this.max);
+
+  final int max;
+
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    final text = newValue.text;
+    // A text that is too long already may always be made shorter.
+    if (text.length <= max || text.length < oldValue.text.length) {
+      return newValue;
+    }
+    if (oldValue.text.length >= max) return oldValue;
+    // Cut between two characters, never inside an emoji.
+    final cut = StringBuffer();
+    for (final c in text.characters) {
+      if (cut.length + c.length > max) break;
+      cut.write(c);
+    }
+    return TextEditingValue(
+      text: cut.toString(),
+      selection: TextSelection.collapsed(offset: cut.length),
+    );
+  }
+}
 
 /// The server's state, above the text field. Neutral (not a warning): the
 /// app keeps the message and tries again by itself.

@@ -51,7 +51,9 @@ Alla klara, se [`roadmap-arkiv.md`](roadmap-arkiv.md).
 - **G1 – Aktivera.** Merga PR:en med `CLAUDE.md`. Innan dess gör den
   schemalagda körningen ingenting.
 - **G2 – Relayn på riktigt.** Efter P8: hyr en VPS i EU och sätt upp relayn
-  enligt `relay/README.md`. Claude kan hjälpa till steg för steg.
+  enligt `relay/README.md`. Claude kan hjälpa till steg för steg. Bestäm
+  samtidigt om servern ska ha ett skydd mot den som fyller hela minnet
+  (`relay/README.md`, "Hela servern kan fyllas").
 - **G3 – Två riktiga telefoner.** Prova prototypen. Kör även spiken på en
   arm64-telefon (villkor 1 i 0003).
 

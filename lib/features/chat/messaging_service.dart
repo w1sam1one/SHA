@@ -27,6 +27,9 @@ class MessagingService {
   MessagingService(this._crypto, {DateTime Function()? clock})
     : _clock = clock ?? DateTime.now;
 
+  /// In UTF-16 units (`String.length`), which bounds the size of the
+  /// payload. An emoji is two or more. The chat's text field counts the
+  /// same way.
   static const int maxTextLength = 4000;
 
   final CryptoService _crypto;
@@ -34,15 +37,21 @@ class MessagingService {
   final Map<String, Future<ConversationKeys>> _keys = {};
 
   /// Encrypts [text] for [contact] and saves it in the outbox. Send the
-  /// packet only after this returns.
+  /// packet only after this returns. [id] is the message's ID in the chat;
+  /// one is made if none is given.
   Future<(OlmOutgoing, ChatMessage)> send({
     required Contact contact,
     required String text,
+    String? id,
   }) async {
     if (text.length > maxTextLength) throw const MessageTooLongException();
     final olm = contact.olm;
     if (olm == null) throw const CryptoException('Contact has no session');
-    final payload = MessagePayload(id: newId(), sentAt: _clock(), text: text);
+    final payload = MessagePayload(
+      id: id ?? newId(),
+      sentAt: _clock(),
+      text: text,
+    );
     final out = await _crypto.olm.encrypt(olm.identityKey, payload.encode());
     return (out, outgoingMessage(out)!);
   }
@@ -277,6 +286,10 @@ class MessagingService {
     if (olm == null) return const [];
     return _crypto.olm.meetingMailboxes(olm.identityKey, now: _clock());
   }
+
+  /// Destroys the cached conversation keys of a contact that is removed.
+  void forgetContact(String contactId) =>
+      _keys.remove(contactId)?.then(_crypto.forget, onError: (_) {}).ignore();
 
   /// Destroys all cached conversation keys.
   void dispose() {

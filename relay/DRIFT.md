@@ -154,6 +154,19 @@ Relayn skriver inga filer. Dess loggrader (start, räknare var 15:e minut)
 innehåller varken adresser eller brevlåde-ID (`relay/README.md`,
 "Loggning") och hamnar i journald: `journalctl -u sha-relay`.
 
+**Höj inte gränserna för svaren.** Appen tar emot högst 8 MiB (plus 4 byte
+per paket, högst 1 000 paket) i ett svar (`relay_client.dart`,
+`maxResponseBytes`). Höjs `-max-mailbox-mib` över 8 eller
+`-max-packets-per-mailbox` över 1 000 nekar appen svaret från en full
+brevlåda, och då kommer de meddelandena aldrig fram. Lägre går bra.
+
+**Är minnet fullt?** Raden `counters:` i loggen har `bytes=` (det som
+räknas mot `-max-total-mib`) och `rejected_full=` (paket som nekats sedan
+start). Stiger `rejected_full` medan `bytes` ligger nära taket (192 MiB är
+201 326 592) är hela servern full, kanske med skräp (`README.md`, "Hela
+servern kan fyllas"). En omstart tömmer allt, också riktiga meddelanden som
+inte har hämtats.
+
 ## 3. TLS
 
 Certifikatet måste komma från en publik CA: appen litar bara på

@@ -7,6 +7,7 @@ import (
 	"errors"
 	"flag"
 	"log"
+	"math"
 	"net"
 	"net/http"
 	"os"
@@ -49,6 +50,12 @@ func run(ctx context.Context, args []string, logger *log.Logger, ready func(port
 		return err
 	}
 	cfg.trustedProxies = proxies
+	// Checked before they are made bytes: a larger number would wrap around,
+	// perhaps to one that looks allowed.
+	const maxMiB = math.MaxInt64 >> 20
+	if *mailboxMiB < 1 || *mailboxMiB > maxMiB || *totalMiB < 1 || *totalMiB > maxMiB {
+		return errors.New("config: max-mailbox-mib and max-total-mib must be positive and not absurdly large")
+	}
 	cfg.limits.maxMailboxBytes = *mailboxMiB << 20
 	cfg.limits.maxTotalBytes = *totalMiB << 20
 	// The count of packets per mailbox is two bytes in a fetch of several.

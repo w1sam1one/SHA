@@ -1328,16 +1328,61 @@ void main() {
     final sub = bob.container.listen(chatProvider(bob.peer.id), (_, _) {});
     final chat = bob.container.read(chatProvider(bob.peer.id).notifier);
     bobVault.throwAfterNextWrite = true;
-    await expectLater(
-      chat.send('landade ändå'),
-      throwsA(isA<CryptoException>()),
-    );
+    // No error either, since the message was saved: the text would come back
+    // in the field and could be sent twice (kodgranskningen 2026-12-07,
+    // finding 7). The next test has the error when nothing was saved.
+    await chat.send('landade ändå');
     await pumpEventQueue();
     expect(bob.texts, ['landade ändå'], reason: 'read back from the outbox');
     // Sent at once (sendSoon), not in the next round: no round is started.
     await alice.fetchAll();
     expect(alice.texts, ['landade ändå']);
     sub.close();
+  });
+
+  test('an encrypt that threw before saving: the error is passed on, and '
+      'nothing is shown or sent', () async {
+    final relay = FakeRelay();
+    final alice = await App(relay).start();
+    final bobVault = FailingVault();
+    final bob = await App(relay, bobVault).start();
+    await exchange(alice, bob);
+    final sub = bob.container.listen(chatProvider(bob.peer.id), (_, _) {});
+    addTearDown(sub.close);
+    final chat = bob.container.read(chatProvider(bob.peer.id).notifier);
+    bobVault.failWrites = true;
+    await expectLater(chat.send('nej'), throwsA(isA<CryptoException>()));
+    bobVault.failWrites = false;
+    await pumpEventQueue();
+    expect(bob.texts, isEmpty);
+    expect(relay.dropped, isEmpty);
+    await chat.send('ja');
+    await pumpEventQueue();
+    await alice.fetchAll();
+    expect(alice.texts, ['ja']);
+  });
+
+  test('a mailbox that is still on its way is not asked for again '
+      '(kodgranskningen 2026-12-07, finding 3)', () async {
+    final (alice, bob) = await met();
+    await alice.send('hej');
+    final box = (await bob.messaging.inboxMailboxes(bob.peer)).first;
+    final gate = Completer<void>();
+    bob.relay.duringFetch = () => gate.future;
+    final first = bob.transport.fetch(bob.peer, box);
+    await pumpEventQueue();
+    await bob.transport.fetch(bob.peer, box);
+    expect(bob.relay.fetches, 1);
+    gate.complete();
+    await first;
+    expect(bob.texts, ['hej']);
+    await bob.transport.fetch(bob.peer, box);
+    expect(bob.relay.fetches, 2, reason: 'asked for again when it has ended');
+    // Also after one that failed.
+    bob.relay.failFetch = const RelayUnavailable();
+    await bob.transport.fetch(bob.peer, box);
+    await bob.transport.fetch(bob.peer, box);
+    expect(bob.relay.fetches, 4);
   });
 
   test('a markSent that saved but threw: the message is shown as sent now, '

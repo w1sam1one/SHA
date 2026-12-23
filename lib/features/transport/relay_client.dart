@@ -187,6 +187,7 @@ final class HttpRelayClient implements RelayClient {
     this.server, {
     Duration? timeout,
     this.tor,
+    this.maxTransfer = longestTransfer,
     HttpClient Function()? newClient,
   }) : timeout = timeout ?? (tor == null ? directTimeout : torTimeout),
        _newClient = newClient ?? HttpClient.new {
@@ -204,7 +205,19 @@ final class HttpRelayClient implements RelayClient {
   static const Duration torTimeout = Duration(seconds: 60);
 
   final Uri server;
+
+  /// How long the server may be silent: until it starts to answer, and then
+  /// between two parts of the answer. Not for the whole answer, which may
+  /// be 8 MiB: on a slow line it was cut off, and the same packets were
+  /// asked for again and again until they expired (kodgranskningen
+  /// 2026-12-07, finding 3).
   final Duration timeout;
+
+  /// The longest time for a whole answer, however well it comes: the same
+  /// as the relay's (relay/limits.go, `maxWriteTime`).
+  final Duration maxTransfer;
+  static const Duration longestTransfer = Duration(minutes: 10);
+
   final TorProxy? tor;
   final HttpClient Function() _newClient;
 
@@ -245,7 +258,7 @@ final class HttpRelayClient implements RelayClient {
   @override
   Future<void> drop(Uint8List mailboxId, Uint8List packet) =>
       _request('POST', mailboxId, packet, (response) async {
-        await response.drain<void>();
+        await response.drain<void>().timeout(timeout);
         if (response.statusCode != HttpStatus.noContent) {
           throw const RelayUnavailable();
         }
@@ -263,7 +276,7 @@ final class HttpRelayClient implements RelayClient {
         null,
         (response) async {
           if (response.statusCode != HttpStatus.ok) {
-            await response.drain<void>();
+            await response.drain<void>().timeout(timeout);
             throw const RelayUnavailable();
           }
           final packets = _frames(await _readAll(response));
@@ -326,7 +339,7 @@ final class HttpRelayClient implements RelayClient {
       body.takeBytes(),
       (response) async {
         if (response.statusCode != HttpStatus.ok) {
-          await response.drain<void>();
+          await response.drain<void>().timeout(timeout);
           throw const RelayUnavailable();
         }
         return _many(await _readAll(response, maxFetchManyBytes), {
@@ -477,7 +490,7 @@ final class HttpRelayClient implements RelayClient {
       if (tor != null && server.scheme != 'https') {
         throw const RelayUnavailable();
       }
-      return await () async {
+      final response = await () async {
         final request = await client.openUrl(
           method,
           server.replace(path: path, queryParameters: query),
@@ -506,8 +519,9 @@ final class HttpRelayClient implements RelayClient {
           await response.drain<void>();
           throw const RelayFull();
         }
-        return read(response);
+        return response;
       }().timeout(timeout);
+      return await read(response).timeout(maxTransfer);
     } on RelayException {
       rethrow;
     } catch (_) {
@@ -527,7 +541,7 @@ final class HttpRelayClient implements RelayClient {
     return wait > maxRetryAfter ? maxRetryAfter : wait;
   }
 
-  static Future<Uint8List> _readAll(
+  Future<Uint8List> _readAll(
     HttpClientResponse response, [
     int most = maxResponseBytes,
   ]) async {
@@ -535,7 +549,7 @@ final class HttpRelayClient implements RelayClient {
       throw const RelayUnavailable();
     }
     final out = BytesBuilder(copy: false);
-    await for (final chunk in response) {
+    await for (final chunk in response.timeout(timeout)) {
       out.add(chunk);
       if (out.length > most) throw const RelayUnavailable();
     }

@@ -10,11 +10,11 @@ abstract final class CleanJpeg {
   /// most [maxBytes] bytes, else null. Nothing is decoded.
   ///
   /// Walks the whole JPEG, block by block. Allowed: one APP0 that is a
-  /// JFIF header without a thumbnail, the tables, one frame header with
-  /// its size, the scans with their picture data, and the end mark
+  /// JFIF header without a thumbnail, the tables, one baseline frame header
+  /// with its size, the scans with their picture data, and the end mark
   /// as the last two bytes. Refused: APP1 (Exif with place, time and
   /// camera, and XMP), APP13 (IPTC and Photoshop), every other APPn (also
-  /// a colour profile), comments, a second picture, and anything between
+  /// a colour profile), every other kind of frame, comments, a second picture, and anything between
   /// the blocks or after the end.
   static ({int width, int height})? sizeOf(
     Uint8List b, {
@@ -45,7 +45,7 @@ abstract final class CleanJpeg {
           return null;
         }
         i = next;
-      } else if (_isFrame(marker)) {
+      } else if (marker == _baseline) {
         if (++frames > 1 || scans > 0 || length < 8) return null;
         height = (b[i + 5] << 8) | b[i + 6];
         width = (b[i + 7] << 8) | b[i + 8];
@@ -76,13 +76,6 @@ abstract final class CleanJpeg {
     }
   }
 
-  static bool _isFrame(int marker) =>
-      marker >= 0xC0 &&
-      marker <= 0xCF &&
-      marker != 0xC4 && // Huffman tables
-      marker != 0xC8 &&
-      marker != 0xCC; // arithmetic conditioning
-
   /// "JFIF", a version, a density and a thumbnail of 0 x 0: 14 bytes.
   static bool _isJfif(Uint8List b, int at, int length) =>
       length == 14 &&
@@ -93,6 +86,13 @@ abstract final class CleanJpeg {
       b[at + 4] == 0 &&
       b[at + 12] == 0 &&
       b[at + 13] == 0;
+
+  /// The frame header of an ordinary (baseline) JPEG, the only kind the
+  /// phone's own code writes (integration_test/chat_image_test.dart). A
+  /// contact's progressive, lossless or arithmetic-coded picture would only
+  /// reach less used parts of the decoder (kodgranskningen 2026-12-07,
+  /// finding 9).
+  static const int _baseline = 0xC0;
 
   static const Set<int> _tables = {
     0xDB, // quantisation tables

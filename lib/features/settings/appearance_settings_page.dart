@@ -19,7 +19,7 @@ class AppearanceSettingsPage extends StatelessWidget {
           values: ThemeChoice.values,
           label: t.themeChoice,
           chosen: current.theme,
-          onChosen: busy ? null : (c) => save(current.copyWith(theme: c)),
+          onChosen: busy ? null : (c) => save((s) => s.copyWith(theme: c)),
         ),
         SettingsHeading(t.textSizeHeading),
         SettingsText(t.textSizeText),
@@ -27,7 +27,9 @@ class AppearanceSettingsPage extends StatelessWidget {
           values: TextSize.values,
           label: t.textSize,
           chosen: current.textSize,
-          onChosen: busy ? null : (s) => save(current.copyWith(textSize: s)),
+          onChosen: busy
+              ? null
+              : (size) => save((s) => s.copyWith(textSize: size)),
         ),
         const SizedBox(height: 8),
         Text(t.textSizeSample),
@@ -36,7 +38,7 @@ class AppearanceSettingsPage extends StatelessWidget {
           values: AppLanguage.values,
           label: t.languageChoice,
           chosen: current.language,
-          onChosen: busy ? null : (l) => save(current.copyWith(language: l)),
+          onChosen: busy ? null : (l) => save((s) => s.copyWith(language: l)),
         ),
       ],
     );
