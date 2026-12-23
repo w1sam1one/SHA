@@ -94,13 +94,6 @@ slängs inspelningen. Ljudet sparas aldrig okrypterat: det görs om i
 telefonens minne, sparas krypterat lika länge som meddelandena och skickas
 krypterat till kontakten.
 
-**Notiser när appen är stängd** är av från början. Slår du på dem behövs
-appen ntfy, som håller en anslutning öppen till servern hela tiden.
-Servern får då veta vilka brevlådor som är dina för i dag och 3 dygn
-framåt och kan känna igen din telefon, och den ser telefonens IP-adress
-dygnet runt och när du får meddelanden. Den kan fortfarande inte läsa
-något. Notisen säger bara "Nytt meddelande" och syns inte på låsskärmen.
-
 **NFC** används bara när du trycker på "Håll ihop telefonerna" vid ett
 möte och har låst upp. Det är på högst 60 sekunder, bara medan sidan är
 öppen, och stängs av direkt efter bytet. Det som skickas är samma

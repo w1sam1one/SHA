@@ -278,47 +278,6 @@ class MessagingService {
     return _crypto.olm.meetingMailboxes(olm.identityKey, now: _clock());
   }
 
-  /// The mailboxes the relay is told about for notifications when the app
-  /// is closed (F35, 0024, the owner's answer 4): [contact]'s incoming
-  /// mailboxes for today and the next 3 days, each with how many days
-  /// ahead its day is. The same mailboxes that [inboxMailboxes] and
-  /// [meetingInbox] give on those days. OGRANSKAT (0024).
-  Future<List<({Uint8List mailbox, int days})>> pushMailboxes(
-    Contact contact,
-  ) async {
-    final olm = contact.olm;
-    if (olm == null) return const [];
-    final out = <({Uint8List mailbox, int days})>[];
-    final now = _clock();
-    if (olm.addressingKey != null && olm.receivesV3) {
-      final keys = await _keysFor(contact);
-      final today = WireFormat.epochOf(now);
-      for (var days = 0; days <= pushDaysAhead; days++) {
-        out.add((
-          mailbox: await _crypto.mailboxId(
-            keys,
-            MessageDirection.incoming,
-            today + days,
-          ),
-          days: days,
-        ));
-      }
-    }
-    for (var days = 0; days <= pushDaysAhead; days++) {
-      final on = now.add(Duration(days: days));
-      for (final m in await _crypto.olm.meetingMailboxes(
-        olm.identityKey,
-        now: on,
-      )) {
-        if (m.age == 0) out.add((mailbox: m.mailbox, days: days));
-      }
-    }
-    return out;
-  }
-
-  /// 0024, the owner's answer 4: today's and 3 days ahead.
-  static const int pushDaysAhead = 3;
-
   /// Destroys all cached conversation keys.
   void dispose() {
     for (final pending in _keys.values) {

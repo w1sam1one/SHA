@@ -11,8 +11,6 @@ import se.sha.sha.keystore.KeystoreChannel
 import se.sha.sha.lock.AppLockChannel
 import se.sha.sha.nfc.NfcChannel
 import se.sha.sha.profile.ProfileImageChannel
-import se.sha.sha.push.PushChannel
-import se.sha.sha.push.PushNotice
 import se.sha.sha.voice.VoiceChannel
 
 class MainActivity : FlutterActivity() {
@@ -20,7 +18,6 @@ class MainActivity : FlutterActivity() {
     private var profileImage: ProfileImageChannel? = null
     private var voice: VoiceChannel? = null
     private var nfc: NfcChannel? = null
-    private var push: PushChannel? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -61,20 +58,11 @@ class MainActivity : FlutterActivity() {
         val meeting = NfcChannel(this, nfcChannel)
         nfc = meeting
         nfcChannel.setMethodCallHandler(meeting)
-        // Notifications when the app is closed (F35, 0024) need the
-        // activity for the permission.
-        val notices = PushChannel(this)
-        push = notices
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, PushChannel.NAME)
-            .setMethodCallHandler(notices)
     }
 
     override fun onResume() {
         super.onResume()
         voice?.inFront = true
-        // SHA is open: the notice "Nytt meddelande" has done its part (0024).
-        PushNotice.inFront = true
-        PushNotice.cancel(applicationContext)
     }
 
     // A recording is thrown away when the app is no longer in front
@@ -86,19 +74,12 @@ class MainActivity : FlutterActivity() {
         super.onPause()
     }
 
-    // SHA is no longer seen: a signal shows the notice again (0024).
-    override fun onStop() {
-        PushNotice.inFront = false
-        super.onStop()
-    }
-
     override fun onRequestPermissionsResult(
         requestCode: Int,
         permissions: Array<out String>,
         grantResults: IntArray,
     ) {
         if (voice?.onRequestPermissionsResult(requestCode) == true) return
-        if (push?.onRequestPermissionsResult(requestCode) == true) return
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
     }
 

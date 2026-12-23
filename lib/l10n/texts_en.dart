@@ -1,6 +1,5 @@
 import '../crypto/crypto.dart';
 import '../features/qr/contact_code.dart';
-import '../features/push/push_service.dart';
 import '../features/transport/transport_settings.dart';
 import 'app_texts.dart';
 import 'technical_en.dart';
@@ -156,8 +155,8 @@ final class EnTexts extends AppTexts {
       'the top of the screen. It does not come when the chat or the list '
       'of chats is already in front, or while you show My QR, scan or meet '
       'over NFC. The list of chats shows which chats have new messages. '
-      'Notifications when the app is closed are turned on under Settings › '
-      'Notifications when the app is closed.';
+      'The app fetches only while it is open, so there are no '
+      'notifications when it is closed.';
   @override
   String get noticeShow => 'Show a notice for new messages';
   @override
@@ -172,50 +171,6 @@ final class EnTexts extends AppTexts {
   String get noticeVibrateText =>
       'When the notice is shown. The phone\'s own settings decide whether '
       'it is felt.';
-
-  @override
-  String get pushTitle => 'Notifications when the app is closed';
-  @override
-  String get pushHint => 'Off from the start. Needs the ntfy app.';
-  @override
-  String get pushSwitch => 'Show a notification when something new comes';
-  @override
-  String get pushText =>
-      'The notification only says "New message". It never shows a name or '
-      'text.';
-  @override
-  String get pushConfirmTitle => 'Notifications';
-  @override
-  String get pushConfirmText =>
-      'Notifications need the ntfy app. It keeps a connection open to the '
-      'server all the time, also when SHA is closed. The server then sees '
-      'the phone\'s IP address around the clock and when you get messages. '
-      'It can also see which mailboxes are yours, and recognise your phone '
-      'when someone writes to you. It still cannot read anything.';
-  @override
-  String get pushTurnOn => 'Turn on';
-  @override
-  String get pushOnNote =>
-      'If you do not open SHA for 4 days, the notifications stop until you '
-      'open the app again.';
-  @override
-  String pushProblem(PushProblem problem) => switch (problem) {
-    PushProblem.noServer => 'Set a server under Settings › Server first.',
-    PushProblem.noDistributor =>
-      'Install the ntfy app and enter the server\'s push address as the '
-          'default server there. Then come back here.',
-    PushProblem.noPermission =>
-      'The phone does not allow notifications from SHA. You can change it '
-          'in the phone\'s settings for apps.',
-    PushProblem.noEndpoint =>
-      'ntfy did not answer. Open ntfy, check that it is connected and try '
-          'again.',
-    PushProblem.wrongServer =>
-      'ntfy is set to another server. SHA only sends notifications through '
-          'its own server.',
-    PushProblem.serverOff => 'The server does not have notifications on.',
-    PushProblem.unavailable => 'The server did not answer. Try again.',
-  };
 
   static const _months = [
     'Jan',
@@ -671,7 +626,7 @@ final class EnTexts extends AppTexts {
   @override
   String get fetchText =>
       'The app only fetches while it is open: once when you open it, and '
-      'then as often as you choose here.';
+      'then as often as you choose here. No notifications.';
   @override
   String fetchInterval(FetchInterval interval) => switch (interval) {
     FetchInterval.direct => 'Instantly (while the app is open)',
