@@ -792,7 +792,13 @@ class _Bubble extends StatelessWidget {
               ),
             const SizedBox(height: 2),
             Text(
-              message.pending ? texts.notSentYet(sent) : sent,
+              message.pending
+                  ? texts.notSentYet(sent)
+                  // 0029: the server has it, but it is not read before the
+                  // meeting is confirmed. Never shown as sent until then.
+                  : out && sentMessagesWait(contact)
+                  ? texts.waitsForMeeting(sent)
+                  : sent,
               style: TextStyle(
                 fontSize: 11,
                 color: out

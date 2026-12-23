@@ -214,6 +214,7 @@ abstract class AppTexts {
 
   /// Under a message that waits in the outbox. [time] is from [AppTexts.timeOrDay].
   String notSentYet(String time);
+  String waitsForMeeting(String time);
 
   // Bilder i chatten (0017).
   String get sendImage;

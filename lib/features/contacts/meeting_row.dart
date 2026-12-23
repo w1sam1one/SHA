@@ -25,6 +25,19 @@ String? meetingRowText(AppTexts t, Contact contact) {
   return olm.meeting == OlmMeetingState.none ? t.meetingKeyMissing : null;
 }
 
+/// True while what is written to [contact] waits in the outbox for the
+/// meeting to be confirmed (0029, "En helt ny kontakt"): a new contact,
+/// met with `shaid:3`, whose meeting no packet has confirmed yet. Its sent
+/// messages are shown as waiting, not as sent. A contact that had
+/// something before is still written to with that, so nothing waits.
+bool sentMessagesWait(Contact contact) {
+  final olm = contact.olm;
+  return olm != null &&
+      olm.awaitsConfirmation &&
+      olm.meeting != OlmMeetingState.confirmed &&
+      olm.addressingKey == null;
+}
+
 /// [meetingRowText] as a line of text, or nothing.
 class MeetingRow extends StatelessWidget {
   const MeetingRow({super.key, required this.contact, this.fontSize = 13});
