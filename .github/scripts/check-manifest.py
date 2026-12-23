@@ -1,16 +1,20 @@
 #!/usr/bin/env python3
 """Checks the merged release manifest (ci.yml, job "app-android").
 
-Decisions 0012 (C1), 0011 (B), 0018 and 0026, and README: the app asks only
-for CAMERA, INTERNET, USE_BIOMETRIC (the app lock), RECORD_AUDIO (voice
-messages, the owner's decision 6 in 0018) and NFC (the meeting, 0026), and
+Decisions 0012 (C1), 0011 (B), 0018, 0026 and 0030, and README: the app asks
+only for CAMERA, INTERNET, USE_BIOMETRIC (the app lock), RECORD_AUDIO (voice
+messages, the owner's decision 6 in 0018), NFC (the meeting, 0026) and, for
+the check in the background (0030, the owner's answer 6),
+POST_NOTIFICATIONS, RECEIVE_BOOT_COMPLETED and ACCESS_NETWORK_STATE, and
 no hardware feature is
 required, so a phone without a camera or a microphone can still install the
 app and show its QR code. Libraries may add permissions and
 features of their own (the camera plugin adds
-WRITE_EXTERNAL_STORAGE, the merger READ_EXTERNAL_STORAGE with it, and
-media3 through CameraX's video use case ACCESS_NETWORK_STATE); the app's
-manifest removes them, and this check fails if one gets through.
+WRITE_EXTERNAL_STORAGE and the merger READ_EXTERNAL_STORAGE with it); the
+app's manifest removes them, and this check fails if one gets through.
+
+The check in the background is a job service that only Android's job
+scheduler may bind to: not exported, and guarded by BIND_JOB_SERVICE.
 
 androidx.core adds the app's own DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION,
 which no other app can hold; it is allowed.
@@ -44,7 +48,16 @@ REQUIRED = {
     "android.permission.RECORD_AUDIO",
     # NFC at the meeting (F31, 0026): a normal permission, no prompt.
     "android.permission.NFC",
+    # The check in the background (F37, 0030): the notice "Nytt
+    # meddelande", the job kept over a restart, and the job's network
+    # condition.
+    "android.permission.POST_NOTIFICATIONS",
+    "android.permission.RECEIVE_BOOT_COMPLETED",
+    "android.permission.ACCESS_NETWORK_STATE",
 }
+
+# The check in the background (0030): only the job scheduler binds to it.
+JOB_SERVICE = "se.sha.sha.background.BackgroundJob"
 
 # The one service other apps' code may reach (0026, decision 5): the NFC
 # card at the meeting. Only the phone's NFC service can bind to it
@@ -117,6 +130,13 @@ def application_problems(root):
             elif (exported == "true" and not is_launcher(component)
                     and not is_nfc_card(component)):
                 out.append(f"{tag} {name}: exported, but not the launcher")
+    jobs = [s for s in app.iter("service")
+            if s.get(ANDROID + "name") == JOB_SERVICE]
+    for job in jobs:
+        if job.get(ANDROID + "permission") != "android.permission.BIND_JOB_SERVICE":
+            out.append(f"service {JOB_SERVICE}: not guarded by BIND_JOB_SERVICE")
+        if job.find("intent-filter") is not None:
+            out.append(f"service {JOB_SERVICE}: has an intent filter")
     # 0015, "Manifestet": the picture chooser that Google Play services can
     # add to older phones is asked for with a component of this name. The
     # app does not ask for it, whatever a package would add.
@@ -135,7 +155,8 @@ def main(path, application_id=None):
     if not found:
         print(
             "manifest ok: only CAMERA, INTERNET, USE_BIOMETRIC, "
-            "RECORD_AUDIO and NFC, "
+            "RECORD_AUDIO, NFC, POST_NOTIFICATIONS, "
+            "RECEIVE_BOOT_COMPLETED and ACCESS_NETWORK_STATE, "
             "no required feature, no backup, no cleartext, "
             "only the launcher and the guarded NFC card exported"
         )

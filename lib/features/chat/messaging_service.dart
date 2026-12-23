@@ -278,6 +278,58 @@ class MessagingService {
     return _crypto.olm.meetingMailboxes(olm.identityKey, now: _clock());
   }
 
+  /// The mailboxes the check in the background asks about (F37, 0030, the
+  /// owner's answer 3): [contact]'s incoming mailboxes for the days the
+  /// app fetches now (today's and the two before) and for the next
+  /// [backgroundDaysAhead] days, each with the start of its day. The same
+  /// mailboxes that [inboxMailboxes] and [meetingInbox] give on those
+  /// days. OGRANSKAT (0030).
+  Future<List<({Uint8List mailbox, DateTime from})>> backgroundMailboxes(
+    Contact contact,
+  ) async {
+    final olm = contact.olm;
+    if (olm == null) return const [];
+    final out = <({Uint8List mailbox, DateTime from})>[];
+    final now = _clock();
+    final today = WireFormat.epochOf(now);
+    DateTime startOf(int epoch) => DateTime.fromMillisecondsSinceEpoch(
+      epoch * Duration.millisecondsPerDay,
+      isUtc: true,
+    );
+    if (olm.addressingKey != null && olm.receivesV3) {
+      final keys = await _keysFor(contact);
+      for (var days = -2; days <= backgroundDaysAhead; days++) {
+        out.add((
+          mailbox: await _crypto.mailboxId(
+            keys,
+            MessageDirection.incoming,
+            today + days,
+          ),
+          from: startOf(today + days),
+        ));
+      }
+    }
+    for (var days = 0; days <= backgroundDaysAhead; days++) {
+      final on = now.add(Duration(days: days));
+      for (final m in await _crypto.olm.meetingMailboxes(
+        olm.identityKey,
+        now: on,
+      )) {
+        // Today all three ages; a coming day only its own new mailbox.
+        if (days == 0 || m.age == 0) {
+          out.add((
+            mailbox: m.mailbox,
+            from: startOf(WireFormat.epochOf(on) - m.age),
+          ));
+        }
+      }
+    }
+    return out;
+  }
+
+  /// 0030, the owner's answer 3: 3 days ahead.
+  static const int backgroundDaysAhead = 3;
+
   /// Destroys all cached conversation keys.
   void dispose() {
     for (final pending in _keys.values) {

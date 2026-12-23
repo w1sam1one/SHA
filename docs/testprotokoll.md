@@ -136,6 +136,32 @@ där kör mot en låtsad proxy.
 | 5d.7 | Stäng av valet i appen. Slå på Orbots VPN-läge med SHA valt som app | Meddelanden kommer fram åt båda håll | |
 | 5d.8 | Med valet på: byt under **Hämta nya meddelanden** mellan **Direkt (medan appen är öppen)** och **Varje minut** | Meddelanden kommer fram med båda | |
 
+## 5e. Kontroll i bakgrunden (F37, 0030)
+
+Av från början. Stegen är också provet av (K1) i 0030: att appens egen
+nätkod går att köra i bakgrunden. Med en dator och `adb` går en kontroll
+att starta direkt, utan att vänta 15 minuter:
+`adb shell cmd jobscheduler run -f <appens id> 372535`.
+
+| Steg | Gör | Förväntat | OK? |
+| --- | --- | --- | --- |
+| 5e.1 | **Inställningar › Hämtning** på B | **Bara när SHA är öppen** är valt. Texten säger att notisen bara säger "Nytt meddelande" | |
+| 5e.2 | Välj **Också i bakgrunden** | En ruta förklarar vad servern då ser. **Avbryt** ändrar inget | |
+| 5e.3 | Välj igen och tryck **Slå på** | Android frågar om notiser (Android 13 och senare). Efter ja är **Också i bakgrunden** valt, **Kolla var** visar 15 minuter, 30 minuter, 1 timme och Eget värde | |
+| 5e.4 | **Eget värde** › `14`, sedan `20` | `14` nekas. `20` sparas och visas som "20 minuter" | |
+| 5e.5 | Välj 15 minuter. Stäng SHA på B (svep bort den). Skriv från A. Vänta upp till 30 minuter med upplåst telefon, eller starta kontrollen med `adb` | Notisen **Nytt meddelande** kommer på B, utan namn och text. Skriv upp hur lång tid det tog | |
+| 5e.6 | Tryck på notisen | SHA öppnas, app-låset frågar som vanligt, och meddelandet finns i chatten. Notisen är borta | |
+| 5e.7 | Vänta på nästa kontroll utan att A skriver något | Ingen ny notis | |
+| 5e.8 | Lås B:s telefon. Skriv från A. Vänta upp till 30 minuter, eller starta kontrollen med `adb` | Ingenting syns på låsskärmen. När telefonen låses upp finns notisen bland notiserna | |
+| 5e.9 | Låt B ligga stilla och låst över en natt. Skriv från A en gång på kvällen | Skriv upp när notisen kom, och batteriets förbrukning för SHA under natten (Inställningar › Batteri) | |
+| 5e.10 | Starta om B:s telefon, lås upp den, öppna inte SHA. Skriv från A | Notisen kommer ändå (kontrollen överlever en omstart) | |
+| 5e.11 | Med SHA öppen på B: skriv från A | Rutan i appen visas som vanligt, ingen notis utanför appen | |
+| 5e.12 | Med **Använd Tor** på och Orbot stoppad: stäng SHA, skriv från A, starta kontrollen | Ingen notis, och servern ser inget anrop direkt från telefonen (relayns räknare ökar inte). Starta Orbot: nästa kontroll ger notisen | |
+| 5e.13 | Blockera A på B. Stäng SHA. Skriv från A | Ingen notis | |
+| 5e.14 | Välj **Bara när SHA är öppen**. Stäng SHA. Skriv från A | Ingen notis, hur länge du än väntar | |
+| 5e.15 | Slå på igen, och öppna inte SHA på 4 dygn | Notisen **Öppna SHA för att fortsätta få notiser** kommer | |
+| 5e.16 | På en Samsung eller Xiaomi, om det finns: 5e.5 med telefonens eget batterisparläge på | Skriv upp om notisen kom | |
+
 ## 6. Tillgänglighet (TalkBack)
 
 | # | Gör | Förväntat | Resultat |
