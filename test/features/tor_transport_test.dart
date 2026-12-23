@@ -110,6 +110,24 @@ void main() {
     expect(bob.tor, hasLength(1));
   });
 
+  test('a call that is slow to give up does not stop the new way, also when '
+      'Tor is turned off and on again (review of #174)', () async {
+    final (alice, bob) = await met();
+    await alice.send('hej');
+    final box = (await bob.messaging.inboxMailboxes(bob.peer)).first;
+    await _choose(bob);
+    bob.relay.slowAbort = Completer<void>();
+    bob.relay.duringFetch = () => Completer<void>().future;
+    final old = bob.transport.fetch(bob.peer, box);
+    await pumpEventQueue();
+    await _choose(bob, tor: false);
+    await _choose(bob);
+    await bob.transport.fetch(bob.peer, box);
+    expect(bob.texts, ['hej']);
+    bob.relay.slowAbort!.complete();
+    await old;
+  });
+
   test('another server chosen while the outbox is being sent: the rest goes '
       'there', () async {
     final servers = <Uri>[];

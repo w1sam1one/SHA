@@ -88,7 +88,8 @@ final class FakeRelay implements RelayClient {
     final all = await Future.any([
       fetch(mailboxId),
       if (abort != null)
-        abort.then((_) {
+        abort.then((_) async {
+          await slowAbort?.future;
           aborted++;
           throw const RelayUnavailable();
         }),
@@ -117,6 +118,10 @@ final class FakeRelay implements RelayClient {
   /// While set, [fetchMany] is held, as at the server, until it is
   /// completed or the call is given up.
   Completer<void>? hold;
+
+  /// While set, a [fetchAfter] that is given up does not end until it is
+  /// completed, as one that is still connecting.
+  Completer<void>? slowAbort;
 
   /// Calls that were given up.
   int aborted = 0;

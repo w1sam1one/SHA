@@ -263,6 +263,9 @@ class Transport {
           for (final abort in _fetching.values) {
             if (!abort.isCompleted) abort.complete();
           }
+          // Not in the way of the new ones: one that is still connecting
+          // may take a while to end.
+          _fetching.clear();
         }
         if (was != null &&
             cur != null &&
@@ -1088,7 +1091,7 @@ class Transport {
         return;
       }
     } finally {
-      _fetching.remove(way);
+      if (identical(_fetching[way], abort)) _fetching.remove(way);
     }
     // Blocked while the fetch was on its way: nothing is read. Fetching
     // removes nothing from the server, so the packets wait there as for
