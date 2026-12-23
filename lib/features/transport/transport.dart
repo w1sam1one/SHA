@@ -1120,8 +1120,11 @@ class Transport {
       final left = _confirmLeft[id];
       final started = _confirmStarted.remove(id);
       if (left == null || started == null) continue;
+      // Never more than was drawn (a clock set back), never under a second.
       final rest = left - now.difference(started);
-      _confirmLeft[id] = rest < const Duration(seconds: 1)
+      _confirmLeft[id] = rest > left
+          ? left
+          : rest < const Duration(seconds: 1)
           ? const Duration(seconds: 1)
           : rest;
     }
@@ -1143,6 +1146,8 @@ class Transport {
       t.cancel();
       return true;
     });
+    // Paused while the contacts were read: no timer counts a closed app.
+    if (!_running) return;
     _confirmLeft.removeWhere((id, _) => !due.contains(id));
     _confirmStarted.removeWhere((id, _) => !due.contains(id));
     final random = _ref.read(transportRandomProvider);
