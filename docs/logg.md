@@ -5,8 +5,14 @@ Loggen över paket och körningar, flyttad hit ur
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-12-23 – Kodgranskningen 2026-12-07, fynd 5: CI letar varje måndag
+  efter kända sårbarheter i Rust-paketen i `flutter_vodozemac` och i relayns
+  Go. Första körningen gav fyra träffar i Rust-paketen, och ingen av dem når
+  appen (`docs/granskning/flutter-och-bygget.md`).
+  I Go hittade den GO-2026-7052, rättad i Go 1.27.5, så CI bygger och
+  testar nu relayn med den versionen.
 - 2026-12-23 – Kodgranskningen 2026-12-07, fynd 3, 4 och 6–9 och
-  småsakerna (fynd 1 och 2 rättades i #158; fynd 5 får en egen PR). En full
+  småsakerna (fynd 1 och 2 rättades i #158; fynd 5 är raden ovan). En full
   brevlåda kommer fram också på en långsam lina: tidsgränsen gäller tystnad,
   i appen och i relayn, och högst tio minuter för ett svar. Tor eller en ny
   server gäller från nästa paket, också mitt i en sändning, och avbryter en

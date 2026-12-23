@@ -17,7 +17,7 @@ brevlådans paket. Beslutet bakom den finns i
 
 ## Köra lokalt
 
-Kräver Go 1.26 eller senare (`go.mod`). CI kör Go 1.27.4.
+Kräver Go 1.26 eller senare (`go.mod`). CI kör Go 1.27.5.
 
 ```sh
 cd relay

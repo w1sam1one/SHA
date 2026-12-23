@@ -110,6 +110,12 @@ func getWith(t *testing.T, p *probe, groups []tls.CurveID, path string) string {
 // T0). The probe must report what the client really sends, or the app's
 // test would pass whatever the app does.
 func TestProbeReportsOfferedGroups(t *testing.T) {
+	// Go's client sends its groups in an order of its own, whatever order
+	// CurvePreferences has, and Go 1.27.5 moved P-384 first. This setting
+	// keeps the order from before that, so that the test can compare with
+	// one fixed order in every Go version. Older Go versions ignore it.
+	// /groups still lists exactly what the client's hello contained.
+	t.Setenv("GODEBUG", "tlsdemote256ecc=0")
 	for _, tc := range []struct {
 		name   string
 		groups []tls.CurveID
