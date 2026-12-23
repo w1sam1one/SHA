@@ -290,6 +290,8 @@ final class SvTexts extends AppTexts {
   String get messageUnreadable => 'Meddelandet kunde inte läsas.';
   @override
   String notSentYet(String time) => 'Inte skickat än · $time';
+  @override
+  String waitsForMeeting(String time) => 'Väntar på mötet · $time';
 
   @override
   String get sendImage => 'Skicka bild';

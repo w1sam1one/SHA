@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/providers.dart';
@@ -56,6 +57,14 @@ final torRelayClientFactoryProvider =
 final transportTimerProvider =
     Provider<Timer Function(Duration, void Function())>((ref) => Timer.new);
 final transportRandomProvider = Provider<Random>((ref) => Random.secure());
+
+/// How long the app may be open before a confirmation packet goes (0029,
+/// "Bekräftelsen": a random time within an hour while the app is open).
+/// Half a minute in the debug build, so that a meeting can be tried on two
+/// phones without keeping them open for an hour.
+final confirmationWindowProvider = Provider<Duration>(
+  (ref) => kDebugMode ? const Duration(seconds: 30) : Transport.profileWindow,
+);
 
 /// Takes the files that come in pieces (0017) in place of the app's own
 /// handling ([Transport] keeps a picture and puts it in the chat): a whole
@@ -1089,12 +1098,35 @@ class Transport {
 
   final Map<String, Timer> _confirmTimers = {};
 
+  /// The time the app must still be open before each planned confirmation
+  /// goes, and when its timer was started. Drawn once: a pause keeps what
+  /// is left, so the wait counts the time the app is open and does not
+  /// start over each time the screen goes off. Kept in memory only; a new
+  /// start of the app draws again.
+  final Map<String, Duration> _confirmLeft = {};
+  final Map<String, DateTime> _confirmStarted = {};
+
+  /// The clock the timers were started with. Read when they are planned,
+  /// since [pause] may run where no provider can be read (on dispose).
+  DateTime Function()? _confirmClock;
+
   /// The timers that wait to send a confirmation packet, for tests.
   Map<String, Timer> get confirmTimers => Map.unmodifiable(_confirmTimers);
 
   void _cancelConfirmTimers() {
-    for (final t in _confirmTimers.values) {
+    final now = (_confirmClock ?? DateTime.now)();
+    for (final MapEntry(key: id, value: t) in _confirmTimers.entries) {
       t.cancel();
+      final left = _confirmLeft[id];
+      final started = _confirmStarted.remove(id);
+      if (left == null || started == null) continue;
+      // Never more than was drawn (a clock set back), never under a second.
+      final rest = left - now.difference(started);
+      _confirmLeft[id] = rest > left
+          ? left
+          : rest < const Duration(seconds: 1)
+          ? const Duration(seconds: 1)
+          : rest;
     }
     _confirmTimers.clear();
   }
@@ -1114,17 +1146,27 @@ class Transport {
       t.cancel();
       return true;
     });
+    // Paused while the contacts were read: no timer counts a closed app.
+    if (!_running) return;
+    _confirmLeft.removeWhere((id, _) => !due.contains(id));
+    _confirmStarted.removeWhere((id, _) => !due.contains(id));
     final random = _ref.read(transportRandomProvider);
     final timer = _ref.read(transportTimerProvider);
+    final window = _ref.read(confirmationWindowProvider);
+    final clock = _ref.read(transportClockProvider);
+    _confirmClock = clock;
     for (final id in due) {
       if (_confirmTimers.containsKey(id)) continue;
-      _confirmTimers[id] = timer(
-        Duration(seconds: 1 + random.nextInt(profileWindow.inSeconds)),
-        () {
-          _confirmTimers.remove(id);
-          _quietly(_sendConfirmationTo(id));
-        },
+      final after = _confirmLeft[id] ??= Duration(
+        seconds: 1 + random.nextInt(window.inSeconds),
       );
+      _confirmStarted[id] = clock();
+      _confirmTimers[id] = timer(after, () {
+        _confirmTimers.remove(id);
+        _confirmLeft.remove(id);
+        _confirmStarted.remove(id);
+        _quietly(_sendConfirmationTo(id));
+      });
     }
   }
 

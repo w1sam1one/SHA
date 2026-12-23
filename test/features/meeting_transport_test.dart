@@ -53,8 +53,10 @@ void main() {
     await alice.send('hej');
     final packet = alice.relay.dropped.single;
     expect(packet[0], 4);
-    // Shown as sent, although it waits for the confirmation.
+    // On the server, but it waits for the confirmation: shown as waiting,
+    // not as sent.
     expect(alice.messages.single.pending, isFalse);
+    expect(sentMessagesWait(alice.peer), isTrue);
     await bob.fetchAll();
     expect(bob.texts, ['hej']);
     expect((await bob.olmPeer).meeting, OlmMeetingState.confirmed);
@@ -63,6 +65,8 @@ void main() {
     await alice.fetchAll();
     expect(alice.texts, ['hej', 'hej själv']);
     expect((await alice.olmPeer).meeting, OlmMeetingState.confirmed);
+    expect(sentMessagesWait(alice.peer), isFalse);
+    expect(sentMessagesWait(bob.peer), isFalse);
     // The server never saw a version 3 packet.
     expect(alice.relay.dropped.every((p) => p[0] == 4), isTrue);
   });
@@ -329,6 +333,34 @@ void main() {
     bob.transport.pause();
   });
 
+  test('a pause keeps the time that is left: the wait counts the time the '
+      'app is open, and does not start over', () async {
+    final (alice, bob) = await twoOnAppClock();
+    await meet(alice, bob);
+    await alice.open();
+    final first = alice.confirmTimers.single;
+    // The debug build waits at most half a minute (the tests run as debug).
+    expect(first.after, lessThanOrEqualTo(const Duration(seconds: 30)));
+    expect(first.after, greaterThanOrEqualTo(const Duration(seconds: 1)));
+    final open = first.after ~/ 2;
+    alice.pass(open);
+    alice.transport.pause();
+    expect(first.isActive, isFalse);
+    // Closed for a long time: that does not count.
+    alice.pass(const Duration(hours: 3));
+    await alice.open();
+    final left = first.after - open;
+    expect(
+      alice.confirmTimers.single.after,
+      left < const Duration(seconds: 1) ? const Duration(seconds: 1) : left,
+    );
+    await alice.passTheHour();
+    expect(alice.relay.dropped.single[0], 4);
+    // Sent: the next one is drawn anew.
+    alice.transport.pause();
+    expect(alice.confirmTimers, isEmpty);
+  });
+
   test('a blocked contact gets no confirmation, and a pause cancels the '
       'one that is planned', () async {
     final (alice, bob) = await twoOnAppClock();
@@ -549,6 +581,9 @@ void main() {
     expect(meetingRowText(t, alice.peer), missing);
     expect(meetingRowText(t, bob.peer), missing);
     await halfMeet(alice, bob);
+    // A contact from before is written to as before: nothing waits.
+    expect(sentMessagesWait(bob.peer), isFalse);
+    expect(sentMessagesWait(alice.peer), isFalse);
     expect(
       meetingRowText(t, bob.peer),
       'Mötet är inte klart. Den nya nyckeln gäller först när ni båda har '
