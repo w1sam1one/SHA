@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import '../crypto/crypto.dart';
+import '../features/background/background_service.dart';
 import '../features/qr/contact_code.dart';
 import '../features/transport/transport_settings.dart';
 import '../ui/time_format.dart';
@@ -147,6 +148,25 @@ abstract class AppTexts {
   String get noticeNamesText;
   String get noticeVibrate;
   String get noticeVibrateText;
+
+  // Inställningar › Hämtning (F37, the words of 0030).
+  String get backgroundTitle;
+  String get backgroundHint;
+  String get backgroundText;
+  String get backgroundOnlyOpen;
+  String get backgroundAlso;
+  String get backgroundEvery;
+
+  /// `15 minuter`, `1 timme`
+  String backgroundMinutes(int minutes);
+  String get backgroundCustom;
+  String get backgroundCustomHint;
+  String get backgroundCustomError;
+  String get backgroundConfirmTitle;
+  String get backgroundConfirmText;
+  String get backgroundTurnOn;
+  String get backgroundOnNote;
+  String backgroundProblem(BackgroundProblem problem);
 
   // Days and times. `10:04` is the same in every language.
   /// `12 okt`
