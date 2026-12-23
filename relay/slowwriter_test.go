@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 )
@@ -43,12 +44,24 @@ func fullMailbox(t *testing.T, stall, most time.Duration) (*testRelay, string, i
 // between them. Returns how much came.
 func readSlowly(t *testing.T, addr, request string, step int, pause time.Duration) int {
 	t.Helper()
-	c, err := net.Dial("tcp", addr)
+	// The small receive buffer is set before the connection is made. Set
+	// afterwards, the client takes back room it has already offered, and on
+	// loopback, where one segment is larger than the buffer, the kernel then
+	// waits on a timer (200 ms, doubled each time) that no slow line has.
+	d := net.Dialer{Control: func(_, _ string, raw syscall.RawConn) error {
+		var set error
+		if err := raw.Control(func(fd uintptr) {
+			set = syscall.SetsockoptInt(int(fd), syscall.SOL_SOCKET, syscall.SO_RCVBUF, 16<<10)
+		}); err != nil {
+			return err
+		}
+		return set
+	}}
+	c, err := d.Dial("tcp", addr)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer c.Close()
-	_ = c.(*net.TCPConn).SetReadBuffer(16 << 10)
 	if _, err := io.WriteString(c, request); err != nil {
 		t.Fatal(err)
 	}
