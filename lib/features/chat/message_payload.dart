@@ -7,11 +7,16 @@ import 'dart:convert';
 /// The same fields as version 2: the message ID, the time sent in
 /// microseconds since 1970 (UTC) and the text. The ID and the time travel
 /// only encrypted.
+///
+/// With `"q":1` the one who wrote it asks to be told when it has been
+/// shown (0031): only then is a receipt (`ReceiptPayload`) ever sent for
+/// it. An app from before 0031 never asks, and ignores the field.
 final class MessagePayload {
   const MessagePayload({
     required this.id,
     required this.sentAt,
     required this.text,
+    this.asksReceipt = false,
   });
 
   static const int version = 3;
@@ -25,12 +30,16 @@ final class MessagePayload {
   final DateTime sentAt;
   final String text;
 
+  /// The one who wrote it has read receipts on (0031).
+  final bool asksReceipt;
+
   /// Ends with `}`, so the padding's spaces can be removed again.
   String encode() => jsonEncode({
     'v': version,
     'id': id,
     't': sentAt.toUtc().microsecondsSinceEpoch,
     'm': text,
+    if (asksReceipt) 'q': 1,
   });
 
   /// Null for anything that is not a version 3 payload. Spaces after the
@@ -55,6 +64,7 @@ final class MessagePayload {
       id: id,
       sentAt: DateTime.fromMicrosecondsSinceEpoch(t, isUtc: true),
       text: m,
+      asksReceipt: value['q'] == 1,
     );
   }
 }

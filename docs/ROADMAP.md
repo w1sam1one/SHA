@@ -171,8 +171,11 @@ PR:erna och att ägaren läser texterna i efterhand
   - Notiser: ntfy-idén ([0024](decisions/0024-notiser-utan-google.md))
     är borttagen av ägaren 2026-12-23; hämtning i bakgrunden utreds i
     0030;
-  - med flit inte: läskvitton, "skriver…", "senast online" och
-    länkförhandsvisningar.
+  - med flit inte: "skriver…", "senast online", kvitto på att ett
+    meddelande har tagits emot, och länkförhandsvisningar. Läskvitton
+    finns sedan 2026-12-23 (F38,
+    [0031](decisions/0031-ringar-for-skickat-och-last.md)), av från
+    början.
 - [ ] **F20 – Inbyggd serveradress i release-bygget**, som går att ändra
   under Inställningar. Efter G2.
 - [ ] **F29 – Introduktion via en vän** (0020 (F2)), efter G18, G19 och
@@ -190,6 +193,13 @@ PR:erna och att ägaren läser texterna i efterhand
 - **F35 – Notiser utan Google: borttaget 2026-12-23.** Ägaren: "Vi tar
   bort ntfy iden nu." Byggt i PR #169 och borttaget igen (0024, "Ändring
   2026-12-23").
+- [ ] **F38 – Ringar för skickat och läst**
+  ([0031](decisions/0031-ringar-for-skickat-och-last.md), ägarens beslut
+  2026-12-23), **byggt 2026-12-23**. En ring när servern har tagit emot
+  meddelandet, två när kontakten har läst det. Läskvitton är av från
+  början och gäller bara mellan två som båda har slagit på dem. Inget
+  steg för "mottaget". Märkt `OGRANSKAT (0031)`. Kvar: prov på två
+  telefoner (`docs/testprotokoll.md`, 5c.17 till 5c.19).
 - [ ] **F37 – Kontroll i bakgrunden med eget intervall**
   ([0030](decisions/0030-hamtning-i-bakgrunden.md)), efter G27. Bara
   underlag nu (ägarens beställning 2026-12-23). Inget byggs förrän

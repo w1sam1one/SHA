@@ -290,6 +290,21 @@ final class SvTexts extends AppTexts {
   String get messageUnreadable => 'Meddelandet kunde inte läsas.';
   @override
   String notSentYet(String time) => 'Inte skickat än · $time';
+
+  @override
+  String get receiptSent => 'Skickat';
+  @override
+  String get receiptRead => 'Läst';
+  @override
+  String get readReceiptsHeading => 'Läskvitton';
+  @override
+  String get readReceipts => 'Skicka och visa läskvitton';
+  @override
+  String get readReceiptsText =>
+      'Av från början. På: dina kontakter ser att du har läst deras '
+      'meddelanden, och du ser att de har läst dina. Det gäller bara '
+      'kontakter som också har slagit på det. Kvittot skickas krypterat, '
+      'som ett vanligt meddelande.';
   @override
   String waitsForMeeting(String time) => 'Väntar på mötet · $time';
 

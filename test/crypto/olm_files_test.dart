@@ -630,4 +630,61 @@ void main() {
       );
     });
   });
+
+  test('markRead (0031): a sent file is read only once its pieces have '
+      'gone, only for the contact it was sent to, and a received file '
+      'never; what a received file asked is kept with it', () async {
+    final alice = await Person().start();
+    final bob = await Person().start();
+    final carol = await Person().start();
+    await scan(alice, bob);
+    await scan(alice, carol);
+    final sent = await alice.olm.encryptAll(
+      bob.key,
+      texts(2),
+      file: newFile('f', 1),
+    );
+    Future<bool> read() async =>
+        (await alice.olm.files()).singleWhere((f) => f.id == 'f').read;
+
+    // Its pieces still wait in the outbox: it cannot have been read.
+    await alice.olm.markRead(bob.key, files: ['f']);
+    expect(await read(), isFalse);
+    for (final piece in sent) {
+      await alice.olm.markSent(piece.id, keep: true);
+    }
+    // Another contact, and another ID.
+    await alice.olm.markRead(carol.key, files: ['f']);
+    await alice.olm.markRead(bob.key, files: ['g']);
+    expect(await read(), isFalse);
+
+    await alice.olm.markRead(bob.key, files: ['f']);
+    expect(await read(), isTrue);
+    alice.restart();
+    expect(await read(), isTrue);
+
+    // A received file with the same ID is another file: never "read".
+    await deliver(bob, alice, sent.first);
+    expect(
+      await bob.olm.keepFile(
+        alice.key,
+        id: 'f',
+        kind: 'bild',
+        sentAt: sentAt,
+        bytes: picture(1),
+        asksReceipt: true,
+      ),
+      isTrue,
+    );
+    await bob.olm.markFileShown(alice.key, 'f', keep: true);
+    await bob.olm.markRead(alice.key, files: ['f']);
+    bob.restart();
+    final kept = (await bob.olm.files()).single;
+    expect((kept.outgoing, kept.read, kept.asksReceipt), (false, false, true));
+    expect(await keep(bob, alice, 'utan', 2), isTrue);
+    expect(
+      (await bob.olm.files()).singleWhere((f) => f.id == 'utan').asksReceipt,
+      isFalse,
+    );
+  });
 }

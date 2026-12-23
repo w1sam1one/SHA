@@ -45,6 +45,9 @@ class ChatMessage {
     this.shown = true,
     this.keptAt,
     this.file,
+    this.read = false,
+    this.asksReceipt = false,
+    this.historyId,
   });
 
   /// The [id] of the message that is the file [fileId]. Never the ID of a
@@ -89,11 +92,26 @@ class ChatMessage {
   /// (0010 (B); review of #62).
   final DateTime? keptAt;
 
+  /// Outgoing: the contact has said that it has shown the message (0031).
+  /// Never true while [pending].
+  final bool read;
+
+  /// Incoming: the contact asked to be told when the message is shown
+  /// (0031). Only then is a receipt sent for it.
+  final bool asksReceipt;
+
+  /// Outgoing text: the ID it has in the history on disk
+  /// (`OlmHistoryItem.id`), where [read] is saved. Null for a file and
+  /// while the message waits in the outbox.
+  final String? historyId;
+
   ChatMessage copyWith({
     bool? pending,
     bool? shown,
     bool clearSavedId = false,
     DateTime? keptAt,
+    bool? read,
+    String? historyId,
   }) => ChatMessage(
     id: id,
     outgoing: outgoing,
@@ -104,6 +122,9 @@ class ChatMessage {
     shown: shown ?? this.shown,
     keptAt: keptAt ?? this.keptAt,
     file: file,
+    read: read ?? this.read,
+    asksReceipt: asksReceipt,
+    historyId: historyId ?? this.historyId,
   );
 }
 

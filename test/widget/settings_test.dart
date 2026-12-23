@@ -413,7 +413,9 @@ void main() {
     );
     expect(find.text(sv.keyboardText), findsOneWidget);
     expect(find.text(sv.lockText), findsOneWidget);
-    final keyboard = tester.widget<SwitchListTile>(find.byType(SwitchListTile));
+    final keyboard = tester.widget<SwitchListTile>(
+      find.widgetWithText(SwitchListTile, 'Inkognitotangentbord'),
+    );
     expect(keyboard.value, isTrue);
     for (final label in [
       'Direkt',
@@ -437,6 +439,27 @@ void main() {
     await tester.pumpAndSettle();
     expect(settings.saved.last.lockAfter, LockAfter.now);
     expect(settings.saved.last.incognitoKeyboard, isFalse);
+  });
+
+  testWidgets('Integritet: read receipts are off from the start, the text '
+      'says what they show and to whom, and turning them on is saved (0031)', (
+    tester,
+  ) async {
+    final (:settings, container: _) = await pump(
+      tester,
+      const PrivacySettingsPage(),
+    );
+    expect(find.text('Läskvitton'), findsOneWidget);
+    expect(find.text(sv.readReceiptsText), findsOneWidget);
+    expect(sv.readReceiptsText, contains('Av från början'));
+    expect(sv.readReceiptsText, contains('också har slagit på det'));
+    final receipts = find.widgetWithText(SwitchListTile, sv.readReceipts);
+    expect(tester.widget<SwitchListTile>(receipts).value, isFalse);
+    await tester.ensureVisible(receipts);
+    await tester.tap(find.text(sv.readReceipts));
+    await tester.pumpAndSettle();
+    expect(settings.saved.last.readReceipts, isTrue);
+    expect(settings.saved.last.incognitoKeyboard, isTrue);
   });
 
   testWidgets('Notiser i appen: the notice is on with names and without '

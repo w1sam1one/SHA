@@ -954,6 +954,7 @@ final class ShaOlmService implements OlmService {
     required String kind,
     required DateTime sentAt,
     required Uint8List bytes,
+    bool asksReceipt = false,
   }) => _serial(() async {
     _checkFile(id, kind, bytes);
     // No pickle key needed: nothing is encrypted or read with Olm.
@@ -971,6 +972,7 @@ final class ShaOlmService implements OlmService {
       kind: kind,
       sentAt: sentAt.toUtc().millisecondsSinceEpoch,
       entry: state.spare.first,
+      asksReceipt: asksReceipt,
     );
     // The entry first, under a name the saved state lists as spare, and
     // then the state: as for a large message (0017).
@@ -1811,12 +1813,60 @@ final class ShaOlmService implements OlmService {
               text: i.text,
               outgoing: i.outgoing,
               at: DateTime.fromMillisecondsSinceEpoch(i.at, isUtc: true),
+              read: i.read,
             ),
           );
         }
       }
     }
     return out;
+  });
+
+  /// Only a flag is written (0031): the entries that hold one of the
+  /// messages are written whole again, as when the history is pruned, and
+  /// the state only if a file changed. A crash between the two leaves some
+  /// of them unmarked, never one marked that was not named.
+  @override
+  Future<void> markRead(
+    List<int> peer, {
+    List<String> messages = const [],
+    List<String> files = const [],
+  }) => _serial(() async {
+    final state = await _load();
+    if (state == null) return;
+    final peerKey = _peerKey(peer);
+    if (messages.isNotEmpty) {
+      final wanted = messages.toSet();
+      for (final ref in state.history[peerKey] ?? const <_HistoryRef>[]) {
+        final items = await _readEntry(ref.name);
+        if (items == null) continue;
+        var changed = false;
+        for (final i in items) {
+          if (i.outgoing && !i.read && wanted.contains(i.id)) {
+            i.read = true;
+            changed = true;
+          }
+        }
+        if (!changed) continue;
+        final bytes = _encodeEntry(items);
+        try {
+          await _vault.write(ref.name, bytes);
+        } finally {
+          wipe(bytes);
+        }
+      }
+    }
+    if (files.isEmpty) return;
+    final next = state.copy();
+    var changed = false;
+    for (final id in files.toSet()) {
+      final file = _fileIn(next, peerKey, id, true);
+      // Not one whose pieces still wait to be sent: it cannot be read.
+      if (file == null || file.read || file.at == null) continue;
+      file.read = true;
+      changed = true;
+    }
+    if (changed) await _save(next);
   });
 
   @override
@@ -2934,6 +2984,8 @@ final class _File {
     required this.sentAt,
     required this.entry,
     this.at,
+    this.read = false,
+    this.asksReceipt = false,
   });
 
   factory _File.fromJson(Map<String, Object?> j) => _File(
@@ -2944,6 +2996,8 @@ final class _File {
     sentAt: j['t']! as int,
     entry: j['entry']! as String,
     at: j['at'] as int?,
+    read: j['read'] == true,
+    asksReceipt: j['asks'] == true,
   );
 
   final String id;
@@ -2959,6 +3013,12 @@ final class _File {
   /// be sent (its pieces are in the outbox) or to be shown.
   int? at;
 
+  /// A sent file: the contact has said that it was shown (0031).
+  bool read;
+
+  /// A received file: the contact asked to be told when it is shown (0031).
+  final bool asksReceipt;
+
   OlmFile toPublic() => OlmFile(
     id: id,
     peer: base64.decode(peer),
@@ -2968,6 +3028,8 @@ final class _File {
     keptAt: at == null
         ? null
         : DateTime.fromMillisecondsSinceEpoch(at!, isUtc: true),
+    read: read,
+    asksReceipt: asksReceipt,
   );
 
   Map<String, Object?> toJson() => {
@@ -2978,6 +3040,8 @@ final class _File {
     't': sentAt,
     'entry': entry,
     if (at != null) 'at': at,
+    if (read) 'read': true,
+    if (asksReceipt) 'asks': true,
   };
 }
 
@@ -3125,6 +3189,7 @@ final class _HistoryItem {
     required this.outgoing,
     required this.at,
     required this.text,
+    this.read = false,
   });
 
   factory _HistoryItem.fromJson(Map<String, Object?> j) => _HistoryItem(
@@ -3132,6 +3197,7 @@ final class _HistoryItem {
     outgoing: j['out']! as bool,
     at: j['at']! as int,
     text: j['text']! as String,
+    read: j['read'] == true,
   );
 
   final String id;
@@ -3139,11 +3205,15 @@ final class _HistoryItem {
   final int at;
   final String text;
 
+  /// A sent message: the contact has said that it was shown (0031).
+  bool read;
+
   Map<String, Object?> toJson() => {
     'id': id,
     'out': outgoing,
     'at': at,
     'text': text,
+    if (read) 'read': true,
   };
 }
 

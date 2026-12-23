@@ -26,6 +26,7 @@ final class ReceivedFile {
     this.kind,
     this.sentAt,
     this.bytes,
+    this.asksReceipt = false,
   });
 
   final String contactId;
@@ -42,6 +43,10 @@ final class ReceivedFile {
 
   /// Only with [FileOutcome.whole].
   final Uint8List? bytes;
+
+  /// The contact asked to be told when the file is shown (0031): its
+  /// first piece said so.
+  final bool asksReceipt;
 }
 
 /// The pieces of files that are on their way in (0017, "Mottagaren" 2, 3,
@@ -213,6 +218,9 @@ final class IncomingPieces {
     Uint8List? bytes,
   }) async {
     final file = _waiting.remove(key);
+    // Read now: only a whole file has its pieces left to ask.
+    final asks =
+        outcome == FileOutcome.whole && (file?.pieces.asksReceipt ?? false);
     try {
       await onFile(
         ReceivedFile(
@@ -222,6 +230,7 @@ final class IncomingPieces {
           kind: file?.kind,
           sentAt: file?.sentAt,
           bytes: bytes,
+          asksReceipt: asks,
         ),
       );
     } catch (_) {

@@ -290,6 +290,21 @@ final class EnTexts extends AppTexts {
   String get messageUnreadable => 'The message could not be read.';
   @override
   String notSentYet(String time) => 'Not sent yet · $time';
+
+  @override
+  String get receiptSent => 'Sent';
+  @override
+  String get receiptRead => 'Read';
+  @override
+  String get readReceiptsHeading => 'Read receipts';
+  @override
+  String get readReceipts => 'Send and show read receipts';
+  @override
+  String get readReceiptsText =>
+      'Off from the start. On: your contacts see that you have read their '
+      'messages, and you see that they have read yours. Only with '
+      'contacts who have turned it on too. The receipt is sent encrypted, '
+      'like an ordinary message.';
   @override
   String waitsForMeeting(String time) => 'Waiting for the meeting · $time';
 

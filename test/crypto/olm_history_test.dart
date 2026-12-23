@@ -85,6 +85,59 @@ void main() {
     expect(kept.single.peer, bob.key);
   });
 
+  test('markRead (0031): only the named sent messages to that contact are '
+      'marked, nothing but the flag is written, and it is kept', () async {
+    final alice = await Person().start();
+    final bob = await Person().start();
+    final carol = await Person().start();
+    await scan(alice, bob);
+    await scan(alice, carol);
+    final ids = <String>[];
+    for (final t in ['ett', 'två']) {
+      final out = await alice.olm.encrypt(bob.key, t);
+      await alice.olm.markSent(out.id, keep: true);
+      ids.add(out.id);
+      await deliver(bob, alice, out);
+    }
+    final toCarol = await alice.olm.encrypt(carol.key, 'till Carol');
+    await alice.olm.markSent(toCarol.id, keep: true);
+    // One from Bob, kept too: a received message is never "read".
+    final fromBob = await bob.olm.encrypt(alice.key, 'från Bob');
+    await bob.olm.markSent(fromBob.id);
+    await deliver(alice, bob, fromBob);
+    final got = (await alice.olm.inbox()).single;
+    await alice.olm.markShown(got.id, keep: true);
+
+    Future<Map<String, bool>> read() async => {
+      for (final h in await alice.olm.history()) h.text: h.read,
+    };
+    expect((await read()).values, everyElement(isFalse));
+    final state = alice.vault.values[stateName]!.toList();
+
+    // Carol cannot mark Bob's, an unknown ID marks nothing, and neither
+    // does the ID of a received message.
+    await alice.olm.markRead(carol.key, messages: [ids[0], 'finns-inte']);
+    await alice.olm.markRead(bob.key, messages: [got.id]);
+    expect((await read()).values, everyElement(isFalse));
+
+    await alice.olm.markRead(bob.key, messages: [ids[1]]);
+    expect(await read(), {
+      'ett': false,
+      'två': true,
+      'till Carol': false,
+      'från Bob': false,
+    });
+    expect(alice.vault.values[stateName], state, reason: 'only the entry');
+    // The text, the order and the time are as before, and it is kept.
+    alice.restart();
+    final kept = await alice.olm.history();
+    expect(kept.where((h) => h.read).single.text, 'två');
+    expect(kept.where((h) => h.read).single.outgoing, isTrue);
+    // Again changes nothing.
+    await alice.olm.markRead(bob.key, messages: [ids[1]]);
+    expect((await read())['två'], isTrue);
+  });
+
   test('without keep nothing is kept', () async {
     final (_, bob, inbox) = await received(['hej']);
     await bob.olm.markShown(inbox.single.id);

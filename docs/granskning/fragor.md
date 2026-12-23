@@ -495,3 +495,26 @@ tas emot eller dekrypteras i bakgrunden
     det servern något nytt?
 78. **VPN eller Tor.** Ska appen kräva, eller bara rekommendera, VPN
     eller Tor via Orbot för den som slår på läget?
+
+## Från 0031, läskvitton (byggt 2026-12-23, ägarens beslut samma dag)
+
+Ett läskvitto är ett vanligt Olm-meddelande som räknar upp ID:n på det
+som den öppna chatten har visat
+([0031](../decisions/0031-ringar-for-skickat-och-last.md)). Det skickas
+bara för ett meddelande som bad om det (`"q":1` inuti krypteringen),
+efter 2 till 20 sekunders slumpad väntan, och bara om båda har slagit på
+läskvitton.
+
+79. **Kvittot som trafik.** Servern ser ett litet paket i motsatt
+    riktning en stund efter en hämtning. Räcker den slumpade väntan, eller
+    behövs mer (längre väntan, eller att kvittot bara följer med nästa
+    riktiga meddelande) för att servern inte ska kunna säga när en chatt
+    läses? Och åt andra hållet: gör kvittona, som är svar, mönstret
+    "många meddelanden i rad utan svar" (0004 §4) svagare, eller är det
+    en önskedröm?
+80. **Kvittot som orakel.** En kontakt kan få veta att ett meddelande har
+    visats, men bara ett som syns i chatten, bara om mottagaren har valt
+    läskvitton, och aldrig för paket som inte gick att läsa. Finns det
+    ändå något en kontakt kan lära sig ur kvitton, eller ur att de
+    uteblir, som den inte borde?
+

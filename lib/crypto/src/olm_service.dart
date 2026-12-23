@@ -241,6 +241,8 @@ final class OlmFile {
     required this.kind,
     required this.sentAt,
     required this.keptAt,
+    this.read = false,
+    this.asksReceipt = false,
   });
 
   /// The file's ID (0017, `b`). Chosen by the one who sent it: the same ID
@@ -259,6 +261,14 @@ final class OlmFile {
   /// its last piece was taken by the server (sent) or when it was shown
   /// (received). Null while it waits for that.
   final DateTime? keptAt;
+
+  /// A sent file: the contact has said that it was shown
+  /// ([OlmService.markRead], 0031).
+  final bool read;
+
+  /// A received file: the contact asked to be told when it is shown
+  /// ([OlmService.keepFile], 0031).
+  final bool asksReceipt;
 }
 
 /// A message that was read and saved. It stays until [OlmService.markShown]
@@ -290,6 +300,7 @@ final class OlmHistoryItem {
     required this.text,
     required this.outgoing,
     required this.at,
+    this.read = false,
   });
 
   /// The id it had in the inbox or the outbox.
@@ -303,6 +314,10 @@ final class OlmHistoryItem {
   /// When it was kept, on this phone's clock (UTC). The history is pruned by
   /// this time.
   final DateTime at;
+
+  /// A sent message: the contact has said that it was shown
+  /// ([OlmService.markRead], 0031).
+  final bool read;
 }
 
 /// Why a packet gave no message (0004 §10). A fixed type: the library's own
@@ -611,6 +626,17 @@ abstract interface class OlmService {
   /// entry that cannot be read is left out.
   Future<List<OlmHistoryItem>> history();
 
+  /// The contact [peer] has said that it has shown these (0031): the sent
+  /// messages in the history with the IDs in [messages]
+  /// ([OlmHistoryItem.id]) and the sent files with the IDs in [files] are
+  /// marked as read. Only that they were read is saved, never when. An ID
+  /// that is not kept, or is not a sent one to [peer], changes nothing.
+  Future<void> markRead(
+    List<int> peer, {
+    List<String> messages = const [],
+    List<String> files = const [],
+  });
+
   /// Removes from the history every message kept before [olderThan].
   Future<void> pruneHistory(DateTime olderThan);
 
@@ -627,13 +653,15 @@ abstract interface class OlmService {
   ///
   /// A kept file follows the history: [pruneHistory] and [clearHistory]
   /// remove it once it has a time ([OlmFile.keptAt]), and [removeContact]
-  /// always. OGRANSKAT (0017).
+  /// always. [asksReceipt] is kept with it ([OlmFile.asksReceipt], 0031).
+  /// OGRANSKAT (0017).
   Future<bool> keepFile(
     List<int> peer, {
     required String id,
     required String kind,
     required DateTime sentAt,
     required Uint8List bytes,
+    bool asksReceipt = false,
   });
 
   /// The largest file [keepFile] and [encryptAll] keep.

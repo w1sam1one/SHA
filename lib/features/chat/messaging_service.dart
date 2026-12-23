@@ -12,6 +12,7 @@ import 'confirmation_payload.dart';
 import 'message_payload.dart';
 import 'message_store.dart';
 import 'pieces.dart';
+import 'receipt_payload.dart';
 import 'voice_clip.dart';
 
 /// Thrown for a message that cannot be sent (e.g. too long).
@@ -34,15 +35,22 @@ class MessagingService {
   final Map<String, Future<ConversationKeys>> _keys = {};
 
   /// Encrypts [text] for [contact] and saves it in the outbox. Send the
-  /// packet only after this returns.
+  /// packet only after this returns. With [asksReceipt] the message asks
+  /// to be told when it has been shown (0031).
   Future<(OlmOutgoing, ChatMessage)> send({
     required Contact contact,
     required String text,
+    bool asksReceipt = false,
   }) async {
     if (text.length > maxTextLength) throw const MessageTooLongException();
     final olm = contact.olm;
     if (olm == null) throw const CryptoException('Contact has no session');
-    final payload = MessagePayload(id: newId(), sentAt: _clock(), text: text);
+    final payload = MessagePayload(
+      id: newId(),
+      sentAt: _clock(),
+      text: text,
+      asksReceipt: asksReceipt,
+    );
     final out = await _crypto.olm.encrypt(olm.identityKey, payload.encode());
     return (out, outgoingMessage(out)!);
   }
@@ -59,9 +67,10 @@ class MessagingService {
   Future<(List<OlmOutgoing>, ChatMessage)> sendImage({
     required Contact contact,
     required Uint8List image,
+    bool asksReceipt = false,
   }) async {
     if (ChatImage.checkMade(image) == null) throw const ChatImageException();
-    return _sendFile(contact, image, PieceKind.image);
+    return _sendFile(contact, image, PieceKind.image, asksReceipt: asksReceipt);
   }
 
   /// Sends the voice message [clip] to [contact] (0018, "Så skulle det
@@ -76,16 +85,18 @@ class MessagingService {
   Future<(List<OlmOutgoing>, ChatMessage)> sendVoice({
     required Contact contact,
     required Uint8List clip,
+    bool asksReceipt = false,
   }) async {
     if (VoiceClip.check(clip) == null) throw const VoiceException();
-    return _sendFile(contact, clip, PieceKind.voice);
+    return _sendFile(contact, clip, PieceKind.voice, asksReceipt: asksReceipt);
   }
 
   Future<(List<OlmOutgoing>, ChatMessage)> _sendFile(
     Contact contact,
     Uint8List bytes,
-    PieceKind kind,
-  ) async {
+    PieceKind kind, {
+    required bool asksReceipt,
+  }) async {
     final olm = contact.olm;
     if (olm == null) throw const CryptoException('Contact has no session');
     final id = newId();
@@ -97,6 +108,7 @@ class MessagingService {
       sentAt: sentAt,
       hash: await _crypto.sha256(bytes),
       newId: newId,
+      asksReceipt: asksReceipt,
     );
     final out = await _crypto.olm.encryptAll(olm.identityKey, [
       for (final piece in pieces) piece.encode(),
@@ -139,6 +151,8 @@ class MessagingService {
       shown: f.outgoing || kept != null,
       keptAt: kept,
       file: ChatFile(f.id, kind: kind),
+      read: f.outgoing && kept != null && f.read,
+      asksReceipt: !f.outgoing && f.asksReceipt,
     );
   }
 
@@ -179,6 +193,30 @@ class MessagingService {
     );
   }
 
+  /// A read receipt for [contact] (0031), saved in the outbox: an ordinary
+  /// Olm message on the same session, with the same padding. [texts] and
+  /// [files] are the IDs the contact chose, at most
+  /// [ReceiptPayload.maxIds] together.
+  Future<OlmOutgoing> sendReceipt(
+    Contact contact, {
+    List<String> texts = const [],
+    List<String> files = const [],
+  }) async {
+    final olm = contact.olm;
+    if (olm == null) throw const CryptoException('Contact has no session');
+    final payload = ReceiptPayload(
+      id: newId(),
+      sentAt: _clock(),
+      texts: texts,
+      files: files,
+    );
+    return _crypto.olm.encrypt(olm.identityKey, payload.encode());
+  }
+
+  /// The receipt in an Olm message's text; null if it is not one. A
+  /// receipt is never shown as a message and never kept in the history.
+  ReceiptPayload? receiptIn(String text) => ReceiptPayload.decode(text);
+
   /// True for the text of a confirmation packet: never shown, never kept.
   bool isConfirmation(String text) => ConfirmationPayload.decode(text) != null;
 
@@ -215,6 +253,13 @@ class MessagingService {
       text: p?.text,
       savedId: m.id,
       shown: false,
+      // A receipt names the ID the contact chose. One that looks like a
+      // file's is not the chat's ID of this message ([_textId]), so it is
+      // never asked for.
+      asksReceipt:
+          p != null &&
+          p.asksReceipt &&
+          !p.id.startsWith(ChatMessage.filePrefix),
     );
   }
 
@@ -227,6 +272,8 @@ class MessagingService {
       sentAt: (p?.sentAt ?? h.at).toLocal(),
       text: p?.text,
       keptAt: h.at,
+      read: h.outgoing && h.read,
+      historyId: h.outgoing ? h.id : null,
     );
   }
 
@@ -237,7 +284,8 @@ class MessagingService {
   DateTime? writtenAt(String text) =>
       MessagePayload.decode(text)?.sentAt ??
       ProfilePayload.decode(text)?.sentAt ??
-      ConfirmationPayload.decode(text)?.sentAt;
+      ConfirmationPayload.decode(text)?.sentAt ??
+      ReceiptPayload.decode(text)?.sentAt;
 
   /// Today's mailbox for messages to [contact].
   Future<Uint8List> outgoingMailbox(Contact contact) async => _crypto.mailboxId(

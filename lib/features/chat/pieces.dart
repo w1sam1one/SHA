@@ -57,6 +57,7 @@ abstract final class Pieces {
     required DateTime sentAt,
     required List<int> hash,
     required String Function() newId,
+    bool asksReceipt = false,
   }) {
     if (bytes.isEmpty || bytes.length > maxBytes) {
       throw ArgumentError.value(bytes.length, 'bytes', 'Not 1 to $maxBytes');
@@ -81,6 +82,7 @@ abstract final class Pieces {
           ),
           size: i == 0 ? bytes.length : null,
           hash: i == 0 ? _hex(hash) : null,
+          asksReceipt: i == 0 && asksReceipt,
         ),
     ];
   }
@@ -96,7 +98,9 @@ abstract final class Pieces {
 ///
 /// The same `v`, `id` and `t` as a `MessagePayload`. `b` is the ID of the
 /// whole file, `i` the piece's number from 0 and `n` how many there are.
-/// Only the first piece has `s` (the file's size) and `h`.
+/// Only the first piece has `s` (the file's size) and `h`, and `"q":1`
+/// if the one who sent the file asks to be told when it has been shown
+/// (0031).
 ///
 /// OGRANSKAT (0017).
 final class PiecePayload {
@@ -110,6 +114,7 @@ final class PiecePayload {
     required this.data,
     this.size,
     this.hash,
+    this.asksReceipt = false,
   });
 
   static const int version = 3;
@@ -143,6 +148,10 @@ final class PiecePayload {
   /// SHA-256 of the whole file, 64 hex digits. Only in the first piece.
   final String? hash;
 
+  /// The one who sent the file has read receipts on (0031). Only in the
+  /// first piece.
+  final bool asksReceipt;
+
   /// Filled with spaces to the largest packet size (S1), so that the
   /// server sees only how many pieces there are, also for the last one.
   /// JSON allows spaces after the value, and `OlmPadding.unpad` removes
@@ -159,6 +168,7 @@ final class PiecePayload {
       'd': base64.encode(data),
       if (size != null) 's': size,
       if (hash != null) 'h': hash,
+      if (asksReceipt) 'q': 1,
     });
     final fill = OlmPadding.maxBytes - utf8.encode(json).length;
     if (fill < 0) throw StateError('A piece larger than a packet');
@@ -241,6 +251,7 @@ final class PiecePayload {
       data: data,
       size: i == 0 ? s as int : null,
       hash: i == 0 ? h as String : null,
+      asksReceipt: i == 0 && value['q'] == 1,
     );
   }
 }
@@ -275,6 +286,9 @@ final class PieceSet {
 
   /// How many different pieces are here.
   int get length => _pieces.length;
+
+  /// The first piece is here and asks for a receipt (0031).
+  bool get asksReceipt => _pieces[0]?.asksReceipt ?? false;
 
   PiecePayload get _any => _pieces.values.first;
 

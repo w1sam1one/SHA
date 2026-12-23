@@ -5,6 +5,16 @@ Loggen över paket och körningar, flyttad hit ur
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-12-23 – F38 byggt (0031, ägarens beslut samma dag): ringar för
+  skickat och läst i chatten. En ring när servern har tagit emot
+  meddelandet, två när kontakten har läst det. Kvittot är ett vanligt
+  Olm-meddelande och skickas bara för ett meddelande som bad om det och
+  som chatten har visat, efter 2 till 20 sekunders slumpad väntan.
+  Läskvitton är av från början (Inställningar › Integritet). Inget steg
+  för "mottaget", ingen ändring i relayn, ingen ny kryptografi. Rättat på
+  vägen: en chatt som öppnades med ungefär tjugo olästa meddelanden eller
+  fler blev aldrig klar. Kört i molnet: hela sviten och en mutation per
+  regel. Ej provat på telefon.
 - 2026-12-23 – F33, efter provet på telefonerna: bekräftelsepaketets
   slumpade tid räknas vidare när appen pausas, i stället för att slumpas
   om varje gång skärmen släcks (0029, "inom en timme medan appen är
