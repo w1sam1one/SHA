@@ -1,3 +1,4 @@
+import '../features/background/background_service.dart';
 import '../crypto/crypto.dart';
 import '../features/qr/contact_code.dart';
 import '../features/transport/transport_settings.dart';
@@ -155,8 +156,8 @@ final class EnTexts extends AppTexts {
       'the top of the screen. It does not come when the chat or the list '
       'of chats is already in front, or while you show My QR, scan or meet '
       'over NFC. The list of chats shows which chats have new messages. '
-      'The app fetches only while it is open, so there are no '
-      'notifications when it is closed.';
+      'The app fetches only while it is open. If you want a notification '
+      'when it is closed, turn it on under Settings › Fetching.';
   @override
   String get noticeShow => 'Show a notice for new messages';
   @override
@@ -171,6 +172,63 @@ final class EnTexts extends AppTexts {
   String get noticeVibrateText =>
       'When the notice is shown. The phone\'s own settings decide whether '
       'it is felt.';
+
+  @override
+  String get backgroundTitle => 'Fetching';
+  @override
+  String get backgroundHint =>
+      'Only while SHA is open, or in the background too';
+  @override
+  String get backgroundText =>
+      'In the background SHA only asks whether something has come, and '
+      'shows the notification "New message". It never shows a name or '
+      'text.';
+  @override
+  String get backgroundOnlyOpen => 'Only while SHA is open';
+  @override
+  String get backgroundAlso => 'In the background too';
+  @override
+  String get backgroundEvery => 'Check every';
+  @override
+  String backgroundMinutes(int minutes) => switch (minutes) {
+    60 => '1 hour',
+    _ when minutes % 60 == 0 => '${minutes ~/ 60} hours',
+    _ => '$minutes minutes',
+  };
+  @override
+  String get backgroundCustom => 'Your own value';
+  @override
+  String get backgroundCustomHint => 'Minutes, at least 15';
+  @override
+  String get backgroundCustomError =>
+      'Enter a number of minutes, at least 15 and at most 1440 (one day).';
+  @override
+  String get backgroundConfirmTitle => 'Fetching in the background';
+  @override
+  String get backgroundConfirmText =>
+      'SHA then asks the server every so often whether something has '
+      'come, also when the app is closed, and shows the notification "New '
+      'message". The message is fetched only when you open SHA. The server '
+      'sees the phone\'s IP address at every question, around the clock, '
+      'and can work out which mailboxes are yours and recognise your phone '
+      'from day to day. With Tor through Orbot it sees less. It still '
+      'cannot read anything. Android may delay the notifications to save '
+      'battery.';
+  @override
+  String get backgroundTurnOn => 'Turn on';
+  @override
+  String get backgroundOnNote =>
+      'If you do not open SHA for 3 days the notifications stop until you '
+      'open the app again.';
+  @override
+  String backgroundProblem(BackgroundProblem problem) => switch (problem) {
+    BackgroundProblem.noServer =>
+      'Set a server under Settings › Server first.',
+    BackgroundProblem.noPermission =>
+      'The phone does not let SHA show notifications. Allow notifications '
+          'for SHA in the phone\'s settings and try again.',
+    BackgroundProblem.unavailable => 'It could not be turned on. Try again.',
+  };
 
   static const _months = [
     'Jan',
@@ -628,7 +686,8 @@ final class EnTexts extends AppTexts {
   @override
   String get fetchText =>
       'The app only fetches while it is open: once when you open it, and '
-      'then as often as you choose here. No notifications.';
+      'then as often as you choose here. If you want a notification when '
+      'the app is closed, turn it on under Settings › Fetching.';
   @override
   String fetchInterval(FetchInterval interval) => switch (interval) {
     FetchInterval.direct => 'Instantly (while the app is open)',

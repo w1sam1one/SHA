@@ -34,6 +34,15 @@ Nyast först. En rad per paket eller körning som ändrar något.
   All push från PR #169 är borttagen ur relayn, appen, manifestet och
   dokumenten (0024, "Ändring 2026-12-23"). Appen hämtar som före F35,
   bara när den är öppen.
+- 2026-12-23 – F37, steg ett: kontroll i bakgrunden (0030 (M1), (K1)),
+  efter ägarens ja samma dag (G27). Inställningar › Hämtning med två
+  lägen. I bakgrunden frågar appen relayn om något nytt finns, var 15:e
+  minut eller glesare, och visar notisen "Nytt meddelande"; inget tas
+  emot eller dekrypteras, och valvet rörs inte. Brevlådor för 3 dygn
+  framåt, serveradressen och Tor-porten sparas utanför valvet.
+  Androids egen schemaläggare, inga nya beroenden, tre nya behörigheter.
+  "Målet" i `CLAUDE.md` har den nya meningen. Inte provat på telefon.
+  `OGRANSKAT (0030)`.
 - 2026-12-23 – Underlag 0030: kontroll i bakgrunden med eget intervall
   (ägarens beställning samma dag), med grinden G27, paketet F37 och
   frågorna 74–78 till kryptoexperten. Inget är byggt.

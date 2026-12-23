@@ -135,7 +135,8 @@ if (cd "$repo" && "$here/changed-files.sh" 0000000000000000000000000000000000000
   failed=1
 fi
 
-# check-manifest.py: only CAMERA, INTERNET, USE_BIOMETRIC, RECORD_AUDIO and NFC, no
+# check-manifest.py: only CAMERA, INTERNET, USE_BIOMETRIC, RECORD_AUDIO, NFC and
+# the three for the check in the background (0030), no
 # required feature, no backup, no cleartext, and only the launcher activity
 # (and the guarded NFC card of 0026) exported.
 # The arguments go inside <manifest>; APP_ATTRS and APP_BODY change the
@@ -150,6 +151,9 @@ manifest() {
     '<uses-permission android:name="android.permission.USE_BIOMETRIC"/>' \
     '<uses-permission android:name="android.permission.RECORD_AUDIO"/>' \
     '<uses-permission android:name="android.permission.NFC"/>' \
+    '<uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>' \
+    '<uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>' \
+    '<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>' \
     '<uses-permission android:name="io.github.w1sam1one.sha.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"/>' \
     '<uses-feature android:name="android.hardware.camera" android:required="false"/>' \
     "$@" "<application $APP_ATTRS>$launcher$APP_BODY</application>" '</manifest>'
@@ -172,7 +176,8 @@ check_manifest ok
 # RECORD_AUDIO is asked for since 0018 (the owner's decision 6); what the
 # libraries add must still be refused.
 check_manifest bad '<uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"/>'
-check_manifest bad '<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>'
+check_manifest bad '<uses-permission android:name="android.permission.ACCESS_WIFI_STATE"/>'
+check_manifest bad '<uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>'
 check_manifest bad '<uses-feature android:name="android.hardware.microphone"/>'
 check_manifest bad '<uses-permission-sdk-23 android:name="android.permission.READ_CONTACTS"/>'
 check_manifest bad '<uses-feature android:name="android.hardware.camera.any"/>'
@@ -229,6 +234,20 @@ if python3 -I "$here/check-manifest.py" "$tmp/manifest.xml" > /dev/null; then
   echo "FAIL check-manifest: a missing NFC (the meeting, 0026) must fail"
   failed=1
 fi
+# F37 (0030): the three permissions of the check in the background, and its
+# job service: not exported, guarded by BIND_JOB_SERVICE, no intent filter.
+for missing in POST_NOTIFICATIONS RECEIVE_BOOT_COMPLETED ACCESS_NETWORK_STATE; do
+  manifest | grep -v "android.permission.$missing\"" > "$tmp/manifest.xml"
+  if python3 -I "$here/check-manifest.py" "$tmp/manifest.xml" > /dev/null; then
+    echo "FAIL check-manifest: a missing $missing (0030) must fail"
+    failed=1
+  fi
+done
+job=se.sha.sha.background.BackgroundJob
+APP_BODY="<service android:name=\"$job\" android:exported=\"false\" android:permission=\"android.permission.BIND_JOB_SERVICE\"/>" check_manifest ok
+APP_BODY="<service android:name=\"$job\" android:exported=\"false\"/>" check_manifest bad
+APP_BODY="<service android:name=\"$job\" android:exported=\"true\" android:permission=\"android.permission.BIND_JOB_SERVICE\"/>" check_manifest bad
+APP_BODY="<service android:name=\"$job\" android:exported=\"false\" android:permission=\"android.permission.BIND_JOB_SERVICE\"><intent-filter><action android:name=\"android.intent.action.BOOT_COMPLETED\"/></intent-filter></service>" check_manifest bad
 # Without a package attribute, the application id comes from the argument.
 printf '%s\n' '<manifest xmlns:android="http://schemas.android.com/apk/res/android">' \
   '<uses-permission android:name="android.permission.CAMERA"/>' \
@@ -236,6 +255,9 @@ printf '%s\n' '<manifest xmlns:android="http://schemas.android.com/apk/res/andro
   '<uses-permission android:name="android.permission.USE_BIOMETRIC"/>' \
   '<uses-permission android:name="android.permission.RECORD_AUDIO"/>' \
   '<uses-permission android:name="android.permission.NFC"/>' \
+  '<uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>' \
+  '<uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>' \
+  '<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>' \
   '<uses-permission android:name="io.github.w1sam1one.sha.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"/>' \
   "<application $APP_ATTRS>$launcher</application>" '</manifest>' > "$tmp/manifest.xml"
 if ! python3 -I "$here/check-manifest.py" "$tmp/manifest.xml" io.github.w1sam1one.sha > /dev/null; then

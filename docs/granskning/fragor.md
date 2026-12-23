@@ -468,7 +468,7 @@ Nytt i 0029, inte ur AI-granskningen. Ingen har granskat det:
     avstängt tills commitment finns, eller ska kontrollkoden vid NFC
     räknas på något annat sätt under tiden?
 
-## Från 0030, kontroll i bakgrunden (inte byggt, ägaren har inte beslutat)
+## Från 0030, kontroll i bakgrunden (ägarens ja 2026-12-23, steg ett byggt i F37)
 
 Appen frågar servern med ett eget intervall om det finns något nytt,
 också när den är stängd, och visar bara notisen "Nytt meddelande". Inget

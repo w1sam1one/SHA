@@ -1,3 +1,4 @@
+import '../features/background/background_service.dart';
 import '../crypto/crypto.dart';
 import '../features/qr/contact_code.dart';
 import '../features/transport/transport_settings.dart';
@@ -156,8 +157,8 @@ final class SvTexts extends AppTexts {
       'upptill på skärmen. Den kommer inte när chatten eller chattlistan '
       'redan är framme, och inte när du visar Min QR, skannar eller möts '
       'med NFC. Chattlistan visar vilka chattar som har nya meddelanden. '
-      'Appen hämtar bara när den är öppen, så det kommer inga notiser när '
-      'den är stängd.';
+      'Appen hämtar bara när den är öppen. Vill du ha en notis när den är '
+      'stängd slår du på det under Inställningar › Hämtning.';
   @override
   String get noticeShow => 'Visa en ruta för nya meddelanden';
   @override
@@ -171,6 +172,62 @@ final class SvTexts extends AppTexts {
   @override
   String get noticeVibrateText =>
       'När rutan visas. Telefonens egna inställningar avgör om det känns.';
+
+  @override
+  String get backgroundTitle => 'Hämtning';
+  @override
+  String get backgroundHint =>
+      'Bara när SHA är öppen, eller också i bakgrunden';
+  @override
+  String get backgroundText =>
+      'I bakgrunden frågar SHA bara om det har kommit något, och visar '
+      'notisen "Nytt meddelande". Den visar aldrig namn eller text.';
+  @override
+  String get backgroundOnlyOpen => 'Bara när SHA är öppen';
+  @override
+  String get backgroundAlso => 'Också i bakgrunden';
+  @override
+  String get backgroundEvery => 'Kolla var';
+  @override
+  String backgroundMinutes(int minutes) => switch (minutes) {
+    60 => '1 timme',
+    _ when minutes % 60 == 0 => '${minutes ~/ 60} timmar',
+    _ => '$minutes minuter',
+  };
+  @override
+  String get backgroundCustom => 'Eget värde';
+  @override
+  String get backgroundCustomHint => 'Minuter, minst 15';
+  @override
+  String get backgroundCustomError =>
+      'Skriv ett antal minuter, minst 15 och högst 1440 (ett dygn).';
+  @override
+  String get backgroundConfirmTitle => 'Hämtning i bakgrunden';
+  @override
+  String get backgroundConfirmText =>
+      'SHA frågar då servern med jämna mellanrum om det har kommit något, '
+      'också när appen är stängd, och visar notisen "Nytt meddelande". '
+      'Meddelandet hämtas först när du öppnar SHA. Servern ser telefonens '
+      'IP-adress vid varje fråga, dygnet runt, och kan räkna ut vilka '
+      'brevlådor som är dina och känna igen din telefon från dag till dag. '
+      'Med Tor via Orbot ser den mindre. Den kan fortfarande inte läsa '
+      'något. Android kan fördröja notiserna för att spara batteri.';
+  @override
+  String get backgroundTurnOn => 'Slå på';
+  @override
+  String get backgroundOnNote =>
+      'Öppnar du inte SHA på 3 dygn slutar notiserna tills du öppnar appen '
+      'igen.';
+  @override
+  String backgroundProblem(BackgroundProblem problem) => switch (problem) {
+    BackgroundProblem.noServer =>
+      'Ställ in en server under Inställningar › Server först.',
+    BackgroundProblem.noPermission =>
+      'Telefonen låter inte SHA visa notiser. Tillåt notiser för SHA i '
+          'telefonens inställningar och försök igen.',
+    BackgroundProblem.unavailable =>
+      'Det gick inte att slå på. Försök igen.',
+  };
 
   static const _months = [
     'jan',
@@ -622,7 +679,8 @@ final class SvTexts extends AppTexts {
   @override
   String get fetchText =>
       'Appen hämtar bara när den är öppen: en gång när du öppnar den, '
-      'och sedan så ofta du väljer här. Inga notiser.';
+      'och sedan så ofta du väljer här. Vill du ha en notis när appen är '
+      'stängd slår du på det under Inställningar › Hämtning.';
   @override
   String fetchInterval(FetchInterval interval) => switch (interval) {
     FetchInterval.direct => 'Direkt (medan appen är öppen)',
