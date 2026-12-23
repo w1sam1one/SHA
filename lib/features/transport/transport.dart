@@ -459,6 +459,10 @@ class Transport {
     if (running != null) await running.catchError((_) {});
     _outboxCleared++;
     _clearingOutbox++;
+    // No receipt for what is being removed (0031): what was read and not
+    // yet written goes with the chats.
+    _cancelReceiptTimers();
+    _readPending.clear();
     // A profile that waits goes with the rest of the outbox. The contact
     // is noted as not having it, so that it is planned and sent again.
     await _ref.read(contactsProvider.notifier).ready;
@@ -1182,8 +1186,14 @@ class Transport {
     if (_running) _planReceipt(contactId);
   }
 
+  /// The length of the app's own IDs (`newId`). A receipt names only IDs
+  /// of that length or shorter, so that what the contact chose cannot make
+  /// the receipt larger than 0031 says: up to [ReceiptPayload.smallIds] in
+  /// the smallest packet, and never more than the second smallest.
+  static const int receiptIdLength = 32;
+
   static bool _usableReceiptId(String id) =>
-      id.isNotEmpty && id.length <= ReceiptPayload.maxIdLength;
+      id.isNotEmpty && id.length <= receiptIdLength;
 
   void _planReceipt(String contactId) {
     if (!_running || _receiptTimers.containsKey(contactId)) return;
@@ -1227,19 +1237,29 @@ class Transport {
         _readPending.remove(id);
         continue;
       }
-      // "Radera alla chattar" is emptying the outbox: tried again later.
-      if (_clearingOutbox > 0) continue;
+      // "Radera alla chattar" is emptying the outbox: tried again soon.
+      if (_clearingOutbox > 0) {
+        _planReceipt(id);
+        continue;
+      }
       final texts = pending.texts.toList();
       final files = pending.files.toList();
-      while (texts.isNotEmpty || files.isNotEmpty) {
-        final t = texts.take(ReceiptPayload.maxIds).toList();
-        final f = files.take(ReceiptPayload.maxIds - t.length).toList();
-        await _messaging.sendReceipt(contact, texts: t, files: f);
-        // Saved: these are not written again if a later part fails.
-        texts.removeRange(0, t.length);
-        files.removeRange(0, f.length);
-        pending.texts.removeAll(t);
-        pending.files.removeAll(f);
+      try {
+        while (texts.isNotEmpty || files.isNotEmpty) {
+          final t = texts.take(ReceiptPayload.maxIds).toList();
+          final f = files.take(ReceiptPayload.maxIds - t.length).toList();
+          await _messaging.sendReceipt(contact, texts: t, files: f);
+          // Saved: these are not written again if a later part fails.
+          texts.removeRange(0, t.length);
+          files.removeRange(0, f.length);
+          pending.texts.removeAll(t);
+          pending.files.removeAll(f);
+        }
+      } catch (_) {
+        // One contact's failure (a locked phone) does not stop the
+        // others: what is left waits, and is planned again.
+        _planReceipt(id);
+        continue;
       }
       if (pending.texts.isEmpty && pending.files.isEmpty) {
         _readPending.remove(id);

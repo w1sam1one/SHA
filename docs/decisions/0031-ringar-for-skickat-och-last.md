@@ -101,7 +101,9 @@ samma yttre lås (0029) som allt annat:
 `r` är ID:n på textmeddelanden och `f` på filer (bilder och
 röstmeddelanden), som avsändaren själv valde. Högst 24 ID:n per kvitto.
 Upp till 5 ryms i den minsta paketstorleken (256), fler ger nästa
-storlek (1024). Kvittot säger att meddelandena har visats, inte när.
+storlek (1024). Ett ID som är längre än appens egna (32 tecken) får
+inget kvitto, så att en kontakt inte kan göra kvittot större än så.
+Kvittot säger att meddelandena har visats, inte när.
 
 Den som vill ha kvitton ber om det: med läskvitton på får varje
 meddelande `"q":1` inuti krypteringen (för en fil i det första stycket).
@@ -123,10 +125,16 @@ saker:
    att mottagaren ser ett meddelande.
 2. Bara med läskvitton på, både när meddelandet visas och när kvittot
    skrivs. Stängs de av däremellan skickas inget, inte heller senare.
+   Ett kvitto som redan är skrivet och ligger i utkorgen går däremot
+   ändå, som allt annat i utkorgen (till en blockerad kontakt först när
+   blockeringen hävs). "Radera alla chattar" tar bort det, och det som
+   var läst men inte skrivet.
 3. Aldrig till en blockerad eller borttagen kontakt.
 4. Ett kvitto för allt som lästes tillsammans, inte ett per meddelande.
 5. Kvittot skrivs efter en slumpad väntan på 2 till 20 sekunder, så att
-   paketet inte visar exakt när chatten öppnades. Lämnar appen
+   paketet inte visar exakt när chatten öppnades. Väntan räknas från
+   det första meddelandet som lästes: det som läses medan den pågår
+   följer med i samma kvitto och kan alltså ha väntat kortare. Lämnar appen
    förgrunden innan dess skrivs kvittot då, och går med utkorgen nästa
    gång appen är öppen.
 6. Samma meddelande nämns aldrig två gånger medan appen är igång.

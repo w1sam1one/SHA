@@ -301,6 +301,41 @@ void main() {
     expect(bob.receiptTimer, isNull);
   });
 
+  test('"Radera alla chattar" before the receipt is written: no receipt '
+      'for what was removed', () async {
+    final (alice, bob) = await both();
+    await alice.sendText('hej');
+    await bob.fetchAll();
+    await bob.openChat();
+    expect(bob.receiptTimer, isNotNull);
+    await bob.transport.deleteAllChats();
+    expect(bob.transport.receiptTimers, isEmpty);
+    bob.transport.pause();
+    await pumpEventQueue();
+    expect(await bob.crypto.olm.outbox(), isEmpty);
+    expect(alice.relay.dropped, hasLength(1));
+  });
+
+  test("a message with an ID longer than the app's own gets no receipt, "
+      'so a contact cannot make the receipt larger', () async {
+    final (alice, bob) = await both();
+    // As another app could write it: a readable message that asks.
+    final long = 'a' * (Transport.receiptIdLength + 1);
+    await alice.crypto.olm.encrypt(
+      alice.peer.olm!.identityKey,
+      '{"v":3,"id":"$long","t":0,"m":"hej","q":1}',
+    );
+    await alice.transport.sendPending();
+    await bob.fetchAll();
+    expect(bob.messages.single.asksReceipt, isTrue);
+    await bob.openChat();
+    expect(bob.messages.single.shown, isTrue);
+    expect(bob.receiptTimer, isNull);
+    bob.transport.pause();
+    await pumpEventQueue();
+    expect(await bob.crypto.olm.outbox(), isEmpty);
+  });
+
   test('the app leaves the front before the wait is over: the receipt is '
       'written then, and goes when the app is next in front', () async {
     final (alice, bob) = await both();
