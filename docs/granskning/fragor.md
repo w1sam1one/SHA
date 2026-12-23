@@ -467,3 +467,31 @@ Nytt i 0029, inte ur AI-granskningen. Ingen har granskat det:
     vanliga hashar för en mellanhand vid NFC. Ska NFC vid mötet vara
     avstängt tills commitment finns, eller ska kontrollkoden vid NFC
     räknas på något annat sätt under tiden?
+
+## Från 0030, kontroll i bakgrunden (inte byggt, ägaren har inte beslutat)
+
+Appen frågar servern med ett eget intervall om det finns något nytt,
+också när den är stängd, och visar bara notisen "Nytt meddelande". Inget
+tas emot eller dekrypteras i bakgrunden
+([0030](../decisions/0030-hamtning-i-bakgrunden.md)).
+
+74. **Kontroller dygnet runt.** Är det godtagbart att servern, för den
+    som slår på läget, ser samma IP-adress fråga efter samma brevlådor
+    varje runda, också när appen är stängd, och därmed kan koppla ihop
+    dem och följa telefonen från dag till dag (krav 4 i 0004 §3)? Det
+    gäller också kontakterna, som inte har valt läget. Är det bättre
+    eller sämre än push i 0024, där servern fick listan direkt?
+75. **Brevlådor utanför valvet.** Brevlåde-ID för några dygn framåt,
+    egna markörer, serveradressen och inställningen för Tor sparas i
+    appens egen lagring, så att kontrollen fungerar med låst telefon.
+    Är det godtagbart, och hur många dygn är rimligt?
+76. **Jämna anrop.** Kontrollerna sprids slumpvis inom rundan. Behövs
+    mer, till exempel ett slumpat intervall eller falska brevlådor, för
+    att mönstret inte ska peka ut telefonen?
+77. **Svaret kastas, och dess storlek syns.** Kontrollen får hela
+    paketen i svaret och kastar dem. Den som ser nätet ser då på
+    storleken när något nytt kom. Bör relayn i stället få ett anrop som
+    bara svarar ja eller nej, med lika stort svar varje gång, eller ger
+    det servern något nytt?
+78. **VPN eller Tor.** Ska appen kräva, eller bara rekommendera, VPN
+    eller Tor via Orbot för den som slår på läget?
