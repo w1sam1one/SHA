@@ -517,4 +517,3 @@ läskvitton.
     läskvitton, och aldrig för paket som inte gick att läsa. Finns det
     ändå något en kontakt kan lära sig ur kvitton, eller ur att de
     uteblir, som den inte borde?
-
