@@ -63,6 +63,7 @@ jobs:
       android: ${{ steps.jobs.outputs.android }}
       spike: ${{ steps.jobs.outputs.spike }}
       relay: ${{ steps.jobs.outputs.relay }}
+      audit: ${{ steps.jobs.outputs.audit }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -104,8 +105,13 @@ jobs:
           if [ "$EVENT" = schedule ]; then
             # Nothing has changed: only "audit" runs.
             printf '%s=false\n' flutter android spike relay | tee -a "$GITHUB_OUTPUT"
+            echo "audit=true" | tee -a "$GITHUB_OUTPUT"
           else
             .github/scripts/changed-jobs.sh < "$RUNNER_TEMP/changed.txt" | tee -a "$GITHUB_OUTPUT"
+            # pubspec.lock says which version of the plugin is built.
+            if grep -qx 'spike=true' "$GITHUB_OUTPUT" || grep -qx 'pubspec.lock' "$RUNNER_TEMP/changed.txt"; then
+              echo "audit=true" | tee -a "$GITHUB_OUTPUT"
+            fi
           fi
 
       # License texts under assets/ are kept exactly as their authors wrote
@@ -866,11 +872,11 @@ jobs:
   # Known vulnerabilities in what Dependabot does not see: the Rust crates
   # that flutter_vodozemac builds, and the Go version the relay is built with
   # (kodgranskningen 2026-12-07, finding 5). Once a week, and when ci.yml, its
-  # scripts or a Rust file changes.
+  # scripts, pubspec.lock or a Rust file changes.
   audit:
     name: Known vulnerabilities (Rust and Go)
     needs: changes
-    if: ${{ !cancelled() && (github.event_name == 'schedule' || needs.changes.outputs.spike == 'true') }}
+    if: ${{ !cancelled() && needs.changes.outputs.audit == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:

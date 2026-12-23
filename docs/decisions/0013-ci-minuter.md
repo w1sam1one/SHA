@@ -60,7 +60,8 @@ och efter, står i en kommentar på PR #39.
     emulatorjobbets pub- och Gradle-cachar och sparar en egen Cargo-cache
     för arm64-bygget, också bara vid pushar till `main`.
   - Jobbet `audit` (2026-12-23, kodgranskningens fynd 5) körs varje måndag
-    och när `ci.yml`, `.github/scripts/` eller en Rust-fil ändras. Den
+    och när `ci.yml`, `.github/scripts/`, `pubspec.lock` eller en
+    Rust-fil ändras. Den
     schemalagda körningen kör inget annat av jobben ovan.
   - `LICENSE` räknas inte som ett dokument: Flutter lägger den i appens
     licenstexter (NOTICES), så Flutter-jobbet körs.
