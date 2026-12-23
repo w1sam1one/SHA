@@ -113,8 +113,8 @@ func TestProbeReportsOfferedGroups(t *testing.T) {
 	// Go's client sends its groups in an order of its own, whatever order
 	// CurvePreferences has, and Go 1.27.5 moved P-384 first. This setting
 	// keeps the order from before that, so that the test can compare with
-	// one fixed order in every Go version. It changes only the client that
-	// stands in for the app here. Older Go versions ignore it.
+	// one fixed order in every Go version. Older Go versions ignore it.
+	// /groups still lists exactly what the client's hello contained.
 	t.Setenv("GODEBUG", "tlsdemote256ecc=0")
 	for _, tc := range []struct {
 		name   string

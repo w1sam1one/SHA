@@ -349,7 +349,7 @@ Fallen i de två första:
 
 Mätt 2026-11-30 i Claudes molnmaskin: Intel Xeon Processor @ 2,30 GHz
 (familj 6, modell 173), 4 virtuella kärnor under KVM, 16 GB RAM, Linux
-6.18, Go 1.27.4 (samma som CI). Klienten och relayn på samma maskin, via
+6.18, Go 1.27.4 (samma som CI då). Klienten och relayn på samma maskin, via
 loopback.
 
 En annan session körde Flutter-tester på samma maskin under mätningen,
