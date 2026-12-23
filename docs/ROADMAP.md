@@ -195,6 +195,11 @@ PR:erna och att ägaren läser texterna i efterhand
   och `relay/DRIFT.md`, avsnitt 9. Kvar: ntfy på Pi:n, provet i
   `docs/testprotokoll.md` 5e på två telefoner, och samma sak på VPS:en vid
   G2. Sedan flyttas F35 till arkivet.
+- [ ] **F37 – Kontroll i bakgrunden med eget intervall**
+  ([0030](decisions/0030-hamtning-i-bakgrunden.md)), efter G27. Bara
+  underlag nu (ägarens beställning 2026-12-23). Inget byggs förrän
+  ägaren har svarat. Push (F35) tas bort i en egen PR (ägarens beslut
+  samma dag).
 
 ### Grindar (bara ägaren)
 
@@ -227,6 +232,10 @@ PR:erna och att ägaren läser texterna i efterhand
 - **G26 – Kontrollkoden över hela koden. Klar 2026-12-07:** ägaren valde
   (P2) i 0028, hela koden från båda telefonerna. Byggs i F33, före G6
   enligt ägarens beslut 2026-12-18 (0029).
+- **G27 – Hämtning i bakgrunden.** Ägaren svarar på frågorna i
+  [0030](decisions/0030-hamtning-i-bakgrunden.md): om appen får kolla
+  efter nytt i bakgrunden med ett eget intervall. Ändrar "Målet" i
+  `CLAUDE.md`, 0002 och 0004 §9. Kryptoexperten får frågorna 74–78 i `docs/granskning/fragor.md` (G6).
 
 ## Före första utdelning
 

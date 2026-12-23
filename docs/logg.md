@@ -5,6 +5,9 @@ Loggen över paket och körningar, flyttad hit ur
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-12-23 – Underlag 0030: kontroll i bakgrunden med eget intervall
+  (ägarens beställning samma dag), med grinden G27, paketet F37 och
+  frågorna 74–78 till kryptoexperten. Inget är byggt.
 - 2026-12-21 – F35: notiser när appen är stängd (0024), före G2 efter
   ägarens ord samma dag. Relayn tar emot anmälningar under `/v2/push/`
   med `-push-base` och skickar en tom signal till ntfy på maskinen, högst
