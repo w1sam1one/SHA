@@ -132,12 +132,17 @@ Texten fylls ut till fem fasta storlekar innan Olm krypterar den. Detaljer i
   eller enhetsöverföring.
 - `FLAG_SECURE` – inga skärmdumpar eller förhandsvisning i "senaste appar".
 - Release-bygget begär `CAMERA`, `INTERNET`, `USE_BIOMETRIC`,
-  `RECORD_AUDIO` och `NFC`, inget annat i appens eget manifest.
+  `RECORD_AUDIO`, `NFC` och, för kontrollen i bakgrunden (0030),
+  `POST_NOTIFICATIONS`, `RECEIVE_BOOT_COMPLETED` och
+  `ACCESS_NETWORK_STATE`, inget annat i appens eget manifest.
   - `CAMERA` behövs bara för att skanna QR-koder.
   - `INTERNET` behövs bara för servern som du själv ställer in under
     Inställningar (P6, 0002). Appen lämnar och hämtar krypterade paket där,
-    bara över `https` och bara medan appen är öppen. Inga notiser, inga
-    konton. Ingen annan av appens egen kod använder nätet (läst, inte
+    bara över `https` och bara medan appen är öppen. Inga konton. Med
+    valet "Också i bakgrunden" (Inställningar › Hämtning, av från början,
+    0030) frågar appen också servern med jämna mellanrum om något har
+    kommit medan den är stängd, och visar notisen "Nytt meddelande";
+    inget hämtas in eller dekrypteras då. Ingen annan av appens egen kod använder nätet (läst, inte
     testat). Vad Googles bibliotek CameraX och media3 gör är inte
     kontrollerat (`docs/data-safety.md`).
   - `USE_BIOMETRIC` behövs bara för app-låset (F4, 0011 (B)): telefonens eget

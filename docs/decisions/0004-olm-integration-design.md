@@ -749,7 +749,11 @@ inte att läsa.
   15 eller 60 minuter (`0002-transport-v1.md:27-28`). Ingen push. Sedan
   2026-11-30 (ägarens beslut, `CLAUDE.md` "Målet", F19) också 5, 10 och 30
   sekunder och ett eget värde på minst 5 sekunder; rundan blir längre när
-  kontakterna är för många för servergränsen (b).
+  kontakterna är för många för servergränsen (b). Sedan 2026-12-23
+  (ägarens beslut, [0030](0030-hamtning-i-bakgrunden.md), F37) finns också
+  en frivillig kontroll i bakgrunden, som bara frågar om något nytt finns
+  och aldrig tar emot eller dekrypterar. Krav 4 i §3 släpps mot servern
+  för den som slår på den.
 - Öppen fråga (a) i 0002: flera brevlådor som hämtas från samma IP och vid
   samma tid kan kopplas ihop (`0002-transport-v1.md:67-72`).
 

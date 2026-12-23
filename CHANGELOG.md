@@ -20,6 +20,11 @@ en kryptoexpert har granskat kryptot (G6) och koden har licensen AGPL-3.0
   Det behövs inget telefonnummer och inget konto.
 - Meddelandena krypteras på telefonen och går via en server vars adress du
   anger. Servern kan inte läsa dem.
+- Vill du ha en notis när appen är stängd kan du slå på "Också i
+  bakgrunden" under Inställningar › Hämtning. Appen frågar då servern om
+  något har kommit, var 15:e minut eller glesare, och visar notisen "Nytt
+  meddelande". Det är avstängt från början, och servern ser då mer om när
+  telefonen är igång.
 - Appen hämtar nya meddelanden bara när den är öppen: direkt, varje
   minut, var 5:e eller 15:e minut, varje timme, eller så ofta du själv
   väljer (minst varje minut). Har du för många kontakter
@@ -69,7 +74,8 @@ en kryptoexpert har granskat kryptot (G6) och koden har licensen AGPL-3.0
 
 ### Det här finns inte med
 
-- Notiser och hämtning i bakgrunden.
+- Hämtning i bakgrunden. Slår du på "Också i bakgrunden" frågar appen
+  bara om något har kommit; meddelandet hämtas när du öppnar appen.
 - Säkerhetskopia. Tappar du telefonen måste ni träffas och skanna
   varandras QR-koder igen.
 - Grupper, iOS och flera servrar.

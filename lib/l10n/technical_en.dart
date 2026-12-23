@@ -113,6 +113,16 @@ const technicalEn = TechnicalInfo(
             'that answers on the phone. You can also use Orbot\'s VPN mode '
             'instead of this choice; then you cannot use another VPN app '
             'at the same time.',
+        'With the choice "In the background too" (Settings › Fetching, '
+            'off from the start) the app asks the server every so often '
+            'whether something has come, also when it is closed, and '
+            'shows the notification "New message". Nothing is fetched or '
+            'decrypted then. So that the question can be asked while the '
+            'phone is locked, the mailbox ids for the next days and the '
+            'server\'s address are kept outside the app\'s encrypted '
+            'storage. The server sees the questions around the clock and '
+            'can work out which mailboxes belong together. This part has '
+            'not been reviewed by a cryptography expert.',
         'The app only fetches while it is open. With the choice '
             '"Instantly" a request waits at the server for as long as the '
             'app is open. With the other choices the app fetches once '

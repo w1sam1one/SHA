@@ -113,6 +113,15 @@ const technicalSv = TechnicalInfo(
             'på telefonen. Du kan också använda Orbots VPN-läge i stället '
             'för det här valet; då kan du inte samtidigt använda en annan '
             'VPN-app.',
+        'Med valet "Också i bakgrunden" (Inställningar › Hämtning, av '
+            'från början) frågar appen servern med jämna mellanrum om '
+            'något har kommit, också när den är stängd, och visar notisen '
+            '"Nytt meddelande". Inget hämtas in eller dekrypteras då. För '
+            'att frågan ska gå att ställa med låst telefon sparas '
+            'brevlådornas id för de närmaste dygnen och serverns adress '
+            'utanför appens krypterade lagring. Servern ser frågorna '
+            'dygnet runt och kan räkna ut vilka brevlådor som hör ihop. '
+            'Den här delen är inte granskad av en kryptoexpert.',
         'Appen hämtar bara när den är öppen. Med valet "Direkt" väntar '
             'en fråga hos servern så länge appen är öppen. Med de andra '
             'valen hämtar appen en gång inom några sekunder när du öppnar '

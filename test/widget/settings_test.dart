@@ -13,6 +13,7 @@ import 'package:sha/features/contacts/contacts_store.dart';
 import 'package:sha/features/app_info/app_signature.dart';
 import 'package:sha/features/app_info/app_version.dart';
 import 'package:sha/features/settings/about_page.dart';
+import 'package:sha/features/settings/background_settings_page.dart';
 import 'package:sha/features/settings/chats_settings_page.dart';
 import 'package:sha/features/settings/history_settings_page.dart';
 import 'package:sha/features/settings/privacy_settings_page.dart';
@@ -136,6 +137,7 @@ void main() {
       (sv.serverTitle, ServerSettingsPage),
       (sv.privacyTitle, PrivacySettingsPage),
       (sv.noticeTitle, NoticeSettingsPage),
+      (sv.backgroundTitle, BackgroundSettingsPage),
       (sv.historyTitle, HistorySettingsPage),
       (sv.chatsTitle, ChatsSettingsPage),
       (sv.aboutTitle, AboutPage),
@@ -148,7 +150,11 @@ void main() {
       await tester.pageBack();
       await tester.pumpAndSettle();
     }
+    // One entry more since F37: the list no longer fits, so each is
+    // scrolled to.
+    await tester.scrollUntilVisible(find.text(sv.serverTitle), -100);
     expect(find.text('Ingen server är inställd'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('30 dagar'), 100);
     expect(find.text('30 dagar'), findsOneWidget);
   });
 

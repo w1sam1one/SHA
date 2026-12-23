@@ -1274,8 +1274,21 @@ class Transport {
       try {
         await _crypto.olm.saveRelayCursor(key, cursor.stored);
       } catch (_) {}
+      _cursorSaved.add(null);
     }
   }
+
+  final _cursorSaved = StreamController<void>.broadcast();
+
+  /// Fires when a mailbox's marker has moved: packets were read from it.
+  /// The check in the background (F37, 0030) copies the markers then, so
+  /// that what the app has already received gives no notice. The copy goes
+  /// one way only: nothing comes back from the background to here.
+  Stream<void> get cursorSaved => _cursorSaved.stream;
+
+  /// The saved markers per mailbox (hex), for that copy.
+  Future<Map<String, RelayCursor>> savedCursors() async =>
+      Map.of(await _cursors());
 
   /// The saved markers per mailbox (hex), read once. If they cannot be
   /// read, everything is fetched as before F25a and reading is tried again

@@ -43,6 +43,11 @@ nu enligt 0004 och [`docs/ROADMAP.md`](../ROADMAP.md).*
   **Ändrat igen av ägaren 2026-11-30** (0016, fråga 2 och G17): "Direkt
   (medan appen är öppen)" ersätter 5, 10 och 30 sekunder, och ett eget
   värde är minst 1 minut. Byggt i F25c.
+  **Tillägg av ägaren 2026-12-23** ([0030](0030-hamtning-i-bakgrunden.md)):
+  den som själv slår på det får också en kontroll i bakgrunden med ett
+  eget intervall på minst 15 minuter. Appen frågar då servern om det
+  finns något nytt och visar bara notisen "Nytt meddelande", utan att ta
+  emot eller dekryptera något. Byggt i F37.
 - VPN är en rekommendation till användaren, inte en funktion i appen.
 - Tor eller liknande är uppskjutet. Ändrat 2026-11-30 (0019, ägarens
   beslut): Tor via Orbot byggs som ett val i appen (F28); en .onion-server

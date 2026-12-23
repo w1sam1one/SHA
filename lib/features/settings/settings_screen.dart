@@ -7,6 +7,7 @@ import '../transport/transport.dart';
 import 'about_page.dart';
 import 'about_you_page.dart';
 import 'appearance_settings_page.dart';
+import 'background_settings_page.dart';
 import 'chats_settings_page.dart';
 import 'history_settings_page.dart';
 import 'notice_settings_page.dart';
@@ -71,6 +72,12 @@ class SettingsScreen extends ConsumerWidget {
             title: t.noticeTitle,
             subtitle: t.settingsNoticeHint,
             page: const NoticeSettingsPage(),
+          ),
+          _Entry(
+            icon: Icons.sync_rounded,
+            title: t.backgroundTitle,
+            subtitle: t.backgroundHint,
+            page: const BackgroundSettingsPage(),
           ),
           _Entry(
             icon: Icons.history_rounded,
