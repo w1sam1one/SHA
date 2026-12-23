@@ -79,9 +79,21 @@ final class FakeRelay implements RelayClient {
   /// Markers like the relay's (F25a), counted per mailbox here: the number
   /// of packets handed out so far. Another instance gives everything.
   @override
-  Future<RelayFetch> fetchAfter(Uint8List mailboxId, RelayCursor? after) async {
+  Future<RelayFetch> fetchAfter(
+    Uint8List mailboxId,
+    RelayCursor? after, {
+    Future<void>? abort,
+  }) async {
     asked.add(after);
-    final all = await fetch(mailboxId);
+    final all = await Future.any([
+      fetch(mailboxId),
+      if (abort != null)
+        abort.then((_) async {
+          await slowAbort?.future;
+          aborted++;
+          throw const RelayUnavailable();
+        }),
+    ]);
     final from = after == null || after.instance != instance
         ? 0
         : int.parse(after.cursor, radix: 16).clamp(0, all.length);
@@ -107,7 +119,11 @@ final class FakeRelay implements RelayClient {
   /// completed or the call is given up.
   Completer<void>? hold;
 
-  /// Calls of [fetchMany] that were given up.
+  /// While set, a [fetchAfter] that is given up does not end until it is
+  /// completed, as one that is still connecting.
+  Completer<void>? slowAbort;
+
+  /// Calls that were given up.
   int aborted = 0;
 
   @override

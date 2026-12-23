@@ -20,6 +20,8 @@ type config struct {
 	maxWaiting     int           // held requests in all (0016, F25b)
 	maxWaitingPer  int           // held requests per client
 	waitUnit       time.Duration // one second; shorter in tests
+	writeStall     time.Duration // for each packet of an answer (slowWriter)
+	maxWriteTime   time.Duration // for a whole answer
 	trustedProxies []netip.Prefix
 	now            func() time.Time
 	logger         *log.Logger
@@ -37,6 +39,8 @@ func defaultConfig(logger *log.Logger) config {
 		maxWaiting:    defaultMaxWaiting,
 		maxWaitingPer: defaultMaxWaitingPerClient,
 		waitUnit:      time.Second,
+		writeStall:    writeStall,
+		maxWriteTime:  maxWriteTime,
 		now:           time.Now,
 		logger:        logger,
 	}
@@ -179,14 +183,15 @@ func (r *relay) handleGet(w http.ResponseWriter, req *http.Request) {
 	h.Set(cursorHeader, hexUint64(cursor))
 	h.Set(instanceHeader, hex.EncodeToString(r.instance[:]))
 	w.WriteHeader(http.StatusOK)
+	out := newSlowWriter(w, r.cfg.writeStall, r.cfg.maxWriteTime)
 	var prefix [4]byte
 	for _, p := range packets {
 		binary.BigEndian.PutUint32(prefix[:], uint32(len(p)))
-		if _, err := w.Write(prefix[:]); err != nil {
+		if _, err := out.Write(prefix[:]); err != nil {
 			r.stats.writeErrors.Add(1)
 			return
 		}
-		if _, err := w.Write(p); err != nil {
+		if _, err := out.Write(p); err != nil {
 			r.stats.writeErrors.Add(1)
 			return
 		}

@@ -87,9 +87,13 @@ final class Counting implements RelayClient {
   }
 
   @override
-  Future<RelayFetch> fetchAfter(Uint8List mailboxId, RelayCursor? after) {
+  Future<RelayFetch> fetchAfter(
+    Uint8List mailboxId,
+    RelayCursor? after, {
+    Future<void>? abort,
+  }) {
     calls++;
-    return _inner.fetchAfter(mailboxId, after);
+    return _inner.fetchAfter(mailboxId, after, abort: abort);
   }
 
   @override

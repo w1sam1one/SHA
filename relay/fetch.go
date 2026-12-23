@@ -272,8 +272,9 @@ func (r *relay) writeFetch(w http.ResponseWriter, waited byte, results []fetchRe
 	h.Set("Content-Length", strconv.Itoa(size))
 	w.WriteHeader(http.StatusOK)
 
+	out := newSlowWriter(w, r.cfg.writeStall, r.cfg.maxWriteTime)
 	write := func(b []byte) bool {
-		if _, err := w.Write(b); err != nil {
+		if _, err := out.Write(b); err != nil {
 			r.stats.writeErrors.Add(1)
 			return false
 		}

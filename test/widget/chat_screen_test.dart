@@ -47,6 +47,10 @@ final class _FixedSettings extends TransportSettingsStore {
     saved.add(settings);
     state = AsyncData(settings);
   }
+
+  @override
+  Future<void> change(TransportSettings Function(TransportSettings) to) async =>
+      save(to(await future));
 }
 
 /// The phone's chooser: gives [next] when [done] completes, or at once.
@@ -76,6 +80,37 @@ final class _Messaging extends MessagingService {
   final List<Uint8List> sent = [];
   final List<Uint8List> voices = [];
   bool refuse = false;
+
+  /// The texts sent. While [gate] is set a text waits for it, and then
+  /// fails if [refuse] is set.
+  final List<String> texts = [];
+  Completer<void>? gate;
+
+  @override
+  Future<(OlmOutgoing, ChatMessage)> send({
+    required Contact contact,
+    required String text,
+    String? id,
+  }) async {
+    await gate?.future;
+    if (refuse) throw const CryptoException('nej');
+    texts.add(text);
+    return (
+      OlmOutgoing(
+        id: 'o${texts.length}',
+        peer: Uint8List(32),
+        text: text,
+        packet: Uint8List(0),
+      ),
+      ChatMessage(
+        id: id!,
+        outgoing: true,
+        sentAt: DateTime(2026, 12, 1, 12),
+        text: text,
+        pending: true,
+      ),
+    );
+  }
 
   @override
   Future<(List<OlmOutgoing>, ChatMessage)> sendVoice({
@@ -258,6 +293,61 @@ void main() {
     expect(find.byType(TextField), findsNothing);
     expect(find.byTooltip('Skicka'), findsNothing);
     expect(find.byTooltip('Skicka bild'), findsNothing);
+  });
+
+  // Kodgranskningen 2026-12-07, finding 7.
+  testWidgets('the field is emptied at once: what is written while a message '
+      'is saved stays, and is not sent with it', (tester) async {
+    final messaging = _Messaging()..gate = Completer();
+    await _pumpChat(tester, messaging: messaging);
+    String field() =>
+        tester.widget<TextField>(find.byType(TextField)).controller!.text;
+    await tester.enterText(find.byType(TextField), 'ett');
+    await tester.tap(find.byTooltip('Skicka'));
+    await tester.pump();
+    expect(field(), isEmpty);
+    await tester.enterText(find.byType(TextField), 'två');
+    messaging.gate!.complete();
+    await tester.pumpAndSettle();
+    expect(messaging.texts, ['ett']);
+    expect(field(), 'två');
+  });
+
+  testWidgets('a text that could not be saved comes back in the field, before '
+      'what was written meanwhile', (tester) async {
+    final messaging = _Messaging()
+      ..gate = Completer()
+      ..refuse = true;
+    await _pumpChat(tester, messaging: messaging);
+    String field() =>
+        tester.widget<TextField>(find.byType(TextField)).controller!.text;
+    await tester.enterText(find.byType(TextField), 'ett');
+    await tester.tap(find.byTooltip('Skicka'));
+    await tester.pump();
+    await tester.enterText(find.byType(TextField), 'två');
+    messaging.gate!.complete();
+    await tester.pumpAndSettle();
+    expect(field(), 'ett\ntvå');
+    expect(find.byType(SnackBar), findsOneWidget);
+  });
+
+  testWidgets('the field stops where a text is too long to send, also with '
+      'emojis', (tester) async {
+    await _pumpChat(tester);
+    String field() =>
+        tester.widget<TextField>(find.byType(TextField)).controller!.text;
+    const family = '👨‍👩‍👧'; // one character to the eye, 8 units
+    expect(family.length, 8);
+    await tester.enterText(find.byType(TextField), 'x${family * 1000}');
+    // Never half an emoji.
+    expect(field(), 'x${family * 499}');
+    expect(field().length, lessThanOrEqualTo(MessagingService.maxTextLength));
+    // Full: one more changes nothing, and it can be made shorter.
+    await tester.enterText(find.byType(TextField), 'y' * 4000);
+    await tester.enterText(find.byType(TextField), 'y' * 4001);
+    expect(field(), 'y' * 4000);
+    await tester.enterText(find.byType(TextField), 'y' * 10);
+    expect(field(), 'y' * 10);
   });
 
   testWidgets('"Skicka bild" (0017): the chosen picture is shown with what '

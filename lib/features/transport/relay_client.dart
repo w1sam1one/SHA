@@ -69,8 +69,13 @@ abstract interface class RelayClient {
   /// `GET /v1/mailbox/{id}` from the marker [after] (0016, F25a): only
   /// packets that came after it, or all of them if [after] is null or from
   /// an earlier start of the relay. The answer has the marker to fetch from
-  /// next time, or null from a relay without markers.
-  Future<RelayFetch> fetchAfter(Uint8List mailboxId, RelayCursor? after);
+  /// next time, or null from a relay without markers. When [abort]
+  /// completes, the call is given up as in [fetchMany].
+  Future<RelayFetch> fetchAfter(
+    Uint8List mailboxId,
+    RelayCursor? after, {
+    Future<void>? abort,
+  });
 
   /// `POST /v2/fetch` (0016 (B4), F25b): the new packets of several
   /// mailboxes in one call. If nothing is new, the relay holds the answer
@@ -187,6 +192,7 @@ final class HttpRelayClient implements RelayClient {
     this.server, {
     Duration? timeout,
     this.tor,
+    this.maxTransfer = longestTransfer,
     HttpClient Function()? newClient,
   }) : timeout = timeout ?? (tor == null ? directTimeout : torTimeout),
        _newClient = newClient ?? HttpClient.new {
@@ -204,7 +210,19 @@ final class HttpRelayClient implements RelayClient {
   static const Duration torTimeout = Duration(seconds: 60);
 
   final Uri server;
+
+  /// How long the server may be silent: until it starts to answer, and then
+  /// between two parts of the answer. Not for the whole answer, which may
+  /// be 8 MiB: on a slow line it was cut off, and the same packets were
+  /// asked for again and again until they expired (kodgranskningen
+  /// 2026-12-07, finding 3).
   final Duration timeout;
+
+  /// The longest time for a whole answer, however well it comes: the same
+  /// as the relay's (relay/limits.go, `maxWriteTime`).
+  final Duration maxTransfer;
+  static const Duration longestTransfer = Duration(minutes: 10);
+
   final TorProxy? tor;
   final HttpClient Function() _newClient;
 
@@ -245,7 +263,7 @@ final class HttpRelayClient implements RelayClient {
   @override
   Future<void> drop(Uint8List mailboxId, Uint8List packet) =>
       _request('POST', mailboxId, packet, (response) async {
-        await response.drain<void>();
+        await response.drain<void>().timeout(timeout);
         if (response.statusCode != HttpStatus.noContent) {
           throw const RelayUnavailable();
         }
@@ -256,29 +274,33 @@ final class HttpRelayClient implements RelayClient {
       (await fetchAfter(mailboxId, null)).packets;
 
   @override
-  Future<RelayFetch> fetchAfter(Uint8List mailboxId, RelayCursor? after) =>
-      _request(
-        'GET',
-        mailboxId,
-        null,
-        (response) async {
-          if (response.statusCode != HttpStatus.ok) {
-            await response.drain<void>();
-            throw const RelayUnavailable();
-          }
-          final packets = _frames(await _readAll(response));
-          return RelayFetch(
-            packets,
-            RelayCursor.tryParse(
-              response.headers.value(instanceHeader),
-              response.headers.value(cursorHeader),
-            ),
-          );
-        },
-        query: after == null
-            ? null
-            : {'after': after.cursor, 'instance': after.instance},
+  Future<RelayFetch> fetchAfter(
+    Uint8List mailboxId,
+    RelayCursor? after, {
+    Future<void>? abort,
+  }) => _request(
+    'GET',
+    mailboxId,
+    null,
+    (response) async {
+      if (response.statusCode != HttpStatus.ok) {
+        await response.drain<void>().timeout(timeout);
+        throw const RelayUnavailable();
+      }
+      final packets = _frames(await _readAll(response));
+      return RelayFetch(
+        packets,
+        RelayCursor.tryParse(
+          response.headers.value(instanceHeader),
+          response.headers.value(cursorHeader),
+        ),
       );
+    },
+    query: after == null
+        ? null
+        : {'after': after.cursor, 'instance': after.instance},
+    abort: abort,
+  );
 
   @override
   Future<RelayFetchMany> fetchMany(
@@ -326,7 +348,7 @@ final class HttpRelayClient implements RelayClient {
       body.takeBytes(),
       (response) async {
         if (response.statusCode != HttpStatus.ok) {
-          await response.drain<void>();
+          await response.drain<void>().timeout(timeout);
           throw const RelayUnavailable();
         }
         return _many(await _readAll(response, maxFetchManyBytes), {
@@ -392,6 +414,7 @@ final class HttpRelayClient implements RelayClient {
     Uint8List? body,
     Future<T> Function(HttpClientResponse) read, {
     Map<String, String>? query,
+    Future<void>? abort,
   }) async {
     if (mailboxId.length != PacketV3.mailboxIdLength) {
       throw ArgumentError.value(mailboxId.length, 'mailboxId');
@@ -403,6 +426,7 @@ final class HttpRelayClient implements RelayClient {
       read,
       query: query,
       timeout: timeout,
+      abort: abort,
     );
   }
 
@@ -477,7 +501,7 @@ final class HttpRelayClient implements RelayClient {
       if (tor != null && server.scheme != 'https') {
         throw const RelayUnavailable();
       }
-      return await () async {
+      final response = await () async {
         final request = await client.openUrl(
           method,
           server.replace(path: path, queryParameters: query),
@@ -506,8 +530,9 @@ final class HttpRelayClient implements RelayClient {
           await response.drain<void>();
           throw const RelayFull();
         }
-        return read(response);
+        return response;
       }().timeout(timeout);
+      return await read(response).timeout(maxTransfer);
     } on RelayException {
       rethrow;
     } catch (_) {
@@ -527,7 +552,7 @@ final class HttpRelayClient implements RelayClient {
     return wait > maxRetryAfter ? maxRetryAfter : wait;
   }
 
-  static Future<Uint8List> _readAll(
+  Future<Uint8List> _readAll(
     HttpClientResponse response, [
     int most = maxResponseBytes,
   ]) async {
@@ -535,7 +560,7 @@ final class HttpRelayClient implements RelayClient {
       throw const RelayUnavailable();
     }
     final out = BytesBuilder(copy: false);
-    await for (final chunk in response) {
+    await for (final chunk in response.timeout(timeout)) {
       out.add(chunk);
       if (out.length > most) throw const RelayUnavailable();
     }

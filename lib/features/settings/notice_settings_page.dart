@@ -21,7 +21,7 @@ class NoticeSettingsPage extends StatelessWidget {
           contentPadding: EdgeInsets.zero,
           title: Text(t.noticeShow),
           value: current.notice,
-          onChanged: busy ? null : (on) => save(current.copyWith(notice: on)),
+          onChanged: busy ? null : (on) => save((s) => s.copyWith(notice: on)),
         ),
         // The two below are about the notice: nothing to choose without it.
         SwitchListTile(
@@ -31,7 +31,7 @@ class NoticeSettingsPage extends StatelessWidget {
           value: current.noticeNames,
           onChanged: busy || !current.notice
               ? null
-              : (on) => save(current.copyWith(noticeNames: on)),
+              : (on) => save((s) => s.copyWith(noticeNames: on)),
         ),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
@@ -40,7 +40,7 @@ class NoticeSettingsPage extends StatelessWidget {
           value: current.noticeVibrate,
           onChanged: busy || !current.notice
               ? null
-              : (on) => save(current.copyWith(noticeVibrate: on)),
+              : (on) => save((s) => s.copyWith(noticeVibrate: on)),
         ),
       ],
     );

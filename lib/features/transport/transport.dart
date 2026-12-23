@@ -255,6 +255,20 @@ class Transport {
         final cur = now.value;
         if (was != null &&
             cur != null &&
+            (was.tor != cur.tor ||
+                was.torPort != cur.torPort ||
+                was.server != cur.server)) {
+          // A fetch on its way the old way may take minutes on a slow line:
+          // given up, and asked for the new way (review of #174).
+          for (final abort in _fetching.values) {
+            if (!abort.isCompleted) abort.complete();
+          }
+          // Not in the way of the new ones: one that is still connecting
+          // may take a while to end.
+          _fetching.clear();
+        }
+        if (was != null &&
+            cur != null &&
             (was.tor != cur.tor || was.torPort != cur.torPort) &&
             _ref.read(serverStatusProvider) == ServerStatus.noTor) {
           _status(ServerStatus.ok);
@@ -548,6 +562,7 @@ class Transport {
     _ref.read(messageStoreProvider.notifier).removeChat(contact.id);
     _ref.read(contactProfilesProvider.notifier).forget(contact.id);
     _ref.read(chatFilesProvider).forgetContact(contact.id);
+    _messaging.forgetContact(contact.id);
     _ref.invalidate(chatImageDraftProvider(contact.id));
     // Nothing of theirs is recorded for, or played, any more (0018).
     _ref.invalidate(voiceDraftProvider(contact.id));
@@ -922,8 +937,7 @@ class Transport {
   }
 
   Future<void> _sendOutbox() async {
-    final client = _client();
-    if (client == null || _isBusy()) return;
+    if (!_hasServer() || _isBusy()) return;
     await _ref.read(contactsProvider.notifier).ready;
     final contacts = _ref.read(contactsProvider);
     final store = _ref.read(messageStoreProvider.notifier);
@@ -968,6 +982,11 @@ class Transport {
         return;
       }
       if (removed(contact.id)) continue;
+      // Made anew for each packet, from the settings as they are now: with
+      // Tor turned on, or another server chosen, while this loop sends, the
+      // rest goes the new way (kodgranskningen 2026-12-07, finding 6).
+      final client = _client();
+      if (client == null) return;
       final error = await _call(
         () => client.drop(packet.sublist(1, 17), packet),
       );
@@ -1039,21 +1058,40 @@ class Transport {
   /// Fetches one mailbox of [contact] and reads every packet in it. Not
   /// for a blocked or a removed contact (F17).
   Future<void> fetch(Contact contact, Uint8List mailbox) async {
-    final client = _client(own: true);
     final olm = contact.olm;
-    if (client == null || olm == null || _isBusy()) return;
+    if (!_hasServer() || olm == null || _isBusy()) return;
     final removed = _ref.read(contactsProvider.notifier).isRemoved;
     if (removed(contact.id)) return;
     if ((await _blocked()).contains(contact.id)) return;
     final key = _hexOf(mailbox);
     final after = (await _cursors())[key];
+    // After the last wait, so that a change of the settings (Tor turned on)
+    // meanwhile holds for this request too, as in [_sendOutbox].
+    final client = _client(own: true);
+    if (client == null) return;
+    // A large answer on a slow line can take longer than the interval. It
+    // is not asked for once more meanwhile: the two would share the line,
+    // and neither might end.
+    final settings = _ref.read(transportSettingsProvider).value;
+    final way = (settings?.server, settings?.tor, key);
+    if (_fetching.containsKey(way)) return;
+    final abort = _fetching[way] = Completer<void>();
     final started = _now();
     late RelayFetch got;
-    if (await _call(
-          () async => got = await client.fetchAfter(mailbox, after),
-        ) !=
-        null) {
-      return;
+    try {
+      if (await _call(
+            () async => got = await client.fetchAfter(
+              mailbox,
+              after,
+              abort: abort.future,
+            ),
+            givenUp: () => abort.isCompleted,
+          ) !=
+          null) {
+        return;
+      }
+    } finally {
+      if (identical(_fetching[way], abort)) _fetching.remove(way);
     }
     // Blocked while the fetch was on its way: nothing is read. Fetching
     // removes nothing from the server, so the packets wait there as for
@@ -1062,6 +1100,10 @@ class Transport {
     await _readBox(contact, olm.identityKey, key, got.packets, got.cursor);
     await _boxFetched(contact, key, started);
   }
+
+  /// The mailboxes (hex) that [fetch] is asking for now, and which way.
+  /// Each is given up when the server, Tor or its port changes.
+  final Map<(Uri?, bool?, String), Completer<void>> _fetching = {};
 
   /// When each mailbox (hex) was last fetched and read to the end.
   final Map<String, DateTime> _fetchedAt = {};
@@ -1634,6 +1676,13 @@ class Transport {
 
   /// [sendPending] in the background, for the chat.
   void sendSoon() => _quietly(sendPending());
+
+  /// Whether a server is set. The status says so if not.
+  bool _hasServer() {
+    if (_ref.read(transportSettingsProvider).value?.server != null) return true;
+    _status(ServerStatus.notConfigured);
+    return false;
+  }
 
   /// [shared]: the one call of the fast mode. [own]: one mailbox fetched by
   /// itself. Neither: a packet that is sent.
