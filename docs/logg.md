@@ -5,6 +5,12 @@ Loggen över paket och körningar, flyttad hit ur
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-12-23 – F33, efter provet på telefonerna: bekräftelsepaketets
+  slumpade tid räknas vidare när appen pausas, i stället för att slumpas
+  om varje gång skärmen släcks (0029, "inom en timme medan appen är
+  öppen"). I debug-bygget är tiden högst en halv minut. Ett meddelande
+  till en ny kontakt som väntar på att mötet bekräftas visas som "Väntar
+  på mötet · tid", inte som skickat. `OGRANSKAT (0029)`.
 - 2026-12-23 – F35 borttaget: ägaren skrev "Vi tar bort ntfy iden nu."
   All push från PR #169 är borttagen ur relayn, appen, manifestet och
   dokumenten (0024, "Ändring 2026-12-23"). Appen hämtar som före F35,
