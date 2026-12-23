@@ -474,18 +474,20 @@ tas emot eller dekrypteras i bakgrunden
 74. **Kontroller dygnet runt.** Är det godtagbart att servern, för den
     som slår på läget, ser samma IP-adress fråga efter samma brevlådor
     varje runda, också när appen är stängd, och därmed kan koppla ihop
-    dem (krav 4 i 0004 §3)? Är det bättre eller sämre än push i 0024,
-    där servern får listan direkt?
-75. **Brevlådor utanför valvet.** Brevlåde-ID för några dygn framåt och
-    markörerna sparas i appens egen lagring, så att kontrollen fungerar
-    med låst telefon. Är det godtagbart, och hur många dygn är rimligt?
+    dem och följa telefonen från dag till dag (krav 4 i 0004 §3)? Det
+    gäller också kontakterna, som inte har valt läget. Är det bättre
+    eller sämre än push i 0024, där servern fick listan direkt?
+75. **Brevlådor utanför valvet.** Brevlåde-ID för några dygn framåt,
+    egna markörer, serveradressen och inställningen för Tor sparas i
+    appens egen lagring, så att kontrollen fungerar med låst telefon.
+    Är det godtagbart, och hur många dygn är rimligt?
 76. **Jämna anrop.** Kontrollerna sprids slumpvis inom rundan. Behövs
     mer, till exempel ett slumpat intervall eller falska brevlådor, för
     att mönstret inte ska peka ut telefonen?
-77. **VPN eller Tor.** Ska appen kräva, eller bara rekommendera, VPN
+77. **Svaret kastas, och dess storlek syns.** Kontrollen får hela
+    paketen i svaret och kastar dem. Den som ser nätet ser då på
+    storleken när något nytt kom. Bör relayn i stället få ett anrop som
+    bara svarar ja eller nej, med lika stort svar varje gång, eller ger
+    det servern något nytt?
+78. **VPN eller Tor.** Ska appen kräva, eller bara rekommendera, VPN
     eller Tor via Orbot för den som slår på läget?
-78. **Svaret kastas.** Kontrollen får hela paketen i svaret och kastar
-    dem. Bör relayn i stället få ett anrop som bara svarar ja eller nej,
-    eller ger det servern något nytt?
-79. **Push eller kontroll.** Om bara ett av sätten ska finnas, vilket
-    läcker minst mot en server som inte går att lita på?

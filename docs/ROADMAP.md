@@ -197,8 +197,9 @@ PR:erna och att ägaren läser texterna i efterhand
   G2. Sedan flyttas F35 till arkivet.
 - [ ] **F37 – Kontroll i bakgrunden med eget intervall**
   ([0030](decisions/0030-hamtning-i-bakgrunden.md)), efter G27. Bara
-  underlag nu (ägarens beställning 2026-12-23). Inget byggs och inget av
-  F35 tas bort förrän ägaren har svarat.
+  underlag nu (ägarens beställning 2026-12-23). Inget byggs förrän
+  ägaren har svarat. Push (F35) tas bort i en egen PR (ägarens beslut
+  samma dag).
 
 ### Grindar (bara ägaren)
 
@@ -233,9 +234,8 @@ PR:erna och att ägaren läser texterna i efterhand
   enligt ägarens beslut 2026-12-18 (0029).
 - **G27 – Hämtning i bakgrunden.** Ägaren svarar på frågorna i
   [0030](decisions/0030-hamtning-i-bakgrunden.md): om appen får kolla
-  efter nytt i bakgrunden med ett eget intervall, och om push (F35) ska
-  vara kvar. Ändrar "Målet" i `CLAUDE.md`, 0002 och 0004 §9.
-  Kryptoexperten får frågorna 74–79 i `docs/granskning/fragor.md` (G6).
+  efter nytt i bakgrunden med ett eget intervall. Ändrar "Målet" i
+  `CLAUDE.md`, 0002 och 0004 §9. Kryptoexperten får frågorna 74–78 i `docs/granskning/fragor.md` (G6).
 
 ## Före första utdelning
 
