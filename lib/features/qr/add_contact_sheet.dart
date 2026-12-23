@@ -104,13 +104,13 @@ class _AddContactSheetState extends State<_AddContactSheet> {
                 height: 52,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: const Color(0xFF234441),
+                  color: avatarColors[2].$1,
                   borderRadius: BorderRadius.circular(16),
                 ),
                 child: Identicon(
                   hash: widget.peer.hash,
                   size: 30,
-                  color: const Color(0xFFC9EDE6),
+                  color: avatarColors[2].$2,
                 ),
               ),
               const SizedBox(width: 14),

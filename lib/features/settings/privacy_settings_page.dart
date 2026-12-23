@@ -23,7 +23,7 @@ class PrivacySettingsPage extends StatelessWidget {
           value: current.incognitoKeyboard,
           onChanged: busy
               ? null
-              : (on) => save(current.copyWith(incognitoKeyboard: on)),
+              : (on) => save((s) => s.copyWith(incognitoKeyboard: on)),
         ),
         SettingsHeading(t.lockHeading),
         SettingsText(t.lockText),
@@ -31,7 +31,7 @@ class PrivacySettingsPage extends StatelessWidget {
           values: LockAfter.values,
           label: t.lockAfter,
           chosen: current.lockAfter,
-          onChosen: busy ? null : (l) => save(current.copyWith(lockAfter: l)),
+          onChosen: busy ? null : (l) => save((s) => s.copyWith(lockAfter: l)),
         ),
       ],
     );

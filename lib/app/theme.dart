@@ -325,3 +325,15 @@ ThemeData buildShaTheme([ShaColors c = ShaColors.dark]) {
     snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.floating),
   );
 }
+
+/// The colours of a contact's initials, background and text: the same in
+/// every theme, so that a contact keeps its colour.
+const avatarColors = [
+  (Color(0xFF2B3F55), Color(0xFFD6E4F2)),
+  (Color(0xFF3A3352), Color(0xFFE2DBF7)),
+  (Color(0xFF234441), Color(0xFFC9EDE6)),
+  (Color(0xFF4A2F3A), Color(0xFFF3D9E2)),
+  (Color(0xFF33402A), Color(0xFFDCE9CF)),
+  (Color(0xFF4A3A2A), Color(0xFFF0DFCB)),
+  (Color(0xFF2E3A40), Color(0xFFD5E0E6)),
+];

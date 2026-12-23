@@ -30,6 +30,16 @@ func parseTrustedProxies(list string) ([]netip.Prefix, error) {
 			continue
 		}
 		if p, err := netip.ParsePrefix(item); err == nil {
+			// Client addresses are unmapped before they are compared, so an
+			// IPv4 prefix written as IPv6 (::ffff:10.0.0.0/104) would never
+			// match: it is made a plain IPv4 prefix. One shorter than the
+			// 96 bits of the mapping is not an IPv4 prefix at all.
+			if p.Addr().Is4In6() {
+				if p.Bits() < 96 {
+					return nil, errors.New("invalid -trusted-proxies entry")
+				}
+				p = netip.PrefixFrom(p.Addr().Unmap(), p.Bits()-96)
+			}
 			out = append(out, p.Masked())
 			continue
 		}

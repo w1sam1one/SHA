@@ -11,14 +11,10 @@ import 'package:sha/features/profile/profile_image.dart';
 import '../support/test_jpeg.dart';
 
 void main() {
-  test('a plain JPEG of 256 x 256 passes, also progressive with several '
-      'scans, and with restart marks', () {
+  test('a plain JPEG of 256 x 256 passes, also with several scans and with '
+      'restart marks', () {
     final plain = testJpeg();
     expect(ProfileImage.check(plain), same(plain));
-    expect(
-      ProfileImage.check(testJpeg(frame: jpegFrame(marker: 0xC2))),
-      isNotNull,
-    );
     expect(
       ProfileImage.check(testJpeg(extra: jpegSegment(0xDD, [0, 8]))),
       isNotNull,
@@ -32,6 +28,18 @@ void main() {
       9,
     ];
     expect(ProfileImage.check(testJpeg(afterScan: more)), isNotNull);
+  });
+
+  test('every kind of frame but the ordinary one (baseline, 0xC0) is refused '
+      '(kodgranskningen 2026-12-07, finding 9)', () {
+    for (var marker = 0xC0; marker <= 0xCF; marker++) {
+      if (marker == 0xC4) continue; // Huffman tables, no frame
+      expect(
+        ProfileImage.check(testJpeg(frame: jpegFrame(marker: marker))),
+        marker == 0xC0 ? isNotNull : isNull,
+        reason: marker.toRadixString(16),
+      );
+    }
   });
 
   test('Exif, XMP, IPTC, a colour profile, any other application block and '

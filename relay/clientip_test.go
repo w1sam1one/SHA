@@ -59,6 +59,20 @@ func TestParseTrustedProxies(t *testing.T) {
 	if err != nil || len(got) != 2 {
 		t.Fatalf("got %v, %v", got, err)
 	}
+	// An IPv4 proxy written as IPv6 matches the proxy's IPv4 address.
+	for _, list := range []string{"::ffff:10.0.0.1", "::ffff:10.0.0.1/128", "::ffff:10.0.0.0/104"} {
+		got, err := parseTrustedProxies(list)
+		if err != nil {
+			t.Fatalf("%s: %v", list, err)
+		}
+		r := ipResolver{trusted: got}
+		if !r.isTrusted(netip.MustParseAddr("10.0.0.1")) || r.isTrusted(netip.MustParseAddr("11.0.0.1")) {
+			t.Errorf("%s: got %v", list, got)
+		}
+	}
+	if _, err := parseTrustedProxies("::ffff:10.0.0.0/95"); err == nil {
+		t.Error("want an error for an IPv4-mapped prefix shorter than /96")
+	}
 	if _, err := parseTrustedProxies("not-an-ip"); err == nil {
 		t.Fatal("want an error for an invalid entry")
 	} else if err.Error() != "invalid -trusted-proxies entry" {

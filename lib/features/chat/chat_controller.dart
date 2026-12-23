@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/ids.dart';
 import '../../core/providers.dart';
 import '../../crypto/crypto.dart';
 import '../contacts/contacts_store.dart';
@@ -64,6 +65,10 @@ class ChatController extends Notifier<ChatView> {
   /// (helhetsgranskningen 2026-11, b-B1). The store and the transport live
   /// as long as the app, so the message still reaches the chat and the
   /// server.
+  ///
+  /// Throws only if nothing was saved, as far as can be known: then the
+  /// text may be sent again without the contact getting it twice
+  /// (kodgranskningen 2026-12-07, finding 7).
   Future<void> send(String text) async {
     final trimmed = text.trim();
     if (trimmed.isEmpty) return;
@@ -71,20 +76,31 @@ class ChatController extends Notifier<ChatView> {
     final store = ref.read(messageStoreProvider.notifier);
     final transport = ref.read(transportProvider);
     final contact = _contact;
+    final id = newId();
     try {
       final (_, message) = await messaging.send(
         contact: contact,
         text: trimmed,
+        id: id,
       );
       store.add(contactId, message);
+    } on MessageTooLongException {
+      rethrow; // nothing was written
     } catch (_) {
       // The call may have saved although it threw (olm_service.dart): the
       // message is read back from the outbox, shown now and sent soon, not
       // at the next start or round (helhetsgranskningen 2026-11, a-5). A
-      // failure there is left for the next round.
-      transport.reloadSaved().ignore();
+      // failure there is left for the next round. Read back before it is
+      // sent: a message that has left the outbox would not be found.
+      try {
+        await transport.reloadSaved();
+      } catch (_) {}
       transport.sendSoon();
-      rethrow;
+      final saved = store
+          .forContact(contactId)
+          .any((m) => m.outgoing && m.id == id);
+      if (!saved) rethrow;
+      return;
     }
     transport.sendSoon();
   }
