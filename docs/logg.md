@@ -5,6 +5,10 @@ Loggen över paket och körningar, flyttad hit ur
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-12-23 – F35 borttaget: ägaren skrev "Vi tar bort ntfy iden nu."
+  All push från PR #169 är borttagen ur relayn, appen, manifestet och
+  dokumenten (0024, "Ändring 2026-12-23"). Appen hämtar som före F35,
+  bara när den är öppen.
 - 2026-12-23 – Underlag 0030: kontroll i bakgrunden med eget intervall
   (ägarens beställning samma dag), med grinden G27, paketet F37 och
   frågorna 74–78 till kryptoexperten. Inget är byggt.

@@ -1,7 +1,22 @@
 # 0024 – Notiser utan Google (G22)
 
-Status: **Beslutat av ägaren 2026-12-03: (N1), med alla
-rekommendationer** (se "Ägarens beslut" nedan).
+Status: **Borttaget av ägaren 2026-12-23** (se "Ändring 2026-12-23"
+nedan). Tidigare beslutat 2026-12-03: (N1), med alla rekommendationer.
+
+## Ändring 2026-12-23
+
+Ägaren skrev i projektet 2026-12-23: "Appen ska ha två läge antingen
+hämtas det när den är öppen bara, eller så kör appen i bakgrunden osv..."
+och sedan: "Vi tar bort ntfy iden nu."
+
+Det som byggdes i F35 (PR #169, före G2) är borttaget igen: ingen ntfy,
+inga anrop under `/v2/push/` i relayn och ingen UnifiedPush i appen.
+Hämtning i bakgrunden utreds i ett eget underlag (0030). Koden från F35
+finns kvar i historiken (commit 762a2bb) om något av den behövs där.
+Resten av underlaget nedan står kvar som bakgrund, som det var skrivet.
+
+## Underlaget (2026-12-01)
+
 Skrivet 2026-12-01, efter ägarens beställning samma dag. Följer på
 [0023](0023-notiser.md), där ägaren valde (D) vänta och bad om ett eget
 underlag om notiser utan Google. Inget är byggt. Det byggs först efter
@@ -51,16 +66,8 @@ Svaren på frågorna under "Ägaren beslutar" blir då:
 11. **Ja** till texterna i appen.
 12. **Efter G2**, för ägarens egna telefoner, märkt `OGRANSKAT (0024)`.
 
-**Ändring 2026-12-21:** punkt 12 gäller före G2 för test-Pi:n i
-hemnätet. Ägaren skrev i projektet 2026-12-21, kl. 19:17 UTC: "jag vill
-kunna få det o funka o testa det nu". Byggt samma dag (F35, se
-`docs/ROADMAP.md`). Standarden lästes i original i UnifiedPush:s spegel på
-GitHub (`UnifiedPush/specifications`, AND_3.0.0, maj 2025), eftersom
-unifiedpush.org och codeberg.org inte gick att nå från molnet. Ingen
-annan än ägaren får notiser förrän kryptoexperten har svarat.
-
-Inget av detta är provat på telefon än. Allt under "Ej verifierat"
-gäller fortfarande och provas på telefonerna.
+Inget av detta är byggt eller provat än. Allt under "Ej verifierat"
+gäller fortfarande och provas när det byggs.
 
 Resten av underlaget står kvar som det skrevs 2026-12-01, före beslutet.
 Där det står "förslag", "ägaren beslutar" eller att "Målet" säger "ingen

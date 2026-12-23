@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -33,32 +32,6 @@ base class RelayUnavailable extends RelayException {
 /// on this phone. Nothing was sent, and nothing went another way.
 final class RelayNoProxy extends RelayUnavailable {
   const RelayNoProxy();
-}
-
-/// F35 (0024): the push address is not on the server's own push server
-/// (`403`), for example when ntfy is set to another server.
-final class RelayPushWrongServer extends RelayUnavailable {
-  const RelayPushWrongServer();
-}
-
-/// F35 (0024): the server has no push (`404`).
-final class RelayPushOff extends RelayUnavailable {
-  const RelayPushOff();
-}
-
-/// One mailbox for push (F35, 0024): its ID and how many days ahead its
-/// day is, 0 for today.
-typedef PushBox = ({Uint8List mailbox, int days});
-
-/// Notifications when the app is closed (F35, 0024, relay/push.go): the
-/// relay is told which mailboxes are this phone's, and its push address.
-abstract interface class PushRelay {
-  /// Registers [endpoint] for [boxes], at most [HttpRelayClient.maxPushBoxes]
-  /// at a time. Returns how many the relay refused (full).
-  Future<int> registerPush(String endpoint, List<PushBox> boxes);
-
-  /// Forgets [endpoint] for every mailbox.
-  Future<void> unregisterPush(String endpoint);
 }
 
 /// How the app reaches the server through Orbot (0019 (T2)): Tor's HTTP
@@ -209,7 +182,7 @@ final class RelayFetch {
 ///   (`CONNECT`); TLS to the server runs inside the tunnel as before. Never
 ///   directly: if Orbot does not answer, the call fails ([RelayNoProxy]).
 ///   Only `https`.
-final class HttpRelayClient implements RelayClient, PushRelay {
+final class HttpRelayClient implements RelayClient {
   HttpRelayClient(
     this.server, {
     Duration? timeout,
@@ -367,79 +340,6 @@ final class HttpRelayClient implements RelayClient, PushRelay {
   }
 
   static const _zero = '0000000000000000';
-
-  /// relay/push.go: at most this many mailboxes in one registration, at
-  /// most 3 days ahead, and an endpoint of at most 1000 bytes.
-  static const int maxPushBoxes = 512;
-  static const int maxPushDaysAhead = 3;
-  static const int maxEndpointBytes = 1000;
-
-  static Uint8List _endpointBytes(String endpoint) {
-    final bytes = utf8.encode(endpoint);
-    if (bytes.isEmpty || bytes.length > maxEndpointBytes) {
-      throw ArgumentError.value(bytes.length, 'endpoint');
-    }
-    return Uint8List.fromList([
-      1,
-      bytes.length >> 8,
-      bytes.length & 0xff,
-      ...bytes,
-    ]);
-  }
-
-  static Never _pushFailed(int status) => throw switch (status) {
-    HttpStatus.forbidden => const RelayPushWrongServer(),
-    HttpStatus.notFound => const RelayPushOff(),
-    _ => const RelayUnavailable(),
-  };
-
-  @override
-  Future<int> registerPush(String endpoint, List<PushBox> boxes) async {
-    if (boxes.isEmpty || boxes.length > maxPushBoxes) {
-      throw ArgumentError.value(boxes.length, 'boxes');
-    }
-    final body = BytesBuilder(copy: false)
-      ..add(_endpointBytes(endpoint))
-      ..addByte(boxes.length >> 8)
-      ..addByte(boxes.length & 0xff);
-    for (final b in boxes) {
-      if (b.mailbox.length != PacketV3.mailboxIdLength ||
-          b.days < 0 ||
-          b.days > maxPushDaysAhead) {
-        throw ArgumentError.value(b.days, 'boxes');
-      }
-      body
-        ..add(b.mailbox)
-        ..addByte(b.days);
-    }
-    return _send('POST', '/v2/push/register', body.takeBytes(), (
-      response,
-    ) async {
-      if (response.statusCode != HttpStatus.ok) {
-        await response.drain<void>();
-        _pushFailed(response.statusCode);
-      }
-      final answer = await _readAll(response, 4);
-      if (answer.length != 4) throw const RelayUnavailable();
-      final refused = (answer[2] << 8) | answer[3];
-      if (refused > boxes.length) throw const RelayUnavailable();
-      return refused;
-    }, timeout: timeout);
-  }
-
-  @override
-  Future<void> unregisterPush(String endpoint) => _send(
-    'POST',
-    '/v2/push/unregister',
-    _endpointBytes(endpoint),
-    (response) async {
-      await response.drain<void>();
-      if (response.statusCode != HttpStatus.noContent) {
-        _pushFailed(response.statusCode);
-      }
-    },
-    timeout: timeout,
-  );
 
   /// The answer to `POST /v2/fetch` (relay/README.md): the instance (8),
   /// whether the relay waited (1), and for each mailbox with new packets

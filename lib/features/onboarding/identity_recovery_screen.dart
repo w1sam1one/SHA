@@ -7,7 +7,6 @@ import '../../core/providers.dart';
 import '../chat/chat_controller.dart';
 import '../chat/message_store.dart';
 import '../chat/messaging_service.dart';
-import '../push/push_platform.dart';
 import '../transport/transport.dart';
 import '../contacts/contacts_store.dart';
 import '../profile/contact_profiles.dart';
@@ -41,12 +40,6 @@ class _IdentityRecoveryScreenState
       _error = null;
     });
     try {
-      // Notifications go with the identity (F35, 0024): turned on again,
-      // ntfy gives a new address. The relay forgets the old one by itself.
-      await container
-          .read(pushPlatformProvider)
-          .unregister()
-          .catchError((_) {});
       await container.read(cryptoServiceProvider).resetIdentity();
     } catch (e) {
       if (mounted) {

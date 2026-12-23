@@ -120,25 +120,6 @@ riktiga testet: en kontakt som läggs till så är inte verifierad i person.
 | 5c.15 | Vänta som i 5c.12 och öppna kontaktvyn för A på B | A:s bild visas under "Kallar sig" (eller under "Egen bild" om A inte har något namn), med texten att det inte är kontrollerat. Listorna och chattens huvud visar fortfarande initialerna | |
 | 5c.16 | På A: Ta bort bilden, läs frågan och bekräfta. Vänta som i 5c.12 | Frågan säger att kontakterna får veta det och att bilden kan ha sparats. Bilden försvinner hos B | |
 
-## 5e. Notiser när appen är stängd (F35, 0024)
-
-Kräver ntfy på servern (`relay/DRIFT.md`, avsnitt 9) och appen ntfy från
-F-Droid på telefonen, med serverns push-adress som standardserver i ntfy.
-`OGRANSKAT (0024)`.
-
-| # | Gör | Förväntat | Resultat |
-| --- | --- | --- | --- |
-| 5e.1 | **Inställningar › Notiser när appen är stängd**, slå på | Texten om vad servern får veta visas först. Efter **Slå på** frågar Android om notiser, och reglaget är på | |
-| 5e.2 | Stäng SHA (svep bort den) och låt B skriva till A | Inom några sekunder kommer notisen "Nytt meddelande" på A. Inget namn, ingen text | |
-| 5e.3 | Lås A och låt B skriva | Inget från SHA på låsskärmen. Efter upplåsning finns notisen | |
-| 5e.4 | B skickar fem meddelanden inom en minut | En notis, inte fem (högst en signal per minut) | |
-| 5e.5 | Tryck på notisen | SHA öppnas, app-låset frågar som vanligt, och notisen är borta | |
-| 5e.6 | Starta om A och låt B skriva | Notisen kommer, utan att SHA har öppnats efter omstarten | |
-| 5e.7 | Lämna A en natt med batterisparläge och låt B skriva på morgonen | Notera om notisen kom och hur sent | |
-| 5e.8 | Byt standardserver i ntfy till en annan och slå på notiser i SHA igen | Felet "ntfy är inställd på en annan server …", och reglaget är av | |
-| 5e.9 | Slå av notiser och låt B skriva | Ingen notis | |
-| 5e.10 | På servern: `journalctl -u ntfy -u sha-relay --since today` och grep efter telefonernas IP-adresser i `/var/lib/ntfy` och `/var/log` | Ingen IP-adress, inget ämne och inget brevlåde-ID | |
-
 ## 5d. Tor via Orbot (F28, 0019)
 
 Kräver appen Orbot på telefon A. Inget av detta är provat i CI: testerna

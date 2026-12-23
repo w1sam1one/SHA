@@ -165,9 +165,9 @@ PR:erna och att ägaren läser texterna i efterhand
   kontakter inte längre får: rutan vid mötet visar därför inget
   fingeravtryck.
 - [ ] **F17 – Inställningar.** Kvar:
-  - Notiser: beslutade 2026-12-03
-    ([0024](decisions/0024-notiser-utan-google.md), G22) och byggda i F35
-    2026-12-21, provas på telefon;
+  - Notiser: ntfy-idén ([0024](decisions/0024-notiser-utan-google.md))
+    är borttagen av ägaren 2026-12-23; hämtning i bakgrunden utreds i
+    0030;
   - med flit inte: läskvitton, "skriver…", "senast online" och
     länkförhandsvisningar.
 - [ ] **F20 – Inbyggd serveradress i release-bygget**, som går att ändra
@@ -184,22 +184,14 @@ PR:erna och att ägaren läser texterna i efterhand
   X25519MLKEM768 först, och `test/chain/tls_resumption_test.dart` låser
   vilka grupper appen erbjuder (kört på Linux, inte på en telefon).
   Kvar: provet på servern vid G2, med nginx. Sedan flyttas F32 till arkivet.
-- [ ] **F35 – Notiser utan Google** (0024 (N1), (R1), (B1)). Byggt
-  2026-12-21, före G2, mot test-Pi:n i hemnätet och bara för ägarens egna
-  telefoner, märkt `OGRANSKAT (0024)`. Ägaren skrev i projektet
-  2026-12-21, kl. 19:17 UTC: "jag vill kunna få det o funka o testa det
-  nu". Relayn (`relay/push.go`, `-push-base`), appens egen Kotlin för
-  UnifiedPush AND_3 (`android/…/push/`, inga nya beroenden; standarden
-  läst i original i UnifiedPush:s spegel på GitHub, version AND_3.0.0),
-  `POST_NOTIFICATIONS`, sidan Inställningar › Notiser när appen är stängd
-  och `relay/DRIFT.md`, avsnitt 9. Kvar: ntfy på Pi:n, provet i
-  `docs/testprotokoll.md` 5e på två telefoner, och samma sak på VPS:en vid
-  G2. Sedan flyttas F35 till arkivet.
+- **F35 – Notiser utan Google: borttaget 2026-12-23.** Ägaren: "Vi tar
+  bort ntfy iden nu." Byggt i PR #169 och borttaget igen (0024, "Ändring
+  2026-12-23").
 - [ ] **F37 – Kontroll i bakgrunden med eget intervall**
   ([0030](decisions/0030-hamtning-i-bakgrunden.md)), efter G27. Bara
   underlag nu (ägarens beställning 2026-12-23). Inget byggs förrän
-  ägaren har svarat. Push (F35) tas bort i en egen PR (ägarens beslut
-  samma dag).
+  ägaren har svarat. Push (F35) är borttaget (ägarens beslut samma
+  dag).
 
 ### Grindar (bara ägaren)
 
@@ -210,9 +202,9 @@ PR:erna och att ägaren läser texterna i efterhand
   flytt till ny telefon (mål (G2)).
 - **G21 – Intervallen i `CLAUDE.md` och 0002. Klar 2026-12-01** (#126).
 - **G22 – Notiser utan Google. Klar 2026-12-03.** Ägaren sa ja till 0024
-  med alla rekommendationer. "Målet" i `CLAUDE.md` och 0002 har den nya
-  meningen om push. Kryptoexperten får frågorna 32–39 i
-  `docs/granskning/fragor.md` (G6).
+  med alla rekommendationer. Borttaget av ägaren 2026-12-23 ("Vi tar bort
+  ntfy iden nu."), så frågorna 32–39 i `docs/granskning/fragor.md` gäller
+  inte längre.
 - **G24 – NFC vid mötet. Klar 2026-12-03:** ja till 0026 med alla
   rekommendationer. Kontrollkoden är obligatorisk vid NFC. Kryptoexperten
   får frågorna 50–53 (G6), också om hemligheten i 0025 över NFC.
@@ -276,10 +268,6 @@ någon annan än ägaren (0003, 0004 §13):
 - Snabbläget i 0016 (F25c) släpper krav 4 i 0004 §3 mot servern: servern
   ser vilka brevlådor som hör ihop. Kryptoexperten tar ställning (0016,
   fråga 9), också till ordningen äldst först (fråga 10).
-- Om F35 är byggd: notiserna (0024) släpper krav 4 i 0004 §3 mot servern
-  för den som slår på dem, och servern ser telefonens IP-adress dygnet
-  runt. Kryptoexperten har svarat på frågorna 32–39 i `fragor.md`. Före
-  det får ingen annan än ägaren notiser.
 - **NFC:** commitment är byggt (0028 punkt 2), eller NFC vid mötet är
   avstängt i bygget som delas ut (0029, "NFC utan commitment").
 - **Två lås** (0027): kryptoexperten har godkänt 0025 del 1, 0027 och

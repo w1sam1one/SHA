@@ -34,9 +34,9 @@ vad "klar" betyder står i `docs/ROADMAP.md` under "Klart när" för varje fas.
 - Protokoll: Olm via `flutter_vodozemac` (0003), innanför ett lager med
   nyckeln från mötet (0025, 0027). Sekretessen får aldrig bero på
   asymmetrisk kryptering för kontakter som har mötts.
-- Relay v1: bara lämna och hämta, inga konton, ingen FCM. Push bara för
-  den som själv slår på notiser, och bara som en tom signal genom ägarens
-  egen ntfy-server (0024). IP sparas aldrig på disk eller i loggar. Appen
+- Relay v1: bara lämna och hämta, inga konton, ingen FCM. Ingen push via
+  ntfy: ägarens beslut 2026-12-23, "Vi tar bort ntfy iden nu." (0024,
+  "Ändring 2026-12-23"). IP sparas aldrig på disk eller i loggar. Appen
   hämtar själv, bara när den är öppen: "Direkt" (ett anrop som väntar hos
   servern, 0016), eller med 1, 5, 15 eller 60 minuter, eller ett eget
   värde på minst 1 minut (ägarens beslut 2026-11-30). VPN är en

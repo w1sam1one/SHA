@@ -135,8 +135,7 @@ if (cd "$repo" && "$here/changed-files.sh" 0000000000000000000000000000000000000
   failed=1
 fi
 
-# check-manifest.py: only CAMERA, INTERNET, USE_BIOMETRIC, RECORD_AUDIO, NFC and
-# POST_NOTIFICATIONS, no
+# check-manifest.py: only CAMERA, INTERNET, USE_BIOMETRIC, RECORD_AUDIO and NFC, no
 # required feature, no backup, no cleartext, and only the launcher activity
 # (and the guarded NFC card of 0026) exported.
 # The arguments go inside <manifest>; APP_ATTRS and APP_BODY change the
@@ -151,7 +150,6 @@ manifest() {
     '<uses-permission android:name="android.permission.USE_BIOMETRIC"/>' \
     '<uses-permission android:name="android.permission.RECORD_AUDIO"/>' \
     '<uses-permission android:name="android.permission.NFC"/>' \
-    '<uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>' \
     '<uses-permission android:name="io.github.w1sam1one.sha.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"/>' \
     '<uses-feature android:name="android.hardware.camera" android:required="false"/>' \
     "$@" "<application $APP_ATTRS>$launcher$APP_BODY</application>" '</manifest>'
@@ -196,18 +194,6 @@ APP_BODY="<service android:name=\"se.sha.sha.nfc.NfcCardService\" android:enable
 APP_BODY="<service android:name=\"se.sha.sha.nfc.Other\" android:enabled=\"false\" android:exported=\"true\" android:permission=\"android.permission.BIND_NFC_SERVICE\">$nfc_filter</service>" check_manifest bad
 APP_BODY="<service android:name=\"se.sha.sha.nfc.NfcCardService\" android:enabled=\"false\" android:exported=\"true\" android:permission=\"android.permission.BIND_NFC_SERVICE\"><intent-filter><action android:name=\"android.nfc.cardemulation.action.HOST_APDU_SERVICE\"/><action android:name=\"android.intent.action.VIEW\"/></intent-filter></service>" check_manifest bad
 APP_BODY="<receiver android:name=\"se.sha.sha.nfc.NfcCardService\" android:enabled=\"false\" android:exported=\"true\" android:permission=\"android.permission.BIND_NFC_SERVICE\">$nfc_filter</receiver>" check_manifest bad
-# F35 (0024): the UnifiedPush receiver and service, only disabled and with
-# exactly their standard actions.
-up=org.unifiedpush.android.connector
-push_actions="<action android:name=\"$up.NEW_ENDPOINT\"/><action android:name=\"$up.MESSAGE\"/><action android:name=\"$up.UNREGISTERED\"/><action android:name=\"$up.REGISTRATION_FAILED\"/>"
-raise_filter="<intent-filter><action android:name=\"$up.RAISE_TO_FOREGROUND\"/></intent-filter>"
-APP_BODY="<receiver android:name=\"se.sha.sha.push.PushReceiver\" android:enabled=\"false\" android:exported=\"true\"><intent-filter>$push_actions</intent-filter></receiver><service android:name=\"se.sha.sha.push.PushRaiseService\" android:enabled=\"false\" android:exported=\"true\">$raise_filter</service>" check_manifest ok
-APP_BODY="<receiver android:name=\"se.sha.sha.push.PushReceiver\" android:exported=\"true\"><intent-filter>$push_actions</intent-filter></receiver>" check_manifest bad
-APP_BODY="<receiver android:name=\"se.sha.sha.push.PushReceiver\" android:enabled=\"false\" android:exported=\"true\"><intent-filter>$push_actions<action android:name=\"android.intent.action.BOOT_COMPLETED\"/></intent-filter></receiver>" check_manifest bad
-APP_BODY="<receiver android:name=\"se.sha.sha.push.PushReceiver\" android:enabled=\"false\" android:exported=\"true\"><intent-filter>$push_actions</intent-filter><intent-filter><action android:name=\"android.intent.action.VIEW\"/></intent-filter></receiver>" check_manifest bad
-APP_BODY="<receiver android:name=\"se.sha.sha.push.Other\" android:enabled=\"false\" android:exported=\"true\"><intent-filter>$push_actions</intent-filter></receiver>" check_manifest bad
-APP_BODY="<service android:name=\"se.sha.sha.push.PushReceiver\" android:enabled=\"false\" android:exported=\"true\"><intent-filter>$push_actions</intent-filter></service>" check_manifest bad
-APP_BODY="<service android:name=\"se.sha.sha.push.PushRaiseService\" android:enabled=\"true\" android:exported=\"true\">$raise_filter</service>" check_manifest bad
 # 0015: not the picture chooser from Google Play services.
 APP_BODY='<service android:name="com.google.android.gms.metadata.ModuleDependencies" android:enabled="false" android:exported="false"><meta-data android:name="photopicker_activity:0:required" android:value=""/></service>' check_manifest bad
 APP_BODY='<provider android:name="androidx.startup.InitializationProvider" android:exported="false"/>' check_manifest ok
@@ -243,17 +229,6 @@ if python3 -I "$here/check-manifest.py" "$tmp/manifest.xml" > /dev/null; then
   echo "FAIL check-manifest: a missing NFC (the meeting, 0026) must fail"
   failed=1
 fi
-printf '%s\n' '<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="io.github.w1sam1one.sha">' \
-  '<uses-permission android:name="android.permission.CAMERA"/>' \
-  '<uses-permission android:name="android.permission.INTERNET"/>' \
-  '<uses-permission android:name="android.permission.USE_BIOMETRIC"/>' \
-  '<uses-permission android:name="android.permission.RECORD_AUDIO"/>' \
-  '<uses-permission android:name="android.permission.NFC"/>' \
-  "<application $APP_ATTRS>$launcher</application>" '</manifest>' > "$tmp/manifest.xml"
-if python3 -I "$here/check-manifest.py" "$tmp/manifest.xml" > /dev/null; then
-  echo "FAIL check-manifest: a missing POST_NOTIFICATIONS (F35, 0024) must fail"
-  failed=1
-fi
 # Without a package attribute, the application id comes from the argument.
 printf '%s\n' '<manifest xmlns:android="http://schemas.android.com/apk/res/android">' \
   '<uses-permission android:name="android.permission.CAMERA"/>' \
@@ -261,7 +236,6 @@ printf '%s\n' '<manifest xmlns:android="http://schemas.android.com/apk/res/andro
   '<uses-permission android:name="android.permission.USE_BIOMETRIC"/>' \
   '<uses-permission android:name="android.permission.RECORD_AUDIO"/>' \
   '<uses-permission android:name="android.permission.NFC"/>' \
-  '<uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>' \
   '<uses-permission android:name="io.github.w1sam1one.sha.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"/>' \
   "<application $APP_ATTRS>$launcher</application>" '</manifest>' > "$tmp/manifest.xml"
 if ! python3 -I "$here/check-manifest.py" "$tmp/manifest.xml" io.github.w1sam1one.sha > /dev/null; then

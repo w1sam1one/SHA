@@ -16,7 +16,6 @@ import 'package:sha/features/settings/about_page.dart';
 import 'package:sha/features/settings/chats_settings_page.dart';
 import 'package:sha/features/settings/history_settings_page.dart';
 import 'package:sha/features/settings/privacy_settings_page.dart';
-import 'package:sha/features/settings/push_settings_page.dart';
 import 'package:sha/features/settings/server_settings_page.dart';
 import 'package:sha/features/settings/notice_settings_page.dart';
 import 'package:sha/features/settings/settings_screen.dart';
@@ -129,13 +128,10 @@ void main() {
 
   testWidgets('one entry per area, each opening its page', (tester) async {
     await pump(tester, const SettingsScreen());
-    expect(find.text('Ingen server är inställd'), findsOneWidget);
-    expect(find.text('30 dagar'), findsOneWidget);
     for (final (title, page) in [
       (sv.serverTitle, ServerSettingsPage),
       (sv.privacyTitle, PrivacySettingsPage),
       (sv.noticeTitle, NoticeSettingsPage),
-      (sv.pushTitle, PushSettingsPage),
       (sv.historyTitle, HistorySettingsPage),
       (sv.chatsTitle, ChatsSettingsPage),
       (sv.aboutTitle, AboutPage),
@@ -148,6 +144,8 @@ void main() {
       await tester.pageBack();
       await tester.pumpAndSettle();
     }
+    expect(find.text('Ingen server är inställd'), findsOneWidget);
+    expect(find.text('30 dagar'), findsOneWidget);
   });
 
   testWidgets('Server och hämtning: the six choices, what "Direkt" means, a '
