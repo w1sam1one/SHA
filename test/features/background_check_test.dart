@@ -1,5 +1,6 @@
 // F37 (0030): one check in the background, "kolla, inte hämta". The relay
 // is a fake; nothing here needs the native library.
+import 'dart:async';
 import 'dart:math';
 import 'dart:typed_data';
 
@@ -13,15 +14,23 @@ String hexOf(List<int> b) =>
     [for (final x in b) x.toRadixString(16).padLeft(2, '0')].join();
 
 final class Relay implements RelayClient {
+  /// Mailboxes the server never answers about.
+  final Set<String> silent = {};
+
   final Map<String, int> packets = {};
   final List<(String, RelayCursor?)> asked = [];
   final Map<String, RelayException> fail = {};
   String instance = '00000000000000aa';
 
   @override
-  Future<RelayFetch> fetchAfter(Uint8List mailboxId, RelayCursor? after) async {
+  Future<RelayFetch> fetchAfter(
+    Uint8List mailboxId,
+    RelayCursor? after, {
+    Future<void>? abort,
+  }) async {
     final id = hexOf(mailboxId);
     asked.add((id, after));
+    if (silent.contains(id)) return Completer<RelayFetch>().future;
     final e = fail[id];
     if (e != null) throw e;
     final all = packets[id] ?? 0;
@@ -76,6 +85,7 @@ void main() {
     },
     random: Random(3),
     sleep: (d) async => clock = clock.add(d),
+    answer: const Duration(milliseconds: 50),
   );
 
   setUp(() {
@@ -291,5 +301,17 @@ void main() {
       );
       expect(bad!.boxes, isEmpty);
     });
+  });
+
+  test('a server that never answers about one mailbox does not hold the '
+      'check: the others are still asked, and what they have gives the '
+      'notice', () async {
+    final state = stateOf([box(1), box(2), box(3)]);
+    relay.silent.add(state.boxes[0].id);
+    relay.packets[state.boxes[2].id] = 1;
+    final r = await check(state);
+    expect(relay.asked, hasLength(3));
+    expect(r.outcome, BackgroundOutcome.somethingNew);
+    expect(r.state.boxes[0].cursor, isNull);
   });
 }

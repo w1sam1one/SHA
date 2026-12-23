@@ -60,6 +60,10 @@ const int backgroundPerMinute = 100;
 /// and the order is random each time.
 const Duration backgroundDeadline = Duration(minutes: 7);
 
+/// How long one answer may take. Android gives a job about ten minutes,
+/// and a server that never answers must not use them up.
+const Duration backgroundAnswer = Duration(seconds: 45);
+
 /// One check in the background (F37, 0030, "kolla, inte hämta").
 ///
 /// - Every mailbox that is open now is asked about once, with the
@@ -83,6 +87,7 @@ Future<BackgroundResult> runBackgroundCheck(
   BackgroundClientFactory client = backgroundHttpClient,
   Random? random,
   Future<void> Function(Duration)? sleep,
+  Duration answer = backgroundAnswer,
 }) async {
   final rng = random ?? Random.secure();
   final wait = sleep ?? (d) => Future<void>.delayed(d);
@@ -124,7 +129,9 @@ Future<BackgroundResult> runBackgroundCheck(
     if (at > passed) await wait(at - passed);
     if (now().difference(started) > backgroundDeadline) break;
     try {
-      final got = await relay.fetchAfter(_unhex(box.id), box.cursor);
+      final got = await relay
+          .fetchAfter(_unhex(box.id), box.cursor)
+          .timeout(answer);
       if (got.packets.isNotEmpty) {
         found = true;
         final cursor = got.cursor;
@@ -135,6 +142,8 @@ Future<BackgroundResult> runBackgroundCheck(
     } on RelayBusy {
       break;
     } on RelayException {
+      continue;
+    } on TimeoutException {
       continue;
     }
   }
