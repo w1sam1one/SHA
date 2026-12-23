@@ -5,6 +5,10 @@ Loggen över paket och körningar, flyttad hit ur
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-12-23 – Kodgranskningen 2026-12-07, fynd 5: CI letar varje måndag
+  efter kända sårbarheter i Rust-paketen i `flutter_vodozemac` och i relayns
+  Go. Första körningen gav fyra träffar i Rust-paketen, och ingen av dem når
+  appen (`docs/granskning/flutter-och-bygget.md`).
 - 2026-12-23 – F33, efter provet på telefonerna: bekräftelsepaketets
   slumpade tid räknas vidare när appen pausas, i stället för att slumpas
   om varje gång skärmen släcks (0029, "inom en timme medan appen är

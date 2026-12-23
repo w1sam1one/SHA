@@ -28,6 +28,10 @@ on:
   pull_request:
   push:
     branches: [main]
+  # Only the job "audit": new vulnerabilities are found in old versions too.
+  # GitHub mails about a scheduled run that fails.
+  schedule:
+    - cron: '17 5 * * 1' # Mondays, 05:17 UTC
 
 permissions:
   contents: read
@@ -94,7 +98,15 @@ jobs:
 
       - name: Jobs to run
         id: jobs
-        run: .github/scripts/changed-jobs.sh < "$RUNNER_TEMP/changed.txt" | tee -a "$GITHUB_OUTPUT"
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT" = schedule ]; then
+            # Nothing has changed: only "audit" runs.
+            printf '%s=false\n' flutter android spike relay | tee -a "$GITHUB_OUTPUT"
+          else
+            .github/scripts/changed-jobs.sh < "$RUNNER_TEMP/changed.txt" | tee -a "$GITHUB_OUTPUT"
+          fi
 
       # License texts under assets/ are kept exactly as their authors wrote
       # them, trailing spaces included.
@@ -850,3 +862,45 @@ jobs:
 
       - name: go test -race
         run: go test -race -count=1 ./...
+
+  # Known vulnerabilities in what Dependabot does not see: the Rust crates
+  # that flutter_vodozemac builds, and the Go version the relay is built with
+  # (kodgranskningen 2026-12-07, finding 5). Once a week, and when ci.yml, its
+  # scripts or a Rust file changes.
+  audit:
+    name: Known vulnerabilities (Rust and Go)
+    needs: changes
+    if: ${{ !cancelled() && (github.event_name == 'schedule' || needs.changes.outputs.spike == 'true') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      GOTOOLCHAIN: local
+      RUST_TOOLCHAIN: 1.97.0
+      CARGO_AUDIT_VERSION: 0.23.0
+      GOVULNCHECK_VERSION: v1.11.0
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: '1.27.4'
+          cache: false
+
+      # Exact versions. crates.io and Go's checksum database say that what
+      # is fetched is what was published under them.
+      - name: Install cargo-audit ${{ env.CARGO_AUDIT_VERSION }}
+        run: |
+          rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal
+          rustup default "$RUST_TOOLCHAIN"
+          cargo install cargo-audit --locked --version "$CARGO_AUDIT_VERSION"
+
+      - name: Rust crates in flutter_vodozemac
+        run: .github/scripts/audit-rust.sh
+
+      # Also when the Rust check has failed: one must not hide the other.
+      - name: The relay and its Go version
+        if: ${{ !cancelled() }}
+        working-directory: relay
+        run: go run "golang.org/x/vuln/cmd/govulncheck@$GOVULNCHECK_VERSION" ./...
