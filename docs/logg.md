@@ -9,6 +9,8 @@ Nyast först. En rad per paket eller körning som ändrar något.
   efter kända sårbarheter i Rust-paketen i `flutter_vodozemac` och i relayns
   Go. Första körningen gav fyra träffar i Rust-paketen, och ingen av dem når
   appen (`docs/granskning/flutter-och-bygget.md`).
+  I Go hittade den GO-2026-7052, rättad i Go 1.27.5, så CI bygger och
+  testar nu relayn med den versionen.
 - 2026-12-23 – F33, efter provet på telefonerna: bekräftelsepaketets
   slumpade tid räknas vidare när appen pausas, i stället för att slumpas
   om varje gång skärmen släcks (0029, "inom en timme medan appen är

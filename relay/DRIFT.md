@@ -66,7 +66,7 @@ användare.
 
 ## 2. Relayn som tjänst
 
-Bygg på din dator, med samma Go som i CI (1.27.4, `ci.yml`; `relay/go.mod`
+Bygg på din dator, med samma Go som i CI (1.27.5, `ci.yml`; `relay/go.mod`
 kräver minst 1.26), för serverns processor (`amd64` för de flesta VPS:er,
 `arm64` för ARM) och utan C-bibliotek, så att filen fungerar på servern
 oavsett din dator. Har servern ARM: byt `GOARCH=amd64` mot `GOARCH=arm64`.

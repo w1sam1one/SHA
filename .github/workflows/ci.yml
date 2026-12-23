@@ -5,7 +5,7 @@
 #   with; it ships Dart 3.13.7, which pubspec.yaml requires (^3.13.7). The
 #   official archive is downloaded and checked against the SHA-256 published
 #   in Flutter's releases_linux.json. Move to a newer Flutter in its own PR.
-# - Go 1.27.4: the newest Go release when this was written. relay/go.mod
+# - Go 1.27.5: the newest Go release when this was written. relay/go.mod
 #   requires 1.26 or later; relay tests have also been run with 1.26.11.
 # - Rust 1.97.0 for the host builds of flutter_vodozemac's native library
 #   (cargo --locked): the spike's (spike/vodozemac) and the app's
@@ -164,7 +164,7 @@ jobs:
       # relay job.
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          go-version: '1.27.4'
+          go-version: '1.27.5'
           cache: false
 
       - name: Flutter version
@@ -848,7 +848,7 @@ jobs:
 
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          go-version: '1.27.4'
+          go-version: '1.27.5'
           # The relay has no dependencies (no go.sum), so there is nothing to cache.
           cache: false
 
@@ -891,7 +891,7 @@ jobs:
 
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          go-version: '1.27.4'
+          go-version: '1.27.5'
           cache: false
 
       # Exact versions. crates.io and Go's checksum database say that what
