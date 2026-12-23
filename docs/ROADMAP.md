@@ -160,9 +160,12 @@ PR:erna och att ägaren läser texterna i efterhand
     i kontaktlistan, kontaktvyn och chatten, och "Teknisk information".
 
   Kvar av F33: commitment vid NFC (efter G6), raden för introducerade
-  kontakter (med F29), prov på två telefoner, och hur ett meddelande som
-  väntar på bekräftelsen ska se ut i chatten (i dag visas det som
-  skickat, och raden ovanför textfältet säger att det inte kommer fram än).
+  kontakter (med F29), och prov på två telefoner (första provet
+  2026-12-21 fastnade på bekräftelsen, rättat 2026-12-23: väntan räknas
+  vidare över pauser, en halv minut i debug-bygget, och ett meddelande som
+  väntar visas som "Väntar på mötet"). Öppet: ett meddelande som släpps
+  efter 48 timmar utan bekräftelse visas fortfarande som väntande, och som
+  skickat om mötet bekräftas senare (behöver en markering per meddelande).
   "Din identitet" på Min QR är adresseringsnyckelns fingeravtryck, som nya
   kontakter inte längre får: rutan vid mötet visar därför inget
   fingeravtryck.

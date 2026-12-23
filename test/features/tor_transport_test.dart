@@ -3,6 +3,8 @@
 // with a fake relay; that Orbot and Tor then use different circuits is
 // for a real phone.
 
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sha/features/transport/relay_client.dart';
 import 'package:sha/features/transport/transport.dart';
@@ -78,6 +80,34 @@ void main() {
     expect(alice.tor, hasLength(2));
     await bob.fetchAll();
     expect(bob.texts, ['ett', 'två', 'tre']);
+  });
+
+  test('Tor turned on while a mailbox is on its way: that call is given up, '
+      'and says nothing about the server (review of #174)', () async {
+    final (alice, bob) = await met();
+    await alice.send('hej');
+    final box = (await bob.messaging.inboxMailboxes(bob.peer)).first;
+    final gate = Completer<void>();
+    addTearDown(gate.complete);
+    bob.relay.duringFetch = () => gate.future;
+    final fetching = bob.transport.fetch(bob.peer, box);
+    await pumpEventQueue();
+    expect(bob.relay.fetches, 1);
+    // Something else that is changed does not end it.
+    await bob.container
+        .read(transportSettingsProvider.notifier)
+        .change((s) => s.copyWith(noticeVibrate: true));
+    await pumpEventQueue();
+    expect(bob.relay.aborted, 0);
+    final direct = bob.direct;
+    await _choose(bob);
+    await fetching;
+    expect(bob.relay.aborted, 1);
+    expect(bob.status, ServerStatus.ok);
+    await bob.transport.fetch(bob.peer, box);
+    expect(bob.texts, ['hej']);
+    expect(bob.direct, direct);
+    expect(bob.tor, hasLength(1));
   });
 
   test('another server chosen while the outbox is being sent: the rest goes '

@@ -171,7 +171,7 @@ Svaret:
 | Spamgräns | 120 anrop per minut och klient | Räknas per IPv4-adress och per IPv6-/64 (ett nät får oftast hela /64). `429` med `Retry-After`. Gäller `POST` och `GET` på brevlådor och `/v2/fetch` (inte `/healthz`) och kontrolleras innan något annat läses. |
 | Samlad hämtning | 256 brevlådor, väntan högst 25 s, svar högst 8 MiB | 0016, ägarens beslut 2026-11-30 (fråga 7). 256 brevlådor räcker till 85 kontakter med tre brevlådor var. |
 | Väntande anrop | 2 000 totalt, 50 per klient | Begränsar minnet och antalet öppna anslutningar. Över taket svarar relayn direkt, utan `429`. |
-| HTTP | huvuden 5 s, läsning 30 s, skrivning 30 s per paket och högst 10 min för ett svar, inaktiv 60 s, huvuden högst 8 KiB | Mot långsamma eller hängande anslutningar. En klient som inte tar emot något tappas efter 30 s. Tio minuter räcker för ett fullt svar på 8 MiB om klienten tar emot minst cirka 0,11 Mbit/s (`slowwriter.go`; kodgranskningen 2026-12-07, fynd 3: med 2 minuter för hela svaret kom en full brevlåda aldrig fram på en långsam lina). Nackdel: den som läser långsamt med flit kan hålla en anslutning i tio minuter i stället för två. |
+| HTTP | huvuden 5 s, läsning 30 s, skrivning 60 s per paket och högst 10 min för ett svar, inaktiv 60 s, huvuden högst 8 KiB | Mot långsamma eller hängande anslutningar. En klient som inte tar emot något tappas efter 60 s. Tio minuter räcker för ett fullt svar på 8 MiB om klienten tar emot minst cirka 0,11 Mbit/s (`slowwriter.go`; kodgranskningen 2026-12-07, fynd 3: med 2 minuter för hela svaret kom en full brevlåda aldrig fram på en långsam lina). Nackdel: den som läser långsamt med flit kan hålla en anslutning i tio minuter i stället för två, alltså ungefär 1 200 svar samtidigt från en adress i stället för 240 (120 anrop per minut). Anslutningarna har inget eget tak i v1. |
 
 ### Kända begränsningar: hela servern kan fyllas
 
@@ -277,8 +277,10 @@ Starta relayn med `-trusted-proxies 127.0.0.1`.
 
 ```nginx
 server {
-    listen 443 ssl;
-    listen [::]:443 ssl;
+    # sndbuf: annars växer kärnans buffert till flera MB, och en klient på en
+    # långsam lina kan se ut att ha slutat läsa (send_timeout, 60 s). Ej provat.
+    listen 443 ssl sndbuf=128k;
+    listen [::]:443 ssl sndbuf=128k;
     server_name relay.example.se;
 
     ssl_certificate     /etc/letsencrypt/live/relay.example.se/fullchain.pem;

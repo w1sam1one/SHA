@@ -60,8 +60,16 @@ const (
 	readHeaderTimeout = 5 * time.Second
 	readTimeout       = 30 * time.Second
 	writeTimeout      = 2 * time.Minute  // until an answer starts; then see slowWriter
-	writeStall        = 30 * time.Second // for each packet of an answer
+	writeStall        = 60 * time.Second // for each packet of an answer
 	maxWriteTime      = 10 * time.Minute // for a whole answer
 	idleTimeout       = 60 * time.Second
 	maxHeaderBytes    = 8 << 10 // 8 KiB
+
+	// What the kernel may hold of an answer on its way to one client (Linux
+	// doubles it). Left to itself it grows to several MB, and wakes a
+	// blocked write only when about a third of that has gone: on a slow
+	// line that took longer than writeStall, so a client that kept reading
+	// was dropped as one that took nothing (review of #174). It also
+	// bounds the memory that slow clients cost.
+	writeBuffer = 128 << 10
 )

@@ -130,6 +130,22 @@ void main() {
       expect(watch.elapsed, greaterThan(slow.timeout));
     });
 
+    test('an answer on its way can be given up', () async {
+      server.handle = (req, _) async {
+        try {
+          await slowly(req, frames([List.filled(1000, 1)]));
+        } on Object {
+          // The client has closed the connection.
+        }
+      };
+      final abort = Completer<void>();
+      final watch = Stopwatch()..start();
+      final call = client.fetchAfter(mailbox, null, abort: abort.future);
+      Timer(const Duration(milliseconds: 250), abort.complete);
+      await expectLater(call, throwsA(isA<RelayUnavailable>()));
+      expect(watch.elapsed, lessThan(const Duration(milliseconds: 800)));
+    });
+
     test('silence in the middle of an answer ends the call', () async {
       final gate = Completer<void>();
       addTearDown(gate.complete);

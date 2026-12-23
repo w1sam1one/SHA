@@ -9,13 +9,21 @@ Nyast först. En rad per paket eller körning som ändrar något.
   småsakerna (fynd 1 och 2 rättades i #158; fynd 5 får en egen PR). En full
   brevlåda kommer fram också på en långsam lina: tidsgränsen gäller tystnad,
   i appen och i relayn, och högst tio minuter för ett svar. Tor eller en ny
-  server gäller från nästa paket, också mitt i en sändning. Skrivfältet töms
-  direkt, och texten kommer bara tillbaka om inget sparades. Rensningen av
+  server gäller från nästa paket, också mitt i en sändning, och avbryter en
+  hämtning som pågår den gamla vägen. Skrivfältet töms
+  direkt, och texten kommer bara tillbaka om meddelandet inte finns bland
+  det sparade (eller om det inte gick att läsa efter). Rensningen av
   historiken läser inte allt varje runda. Mottagna bilder måste vara vanlig
   JPEG. Inställningar som sparas skriver inte över varandra. Att vem som
   helst kan fylla hela serverns minne står nu i hotmodellen och i
   `relay/README.md`; skyddet är ett val för ägaren före G2. Relayn behöver
   uppdateras på servern för att den långa skrivtiden ska gälla.
+- 2026-12-23 – F33, efter provet på telefonerna: bekräftelsepaketets
+  slumpade tid räknas vidare när appen pausas, i stället för att slumpas
+  om varje gång skärmen släcks (0029, "inom en timme medan appen är
+  öppen"). I debug-bygget är tiden högst en halv minut. Ett meddelande
+  till en ny kontakt som väntar på att mötet bekräftas visas som "Väntar
+  på mötet · tid", inte som skickat. `OGRANSKAT (0029)`.
 - 2026-12-23 – F35 borttaget: ägaren skrev "Vi tar bort ntfy iden nu."
   All push från PR #169 är borttagen ur relayn, appen, manifestet och
   dokumenten (0024, "Ändring 2026-12-23"). Appen hämtar som före F35,

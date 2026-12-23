@@ -69,8 +69,13 @@ abstract interface class RelayClient {
   /// `GET /v1/mailbox/{id}` from the marker [after] (0016, F25a): only
   /// packets that came after it, or all of them if [after] is null or from
   /// an earlier start of the relay. The answer has the marker to fetch from
-  /// next time, or null from a relay without markers.
-  Future<RelayFetch> fetchAfter(Uint8List mailboxId, RelayCursor? after);
+  /// next time, or null from a relay without markers. When [abort]
+  /// completes, the call is given up as in [fetchMany].
+  Future<RelayFetch> fetchAfter(
+    Uint8List mailboxId,
+    RelayCursor? after, {
+    Future<void>? abort,
+  });
 
   /// `POST /v2/fetch` (0016 (B4), F25b): the new packets of several
   /// mailboxes in one call. If nothing is new, the relay holds the answer
@@ -269,29 +274,33 @@ final class HttpRelayClient implements RelayClient {
       (await fetchAfter(mailboxId, null)).packets;
 
   @override
-  Future<RelayFetch> fetchAfter(Uint8List mailboxId, RelayCursor? after) =>
-      _request(
-        'GET',
-        mailboxId,
-        null,
-        (response) async {
-          if (response.statusCode != HttpStatus.ok) {
-            await response.drain<void>().timeout(timeout);
-            throw const RelayUnavailable();
-          }
-          final packets = _frames(await _readAll(response));
-          return RelayFetch(
-            packets,
-            RelayCursor.tryParse(
-              response.headers.value(instanceHeader),
-              response.headers.value(cursorHeader),
-            ),
-          );
-        },
-        query: after == null
-            ? null
-            : {'after': after.cursor, 'instance': after.instance},
+  Future<RelayFetch> fetchAfter(
+    Uint8List mailboxId,
+    RelayCursor? after, {
+    Future<void>? abort,
+  }) => _request(
+    'GET',
+    mailboxId,
+    null,
+    (response) async {
+      if (response.statusCode != HttpStatus.ok) {
+        await response.drain<void>().timeout(timeout);
+        throw const RelayUnavailable();
+      }
+      final packets = _frames(await _readAll(response));
+      return RelayFetch(
+        packets,
+        RelayCursor.tryParse(
+          response.headers.value(instanceHeader),
+          response.headers.value(cursorHeader),
+        ),
       );
+    },
+    query: after == null
+        ? null
+        : {'after': after.cursor, 'instance': after.instance},
+    abort: abort,
+  );
 
   @override
   Future<RelayFetchMany> fetchMany(
@@ -405,6 +414,7 @@ final class HttpRelayClient implements RelayClient {
     Uint8List? body,
     Future<T> Function(HttpClientResponse) read, {
     Map<String, String>? query,
+    Future<void>? abort,
   }) async {
     if (mailboxId.length != PacketV3.mailboxIdLength) {
       throw ArgumentError.value(mailboxId.length, 'mailboxId');
@@ -416,6 +426,7 @@ final class HttpRelayClient implements RelayClient {
       read,
       query: query,
       timeout: timeout,
+      abort: abort,
     );
   }
 

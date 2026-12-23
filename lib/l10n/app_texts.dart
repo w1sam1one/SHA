@@ -215,6 +215,10 @@ abstract class AppTexts {
   /// Under a message that waits in the outbox. [time] is from [AppTexts.timeOrDay].
   String notSentYet(String time);
 
+  /// A sent message to a new contact whose meeting is not confirmed yet
+  /// (0029): the server has it, but it is not read before that.
+  String waitsForMeeting(String time);
+
   // Bilder i chatten (0017).
   String get sendImage;
   String get sendImageText;

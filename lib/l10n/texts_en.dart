@@ -290,6 +290,8 @@ final class EnTexts extends AppTexts {
   String get messageUnreadable => 'The message could not be read.';
   @override
   String notSentYet(String time) => 'Not sent yet · $time';
+  @override
+  String waitsForMeeting(String time) => 'Waiting for the meeting · $time';
 
   @override
   String get sendImage => 'Send picture';

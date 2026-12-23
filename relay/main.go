@@ -126,6 +126,11 @@ func newHTTPServer(r *relay) *http.Server {
 		IdleTimeout:       idleTimeout,
 		MaxHeaderBytes:    maxHeaderBytes,
 		ErrorLog:          log.New(suppressedErrors{r}, "", 0),
+		ConnState: func(c net.Conn, state http.ConnState) {
+			if tcp, ok := c.(*net.TCPConn); ok && state == http.StateNew {
+				_ = tcp.SetWriteBuffer(writeBuffer)
+			}
+		},
 	}
 	// A held request may wait longer than the shutdown does: wake them.
 	srv.RegisterOnShutdown(r.waiting.close)

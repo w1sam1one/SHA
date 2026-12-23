@@ -34,21 +34,9 @@ func fullMailbox(t *testing.T, stall, most time.Duration) (*testRelay, string, i
 	if err != nil {
 		t.Fatal(err)
 	}
-	go srv.Serve(smallBuffers{ln})
+	go srv.Serve(ln)
 	t.Cleanup(func() { srv.Close() })
 	return tr, ln.Addr().String(), size
-}
-
-// smallBuffers makes the kernel hold little, so that the relay notices how
-// slowly the client reads.
-type smallBuffers struct{ net.Listener }
-
-func (l smallBuffers) Accept() (net.Conn, error) {
-	c, err := l.Listener.Accept()
-	if tc, ok := c.(*net.TCPConn); ok {
-		_ = tc.SetWriteBuffer(16 << 10)
-	}
-	return c, err
 }
 
 // readSlowly sends request and reads the answer in steps, with a pause
@@ -96,6 +84,17 @@ func TestSlowClientGetsAFullMailbox(t *testing.T) {
 		if got < size {
 			t.Errorf("%s: got %d of %d bytes", name, got, size)
 		}
+	}
+}
+
+// Review of #174: with the kernel's own buffer of several MB, a write woke
+// only after more than a second at this pace (about 2 MB a second), and the
+// client was dropped although it never stopped reading. Uses the server's
+// own buffer (newHTTPServer), as in production.
+func TestSteadySlowClientIsNotTakenForOneThatTakesNothing(t *testing.T) {
+	_, addr, size := fullMailbox(t, 300*time.Millisecond, time.Minute)
+	if got := readSlowly(t, addr, getA, 32<<10, 16*time.Millisecond); got < size {
+		t.Fatalf("got %d of %d bytes", got, size)
 	}
 }
 
