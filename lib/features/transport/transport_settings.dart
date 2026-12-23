@@ -164,6 +164,7 @@ final class TransportSettings {
     this.notice = true,
     this.noticeNames = true,
     this.noticeVibrate = false,
+    this.readReceipts = false,
     this.tor = false,
     this.torPort = TorProxy.defaultPort,
     this.theme = ThemeChoice.system,
@@ -214,6 +215,12 @@ final class TransportSettings {
   /// Whether the phone vibrates shortly with the notice. Off from the
   /// start. The phone's own settings decide whether it is felt.
   final bool noticeVibrate;
+
+  /// "Läskvitton" (0031): off from the start. On: the messages this phone
+  /// sends ask to be told when they are shown, a receipt is sent for a
+  /// message from a contact that asked, and the receipts that come are
+  /// shown. Off: none of the three.
+  final bool readReceipts;
 
   /// "Använd Tor (kräver Orbot)" (0019 (T2)): off from the start. When it
   /// is on, everything to the server goes through the proxy on this phone
@@ -367,6 +374,7 @@ final class TransportSettings {
     bool? notice,
     bool? noticeNames,
     bool? noticeVibrate,
+    bool? readReceipts,
     bool? tor,
     int? torPort,
     ThemeChoice? theme,
@@ -391,6 +399,7 @@ final class TransportSettings {
     notice: notice ?? this.notice,
     noticeNames: noticeNames ?? this.noticeNames,
     noticeVibrate: noticeVibrate ?? this.noticeVibrate,
+    readReceipts: readReceipts ?? this.readReceipts,
     tor: tor ?? this.tor,
     torPort: torPort ?? this.torPort,
     theme: theme ?? this.theme,
@@ -415,6 +424,7 @@ final class TransportSettings {
     if (!notice) 'notice': 'false',
     if (!noticeNames) 'noticeNames': 'false',
     if (noticeVibrate) 'noticeVibrate': 'true',
+    if (readReceipts) 'readReceipts': 'true',
     if (tor) 'tor': 'true',
     if (torPort != TorProxy.defaultPort) 'torPort': '$torPort',
     'theme': theme.name,
@@ -492,6 +502,8 @@ final class TransportSettings {
       notice: map['notice'] != 'false',
       noticeNames: map['noticeNames'] != 'false',
       noticeVibrate: map['noticeVibrate'] == 'true',
+      // Off unless exactly on was saved: a broken value sends no receipts.
+      readReceipts: map['readReceipts'] == 'true',
       // Tor stays on unless what was saved is exactly off or nothing: a
       // broken value must not make the app go directly.
       tor: map.containsKey('tor') && map['tor'] != 'false',

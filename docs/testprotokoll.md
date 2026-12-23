@@ -119,6 +119,9 @@ riktiga testet: en kontakt som läggs till så är inte verifierad i person.
 | 5c.14 | **Egen bild**: på A, Om dig › Välj bild. Välj ett foto taget med kameran (med plats påslagen), gärna ett stående | Androids egen väljare öppnas utan att appen frågar om behörighet. Bilden visas rund under "Din bild", rättvänd. Är app-låset satt till "Direkt" låses appen när du kommer tillbaka; bilden finns ändå där efter upplåsning | |
 | 5c.15 | Vänta som i 5c.12 och öppna kontaktvyn för A på B | A:s bild visas under "Kallar sig" (eller under "Egen bild" om A inte har något namn), med texten att det inte är kontrollerat. Listorna och chattens huvud visar fortfarande initialerna | |
 | 5c.16 | På A: Ta bort bilden, läs frågan och bekräfta. Vänta som i 5c.12 | Frågan säger att kontakterna får veta det och att bilden kan ha sparats. Bilden försvinner hos B | |
+| 5c.17 | **Ringar (0031)**, läskvitton av på båda (som från början): A skriver till B, B öppnar chatten | Hos A står en ring vid meddelandet när det är skickat. Den blir aldrig två | |
+| 5c.18 | Slå på **Integritet › Skicka och visa läskvitton** på båda. A skriver till B. B öppnar chatten och har appen öppen en halv minut. A har chatten öppen | En ring hos A när det är skickat. Två ringar, kraftigare och ljusare, inom ungefär en halv minut efter att B läste plus A:s hämtning. Inget nytt meddelande och ingen ruta "Nytt meddelande" hos A. Gör samma sak med en bild och ett röstmeddelande | |
+| 5c.19 | Stäng av läskvitton på B. A skriver till B, B läser | Hos A stannar det på en ring. Stäng i stället av på A och slå på på B: också en ring | |
 
 ## 5d. Tor via Orbot (F28, 0019)
 

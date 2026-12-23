@@ -516,6 +516,28 @@ void main() {
     expect(broken.noticeVibrate, isFalse);
   });
 
+  test('read receipts (0031) are off from the start, saved only when on, '
+      'and anything but exactly on is off', () {
+    const start = TransportSettings();
+    expect(start.readReceipts, isFalse);
+    expect(start.toMap().containsKey('readReceipts'), isFalse);
+    final on = start.copyWith(readReceipts: true);
+    expect(on.toMap(), containsPair('readReceipts', 'true'));
+    expect(TransportSettings.fromMap(on.toMap()).readReceipts, isTrue);
+    // Another change keeps it, and it can be turned off again.
+    expect(on.copyWith(notice: false).readReceipts, isTrue);
+    final off = on.copyWith(readReceipts: false);
+    expect(off.toMap().containsKey('readReceipts'), isFalse);
+    for (final saved in ['false', 'ja', '', 'TRUE', '1']) {
+      expect(
+        TransportSettings.fromMap({'readReceipts': saved}).readReceipts,
+        isFalse,
+        reason: saved,
+      );
+    }
+    expect(TransportSettings.fromMap(const {}).readReceipts, isFalse);
+  });
+
   test('blocked contacts: kept through the saved map, only contact IDs are '
       'read, and unblocking removes one (F17)', () {
     final a = 'c3' * 32;

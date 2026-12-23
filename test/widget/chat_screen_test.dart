@@ -21,6 +21,7 @@ import 'package:sha/features/contacts/contacts_store.dart';
 import 'package:sha/features/transport/transport.dart';
 import 'package:sha/features/transport/transport_settings.dart';
 import 'package:sha/l10n/texts_sv.dart';
+import 'package:sha/ui/receipt_rings.dart';
 
 import '../support/fake_voice.dart';
 import '../support/in_memory_vault.dart';
@@ -91,6 +92,7 @@ final class _Messaging extends MessagingService {
     required Contact contact,
     required String text,
     String? id,
+    bool asksReceipt = false,
   }) async {
     await gate?.future;
     if (refuse) throw const CryptoException('nej');
@@ -116,6 +118,7 @@ final class _Messaging extends MessagingService {
   Future<(List<OlmOutgoing>, ChatMessage)> sendVoice({
     required Contact contact,
     required Uint8List clip,
+    bool asksReceipt = false,
   }) async {
     if (refuse) throw const VoiceException();
     voices.add(clip);
@@ -137,6 +140,7 @@ final class _Messaging extends MessagingService {
   Future<(List<OlmOutgoing>, ChatMessage)> sendImage({
     required Contact contact,
     required Uint8List image,
+    bool asksReceipt = false,
   }) async {
     if (refuse) throw const ChatImageException();
     sent.add(image);
@@ -279,6 +283,65 @@ ChatMessage _fileMessage(
 final _peerId = PublicIdentity(List.generate(32, (i) => i + 1)).hash.hex;
 
 void main() {
+  testWidgets('the rings beside a sent message (0031): none before the '
+      'server has it, one when it has, two when the contact has read it, '
+      'and never beside a received message', (tester) async {
+    final container = await _pumpChat(tester);
+    final store = container.read(messageStoreProvider.notifier);
+    ChatMessage text(
+      String id, {
+      bool outgoing = true,
+      bool pending = false,
+      bool read = false,
+    }) => ChatMessage(
+      id: id,
+      outgoing: outgoing,
+      sentAt: DateTime(2026, 12, 1, 12, id.codeUnitAt(0) % 50),
+      text: 'text $id',
+      pending: pending,
+      read: read,
+    );
+    store.add(_peerId, text('a', pending: true));
+    store.add(_peerId, text('b'));
+    store.add(_peerId, text('c', read: true));
+    store.add(_peerId, text('d', outgoing: false));
+    await tester.pumpAndSettle();
+
+    ReceiptRings? ringsOf(String id) {
+      final bubble = find.ancestor(
+        of: find.text('text $id'),
+        matching: find.byType(Align),
+      );
+      final rings = find.descendant(
+        of: bubble.first,
+        matching: find.byType(ReceiptRings),
+      );
+      return rings.evaluate().isEmpty
+          ? null
+          : tester.widget<ReceiptRings>(rings);
+    }
+
+    expect(ringsOf('a'), isNull);
+    expect(find.textContaining('Inte skickat än'), findsOneWidget);
+    expect(ringsOf('b')!.read, isFalse);
+    expect(ringsOf('c')!.read, isTrue);
+    expect(ringsOf('d'), isNull);
+    expect(find.byType(ReceiptRings), findsNWidgets(2));
+    // What a screen reader hears, and how they are drawn: two rings are
+    // wider than one, and stand out from the time beside them.
+    expect(ringsOf('b')!.label, 'Skickat');
+    expect(ringsOf('c')!.label, 'Läst');
+    Size drawn(String id) => tester.getSize(
+      find.descendant(
+        of: find.byWidget(ringsOf(id)!),
+        matching: find.byType(CustomPaint),
+      ),
+    );
+    expect(drawn('c').width, greaterThan(drawn('b').width * 1.5));
+    expect(drawn('c').height, drawn('b').height);
+    expect(ringsOf('c')!.readColor, isNot(ringsOf('c')!.sentColor));
+  });
+
   testWidgets('a blocked contact: the chat says so and has no input (F17)', (
     tester,
   ) async {

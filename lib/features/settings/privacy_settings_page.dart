@@ -25,6 +25,16 @@ class PrivacySettingsPage extends StatelessWidget {
               ? null
               : (on) => save((s) => s.copyWith(incognitoKeyboard: on)),
         ),
+        SettingsHeading(t.readReceiptsHeading),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text(t.readReceipts),
+          subtitle: Text(t.readReceiptsText),
+          value: current.readReceipts,
+          onChanged: busy
+              ? null
+              : (on) => save((s) => s.copyWith(readReceipts: on)),
+        ),
         SettingsHeading(t.lockHeading),
         SettingsText(t.lockText),
         SettingsChoice<LockAfter>(

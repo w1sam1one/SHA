@@ -13,6 +13,7 @@ import '../chat/chat_image_draft.dart';
 import '../chat/message_store.dart';
 import '../chat/messaging_service.dart';
 import '../chat/pieces.dart';
+import '../chat/receipt_payload.dart';
 import '../chat/voice_clip.dart';
 import '../chat/voice_draft.dart';
 import '../contacts/contacts_store.dart';
@@ -62,6 +63,13 @@ final transportRandomProvider = Provider<Random>((ref) => Random.secure());
 /// "Bekräftelsen": a random time within an hour while the app is open).
 /// Half a minute in the debug build, so that a meeting can be tried on two
 /// phones without keeping them open for an hour.
+/// The longest a read receipt waits before it is written (0031): a random
+/// time from [Transport.receiptShortest] to this, so that the packet does
+/// not show exactly when the chat was opened.
+final receiptWindowProvider = Provider<Duration>(
+  (ref) => const Duration(seconds: 20),
+);
+
 final confirmationWindowProvider = Provider<Duration>(
   (ref) => kDebugMode ? const Duration(seconds: 30) : Transport.profileWindow,
 );
@@ -364,6 +372,10 @@ class Transport {
     }
     _restart();
     _quietly(_planProfiles());
+    // Receipts that could not be written when the app left the front.
+    for (final id in _readPending.keys.toList()) {
+      _planReceipt(id);
+    }
   }
 
   /// The app is not in front: stop every timer. A request already sent is
@@ -378,6 +390,10 @@ class Transport {
     _cancelTimers();
     _cancelProfileTimers();
     _cancelConfirmTimers();
+    // What was read is written now, while the vault is still open, and
+    // goes with the outbox when the app is next in front (0031).
+    _cancelReceiptTimers();
+    _quietly(_writeReceipts());
     _abortFast();
   }
 
@@ -457,6 +473,10 @@ class Transport {
     if (running != null) await running.catchError((_) {});
     _outboxCleared++;
     _clearingOutbox++;
+    // No receipt for what is being removed (0031): what was read and not
+    // yet written goes with the chats.
+    _cancelReceiptTimers();
+    _readPending.clear();
     // A profile that waits goes with the rest of the outbox. The contact
     // is noted as not having it, so that it is planned and sent again.
     await _ref.read(contactsProvider.notifier).ready;
@@ -598,6 +618,14 @@ class Transport {
       await _crypto.olm.markShown(m.id);
       return;
     }
+    // A read receipt (0031) has nothing to show either: what it names is
+    // marked as read first, so a crash between the two reads it again.
+    final receipt = _messaging.receiptIn(m.text);
+    if (receipt != null) {
+      await _applyReceipt(contactId, m.peer, receipt);
+      await _crypto.olm.markShown(m.id);
+      return;
+    }
     // A piece of a file (0017) is never a message in the chat.
     if (await _pieces.add(contactId, m)) return;
     final store = _ref.read(messageStoreProvider.notifier);
@@ -684,6 +712,7 @@ class Transport {
       kind: kind.wire,
       sentAt: sentAt,
       bytes: checked,
+      asksReceipt: file.asksReceipt,
     );
     store.add(
       file.contactId,
@@ -694,6 +723,7 @@ class Transport {
         text: null,
         shown: false,
         file: ChatFile(file.wholeId, kind: kind),
+        asksReceipt: file.asksReceipt,
       ),
     );
   }
@@ -1001,8 +1031,13 @@ class Transport {
           store.update(
             contact.id,
             message.id,
-            (m) =>
-                m.copyWith(pending: false, clearSavedId: true, keptAt: _now()),
+            (m) => m.copyWith(
+              pending: false,
+              clearSavedId: true,
+              keptAt: _now(),
+              // Where "read" is saved, if the history keeps it (0031).
+              historyId: out.id,
+            ),
           );
         }
       }
@@ -1022,7 +1057,8 @@ class Transport {
           keep:
               keep.keeps &&
               _messaging.profileIn(out.text) == null &&
-              !_messaging.isConfirmation(out.text),
+              !_messaging.isConfirmation(out.text) &&
+              _messaging.receiptIn(out.text) == null,
         );
       } catch (_) {
         // The call may have saved although it threw (olm_service.dart). If
@@ -1135,6 +1171,178 @@ class Transport {
 
   Future<OlmContact?> _freshContact(String id) async =>
       (await _crypto.olm.contacts()).where((c) => c.id == id).firstOrNull;
+
+  // ---- Read receipts (0031). OGRANSKAT (0031).
+
+  /// The shortest a receipt waits before it is written.
+  static const Duration receiptShortest = Duration(seconds: 2);
+
+  /// What this phone has shown and not yet written a receipt for, per
+  /// contact: the IDs of texts and of files. In memory only: what is not
+  /// written before the app is closed gets no receipt.
+  final Map<String, ({Set<String> texts, Set<String> files})> _readPending = {};
+
+  /// What a receipt has been planned or written for since the app started,
+  /// per contact, so that the same message is never named twice.
+  final Map<String, Set<String>> _receipted = {};
+  final Map<String, Timer> _receiptTimers = {};
+
+  /// The timers that wait to write a receipt, for tests.
+  Map<String, Timer> get receiptTimers => Map.unmodifiable(_receiptTimers);
+
+  void _cancelReceiptTimers() {
+    for (final t in _receiptTimers.values) {
+      t.cancel();
+    }
+    _receiptTimers.clear();
+  }
+
+  /// The open chat with [contactId] has shown these messages from the
+  /// contact, and each of them asked for a receipt (0031). One receipt is
+  /// written for all that is read within a short random time, and only if
+  /// read receipts are on, now and when it is written. Nothing for a
+  /// blocked or a removed contact.
+  Future<void> noteRead(
+    String contactId, {
+    Iterable<String> texts = const [],
+    Iterable<String> files = const [],
+  }) async {
+    final settings = await _settingsNow();
+    if (!settings.readReceipts || settings.isBlocked(contactId)) return;
+    if (_ref.read(contactsProvider.notifier).isRemoved(contactId)) return;
+    final done = _receipted.putIfAbsent(contactId, () => {});
+    final pending = _readPending.putIfAbsent(
+      contactId,
+      () => (texts: {}, files: {}),
+    );
+    for (final id in texts) {
+      if (_usableReceiptId(id) && done.add('t:$id')) pending.texts.add(id);
+    }
+    for (final id in files) {
+      if (_usableReceiptId(id) && done.add('f:$id')) pending.files.add(id);
+    }
+    if (pending.texts.isEmpty && pending.files.isEmpty) {
+      _readPending.remove(contactId);
+      return;
+    }
+    if (_running) _planReceipt(contactId);
+  }
+
+  /// The length of the app's own IDs (`newId`). A receipt names only IDs
+  /// of that length or shorter, so that what the contact chose cannot make
+  /// the receipt larger than 0031 says: up to [ReceiptPayload.smallIds] in
+  /// the smallest packet, and never more than the second smallest.
+  static const int receiptIdLength = 32;
+
+  static bool _usableReceiptId(String id) =>
+      id.isNotEmpty && id.length <= receiptIdLength;
+
+  void _planReceipt(String contactId) {
+    if (!_running || _receiptTimers.containsKey(contactId)) return;
+    final random = _ref.read(transportRandomProvider);
+    final timer = _ref.read(transportTimerProvider);
+    final window = _ref.read(receiptWindowProvider);
+    final extra = window.inMilliseconds - receiptShortest.inMilliseconds;
+    final after =
+        receiptShortest +
+        Duration(milliseconds: extra > 0 ? random.nextInt(extra + 1) : 0);
+    _receiptTimers[contactId] = timer(after, () {
+      _receiptTimers.remove(contactId);
+      _quietly(
+        _writeReceipts(only: contactId).then((_) {
+          if (_running) sendSoon();
+        }),
+      );
+    });
+  }
+
+  /// Writes the receipts that wait, for [only] or for every contact, and
+  /// saves them in the outbox. One writer at a time.
+  Future<void> _writeReceipts({String? only}) => _receiptWriting =
+      _receiptWriting.catchError((_) {}).then((_) => _writeReceiptsNow(only));
+  Future<void> _receiptWriting = Future.value();
+
+  Future<void> _writeReceiptsNow(String? only) async {
+    final ids = only == null ? _readPending.keys.toList() : [only];
+    for (final id in ids) {
+      final pending = _readPending[id];
+      if (pending == null) continue;
+      final settings = await _settingsNow();
+      final contacts = _ref.read(contactsProvider.notifier);
+      final contact = contacts.byId(id);
+      // Off, blocked or gone since it was read: no receipt, now or later.
+      if (!settings.readReceipts ||
+          settings.isBlocked(id) ||
+          contacts.isRemoved(id) ||
+          contact == null ||
+          contact.olm == null) {
+        _readPending.remove(id);
+        continue;
+      }
+      // "Radera alla chattar" is emptying the outbox: tried again soon.
+      if (_clearingOutbox > 0) {
+        _planReceipt(id);
+        continue;
+      }
+      final texts = pending.texts.toList();
+      final files = pending.files.toList();
+      try {
+        while (texts.isNotEmpty || files.isNotEmpty) {
+          final t = texts.take(ReceiptPayload.maxIds).toList();
+          final f = files.take(ReceiptPayload.maxIds - t.length).toList();
+          await _messaging.sendReceipt(contact, texts: t, files: f);
+          // Saved: these are not written again if a later part fails.
+          texts.removeRange(0, t.length);
+          files.removeRange(0, f.length);
+          pending.texts.removeAll(t);
+          pending.files.removeAll(f);
+        }
+      } catch (_) {
+        // One contact's failure (a locked phone) does not stop the
+        // others: what is left waits, and is planned again.
+        _planReceipt(id);
+        continue;
+      }
+      if (pending.texts.isEmpty && pending.files.isEmpty) {
+        _readPending.remove(id);
+      }
+    }
+  }
+
+  /// A receipt from [contactId] (0031): the sent messages it names are
+  /// marked as read, in the chat and where they are kept. Only with read
+  /// receipts on: the one who has them off sees none. A message that is
+  /// not this contact's, not sent yet or not known changes nothing, so a
+  /// receipt can never mark more than the contact's own chat.
+  Future<void> _applyReceipt(
+    String contactId,
+    Uint8List peer,
+    ReceiptPayload receipt,
+  ) async {
+    if (!(await _settingsNow()).readReceipts) return;
+    final store = _ref.read(messageStoreProvider.notifier);
+    final sent = {
+      for (final m in store.forContact(contactId))
+        if (m.outgoing && !m.pending) m.id: m,
+    };
+    final historyIds = <String>[];
+    final fileIds = <String>[];
+    for (final id in receipt.texts) {
+      final m = sent[id];
+      if (m == null || m.file != null || m.read) continue;
+      store.update(contactId, m.id, (m) => m.copyWith(read: true));
+      final kept = m.historyId;
+      if (kept != null) historyIds.add(kept);
+    }
+    for (final id in receipt.files) {
+      final m = sent[ChatMessage.fileMessageId(id, outgoing: true)];
+      if (m == null || m.file == null || m.read) continue;
+      store.update(contactId, m.id, (m) => m.copyWith(read: true));
+      fileIds.add(id);
+    }
+    if (historyIds.isEmpty && fileIds.isEmpty) return;
+    await _crypto.olm.markRead(peer, messages: historyIds, files: fileIds);
+  }
 
   // ---- The confirmation packet (0029, "Bekräftelsen"). OGRANSKAT (0029).
 

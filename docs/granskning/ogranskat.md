@@ -636,6 +636,16 @@ annat ändras. Märkt `OGRANSKAT (G15)`.
 - **Ej verifierat:** bytet mellan två riktiga telefoner (CI kan inte prova
   NFC).
 
+## Läskvitton (0031)
+
+- **Byggt:** ett kvitto är ett vanligt Olm-meddelande med ID:n på det
+  som chatten har visat, och ett meddelande ber om kvitto med `"q":1`
+  inuti krypteringen (`lib/features/chat/receipt_payload.dart`,
+  `Transport.noteRead`). Ingen ny kryptografi. Av från början.
+- **Granska:** frågorna 79 och 80 i `fragor.md`: vad kvittot visar för
+  servern som trafik, och vad en kontakt kan lära sig av det.
+- **Ej verifierat:** provet på två telefoner.
+
 ## Byggs inte i prototypen, men står i listan sist i 0004
 
 - §4 alternativ C (utfyllnad utanför Olm).

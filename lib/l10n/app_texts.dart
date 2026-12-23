@@ -235,6 +235,15 @@ abstract class AppTexts {
   /// Under a message that waits in the outbox. [time] is from [AppTexts.timeOrDay].
   String notSentYet(String time);
 
+  /// 0031: what the rings beside a sent message say to a screen reader.
+  String get receiptSent;
+  String get receiptRead;
+
+  /// 0031: "Läskvitton" under Inställningar › Integritet.
+  String get readReceiptsHeading;
+  String get readReceipts;
+  String get readReceiptsText;
+
   /// A sent message to a new contact whose meeting is not confirmed yet
   /// (0029): the server has it, but it is not read before that.
   String waitsForMeeting(String time);

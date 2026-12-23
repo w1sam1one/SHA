@@ -249,6 +249,10 @@ final class App {
   int direct = 0;
   final List<TorProxy> tor = [];
   DateTime now = DateTime.utc(2026, 11, 16, 12);
+
+  /// The longest a read receipt waits (0031), if set before
+  /// [newContainer] or [restart]. Null: the app's own.
+  Duration? receiptWindow;
   late ProviderContainer container;
   late PublicIdentity identity;
 
@@ -283,6 +287,8 @@ final class App {
           return _client(uri);
         }),
         receivedFileHandlerProvider.overrideWith((ref) => onFile),
+        if (receiptWindow != null)
+          receiptWindowProvider.overrideWithValue(receiptWindow!),
         transportTimerProvider.overrideWithValue((d, f) {
           final t = FakeTimer(d, f);
           timers.add(t);

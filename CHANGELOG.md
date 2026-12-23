@@ -36,6 +36,12 @@ en kryptoexpert har granskat kryptot (G6) och koden har licensen AGPL-3.0
   eller möts med NFC. Under Inställningar › Notiser i appen kan du
   stänga av rutan, dölja vem som skrev eller låta telefonen vibrera
   kort.
+- Vid varje meddelande du har skickat står en ring när servern har tagit
+  emot det. Slår både du och din kontakt på läskvitton (Inställningar ›
+  Integritet, av från början) blir det två ringar när kontakten har läst
+  det. Kvittot skickas krypterat, som ett vanligt meddelande. Appen
+  visar inte om ett meddelande har hämtats men inte lästs, och inte när
+  någon senast var inne.
 - Du kan skicka bilder i en chatt. Appen gör om bilden innan den skickas:
   den blir mindre, och platsuppgifter och annan information i bildfilen
   följer inte med. Bilder kan inte sparas till telefonens galleri.

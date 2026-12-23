@@ -8,6 +8,7 @@ import '../../core/providers.dart';
 import '../../crypto/crypto.dart';
 import '../contacts/contacts_store.dart';
 import '../transport/transport.dart';
+import '../transport/transport_settings.dart';
 import 'chat_files.dart';
 import 'chat_image.dart';
 import 'message_store.dart';
@@ -76,12 +77,14 @@ class ChatController extends Notifier<ChatView> {
     final store = ref.read(messageStoreProvider.notifier);
     final transport = ref.read(transportProvider);
     final contact = _contact;
+    final settings = ref.read(transportSettingsProvider.future);
     final id = newId();
     try {
       final (_, message) = await messaging.send(
         contact: contact,
         text: trimmed,
         id: id,
+        asksReceipt: await _asksReceipt(settings),
       );
       store.add(contactId, message);
     } on MessageTooLongException {
@@ -113,10 +116,12 @@ class ChatController extends Notifier<ChatView> {
     final store = ref.read(messageStoreProvider.notifier);
     final transport = ref.read(transportProvider);
     final contact = _contact;
+    final settings = ref.read(transportSettingsProvider.future);
     try {
       final (_, message) = await messaging.sendImage(
         contact: contact,
         image: image,
+        asksReceipt: await _asksReceipt(settings),
       );
       store.add(contactId, message);
     } on ChatImageException {
@@ -138,10 +143,12 @@ class ChatController extends Notifier<ChatView> {
     final store = ref.read(messageStoreProvider.notifier);
     final transport = ref.read(transportProvider);
     final contact = _contact;
+    final settings = ref.read(transportSettingsProvider.future);
     try {
       final (_, message) = await messaging.sendVoice(
         contact: contact,
         clip: clip,
+        asksReceipt: await _asksReceipt(settings),
       );
       store.add(contactId, message);
     } on VoiceException {
@@ -155,7 +162,43 @@ class ChatController extends Notifier<ChatView> {
     transport.sendSoon();
   }
 
-  Future<void> _markShown() async {
+  /// Whether what is sent now asks for a read receipt (0031): only with
+  /// read receipts on. Settings that cannot be read ask for nothing.
+  static Future<bool> _asksReceipt(Future<TransportSettings> settings) async {
+    try {
+      return (await settings).readReceipts;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// One pass at a time. Every message that is marked changes the store,
+  /// which asks for the messages to be marked again: started at once, each
+  /// of those passes went through all that was still unshown, and a chat
+  /// opened with some twenty unread messages never finished (found with
+  /// 0031). A pass asked for while one runs is run once after it.
+  Future<void> _markShown() {
+    final running = _marking;
+    if (running != null) {
+      _markAgain = true;
+      return running;
+    }
+    return _marking = () async {
+      try {
+        do {
+          _markAgain = false;
+          await _markShownOnce();
+        } while (_markAgain && ref.mounted);
+      } finally {
+        _marking = null;
+      }
+    }();
+  }
+
+  Future<void>? _marking;
+  bool _markAgain = false;
+
+  Future<void> _markShownOnce() async {
     final olm = ref.read(cryptoServiceProvider).olm;
     // Read before any await: the chat may close meanwhile, and the store
     // must then still follow the disk (review of #61). The store and the
@@ -165,36 +208,55 @@ class ChatController extends Notifier<ChatView> {
     final messages = state.messages;
     if (!messages.any((m) => !m.outgoing && !m.shown)) return;
     final files = ref.read(chatFilesProvider);
+    final transport = ref.read(transportProvider);
     final contact = ref.read(contactsProvider.notifier).byId(contactId);
+    // What was shown now and asked for a receipt (0031): only a message
+    // that the chat really shows, never one that could not be read.
+    final readTexts = <String>[];
+    final readFiles = <String>[];
+    void noteRead() {
+      if (readTexts.isEmpty && readFiles.isEmpty) return;
+      _quietly(
+        transport.noteRead(contactId, texts: readTexts, files: readFiles),
+      );
+    }
+
     // Kept in the history if the settings say so (0010 (B)).
     final keep = (await ref.read(transportSettingsProvider.future)).history;
     if (!ref.mounted) return;
-    for (final m in messages) {
-      final file = m.file;
-      final peer = contact?.olm?.identityKey;
-      if (file != null && !m.outgoing && !m.shown) {
-        // A received file (0017): history from now, or held in memory
-        // before it leaves the vault.
-        if (contact == null || peer == null) continue;
-        if (!keep.keeps) {
-          await files.hold(contact, file.id, outgoing: false);
+    try {
+      for (final m in messages) {
+        final file = m.file;
+        final peer = contact?.olm?.identityKey;
+        if (file != null && !m.outgoing && !m.shown) {
+          // A received file (0017): history from now, or held in memory
+          // before it leaves the vault.
+          if (contact == null || peer == null) continue;
+          if (!keep.keeps) {
+            await files.hold(contact, file.id, outgoing: false);
+          }
+          await olm.markFileShown(peer, file.id, keep: keep.keeps);
+          store.update(
+            contactId,
+            m.id,
+            (m) => m.copyWith(shown: true, keptAt: now()),
+          );
+          if (m.asksReceipt && file.problem == null) readFiles.add(file.id);
+          continue;
         }
-        await olm.markFileShown(peer, file.id, keep: keep.keeps);
+        final saved = m.savedId;
+        if (m.outgoing || m.shown || saved == null) continue;
+        await olm.markShown(saved, keep: keep.keeps);
         store.update(
           contactId,
           m.id,
-          (m) => m.copyWith(shown: true, keptAt: now()),
+          (m) => m.copyWith(shown: true, clearSavedId: true, keptAt: now()),
         );
-        continue;
+        if (m.asksReceipt && m.text != null) readTexts.add(m.id);
       }
-      final saved = m.savedId;
-      if (m.outgoing || m.shown || saved == null) continue;
-      await olm.markShown(saved, keep: keep.keeps);
-      store.update(
-        contactId,
-        m.id,
-        (m) => m.copyWith(shown: true, clearSavedId: true, keptAt: now()),
-      );
+    } finally {
+      // Also when a later message failed: what was shown was shown.
+      noteRead();
     }
   }
 

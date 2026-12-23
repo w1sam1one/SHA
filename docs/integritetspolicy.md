@@ -53,6 +53,15 @@ annat under "Vad servern ser" gäller som förut. Appen kan inte kontrollera
 att det är Orbot som svarar på telefonen. Är Orbot inte igång skickar och
 hämtar appen ingenting.
 
+**Läskvitton** är frivilliga och av från början (Inställningar ›
+Integritet). Slår du på dem får en kontakt som också har slagit på dem veta
+att du har läst ett meddelande, och ungefär när. Kvittot skickas krypterat,
+som ett meddelande, och servern kan inte läsa det. Servern ser att ett litet
+paket går till kontakten en stund efter att du har hämtat, och kan med tiden
+gissa att det är ett kvitto. På telefonen sparas bara att ett meddelande är
+läst, inte när. Appen berättar aldrig för någon att ett meddelande har
+hämtats men inte lästs, eller när du senast hade appen öppen.
+
 **Notis när appen är stängd är frivillig** (Inställningar › Hämtning,
 "Också i bakgrunden", av från början). När valet är på frågar appen
 servern med jämna mellanrum om det har kommit något, också när appen är
@@ -155,6 +164,15 @@ Tor network. The server then sees an address in the Tor network instead of
 your IP address. Everything else under "What the server sees" applies as
 before. The app cannot check that it is Orbot that answers on the phone.
 If Orbot is not running, the app sends and fetches nothing.
+
+**Read receipts** are optional and off from the start (Settings ›
+Privacy). If you turn them on, a contact who has turned them on too learns
+that you have read a message, and roughly when. The receipt is sent
+encrypted, as a message, and the server cannot read it. The server sees
+that a small packet goes to the contact a while after you have fetched, and
+can over time guess that it is a receipt. On the phone only the fact that a
+message has been read is saved, not when. The app never tells anyone that a
+message has been fetched but not read, or when you last had the app open.
 
 **Your own name and picture** are optional (Settings › About you). They are
 sent encrypted to your contacts, as a message, and the server cannot read

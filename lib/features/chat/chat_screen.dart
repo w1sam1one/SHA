@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../contacts/meeting_row.dart';
 import '../../app/theme.dart';
 import '../../l10n/app_texts.dart';
+import '../../ui/receipt_rings.dart';
 import '../../ui/avatar.dart';
 import '../../ui/technical_info_sheet.dart';
 import '../../ui/trust_display.dart';
@@ -768,6 +769,7 @@ class _Bubble extends StatelessWidget {
     final failed = message.text == null;
     final texts = AppTexts.of(context);
     final sent = texts.timeOrDay(message.sentAt, DateTime.now());
+    final waits = out && !message.pending && sentMessagesWait(contact);
     return Align(
       alignment: out ? Alignment.centerRight : Alignment.centerLeft,
       child: Container(
@@ -832,20 +834,39 @@ class _Bubble extends StatelessWidget {
                 ),
               ),
             const SizedBox(height: 2),
-            Text(
-              message.pending
-                  ? texts.notSentYet(sent)
-                  // 0029: the server has it, but it is not read before the
-                  // meeting is confirmed. Never shown as sent until then.
-                  : out && sentMessagesWait(contact)
-                  ? texts.waitsForMeeting(sent)
-                  : sent,
-              style: TextStyle(
-                fontSize: 11,
-                color: out
-                    ? context.sha.bubbleOutgoingMeta
-                    : context.sha.bubbleIncomingMeta,
-              ),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Flexible(
+                  child: Text(
+                    message.pending
+                        ? texts.notSentYet(sent)
+                        // 0029: the server has it, but it is not read before
+                        // the meeting is confirmed. Never shown as sent
+                        // until then.
+                        : waits
+                        ? texts.waitsForMeeting(sent)
+                        : sent,
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: out
+                          ? context.sha.bubbleOutgoingMeta
+                          : context.sha.bubbleIncomingMeta,
+                    ),
+                  ),
+                ),
+                // 0031: one ring when the server has it, two that link when
+                // the contact has said it was shown. None before that.
+                if (out && !message.pending && !waits) ...[
+                  const SizedBox(width: 5),
+                  ReceiptRings(
+                    read: message.read,
+                    label: message.read ? texts.receiptRead : texts.receiptSent,
+                    sentColor: context.sha.bubbleOutgoingMeta,
+                    readColor: context.sha.bubbleOutgoingText,
+                  ),
+                ],
+              ],
             ),
           ],
         ),
