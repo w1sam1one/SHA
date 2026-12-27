@@ -3,8 +3,10 @@
     <!-- Only for scanning contact QR codes. -->
     <uses-permission android:name="android.permission.CAMERA"/>
     <!-- Only for the server the user sets (P6, 0002): leave and fetch
-         encrypted packets over https, while the app is open. Nothing else in
-         the app's own code uses the network. See README.md. -->
+         encrypted packets over https while the app is open, and, if the user
+         turns it on (0030), ask whether something has come while it is
+         closed. Nothing else in the app's own code uses the network. See
+         README.md. -->
     <uses-permission android:name="android.permission.INTERNET"/>
     <!-- Only for the app lock (F4, 0011 (B)): the phone's own fingerprint,
          face or PIN prompt. The app gets no biometric data, only yes or no. -->
@@ -17,8 +19,8 @@
     <uses-permission android:name="android.permission.RECORD_AUDIO"/>
     <!-- Only for NFC at the meeting (F31, 0026): on only after the phone's
          lock is given, while the meeting page is in front, and off after an
-         exchange or 60 seconds. It carries the same public text as the QR
-         code. A normal permission: Android asks nothing. -->
+         exchange or 60 seconds. It carries the same code as the QR code,
+         with the meeting's secret (0029). A normal permission: Android asks nothing. -->
     <uses-permission android:name="android.permission.NFC"/>
     <!-- Only for the check in the background (F37, 0030), which is off
          until the user turns it on under Inställningar › Hämtning: the

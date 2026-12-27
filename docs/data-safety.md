@@ -18,7 +18,7 @@ Allt nedan är läst i koden, inte provat på en telefon (G3).
 | Användarens eget namn och egen bild, om de är valda (0015) | Kontakterna, genom samma server | Som ett krypterat meddelande till varje kontakt; servern ser paketet och dess storlek (som visar om en bild är med) men kan inte läsa det. Bilden är omgjord på telefonen (256 × 256, utan Exif, XMP och IPTC) | `lib/features/transport/transport.dart` (`_planProfiles`, `_sendProfileTo`) |
 | Bilder som användaren skickar i en chatt (0017) | Kontakten, genom samma server | Som krypterade meddelanden, högst 20 lika stora paket per bild; servern ser paketen och hur många de är (det visar ungefär bildens storlek) men kan inte läsa dem. Bilden är omgjord på telefonen (högst 1 600 bildpunkter per sida och 960 000 byte, utan Exif, XMP och IPTC); originalet sparas aldrig | `lib/features/chat/messaging_service.dart` (`sendImage`), `lib/features/chat/chat_image.dart`, `android/app/src/main/kotlin/se/sha/sha/profile/ProfileImageChannel.kt` |
 | Brevlåde-ID (16 byte, byts varje dygn) | Samma server, i adressen | En pseudonym per kontakt, riktning och dygn. Med valet "Direkt" hämtas alla i samma fråga, och servern ser att de hör ihop även om IP-adressen ändras (0016) | `lib/features/chat/messaging_service.dart`, `lib/crypto/src/sha_crypto_service.dart` |
-| Offentliga Olm-nycklar (i klartext i paketet) | Samma server | I de första meddelandena till en kontakt, och efter en ny skanning, tills ett svar har lästs: avsändarens identitetsnyckel (densamma till alla kontakter, och i QR-koden), basnyckeln och mottagarens engångsnyckel; i vanliga meddelanden avsändarens ratchet-nyckel. Så fungerar Olm | `lib/crypto/src/olm_wire_format.dart`, vodozemac 0.11.2 `src/olm/messages/pre_key.rs`, `docs/granskning/hotmodell.md` |
+| Offentliga Olm-nycklar (i klartext i paketet), bara för kontakter från före 2026-12-19 som inte har mötts igen | Samma server | För alla andra ligger de innanför det yttre låset (0029), och servern ser dem inte. För de äldre: i de första meddelandena till en kontakt, och efter en ny skanning, tills ett svar har lästs: avsändarens identitetsnyckel (densamma till alla kontakter, och i QR-koden), basnyckeln och mottagarens engångsnyckel; i vanliga meddelanden avsändarens ratchet-nyckel. Så fungerar Olm | `lib/crypto/src/olm_wire_format.dart`, vodozemac 0.11.2 `src/olm/messages/pre_key.rs`, `docs/granskning/hotmodell.md` |
 | IP-adress | Servern ser den, som vid all trafik | Relayns kod sparar den inte på disk eller i loggar. För spamgränsen finns den i RAM så länge det kommer anrop från adressen, även från andra på samma nät, och högst 90 sekunder efter det sista. Med valet "Använd Tor (kräver Orbot)" (0019, av från början) går trafiken genom Orbot och Tor-nätet, och servern ser en adress i Tor-nätet i stället; appen kan inte kontrollera att det är Orbot som svarar på porten | `relay/README.md`, `relay/ratelimit.go`, 0002, `lib/features/transport/relay_client.dart` |
 
 Inget annat skickas av appens egen kod: inga konton, ingen analys, inga
@@ -44,6 +44,7 @@ Backup och enhetsöverföring är avstängda (`allowBackup="false"`,
 | Identitetens nyckelpar och Olm-kontot | Tills appen avinstalleras eller återställs (se nedan) | `lib/crypto/src/sha_crypto_service.dart`, `lib/crypto/src/sha_olm_service.dart` |
 | Olm-sessioner per kontakt | Tills en nyare session har tagit över enligt (iv) i 0009, eller som ovan | `lib/crypto/src/sha_olm_service.dart` (`_removeOld`) |
 | Engångsnycklar som har visats i en QR-kod men inte använts | 30 dagar | `lib/crypto/src/sha_olm_service.dart` (`keepUnusedOneTimeKeys`) |
+| Mötets hemligheter och nycklarna ur dem, per kontakt (0029), och hemligheten i en kod som har visats | Tills kontakten tas bort, ett nyare möte har tagit över eller appen avinstalleras; en visad kod som ingen har använt högst 30 dagar | `lib/crypto/src/sha_olm_service.dart` (`showMeetingCode`, `acceptMeeting`), `lib/crypto/src/meeting_key.dart` |
 | Räknare för paket som inte gick att läsa | Tills appen har visat dem | `lib/crypto/src/sha_olm_service.dart` (`clearFailureCounts`) |
 | Kontakter: namnet användaren skriver, när ni möttes, kontaktens offentliga nycklar | Som ovan | `lib/crypto/src/sha_olm_service.dart` |
 | Kontaktens eget namn och egen bild (0015), i en egen post per kontakt | Tills kontakten skickar ett nytt, eller som identiteten | `lib/crypto/src/sha_olm_service.dart` (`keepContactProfile`) |
@@ -84,18 +85,26 @@ avinstallation allt.
   inget sparas (`android/app/src/main/kotlin/se/sha/sha/lock/AppLockChannel.kt`).
 - `NFC` (0026): bara för "Håll ihop telefonerna" vid mötet. På först
   efter telefonens lås, bara medan sidan är öppen och appen syns, och av
-  efter ett byte eller 60 sekunder. Det som skickas är samma offentliga
-  text som QR-koden; inget sparas om den andra förrän användaren har
-  bekräftat kontrollkoden
+  efter ett byte eller 60 sekunder. Det som skickas är samma kod som i
+  QR-koden, med mötets hemlighet (0029), och kan avlyssnas på några meters
+  håll; inget sparas om den andra förrän användaren har bekräftat
+  kontrollkoden
   (`android/app/src/main/kotlin/se/sha/sha/nfc/`, `lib/features/qr/nfc_meeting.dart`).
+- `POST_NOTIFICATIONS`, `RECEIVE_BOOT_COMPLETED` och
+  `ACCESS_NETWORK_STATE` (0030): bara för kontrollen i bakgrunden, som är
+  av från början. Notisen säger bara "Nytt meddelande", kontrollen
+  fortsätter efter en omstart, och den körs bara när telefonen har nät.
+  Android frågar om notiser först när användaren slår på valet
+  (`android/app/src/main/kotlin/se/sha/sha/background/`).
 - `INTERNET`: i appens egen kod bara för servern
   (`android/app/src/main/AndroidManifest.xml`). Behörigheten gäller hela
   appen, även biblioteken (se CameraX och media3 ovan).
-- Det som biblioteken lägger till (`WRITE_EXTERNAL_STORAGE`,
-  `READ_EXTERNAL_STORAGE` och `ACCESS_NETWORK_STATE`) tas bort ur
-  manifestet. Kamerapluginen lägger också till `RECORD_AUDIO`, som appen
-  nu begär själv. CI kontrollerar att release-manifestet bara begär `CAMERA`,
-  `INTERNET`, `USE_BIOMETRIC`, `RECORD_AUDIO`, `NFC` och androidx.core:s interna
+- Det som biblioteken lägger till (`WRITE_EXTERNAL_STORAGE` och
+  `READ_EXTERNAL_STORAGE`) tas bort ur manifestet. De lägger också till
+  `RECORD_AUDIO` och `ACCESS_NETWORK_STATE`, som appen nu begär själv. CI
+  kontrollerar att release-manifestet bara begär `CAMERA`, `INTERNET`,
+  `USE_BIOMETRIC`, `RECORD_AUDIO`, `NFC`, `POST_NOTIFICATIONS`,
+  `RECEIVE_BOOT_COMPLETED`, `ACCESS_NETWORK_STATE` och androidx.core:s interna
   `io.github.w1sam1one.sha.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`
   (`.github/scripts/check-manifest.py`, `docs/release.md`, punkt 0).
 

@@ -22,7 +22,7 @@ före punkterna nedan.
   Kontakter från före lagret har bara Olm tills de ses igen (K1).
 - **Var:** hur det byggs står i 0029. Byggt hittills:
   `lib/crypto/src/meeting_key.dart` och `packet_v4.dart` (räkningarna,
-  inte inkopplade i appen), med vektorer i
+  inkopplade i appen sedan 2026-12-19), med vektorer i
   `test/crypto/meeting_key_test.dart`, och reglerna för mötets kod i
   `lib/crypto/src/sha_olm_service.dart` (`showMeetingCode`,
   `scanMeetingCode`, `acceptMeeting`), med flödena i

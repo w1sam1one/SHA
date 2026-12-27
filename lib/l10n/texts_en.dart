@@ -502,7 +502,8 @@ final class EnTexts extends AppTexts {
   String get nfcHoldTogether => 'Hold the phones together';
   @override
   String get nfcOnlyFaceToFace =>
-      'Only hold your phone to the phone of the person in front of you.';
+      'Only hold your phone to the phone of the person in front of you. '
+      'The camera is safest: NFC can be overheard at close range.';
   @override
   String get nfcPromptTitle => 'Turn on NFC for the meeting';
   @override

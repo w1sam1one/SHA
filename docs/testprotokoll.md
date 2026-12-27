@@ -51,7 +51,8 @@ på telefonen; gör det sist.**
 | 3.5h | Stäng av NFC i telefonens inställningar och tryck **Håll ihop telefonerna** | "NFC är avstängt …" med **Inställningar**, och ingen upplåsning | |
 | 3.5i | Med appen stängd, eller på **Kontakter**: håll ihop telefonerna | Inget händer i SHA (NFC är av) | |
 | 3.6 | Debug-bygget: **Min QR** › kopiera koden, sedan **Skanna** › **Ange kod manuellt (debug)** på samma telefon (en telefon kan inte skanna sin egen skärm) | "Det där är din egen kod." | |
-| 3.7 | Tycker du att texten "Kontrollera att …s telefon visar exakt samma 20 siffror" går att följa? | Båda telefonerna kan inte visa koden samtidigt (granskningen av P8). Skriv vad du tycker | |
+| 3.7 | Tycker du att texten "Kontrollera att …s telefon visar exakt samma 20 siffror" går att följa? | Båda telefonerna visar siffrorna samtidigt: den som skannar i arket, och den andra på **Min QR** bredvid svarskoden (sedan F33). Skriv vad du tycker | |
+| 3.7b | Under **Håll ihop telefonerna** på **Min QR** | "… Kameran är säkrast: NFC kan avlyssnas på nära håll." | |
 | 3.8 | B (som inte har någon adress än): öppna kontakten A | "Ingen server är inställd än …" visas | |
 | 3.9 | B: gör 2.3–2.4 och öppna kontakten A igen | Texten är borta | |
 

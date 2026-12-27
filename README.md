@@ -97,23 +97,29 @@ säkerhetsgranskningen av MVP:n, före Olm: [docs/SECURITY_REVIEW.md](docs/SECUR
 ## QR-format
 
 ```
-shaid:2:<96 byte, base64url utan "=">
+shaid:3:<104 byte, base64url utan "=">
 ```
 
-De 96 byten är Olm-identitetsnyckeln, en ny engångsnyckel och
-X25519-nyckeln för brevlådorna (0004 §1). Allt i koden är publikt. Båda
-jämför en 20-siffrig kontrollkod innan kontakten läggs till.
+De 104 byten är Olm-identitetsnyckeln, en ny engångsnyckel, mötets
+hemlighet (32 slumpade byte) och ett svarsmärke på 8 byte
+([0029](docs/decisions/0029-motets-nyckel-som-den-byggs.md)). **Koden är
+hemlig:** visa den bara för den du träffar. Ur bådas hemligheter räknas
+nycklarna till det yttre låset och till brevlådorna. Båda jämför en
+20-siffrig kontrollkod innan kontakten läggs till. Det äldre `shaid:2`
+(0004 §1), där allt är publikt, finns kvar för felsökning.
 
 ## Paket till servern
 
-Ett paket är `3 || brevlåde-id || Olm-typ || Olm-meddelande` (0004 §5).
-Brevlåde-id:t är en pseudonym som byts varje dygn och skiljer sig per
-konversation och riktning. Servern ser brevlåde-id:n, tider och
-IP-adresser, och det Olm lämnar i klartext: i de första meddelandena till en
-kontakt, och efter en ny skanning, tills den har svarat, din
-Olm-identitetsnyckel (som står i din QR-kod), och samma ratchet-nyckel som
-binder ihop samtalet mellan dygn. Har servern sett båda QR-koderna kan den
-alltså se vem som skriver till vem (`docs/granskning/hotmodell.md`).
+Ett paket är `4 || brevlåde-id || nonce || AES-256-GCM(Olm-typ ||
+Olm-meddelande)` (0029). Brevlåde-id:t är en pseudonym som byts varje dygn
+och skiljer sig per konversation och riktning. Servern ser brevlåde-id:n,
+paketens storlek, tider och IP-adresser. Det yttre låset döljer det som Olm
+annars lämnar i klartext. Kontakter från före 2026-12-19, som inte har
+mötts igen sedan dess, har kvar det äldre formatet 3 (0004 §5) utan yttre
+lås. Där ser servern också din Olm-identitetsnyckel i de första meddelandena
+och kan koppla ihop samtalet mellan dygn
+(`docs/granskning/hotmodell.md`). Ingen kryptoexpert har granskat det yttre
+låset (G6).
 Med valet "Direkt" hämtar appen alla brevlådor i samma fråga, och servern
 ser då att de hör ihop även om IP-adressen ändras (0016).
 Texten fylls ut till fem fasta storlekar innan Olm krypterar den. Detaljer i
@@ -153,8 +159,10 @@ Texten fylls ut till fem fasta storlekar innan Olm krypterar den. Detaljer i
     och skickas bara krypterat. Skannern spelar inte in något ljud.
   - `NFC` behövs bara för "Håll ihop telefonerna" vid mötet (F31, 0026).
     NFC är på först efter telefonens lås, bara medan sidan är öppen, och av
-    efter ett byte eller 60 sekunder. Det som skickas är samma offentliga
-    text som i QR-koden. Android frågar inget om den behörigheten.
+    efter ett byte eller 60 sekunder. Det som skickas är samma kod som i QR-koden, med mötets
+    hemlighet. Den som avlyssnar bytet på några meters håll kan få den, så
+    kameran är säkrast (`docs/granskning/hotmodell.md`). Android frågar
+    inget om den behörigheten.
 - Typsnitten (Manrope, JetBrains Mono, SIL OFL) är inbäddade i `assets/fonts/`,
   så appen hämtar inga typsnitt från nätet.
 

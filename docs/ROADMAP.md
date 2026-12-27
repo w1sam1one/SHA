@@ -195,28 +195,6 @@ PR:erna och att ägaren läser texterna i efterhand
 - **F35 – Notiser utan Google: borttaget 2026-12-23.** Ägaren: "Vi tar
   bort ntfy iden nu." Byggt i PR #169 och borttaget igen (0024, "Ändring
   2026-12-23").
-- [ ] **F39 – Felen från granskningarna 2026-12-27** (ägarens ja samma
-  dag). Tre PR:er:
-  1. **Meddelanden som försvann eller fastnade.** En kontakts äldre
-     brevlåda läses alltid före en nyare, också med intervall (0016, svar
-     10). Ett paket som servern nekar (413) stoppar bara det
-     meddelandet. Det skickas inte igen, och det går att ta bort. En klocka som hoppar framåt
-     medan telefonen är på raderar inte historiken (`HistoryClock`). En borttagen kontakt kommer
-     inte tillbaka. Ett skickat meddelande som är äldre än 48 timmar, utan
-     tecken på att kontakten har öppnat appen, visas som "Kom kanske inte
-     fram". Säkrare än så går det inte att säga utan kvitton för
-     "mottaget", som ägaren valde bort i 0031.
-  2. **Chatten under en annan sida, bakgrundskontrollen, nyckellagret och
-     småfelen.** Ett meddelande räknas som visat, och ger läskvitto, bara
-     när chatten ligger överst och appen är framme. Bakgrundskontrollen
-     stänger anslutningen när första paketet börjar komma. Ett tillfälligt
-     fel i telefonens nyckellager visas inte som en förlorad identitet.
-     Appen säger att båda måste ha samma server, frågar innan den byts och
-     kan prova anslutningen. En halvskriven text ligger kvar i minnet när
-     chatten stängs. Ägarens val kvar: på Android 12 till 14 försvinner
-     nyckeln om skärmlåset tas bort (kört på emulator), eftersom den kräver
-     en upplåst telefon.
-  3. **Texterna** i README, integritetspolicyn och dokumenten.
 - [ ] **F38 – Ringar för skickat och läst**
   ([0031](decisions/0031-ringar-for-skickat-och-last.md), ägarens beslut
   2026-12-23), **byggt 2026-12-23**. En ring när servern har tagit emot
@@ -274,6 +252,10 @@ PR:erna och att ägaren läser texterna i efterhand
   rekommendationer. "Målet" i `CLAUDE.md`, 0002 och 0004 §9 har den nya
   meningen. Kryptoexperten får frågorna 74–78 i
   `docs/granskning/fragor.md` (G6).
+- **G28 – Skärmlåset på Android 12 till 14. Väntar på ägaren.** Tas
+  skärmlåset bort raderar Android valvets nyckel, och identiteten är borta
+  (`docs/granskning/hotmodell.md`, kört på emulatorer 2026-12-27). Ska
+  nyckeln fortsätta kräva en upplåst telefon där?
 
 ## Före första utdelning
 

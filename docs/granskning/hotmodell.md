@@ -21,7 +21,7 @@ användas (0002, "Formuleringar i appen").
 | X25519-nyckeln för brevlådor | Valvposten för identiteten | Keystore-nyckeln |
 | Meddelanden som inte har skickats eller visats | Utkorg och inkorg i `olm.state.v1` | Som ovan; bara tills de har skickats eller visats (0005 (i)) |
 | Skickade och visade meddelanden (historiken) | Egna valvposter `h.<16 slumpade hex>`, en eller flera per kontakt, listade i `olm.state.v1`, den tid användaren valt (0010 (B)) | Samma Keystore-nyckel; en raderad post kan finnas kvar på flashminnet och läsas tills `resetIdentity()` eller avinstallation. Filernas tider visar ungefär när man skrivit med varje kontakt, utan att visa vem |
-| Kontakter: namn, när ni möttes, nycklar | `olm.state.v1` | Som ovan |
+| Kontakter: namn, när ni möttes, nycklar, mötets hemligheter (0029) | `olm.state.v1` | Som ovan |
 | Inställningar: serverns adress, intervallet, historikens längd, låstiden och tangentbordet | `olm.state.v1` | Som ovan |
 
 ## Angripare
@@ -54,25 +54,34 @@ användas (0002, "Formuleringar i appen").
   det båda riktningarnas hemlighet, och då är Olm det enda låset mot den
   personen. Ägaren godtar risken. Användaren väljer kamera eller NFC vid
   varje möte: "Min QR" visar alltid QR-koden och kameran, och NFC startar
-  bara när användaren trycker på "Håll ihop telefonerna". När F33 byggs
-  säger texten under knappen att kameran är säkrast. Kryptoexperten
+  bara när användaren trycker på "Håll ihop telefonerna". Appens text om NFC säger att kameran är säkrast. Kryptoexperten
   svarar på om risken är godtagbar (fråga 52).
 - **Servern ser Olm-typen och avsändarens identitetsnyckel i de första
   meddelandena** (fynd 6, #90, och raden "Den som driver servern" ovan).
   Ingen åtgärd: med två lås (0027) beror innehållets sekretess inte på
-  det, och när F33 är byggt ligger det under det yttre låset för
-  kontakter som har mötts.
-- **Tills F33 är byggt vilar innehållet bara på Curve25519** (Olm). Efter
+  det. F33 är byggt, så för kontakter som har mötts med `shaid:3` ligger det
+  under det yttre låset. Det gäller bara äldre kontakter som inte har mötts
+  igen.
+- **För äldre kontakter, som inte har mötts igen sedan F33, vilar
+  innehållet bara på Curve25519** (Olm). Efter
   NSA:s varning i december 2026 kan en ny klassisk attack mot 256-bitars
   kurvor inte uteslutas (0025, "Efter NSA:s varning (2026-12-18)"). Det
   som står om en kvantdator nedan gäller också en sådan attack.
 - **Den som filmade QR-koden eller avlyssnade NFC-bytet och senare har en
   kvantdator** kan läsa det mötets meddelanden (ägaren 2026-12-07 kväll,
   [0027](../decisions/0027-tva-las.md)): hen har mötets hemlighet och kan
-  knäcka Olm. Ett foto av en kod ger den ena riktningen, en film av båda
-  skärmarna eller ett avlyssnat NFC-byte båda. Skyddet mot kvantdatorer vilar bara på symmetriska nycklar från
+  knäcka Olm. Det krävs båda koderna: en film av
+  båda skärmarna eller ett avlyssnat NFC-byte. Ett foto av en kod räcker
+  inte (0029, "Vad det ger, och inte"). Skyddet mot kvantdatorer vilar bara på symmetriska nycklar från
   mötet, och inget kvantsäkert asymmetriskt nyckelutbyte planeras.
 - **Introducerade kontakter** (0020) har bara Olm tills ni har mötts.
+- **Tas telefonens skärmlås bort på Android 12 till 14 försvinner
+  identiteten.** Valvets nyckel kräver en upplåst telefon
+  (`KeystoreVault.kt`), och Android raderar den då. Kontakterna och
+  historiken går inte att få tillbaka, och ni måste mötas igen. Utan
+  skärmlås går det inte heller att skapa en identitet där. Kört 2026-12-27
+  på emulatorer (API 31 till 34; på API 35 finns identiteten kvar), inte på
+  en riktig telefon. Vad som ska gälla väljer ägaren.
 
 ## Utanför modellen i den här fasen
 

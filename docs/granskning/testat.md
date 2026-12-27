@@ -25,6 +25,12 @@ Alla tester körs i CI på varje PR (`.github/workflows/ci.yml`):
 | Storlekstabellen §4 med riktiga Olm-meddelanden, kedjeindex 127/128/16 384 | 6 | `test/crypto/olm_sizes_test.dart` | Datorn |
 | Utfyllnaden (A) | 8 | `test/crypto/olm_padding_test.dart` | Datorn |
 | Paketformat 3 | 6 | `test/crypto/olm_wire_format_test.dart` | Datorn |
+| Mötets nyckel (F33, 0029): räkningarna mot fasta vektorer och paketformat 4 | 25 | `test/crypto/meeting_key_test.dart`, `test/crypto/packet_v4_test.dart` | Datorn |
+| Mötet i Olm-lagret (0029): lediga och bundna koder, svarsmärket, det yttre låset, bekräftelsen och stängningen av det gamla | 44 | `test/crypto/olm_meeting_test.dart`, `test/crypto/olm_meeting_lock_test.dart` | Datorn |
+| Mötet i transporten och på skärmen (F33): bekräftelsen, brevlådorna, arket, raden under kontakten | 38 | `test/features/meeting_transport_test.dart`, `test/widget/meet_test.dart`, `test/widget/meeting_row_test.dart` | Datorn |
+| Kontrollen i bakgrunden (F37, 0030): frågan, markörerna, det som sparas utanför valvet, valet och manifestet | 37 | `test/features/background_check_test.dart`, `test/features/background_service_test.dart`, `test/widget/background_settings_test.dart`, `test/security/background_test.dart` | Datorn (Android-delen läses bara i källkoden) |
+| Läskvitton och ringarna (F38, 0031) | 23 | `test/features/receipt_payload_test.dart`, `test/features/receipt_transport_test.dart`, och delar av `test/widget/chat_screen_test.dart` | Datorn |
+| En chatt under en annan sida, bakom låset eller med appen i bakgrunden visar och kvitterar inget (F39) | 10 | `test/widget/covered_chat_test.dart` | Datorn |
 | Inställningar och felräknare i valvposten | 5 | `test/crypto/olm_settings_test.dart` | Datorn |
 | Valvet: skriva, läsa, stora poster, återställning, misslyckad skrivning, avbruten återställning, byte som kan nollas | 7 | `integration_test/vault_test.dart` | Emulatorn |
 | Valvets felkoder | 6 | `test/crypto/android_keystore_vault_test.dart` | Datorn |
@@ -32,7 +38,7 @@ Alla tester körs i CI på varje PR (`.github/workflows/ci.yml`):
 | QR-koden `shaid:2` | 4 | `test/features/contact_code_test.dart` | Datorn |
 | Skannern (0012 (C1)): koden som "Min QR" ritar, 100 slumpade koder, koderna som `zxing2` bara läser vridna eller kastar fel på, utfyllda rader, en bild i taget | 12 | `test/features/qr_decoder_test.dart` | Datorn |
 | Kameran: start, bakgrund och tillbaka, även mitt i en start, att lämna skärmen, nekad behörighet, ficklampan | 5 | `test/widget/qr_camera_test.dart` | Datorn (en låtsaskamera) |
-| Release-manifestet: bara `CAMERA`, `INTERNET`, `USE_BIOMETRIC` och `RECORD_AUDIO`, ingen krävd hårdvara | – | `.github/scripts/check-manifest.py` | CI (emulatorjobbet) |
+| Release-manifestet: bara behörigheterna i `docs/release.md`, punkt 0, ingen krävd hårdvara | – | `.github/scripts/check-manifest.py` | CI (emulatorjobbet) |
 | `FLAG_SECURE` i alla byggtyper, i källkoden: `onCreate` är exakt `super.onCreate` och flaggan, `setFlags` anropas bara där, inget annat ändrar fönstrets flaggor, och det finns ingen annan aktivitet i koden eller i någon byggtyps manifest (F11) | 2 | `test/security/flag_secure_test.dart` | Datorn |
 | Skärmbilderna till butiken (F11): den riktiga appen, fem skärmar, rätt skärm i varje bild och inte låset, ingen bild svart eller tom, och inga bilder på en enhet där SHA redan har en identitet. Att `FLAG_SECURE` är satt följer av källkoden (raden ovan) och är inte kontrollerat medan testet kör | 1 | `integration_test/screenshots_test.dart` | Emulatorn |
 | Certifikatets fingeravtryck (F13, 0014 (2b)): samma värde, eller "inte skapat än (G9)", i README, SECURITY.md och `docs/hemsida.md`, i rätt form, och en länk till releaserna i alla tre | 2 | `test/release/fingerprint_test.dart` | Datorn |
@@ -97,8 +103,11 @@ helhetsgranskningen 2026-11 (#57 och senare).
 
 ## Inte testat
 
-- En riktig telefon (arm64): G3 och villkor 1 i 0003. CI bygger APK:n för
-  arm64 men kör den inte.
+- Hela testprotokollet på riktiga telefoner (arm64): G3 och villkor 1 i
+  0003. Ägaren har provat appen på två telefoner, senast 2026-12-21. CI
+  bygger APK:n för arm64 men kör den inte.
+- Att ta bort skärmlåset (`KeystoreVault.kt`): provat en gång på emulatorer
+  2026-12-27 (hotmodellen), men inte med ett test i CI.
 - Bygget för 32-bitars arm (armeabi-v7a), som `flutter build apk --debug`
   också gör.
 - Ett fsync som misslyckas, och ett strömavbrott mitt i en skrivning.

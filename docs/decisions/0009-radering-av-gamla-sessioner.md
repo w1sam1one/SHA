@@ -131,5 +131,11 @@ mätningar visar att tillståndet växer.
 - [x] **(iv)**, beslutat 2026-11-18.
 - [x] Marginalen för klockor: **24 h**, beslutat 2026-11-18.
 
+**Not 2026-12-27:** en bit av en bild eller ett röstmeddelande (0017,
+0018) räknas inte som att kontakten har skrivit på en session i villkor 4.
+`MessagingService.writtenAt` läser tiden ur texter, profiler, bekräftelser
+och kvitton. Följden är bara att en gammal session ligger kvar lite längre,
+tills kontakten har skickat något av det.
+
 Bygget (F2) börjar först efter beslutet, och regeln märks
 `OGRANSKAT (0009)` tills kryptoexperten har granskat den (G6).

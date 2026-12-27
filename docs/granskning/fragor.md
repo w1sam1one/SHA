@@ -293,9 +293,8 @@ byggs före kryptoexpertens svar. Sedan 2026-12-07 är lagret huvudlåset
 ## Från 0026, NFC vid mötet (F31)
 
 Byggt märkt `OGRANSKAT (0026)`: `lib/features/qr/nfc_protocol.dart`,
-`lib/features/qr/nfc_meeting.dart` och `android/.../nfc/`. Det som skickas
-är samma offentliga text som QR-koden, och kontrollkoden jämförs som vid
-QR. Se `ogranskat.md`, "0026".
+`lib/features/qr/nfc_meeting.dart` och `android/.../nfc/`. Det som skickas är samma kod som QR-koden,
+sedan F33 med mötets hemlighet (0029), och kontrollkoden jämförs som vid QR. Se `ogranskat.md`, "0026".
 
 50. **Kontrollkoden vid NFC.** En mellanhand som reläar kan se båda
     telefonernas nycklar innan hon väljer sina egna, och behöver då nära
