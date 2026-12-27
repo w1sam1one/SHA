@@ -114,9 +114,8 @@ Ett paket är `4 || brevlåde-id || nonce || AES-256-GCM(Olm-typ ||
 Olm-meddelande)` (0029). Brevlåde-id:t är en pseudonym som byts varje dygn
 och skiljer sig per konversation och riktning. Servern ser brevlåde-id:n,
 paketens storlek, tider och IP-adresser. Det yttre låset döljer det som Olm
-annars lämnar i klartext. Kontakter från före 2026-12-19, som inte har
-mötts igen sedan dess, har kvar det äldre formatet 3 (0004 §5) utan yttre
-lås. Där ser servern också din Olm-identitetsnyckel i de första meddelandena
+annars lämnar i klartext. Kontakter från före 2026-12-19 har kvar det äldre formatet 3
+(0004 §5), utan yttre lås, tills ni har mötts igen och mötet är bekräftat. Där ser servern också din Olm-identitetsnyckel i de första meddelandena
 och kan koppla ihop samtalet mellan dygn
 (`docs/granskning/hotmodell.md`). Ingen kryptoexpert har granskat det yttre
 låset (G6).

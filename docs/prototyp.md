@@ -141,11 +141,12 @@ den. I den nya måste ni träffas och skanna varandra igen.
    minut** för att prova (standard är var 5:e minut).
 2. **Mötet:** ni skannar varandra, och jämför kontrollkoden på båda
    telefonerna.
-   - Telefon B skannar A:s **Min QR**, och visar sedan sin egen kod med de
-     20 siffrorna bredvid.
-   - Telefon A skannar B:s **Min QR**. Kontrollera att båda telefonerna
-     visar samma 20 siffror, skriv ett namn på båda och tryck **Ja, lägg
-     till**.
+   - Telefon B skannar A:s **Min QR**, skriver ett namn och trycker **Ja,
+     lägg till**. Öppna sedan B:s **Min QR**: där står de 20 siffrorna
+     bredvid koden.
+   - Telefon A skannar B:s **Min QR**. Kontrollera att båda
+     telefonerna visar samma 20 siffror, skriv ett namn på A och tryck
+     **Ja, lägg till**.
 3. **Meddelanden:** öppna kontakten och skriv. Appen skickar direkt. Den
    hämtar alla brevlådor en gång inom några sekunder när den öppnas, och
    sedan vid en slumpad tid inom intervallet, bara när appen är öppen.

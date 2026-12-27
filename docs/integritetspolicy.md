@@ -37,11 +37,12 @@ när det kom, när du hämtar och din IP-adress. Brevlådor som hämtas från
 samma IP-adress vid ungefär samma tid kan kopplas ihop. Väljer du att hämta
 "Direkt" hämtas alla dina brevlådor i samma fråga, och servern ser då att de
 hör ihop även om din IP-adress ändras. Har du en kontakt
-från en testversion före den 19 december 2026, och ni inte har skannat
-varandra igen sedan dess, ser servern också en offentlig nyckel som hör
-till dig i de första meddelandena, tills kontakten har svarat. De
-meddelandena kan då kopplas ihop med varandra, också mellan dygn, och med
-dig om servern har sett din QR-kod. SHA:s serverprogram
+från en testversion före den 19 december 2026 ser servern mer, tills ni har
+skannat varandra igen och appen har bekräftat mötet: en offentlig nyckel som
+hör till dig i de första meddelandena, tills kontakten har svarat, och andra
+offentliga nycklar i meddelandena därefter. De meddelandena kan då kopplas
+ihop med varandra, också mellan dygn, och de första med dig om servern har
+sett din QR-kod. SHA:s serverprogram
 sparar inte din IP-adress på disk eller i loggar; för spamgränsen finns den
 i serverns minne så länge det kommer anrop från den, även från andra på
 samma nät, och tas bort senast 90 sekunder efter det senaste. Den som
@@ -122,7 +123,8 @@ möte och har låst upp. Det är på högst 60 sekunder, bara medan sidan är
 hemlighet som bara gäller det mötet. Den som är inom någon meter, eller
 längre bort med specialutrustning, kan avlyssna bytet och få hemligheten.
 Mot den personen har dina meddelanden till kontakten bara det ena av sina
-två lås. Vill du undvika det skannar ni varandras QR-koder med kameran i
+två lås. Någon som håller en förberedd enhet mellan telefonerna under bytet
+kan i värsta fall ta sig förbi båda. Vill du undvika det skannar ni varandras QR-koder med kameran i
 stället.
 
 **Ingen analys, inga annonser och inga kraschrapporter** i appens egen kod.
@@ -152,11 +154,12 @@ fetched from the same IP address at about the same time can be linked. If
 you choose to fetch "Instantly", all your mailboxes are fetched in one
 request, and the server then sees that they belong together even if your IP
 address changes. If you
-have a contact from a test version before 19 December 2026, and you have
-not scanned each other again since, the server also sees a public key that
-belongs to you in the first messages, until the contact has replied. Those
-messages can then be linked to each other, also across days, and to you if
-the server has seen your QR code.
+have a contact from a test version before 19 December 2026, the server sees
+more until you have scanned each other again and the app has confirmed the
+meeting: a public key that belongs to you in the first messages, until the
+contact has replied, and other public keys in the messages after that. Those
+messages can then be linked to each other, also across days, and the first
+ones to you if the server has seen your QR code.
 SHA's server program does not store your IP address on disk or in logs; for
 the spam limit it is kept in the server's memory while requests come from
 it, also from others on the same network, and removed at most 90 seconds
@@ -240,7 +243,9 @@ open, and is turned off right after the exchange. What is sent is the same
 code as in the QR code, and it holds a secret that is only for that
 meeting. Someone within a metre or so, or further away with special
 equipment, can listen in on the exchange and get the secret. Against that
-person your messages to the contact have only one of their two locks. To
+person your messages to the contact have only one of their two locks.
+Someone who holds a prepared device between the phones during the exchange
+can at worst get past both. To
 avoid that, scan each other's QR codes with the camera instead.
 
 **No analytics, no ads and no crash reports** in the app's own code. The QR

@@ -41,7 +41,7 @@ på telefonen; gör det sist.**
 | 3.2 | B: skriv "A" som namn › **Ja, lägg till** | A finns bland B:s kontakter | |
 | 3.3 | A: **Skanna**. B: **Min QR**. Skanna B:s kod | A visar **samma** 20 siffror som i 3.1 | |
 | 3.4 | A: skriv "B" › **Ja, lägg till** | B finns bland A:s kontakter | |
-| 3.5 | Öppna **Min QR**, gå till en annan flik och tillbaka, och jämför koderna | Koden är ny varje gång (en ny engångsnyckel). Ett nytt tryck på fliken som redan är vald ger ingen ny kod | |
+| 3.5 | Öppna **Min QR**, gå till en annan flik och tillbaka, och jämför koderna | Koden är ny varje gång (en ny engångsnyckel), utom på telefonen som nyss skannade: den visar samma svarskod i 10 minuter. Ett nytt tryck på fliken som redan är vald ger ingen ny kod | |
 | 3.5b | **Min QR**: tryck **Lås upp för att visa** och lås upp. Håll in **Håll in för att visa**, släpp, och byt till en annan app och tillbaka | Koden syns inte före upplåsningen, syns bara medan du håller in och göms direkt när du släpper. Efter bytet av app måste du låsa upp igen | |
 | 3.5c | Med TalkBack på: **Min QR**, lås upp och dubbeltryck på **Håll in för att visa** | Koden syns i 10 sekunder och göms sedan | |
 | 3.5d | Båda har NFC påslaget. A och B: **Min QR** › **Håll ihop telefonerna**, lås upp, och håll telefonerna rygg mot rygg | Inom några sekunder visar båda arket med **samma** 20 siffror som vid QR. Lägg till båda. Skriv hur lång tid det tog | |

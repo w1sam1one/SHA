@@ -28,7 +28,7 @@ användas (0002, "Formuleringar i appen").
 
 | Angripare | Kan | Kan inte (om koden stämmer) |
 | --- | --- | --- |
-| **Den som driver servern** | Se brevlåde-ID, paketets storlek (hinken, typ 0, kedjeindex; 0004 §4), när det kom och IP-adressen; i ett första meddelande (Olm typ 0, tills sessionen har läst ett svar) avsändarens Olm-identitetsnyckel, basnyckeln och mottagarens engångsnyckel i klartext (vodozemac 0.11.2, `src/olm/messages/pre_key.rs:111-127`), så att samma avsändare kan kännas igen i flera brevlådor och från flera IP-adresser, och kopplas till en QR-kod som servern har sett; i vanliga meddelanden avsändarens ratchet-nyckel och kedjeindex, och eftersom samma ratchet-nyckel står kvar tills sessionen har läst ett svar kan servern koppla ihop en konversations brevlådor mellan dygn och IP-adresser (mot 0004 §3); tappa, fördröja, kopiera eller flytta paket; lämna egna paket i en känd brevlåda | Läsa innehållet; se vem som pratar med vem utöver IP och tid, utom genom nycklarna i Olm:s klartext: har servern sett båda QR-koderna ser den vem som skriver till vem (mottagarens engångsnyckel i typ 0); få appen att visa ett ändrat paket (Olm-MAC) |
+| **Den som driver servern** | Se brevlåde-ID, paketets storlek (hinken, typ 0, kedjeindex; 0004 §4), när det kom och IP-adressen; för äldre kontakter utan det yttre låset (paketformat 3; med format 4, 0029, ser servern inget av Olm): i ett första meddelande (Olm typ 0, tills sessionen har läst ett svar) avsändarens Olm-identitetsnyckel, basnyckeln och mottagarens engångsnyckel i klartext (vodozemac 0.11.2, `src/olm/messages/pre_key.rs:111-127`), så att samma avsändare kan kännas igen i flera brevlådor och från flera IP-adresser, och kopplas till en QR-kod som servern har sett; i vanliga meddelanden avsändarens ratchet-nyckel och kedjeindex, och eftersom samma ratchet-nyckel står kvar tills sessionen har läst ett svar kan servern koppla ihop en konversations brevlådor mellan dygn och IP-adresser (mot 0004 §3); tappa, fördröja, kopiera eller flytta paket; lämna egna paket i en känd brevlåda | Läsa innehållet; se vem som pratar med vem utöver IP och tid, utom genom nycklarna i Olm:s klartext: har servern sett båda QR-koderna ser den vem som skriver till vem (mottagarens engångsnyckel i typ 0); få appen att visa ett ändrat paket (Olm-MAC) |
 | **Den som driver servern, när kontrollen i bakgrunden är på** (0030, av från början, `OGRANSKAT (0030)`) | Dessutom: se samma IP-adress fråga efter samma brevlådor runda efter runda, dygnet runt, också när appen är stängd; därmed koppla ihop brevlådorna och, utan Tor, känna igen telefonen från dag till dag och över nätbyten (varje dygns brevlåda frågas i tre dygn); se hur ofta telefonen frågar och när den är avstängd eller utan nät; se kontakternas IP-adresser skriva till en telefon den kan följa | Få en lista eller en fast adress från telefonen; läsa något. Med Tor via Orbot har den bara tiderna |
 | **Den som läser appens lagring utanför valvet** på en upplåst telefon (root eller en undersökning), när kontrollen i bakgrunden är på (0030) | Läsa serverns adress, Orbots port, brevlåde-ID för de dygn som hämtas nu och 3 dygn framåt och en markör per brevlåda (som visar när det senaste paketet kom); med dem hämta de krypterade paketen, bevaka brevlådorna på avstånd de dygnen, lämna skräp som ger falska notiser eller fyller brevlådan, och räkna kontakterna | Läsa paketen eller få fram nycklar, namn eller meddelanden: de ligger i valvet |
 | **Nätet mellan telefon och server** | Se att telefonen pratar med servern, och storlek och tid. Med kontrollen i bakgrunden (0030): jämna anrop dygnet runt, och på svarets storlek när något nytt kom | Läsa eller ändra något: TLS med systemets CA:er |
@@ -54,8 +54,11 @@ användas (0002, "Formuleringar i appen").
   det båda riktningarnas hemlighet, och då är Olm det enda låset mot den
   personen. Ägaren godtar risken. Användaren väljer kamera eller NFC vid
   varje möte: "Min QR" visar alltid QR-koden och kameran, och NFC startar
-  bara när användaren trycker på "Håll ihop telefonerna". Appens text om NFC säger att kameran är säkrast. Kryptoexperten
-  svarar på om risken är godtagbar (fråga 52).
+  bara när användaren trycker på "Håll ihop telefonerna". Appens text om NFC säger att kameran är säkrast. Kryptoexperten svarar på om risken är godtagbar (fråga 52). Den som
+  har en förberedd enhet **mellan** telefonerna kan dessutom sitta mitt i
+  båda låsen och få samma kontrollkod på båda, med ungefär 2^33 hashar (0029,
+  "NFC utan commitment"). Därför krävs commitment, eller att NFC är av, före
+  första utdelningen.
 - **Servern ser Olm-typen och avsändarens identitetsnyckel i de första
   meddelandena** (fynd 6, #90, och raden "Den som driver servern" ovan).
   Ingen åtgärd: med två lås (0027) beror innehållets sekretess inte på
@@ -90,5 +93,5 @@ användas (0002, "Formuleringar i appen").
   ihop (0002, fråga a; 0004 §9).
 - Att leverantören av servern loggar (0002, fråga b).
 - Säkerhetskopior.
-- Två lås, ett yttre lager med nyckeln från mötet (0027): beslutat, och
-  byggs i prototypen före G6 enligt ägarens beslut 2026-12-18 (0029).
+- Hur säkert det yttre låset med mötets nyckel är (0027, 0029): det är
+  byggt och används, men ingen kryptoexpert har granskat det (G6).
