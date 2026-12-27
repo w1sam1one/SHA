@@ -75,13 +75,101 @@ class _ServerSettingsPageState extends ConsumerState<ServerSettingsPage> {
     await _save((s) => s.copyWith(torPort: port));
   }
 
-  Future<void> _saveAddress() async {
+  Future<bool> _sure(String title, String text, String yes) async =>
+      await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(title),
+          content: Text(text),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: Text(AppTexts.of(context).cancel),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: Text(yes),
+            ),
+          ],
+        ),
+      ) ??
+      false;
+
+  /// An empty field: the address goes, after a question.
+  Future<void> _removeAddress() async {
+    final t = AppTexts.of(context);
+    final sure = await _sure(
+      t.serverRemoveTitle,
+      t.serverRemoveText,
+      t.serverRemove,
+    );
+    if (!sure || !mounted) return;
+    await _save((s) => s.copyWith(noServer: true));
+    if (mounted && _error == null) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(t.serverRemoved)));
+    }
+  }
+
+  /// What "Prova anslutningen" said about the address in the field.
+  String? _tried;
+
+  Future<void> _tryAddress() async {
+    final t = AppTexts.of(context);
+    final Uri server;
+    try {
+      server = TransportSettings.parseServer(_address.text);
+    } on ServerAddressException {
+      setState(() => _error = t.serverAddressError);
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+      _tried = t.serverTrying;
+    });
+    String said;
+    try {
+      said = switch (await ref.read(transportProvider).tryServer(server)) {
+        ServerStatus.ok => t.serverAnswers,
+        ServerStatus.noTor => t.torNoOrbot,
+        ServerStatus.busy => t.serverTryLater,
+        _ => t.serverNoAnswer,
+      };
+    } catch (_) {
+      // Nothing of the error is shown.
+      said = t.serverNoAnswer;
+    }
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _tried = said;
+    });
+  }
+
+  Future<void> _saveAddress(TransportSettings current) async {
+    if (_address.text.trim().isEmpty && current.server != null) {
+      return _removeAddress();
+    }
     final Uri server;
     try {
       server = TransportSettings.parseServer(_address.text);
     } on ServerAddressException {
       setState(() => _error = AppTexts.of(context).serverAddressError);
       return;
+    }
+    // With another address nothing reaches those who keep the old one, and
+    // nobody is told (granskningen 2026-12-27).
+    if (current.server != null &&
+        server != current.server &&
+        ref.read(contactsProvider).isNotEmpty) {
+      final t = AppTexts.of(context);
+      final sure = await _sure(
+        t.serverChangeTitle,
+        t.serverChangeText,
+        t.serverChange,
+      );
+      if (!sure || !mounted) return;
     }
     _address.text = server.toString();
     await _save((s) => s.copyWith(server: server));
@@ -119,6 +207,11 @@ class _ServerSettingsPageState extends ConsumerState<ServerSettingsPage> {
       _address.text = current.server?.toString() ?? '';
     }
     final t = AppTexts.of(context);
+    // What the last round asked for; before the first, as for contacts with
+    // one key each.
+    final mailboxes =
+        ref.watch(roundMailboxesProvider) ??
+        ref.watch(contactsProvider).length * mailboxesPerContact;
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
       children: [
@@ -142,16 +235,30 @@ class _ServerSettingsPageState extends ConsumerState<ServerSettingsPage> {
             errorText: _error,
             errorMaxLines: 3,
           ),
-          onSubmitted: (_) => _saveAddress(),
+          onChanged: (_) {
+            if (_tried != null) setState(() => _tried = null);
+          },
+          onSubmitted: (_) => _saveAddress(current),
         ),
         const SizedBox(height: 12),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: FilledButton(
-            onPressed: _busy ? null : () => _saveAddress(),
-            child: Text(t.serverSave),
-          ),
+        Text(t.serverSame, style: TextStyle(color: context.sha.textSecondary)),
+        const SizedBox(height: 12),
+        Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          children: [
+            FilledButton(
+              onPressed: _busy ? null : () => _saveAddress(current),
+              child: Text(t.serverSave),
+            ),
+            TextButton(
+              onPressed: _busy ? null : _tryAddress,
+              child: Text(t.serverTry),
+            ),
+          ],
         ),
+        if (_tried case final tried?)
+          Semantics(liveRegion: true, child: Text(tried)),
         // Tor through Orbot (0019 (T2)): off from the start.
         SettingsHeading(t.torHeading),
         SwitchListTile(
@@ -220,17 +327,14 @@ class _ServerSettingsPageState extends ConsumerState<ServerSettingsPage> {
               label: Text(t.customIntervalChange),
             ),
           ),
-        if (stretchedRound(
-              ref.watch(contactsProvider).length,
-              current.fetchEvery,
-            )
+        if (stretchedRound(mailboxes, current.fetchEvery)
             case final Duration real)
           Padding(
             padding: const EdgeInsets.only(top: 8),
             child: Semantics(
               liveRegion: true,
               child: Text(
-                t.fetchTooOften(ref.watch(contactsProvider).length, real),
+                t.fetchTooOften(mailboxes, real),
                 style: TextStyle(color: context.sha.warning),
               ),
             ),

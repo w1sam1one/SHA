@@ -110,6 +110,7 @@ Future<MetContact?> addMetContact(
     peer: scanned.addressingKey,
     verificationCode: code,
     incognitoKeyboard: ref.read(incognitoKeyboardProvider),
+    server: ref.read(transportSettingsProvider).value?.server,
   );
   if (accepted == null || !context.mounted) return null;
   final Contact contact;
@@ -175,6 +176,7 @@ Future<MetContact?> _addMeeting(
       knownName: existing?.name,
       askToScan: !pending.peerHasOurCode,
       showFingerprint: false,
+      server: ref.read(transportSettingsProvider).value?.server,
     );
     if (answer == null) return null;
     met = id;

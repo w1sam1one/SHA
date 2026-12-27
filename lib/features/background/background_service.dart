@@ -1,8 +1,11 @@
 import 'dart:async';
+import 'dart:ui' show PlatformDispatcher;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../chat/messaging_service.dart';
+import '../../l10n/app_texts.dart';
+import '../../l10n/texts_en.dart';
 import '../contacts/contacts_store.dart';
 import '../transport/transport.dart';
 import '../transport/transport_settings.dart';
@@ -157,7 +160,18 @@ class BackgroundService {
     final state = await _state();
     // No server any more: nothing can be asked, and the check goes off.
     if (state == null) return disable();
-    await _platform.saveState(state.encode());
+    await _platform.saveState(state.encode(), _language());
+  }
+
+  /// The notice's words follow what is chosen under Utseende, and the
+  /// phone's language, also when they change after the check was turned on
+  /// (granskningen 2026-12-27).
+  String _language() {
+    final chosen =
+        _ref.read(transportSettingsProvider).value?.language ??
+        AppLanguage.system;
+    final phone = PlatformDispatcher.instance.locales;
+    return AppTexts.forChoice(chosen, phone) is EnTexts ? 'en' : 'sv';
   }
 
   Future<BackgroundState?> _state() async {

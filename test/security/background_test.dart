@@ -119,7 +119,7 @@ void main() {
   test('the check asks one mailbox at a time, never the fast mode', () {
     final check = read('$dir/background_check.dart');
     expect(check.contains('fetchMany'), isFalse);
-    expect(check.contains('.fetchAfter('), isTrue);
+    expect(check.contains('.hasNew('), isTrue);
     expect(check.contains('.drop('), isFalse);
   });
 

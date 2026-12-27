@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/theme.dart';
 import '../../l10n/app_texts.dart';
+import '../../ui/decoded_pictures.dart';
 import '../contacts/contacts_store.dart';
 import '../transport/transport.dart';
 import 'settings_page.dart';
@@ -47,6 +48,7 @@ class _ChatsSettingsPageState extends ConsumerState<ChatsSettingsPage> {
     });
     try {
       await ref.read(transportProvider).deleteAllChats();
+      forgetDecodedPictures();
       if (mounted) {
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text(t.deleteAllDone)));
@@ -88,6 +90,7 @@ class _ChatsSettingsPageState extends ConsumerState<ChatsSettingsPage> {
     });
     try {
       await ref.read(transportProvider).deleteContact(contact);
+      forgetDecodedPictures();
       if (mounted) {
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text(t.deleteContactDone(name))));

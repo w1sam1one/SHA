@@ -69,13 +69,9 @@ abstract class AppTexts {
   static AppTexts get current =>
       forChoice(chosen, WidgetsBinding.instance.platformDispatcher.locales);
 
-  /// [real] in whole seconds, rounded up, and the mailboxes per contact:
-  /// what [fetchTooOften] says in every language.
+  /// [real] in whole seconds, rounded up: what [fetchTooOften] says in every language.
   static Duration wholeSeconds(Duration real) =>
       Duration(seconds: (real.inMilliseconds / 1000).ceil());
-
-  /// The mailboxes fetched per contact each round.
-  static int get mailboxes => mailboxesPerContact;
 
   // Errors. Never with details from the error: Olm's own texts hold keys.
   String describeError(Object error) =>
@@ -121,6 +117,9 @@ abstract class AppTexts {
 
   // The start page: the tabs and the warnings above them.
   String get homeNoScreenLock;
+
+  /// The identity could not be read or made, and there is no screen lock.
+  String get keyNeedsScreenLock;
   String get homeNoSecureHardware;
 
   // The list of chats.
@@ -413,6 +412,24 @@ abstract class AppTexts {
   String get serverSave;
   String get serverSaved;
 
+  /// Both must use the same server (F39).
+  String get serverSame;
+  String get serverChangeTitle;
+  String get serverChangeText;
+  String get serverChange;
+  String get serverRemoveTitle;
+  String get serverRemoveText;
+  String get serverRemove;
+  String get serverRemoved;
+  String get serverTry;
+  String get serverTrying;
+  String get serverAnswers;
+  String get serverNoAnswer;
+  String get serverTryLater;
+
+  /// In the sheet at a meeting. [host] is null without a server.
+  String meetSameServer(String? host);
+
   // Tor via Orbot (0019, "Texter i appen").
   String get torHeading;
   String get torUse;
@@ -441,7 +458,7 @@ abstract class AppTexts {
 
   /// The warning when the interval is too short for the contacts (F19).
   /// The real interval is rounded up: never shorter than the app keeps to.
-  String fetchTooOften(int contacts, Duration real);
+  String fetchTooOften(int mailboxes, Duration real);
 
   // Utseende.
   String get appearanceTitle;

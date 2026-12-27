@@ -180,6 +180,24 @@ final class RelayFetch {
   final RelayCursor? cursor;
 }
 
+/// Whether a mailbox has packets after a marker, and the marker after them.
+typedef RelayNews = ({bool found, RelayCursor cursor});
+
+/// What the check in the background asks the relay (0030, "kolla, inte
+/// hämta").
+abstract interface class RelayNewsClient {
+  /// The same request as [RelayClient.fetchAfter], but the connection is
+  /// closed as soon as the first packet has begun to come: what it is is
+  /// not read. A mailbox with a picture took longer than a check has on a
+  /// slow line, and then nothing was ever said about it (granskningen
+  /// 2026-12-27).
+  Future<RelayNews> hasNew(
+    Uint8List mailboxId,
+    RelayCursor? after, {
+    Future<void>? abort,
+  });
+}
+
 /// [RelayClient] over `dart:io` (no new dependency, P6).
 ///
 /// - Every request has its own connection (0004 §9 (b)): a new
@@ -195,7 +213,7 @@ final class RelayFetch {
 ///   (`CONNECT`); TLS to the server runs inside the tunnel as before. Never
 ///   directly: if Orbot does not answer, the call fails ([RelayNoProxy]).
 ///   Only `https`.
-final class HttpRelayClient implements RelayClient {
+final class HttpRelayClient implements RelayClient, RelayNewsClient {
   HttpRelayClient(
     this.server, {
     Duration? timeout,
@@ -314,6 +332,46 @@ final class HttpRelayClient implements RelayClient {
           response.headers.value(cursorHeader),
         ),
       );
+    },
+    query: after == null
+        ? null
+        : {'after': after.cursor, 'instance': after.instance},
+    abort: abort,
+  );
+
+  @override
+  Future<RelayNews> hasNew(
+    Uint8List mailboxId,
+    RelayCursor? after, {
+    Future<void>? abort,
+  }) => _request(
+    'GET',
+    mailboxId,
+    null,
+    (response) async {
+      if (response.statusCode != HttpStatus.ok) {
+        throw const RelayUnavailable();
+      }
+      // On every answer from a relay (relay/README.md): without it this is
+      // something else, such as the login page of a wireless network.
+      final cursor = RelayCursor.tryParse(
+        response.headers.value(instanceHeader),
+        response.headers.value(cursorHeader),
+      );
+      if (cursor == null) throw const RelayUnavailable();
+      final head = BytesBuilder(copy: false);
+      await for (final chunk in response.timeout(timeout)) {
+        head.add(chunk);
+        if (head.length >= 4) break;
+      }
+      if (head.isEmpty) return (found: false, cursor: cursor);
+      final start = head.takeBytes();
+      if (start.length < 4) throw const RelayUnavailable();
+      final length = ByteData.sublistView(start).getUint32(0);
+      if (length == 0 || length > PacketV4.maxPacketSize) {
+        throw const RelayUnavailable();
+      }
+      return (found: true, cursor: cursor);
     },
     query: after == null
         ? null

@@ -1,5 +1,6 @@
 // P6: the relay client against a small server on this computer.
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -296,6 +297,75 @@ void main() {
       'after': '00000000000000ff',
       'instance': instance,
     });
+  });
+
+  // F37 (0030), and granskningen 2026-12-27.
+  test('hasNew answers when the first packet begins to come, and closes the '
+      'connection', () async {
+    const instance = '0123456789abcdef';
+    // A server by hand: Dart's own does not say when the app hangs up.
+    final closed = Completer<void>();
+    final slow = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(slow.close);
+    slow.listen((socket) {
+      var answered = false;
+      socket.listen(
+        (_) {
+          if (answered) return;
+          answered = true;
+          socket.add([
+            ...ascii.encode(
+              'HTTP/1.1 200 OK\r\nContent-Length: 1000000\r\n'
+              'Sha-Cursor: 00000000000000ff\r\n'
+              'Sha-Instance: $instance\r\n\r\n',
+            ),
+            // The first packet's length and its first byte; no more comes.
+            0, 1, 0, 0, 4, //
+          ]);
+        },
+        onDone: closed.complete,
+        onError: (_) => closed.complete(),
+        cancelOnError: true,
+      );
+    });
+    final got = await HttpRelayClient(
+      Uri.parse('http://127.0.0.1:${slow.port}'),
+    ).hasNew(mailbox, null).timeout(const Duration(seconds: 5));
+    expect(got.found, isTrue);
+    expect(got.cursor.stored, '$instance:00000000000000ff');
+    await closed.future.timeout(const Duration(seconds: 5));
+
+    void head(HttpRequest req) => req.response.headers
+      ..set('Sha-Cursor', '00000000000000ff')
+      ..set('Sha-Instance', instance);
+    server.handle = (req, _) async => head(req);
+    expect((await client.hasNew(mailbox, got.cursor)).found, isFalse);
+    expect(Uri.splitQueryString(server.queries.last)['after'], hasLength(16));
+  });
+
+  test('hasNew takes nothing but a relay for one', () async {
+    for (final (code, headers, body) in [
+      (200, false, utf8.encode('<html>Logga in</html>')),
+      (200, true, utf8.encode('<html>Logga in</html>')),
+      (200, true, [0, 0]),
+      (404, true, <int>[]),
+      (503, true, <int>[]),
+    ]) {
+      server.handle = (req, _) async {
+        req.response.statusCode = code;
+        if (headers) {
+          req.response.headers
+            ..set('Sha-Cursor', '00000000000000ff')
+            ..set('Sha-Instance', '0123456789abcdef');
+        }
+        req.response.add(body);
+      };
+      await expectLater(
+        client.hasNew(mailbox, null),
+        throwsA(isA<RelayUnavailable>()),
+        reason: '$code $headers ${body.length}',
+      );
+    }
   });
 
   test('without usable marker headers the answer has no marker', () async {

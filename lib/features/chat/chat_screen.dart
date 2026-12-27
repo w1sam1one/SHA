@@ -11,12 +11,14 @@ import '../../ui/technical_info_sheet.dart';
 import '../../ui/trust_display.dart';
 import '../contacts/contact_screen.dart';
 import '../contacts/contacts_store.dart';
+import '../lock/app_lock.dart';
 import '../transport/transport.dart';
 import '../transport/transport_settings.dart';
 import 'chat_controller.dart';
 import 'chat_image.dart';
 import 'chat_image_draft.dart';
 import 'chat_picture.dart';
+import 'chat_text_draft.dart';
 import 'chat_voice.dart';
 import 'delivery.dart';
 import 'message_store.dart';
@@ -30,20 +32,65 @@ class ChatScreen extends ConsumerStatefulWidget {
 
   final String contactId;
 
-  static Future<void> open(BuildContext context, String contactId) =>
-      Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (_) => ChatScreen(contactId: contactId),
-        ),
-      );
+  /// The page of each chat that is open, by contact ID.
+  static final Map<String, ModalRoute<Object?>> _open = {};
+
+  /// Opens the chat. If it is already open under other pages, that page is
+  /// taken away first, so that the same chat is never open twice.
+  static Future<void> open(BuildContext context, String contactId) {
+    final navigator = Navigator.of(context);
+    final before = _open[contactId];
+    if (before != null && before.isActive && before.navigator == navigator) {
+      // A dialog or a sheet on top is closed: it would be left behind,
+      // without its page, when the chat under it is moved.
+      if (!before.isCurrent) navigator.popUntil((r) => r is! PopupRoute);
+      if (before.isCurrent) return Future.value();
+      navigator.removeRoute(before);
+    }
+    return navigator.push(
+      MaterialPageRoute<void>(builder: (_) => ChatScreen(contactId: contactId)),
+    );
+  }
 
   @override
   ConsumerState<ChatScreen> createState() => _ChatScreenState();
 }
 
+/// The text in the input, kept in [chatTextDraftProvider]. By the
+/// container, since the page may be gone when a failed message comes back.
+final class _TextDraft {
+  _TextDraft(this._container, this._contactId);
+
+  final ProviderContainer _container;
+  final String _contactId;
+
+  String read() => _container.read(chatTextDraftProvider(_contactId));
+
+  void write(String text) {
+    if (text == read()) return;
+    _container.read(chatTextDraftProvider(_contactId).notifier).write(text);
+  }
+
+  /// Puts back [text] before what was written since, unless the contact has
+  /// been removed: then nothing about it is kept.
+  void giveBack(String text) {
+    final contacts = _container.read(contactsProvider.notifier);
+    if (contacts.byId(_contactId) == null) return;
+    final since = read();
+    write(since.isEmpty ? text : '$text\n$since');
+  }
+}
+
 class _ChatScreenState extends ConsumerState<ChatScreen> {
-  final _input = TextEditingController();
+  late final TextEditingController _input = TextEditingController(
+    text: _draft.read(),
+  )..addListener(() => _draft.write(_input.text));
+  late final _TextDraft _draft;
   bool _sending = false;
+
+  late final AppLifecycleListener _lifecycle;
+  ModalRoute<Object?>? _route;
+  bool? _inFront;
 
   @override
   void initState() {
@@ -56,6 +103,48 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     _voice = ref.read(voiceDraftProvider(widget.contactId).notifier);
     _playing = ref.read(voicePlayingProvider.notifier);
     Future.microtask(_voice.forget);
+    _draft = _TextDraft(
+      ProviderScope.containerOf(context, listen: false),
+      widget.contactId,
+    );
+    _lifecycle = AppLifecycleListener(onStateChange: (_) => _tellInFront());
+    if (ref.exists(appLockProvider)) {
+      ref.listenManual(appLockProvider, (_, _) => _tellInFront());
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final route = ModalRoute.of(context);
+    if (route != null && !identical(route, _route)) {
+      _route = route;
+      ChatScreen._open[widget.contactId] = route;
+    }
+    _tellInFront();
+  }
+
+  /// Read from the lock itself, not from what is drawn: nothing is drawn
+  /// while the app is away, so when it comes back the page would still
+  /// look uncovered, before the lock has decided anything (granskningen av
+  /// #179). True where there is no lock at all (tests of this page alone).
+  bool get _unlocked =>
+      !ref.exists(appLockProvider) ||
+      ref.read(appLockProvider) == AppLockState.open;
+
+  /// Tells the chat whether the user can see it ([ChatController.inFront]).
+  /// Called when a page is opened or closed over it, when the lock covers
+  /// it, and when the app leaves the screen or comes back.
+  void _tellInFront() {
+    if (!mounted) return;
+    final app = WidgetsBinding.instance.lifecycleState;
+    final now =
+        (_route?.isCurrent ?? true) &&
+        _unlocked &&
+        (app == null || app == AppLifecycleState.resumed);
+    if (now == _inFront) return;
+    _inFront = now;
+    ref.read(chatProvider(widget.contactId).notifier).setInFront(now);
   }
 
   late final VoiceDraft _voice;
@@ -67,6 +156,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 
   @override
   void dispose() {
+    _lifecycle.dispose();
+    if (identical(ChatScreen._open[widget.contactId], _route)) {
+      ChatScreen._open.remove(widget.contactId);
+    }
     _input.dispose();
     // The chat is closed, as when the app locks: nothing is recorded or
     // played any more. After this frame, when the providers may change.
@@ -142,7 +235,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     try {
       await ref.read(chatProvider(widget.contactId).notifier).send(text);
     } catch (e) {
-      if (mounted) {
+      if (!mounted) {
+        // The page was closed meanwhile: the text is there next time.
+        _draft.giveBack(text);
+      } else {
         // Nothing was saved: the text comes back, before what was written
         // meanwhile.
         final since = _input.text;
@@ -251,6 +347,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       incomingVoiceProvider.select((all) => all[widget.contactId] ?? 0),
     );
     final voice = ref.watch(voiceDraftProvider(widget.contactId));
+    // Emptied from outside: "Radera alla chattar" while the chat is open
+    // under the settings.
+    ref.listen(chatTextDraftProvider(widget.contactId), (_, text) {
+      if (text.isEmpty && _input.text.isNotEmpty) _input.clear();
+    });
     final mono = settings?.chatTheme(widget.contactId) == ChatTheme.monochrome;
     // Always a Theme, so the page is not rebuilt from scratch when the
     // choice changes.

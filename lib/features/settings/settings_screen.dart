@@ -14,9 +14,10 @@ import 'notice_settings_page.dart';
 import 'privacy_settings_page.dart';
 import 'server_settings_page.dart';
 
-/// Inställningar (F17): one page per area. On purpose there are no read
-/// receipts, no "skriver…", no "senast online" and no link previews: each
-/// would tell the contact or the server more than the message itself.
+/// Inställningar (F17): one page per area. On purpose there is no
+/// "skriver…", no "senast online" and no link previews: each would tell the
+/// contact or the server more than the message itself. Read receipts are
+/// off from the start (0031).
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 

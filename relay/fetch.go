@@ -209,10 +209,12 @@ func (r *relay) handleFetch(w http.ResponseWriter, req *http.Request) {
 
 	waited := byte(fetchWaited)
 	var held *waiter
+	leave := func() {}
 	if wait > 0 {
 		key := clientKey(r.ips.clientAddr(req))
 		if r.waiting.enter(key) {
-			defer r.waiting.leave(key)
+			leave = sync.OnceFunc(func() { r.waiting.leave(key) })
+			defer leave()
 			held = newWaiter()
 		} else {
 			// Not 429: behind a shared address that would shut everyone
@@ -234,6 +236,9 @@ func (r *relay) handleFetch(w http.ResponseWriter, req *http.Request) {
 		}
 		results = r.store.fetch(items, r.cfg.now(), maxFetchResponse-fetchResponseHeaderLen, nil)
 	}
+	// The wait is over: a client that reads the answer slowly does not keep
+	// a place, and its address, for as long as that takes.
+	leave()
 	r.writeFetch(w, waited, results)
 }
 

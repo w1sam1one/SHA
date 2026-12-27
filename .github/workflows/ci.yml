@@ -109,7 +109,8 @@ jobs:
           else
             .github/scripts/changed-jobs.sh < "$RUNNER_TEMP/changed.txt" | tee -a "$GITHUB_OUTPUT"
             # pubspec.lock says which version of the plugin is built.
-            if grep -qx 'spike=true' "$GITHUB_OUTPUT" || grep -qx 'pubspec.lock' "$RUNNER_TEMP/changed.txt"; then
+            # govulncheck reads relay/ (granskningen 2026-12-27).
+            if grep -qxE '(spike|relay)=true' "$GITHUB_OUTPUT" || grep -qx 'pubspec.lock' "$RUNNER_TEMP/changed.txt"; then
               echo "audit=true" | tee -a "$GITHUB_OUTPUT"
             fi
           fi

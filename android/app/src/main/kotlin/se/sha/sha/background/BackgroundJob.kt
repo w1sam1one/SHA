@@ -74,8 +74,11 @@ class BackgroundJob : JobService() {
     private fun finished(store: BackgroundStore, startedAt: Int, outcome: String?, state: String?) {
         if (running == null) return
         if (store.on) {
+            // Read before the notice: the app may have been opened, and the
+            // message read, while this check ran.
+            val untouched = store.generation == startedAt
             if (state != null) store.saveFromCheck(state, startedAt)
-            if (!NewMessageNotice.inFront) {
+            if (untouched && !NewMessageNotice.inFront) {
                 when (outcome) {
                     "somethingNew" -> NewMessageNotice.show(this, store.language)
                     "ranOut" -> NewMessageNotice.showRanOut(this, store.language)

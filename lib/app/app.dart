@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/providers.dart';
 import '../crypto/crypto.dart';
 import '../features/home/home_shell.dart';
 import '../features/lock/app_lock.dart';
@@ -121,12 +122,25 @@ class _Root extends ConsumerWidget {
                 const Icon(Icons.gpp_bad_outlined, size: 48),
                 const SizedBox(height: 16),
                 Text(
-                  AppTexts.of(context).describeError(error),
+                  // Android 12 to 14 cannot make a key that needs an
+                  // unlocked phone when there is no screen lock (tried on
+                  // emulators 2026-12-27): "lås upp telefonen" does not
+                  // help then.
+                  _maybeNoLock(error) &&
+                          ref
+                                  .watch(keyProtectionProvider)
+                                  .value
+                                  ?.deviceSecure ==
+                              false
+                      ? AppTexts.of(context).keyNeedsScreenLock
+                      : AppTexts.of(context).describeError(error),
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 16),
                 FilledButton(
-                  onPressed: () => ref.invalidate(identityProvider),
+                  onPressed: () => ref
+                    ..invalidate(keyProtectionProvider)
+                    ..invalidate(identityProvider),
                   child: Text(AppTexts.of(context).tryAgain),
                 ),
               ],
@@ -137,6 +151,11 @@ class _Root extends ConsumerWidget {
       _ => const Scaffold(body: Center(child: CircularProgressIndicator())),
     };
   }
+
+  static bool _maybeNoLock(Object error) =>
+      error is CryptoException &&
+      (error.kind == CryptoErrorKind.deviceLocked ||
+          error.kind == CryptoErrorKind.unavailable);
 
   /// The key protecting the identity is gone or unreadable, or what Olm
   /// saved cannot be opened: retrying alone can never succeed, so offer to

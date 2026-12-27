@@ -25,7 +25,17 @@ String hex(List<int> b) =>
 
 /// The relay's two functions in memory. [failDrop] and [failFetch] answer
 /// the next call with an error instead.
-final class FakeRelay implements RelayClient {
+final class FakeRelay implements RelayClient, RelayNewsClient {
+  @override
+  Future<RelayNews> hasNew(
+    Uint8List mailboxId,
+    RelayCursor? after, {
+    Future<void>? abort,
+  }) async {
+    final got = await fetchAfter(mailboxId, after, abort: abort);
+    return (found: got.packets.isNotEmpty, cursor: got.cursor!);
+  }
+
   final Map<String, List<Uint8List>> boxes = {};
   final List<Uint8List> dropped = [];
   RelayException? failDrop;

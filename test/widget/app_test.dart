@@ -1,10 +1,12 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sha/app/app.dart';
 import 'package:sha/core/providers.dart';
+import 'package:sha/crypto/crypto.dart';
 import 'package:sha/features/lock/app_lock.dart';
 import 'package:sha/features/transport/transport.dart';
 import 'package:sha/features/transport/transport_settings.dart';
@@ -15,6 +17,26 @@ import 'package:sha/l10n/texts_sv.dart';
 import '../support/in_memory_vault.dart';
 import '../support/no_screen_lock.dart';
 import '../support/phone_language.dart';
+
+/// Android 12 to 14 without a screen lock: no key can be made.
+final class _NoLockVault extends InMemoryVault {
+  bool secure = false;
+
+  @override
+  Future<void> write(String name, Uint8List value) async {
+    if (!secure) {
+      throw const CryptoException('no key', CryptoErrorKind.unavailable);
+    }
+    return super.write(name, value);
+  }
+
+  @override
+  Future<KeyProtection> protection() async => KeyProtection(
+    level: KeyProtectionLevel.trustedEnvironment,
+    deviceSecure: secure,
+    unlockedDeviceRequired: true,
+  );
+}
 
 void main() {
   testWidgets('first launch creates an identity and shows it', (tester) async {
@@ -41,6 +63,38 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Inga kontakter än'), findsOneWidget);
     expect(find.byType(NavigationBar), findsOneWidget);
+  });
+
+  testWidgets('no key and no screen lock: the app says that a lock is '
+      'needed, and tries again', (tester) async {
+    final vault = _NoLockVault();
+    swedishPhone(tester);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          keyVaultProvider.overrideWithValue(vault),
+          appLockPlatformProvider.overrideWithValue(const NoScreenLock()),
+        ],
+        retry: (_, _) => null,
+        child: const ShaApp(),
+      ),
+    );
+    Future<void> settle() async {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 200)),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    await settle();
+    expect(
+      find.textContaining('kan SHA inte skapa eller öppna sin nyckel'),
+      findsOneWidget,
+    );
+    vault.secure = true;
+    await tester.tap(find.text('Försök igen'));
+    await settle();
+    expect(find.text('Din identitet är skapad'), findsOneWidget);
   });
 
   // 0022 (A) and (B2): the app's own texts and Flutter's own are in the

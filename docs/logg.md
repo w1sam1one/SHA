@@ -5,6 +5,19 @@ Loggen över paket och körningar, flyttad hit ur
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-12-27 – F39, del 2: en chatt under en annan sida räknar inte
+  meddelanden som visade och skickar inget läskvitto (regel 1 i 0031),
+  bakgrundskontrollen missar inte bilder på en långsam lina, och ett
+  tillfälligt fel i nyckellagret leder inte till sidan som raderar
+  identiteten. Under Server: "Prova anslutningen", en fråga innan adressen
+  byts, och den går att ta bort. Mötet säger vilken server du har. Utkast i
+  text finns kvar när appen låses, bildminnet töms när den låser sig, och
+  notisen följer appens språk. Relayn släpper platsen för den som väntar
+  innan svaret skrivs. CI kräver bakgrundstjänsten i manifestet och kör
+  `audit` när `relay/` ändras. Inte ändrat: `KeystoreVault.kt` skapar en ny
+  nyckel när den gamla saknas, som testet i `integration_test/` kräver. Kört
+  i molnet: hela sviten, relayns tester och en mutation per regel. Ej
+  provat på telefon.
 - 2026-12-27 – F39, del 1: fel från de två granskningarna samma dag som
   kunde radera meddelanden eller stoppa det som skickas (ägarens ja samma
   dag). Äldre brevlådor läses före nyare, ett nekat paket stoppar inte

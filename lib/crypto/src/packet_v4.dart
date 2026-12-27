@@ -28,8 +28,7 @@ final class PacketV4 {
 
   /// The largest packet: the largest Olm packet of version 3 (65 712 minus
   /// its 17 bytes of header) with this header, the nonce and the tag. The
-  /// relay's limit in `relay/limits.go` is raised to this in a later step
-  /// (0029); until then nothing in the app sends version 4.
+  /// relay's limit in `relay/limits.go` is the same (0029).
   static const int maxPacketSize = 65740;
 
   static const int _minOlmPacket = 2;

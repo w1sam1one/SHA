@@ -15,7 +15,7 @@ import 'message_store.dart';
 import 'unread.dart';
 
 /// Says inside the app that a message has come, when the chat it is in is
-/// not open: "Nytt meddelande från Anna", with a button that opens the
+/// not in front: "Nytt meddelande från Anna", with a button that opens the
 /// chat. Never the text, and nothing outside the app: no notification, no
 /// sound and no permission (the owner's choice 2026-12-09). Under
 /// Inställningar › Notiser i appen it can be turned off, be without the
@@ -112,6 +112,18 @@ class _NewMessageBannerState extends ConsumerState<NewMessageBanner> {
     Map<String, List<ChatMessage>> before,
     Map<String, List<ChatMessage>> now,
   ) {
+    // What the notice is about may have been read meanwhile: a chat that
+    // was open when the notification shade was pulled down shows its
+    // message when the app is back (granskningen av #179).
+    if (_entry != null) {
+      final had = _chats.length;
+      _chats.removeWhere((c) => !(now[c.id] ?? const []).any(isUnread));
+      if (_chats.isEmpty) {
+        _hide();
+      } else if (_chats.length != had) {
+        _entry?.markNeedsBuild();
+      }
+    }
     // What was saved before the app was closed is not new now.
     if (!ref.read(transportProvider).restored) return;
     // Until the settings are read: as from the start.
@@ -123,8 +135,10 @@ class _NewMessageBannerState extends ConsumerState<NewMessageBanner> {
     for (final MapEntry(key: contactId, value: list) in now.entries) {
       final known = {for (final m in before[contactId] ?? const []) m.id};
       if (!list.any((m) => isUnread(m) && !known.contains(m.id))) continue;
-      // The open chat shows the message itself.
-      if (ref.exists(chatProvider(contactId))) continue;
+      // The chat in front shows the message itself. One that is open under
+      // another page does not (granskningen 2026-12-27).
+      final chat = chatProvider(contactId);
+      if (ref.exists(chat) && ref.read(chat.notifier).inFront) continue;
       if (blocked.contains(contactId)) continue;
       final contact = contacts.byId(contactId);
       if (contact == null) continue;

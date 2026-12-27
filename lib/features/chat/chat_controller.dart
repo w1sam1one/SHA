@@ -29,8 +29,8 @@ class ChatView {
 
 /// One open conversation. Auto-disposed when the chat closes.
 ///
-/// - A message counts as shown when it is in this view: it is then removed
-///   from the inbox on disk (0005 (i)).
+/// - A message counts as shown when it is in this view and the view is
+///   [inFront]: it is then removed from the inbox on disk (0005 (i)).
 /// - The failure counters are read, shown while the chat is open, and then
 ///   taken off the saved counters (0004 §10).
 class ChatController extends Notifier<ChatView> {
@@ -38,6 +38,21 @@ class ChatController extends Notifier<ChatView> {
 
   final String contactId;
   OlmFailureCounts _shown = const OlmFailureCounts();
+
+  /// Whether the user can see the chat: not while another page is open over
+  /// it or the app is in the background. What arrives meanwhile is not
+  /// shown and not read (rule 1 in 0031; granskningen 2026-12-27). The
+  /// page says so ([setInFront]).
+  bool get inFront => _inFront;
+  bool _inFront = true;
+
+  void setInFront(bool value) {
+    if (value == _inFront) return;
+    _inFront = value;
+    if (!value) return;
+    _quietly(_markShown());
+    _quietly(_readFailures());
+  }
 
   Contact get _contact {
     final contact = ref.read(contactsProvider.notifier).byId(contactId);
@@ -226,6 +241,8 @@ class ChatController extends Notifier<ChatView> {
     if (!ref.mounted) return;
     try {
       for (final m in messages) {
+        // Covered meanwhile: the rest is marked when the chat is back.
+        if (!_inFront) return;
         final file = m.file;
         final peer = contact?.olm?.identityKey;
         if (file != null && !m.outgoing && !m.shown) {
@@ -260,7 +277,6 @@ class ChatController extends Notifier<ChatView> {
     }
   }
 
-  /// One read at a time, so the same counts are never added twice.
   /// A failure (a locked phone) leaves the message or counter saved, and
   /// the next change tries again. The text is not kept.
   static void _quietly(Future<void> work) => unawaited(work.catchError((_) {}));
@@ -274,10 +290,10 @@ class ChatController extends Notifier<ChatView> {
   Future<void> _readFailuresNow() async {
     final contact = ref.read(contactsProvider.notifier).byId(contactId);
     final key = contact?.olm?.identityKey;
-    if (contact == null || key == null) return;
+    if (contact == null || key == null || !_inFront) return;
     final olm = ref.read(cryptoServiceProvider).olm;
     final counts = await olm.failureCounts(key);
-    if (!ref.mounted) return;
+    if (!ref.mounted || !_inFront) return;
     if (counts.unreadable + counts.tooLate + counts.gapTooBig == 0) return;
     _shown = OlmFailureCounts(
       unreadable: _shown.unreadable + counts.unreadable,

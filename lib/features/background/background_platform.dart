@@ -30,9 +30,9 @@ abstract interface class BackgroundPlatform {
   /// notice in [language] (`sv` or `en`).
   Future<void> enable(int minutes, String language, String state);
 
-  /// Saves a new [state] while the check is on. Does nothing when it is
-  /// off.
-  Future<void> saveState(String state);
+  /// Saves a new [state] while the check is on, and the words of the
+  /// notice in [language]. Does nothing when it is off.
+  Future<void> saveState(String state, String language);
 
   /// Turns the check off: the job, the saved state and the notice go.
   Future<void> disable();
@@ -72,8 +72,8 @@ final class MethodChannelBackground implements BackgroundPlatform {
       });
 
   @override
-  Future<void> saveState(String state) =>
-      _channel.invokeMethod<void>('saveState', {'state': state});
+  Future<void> saveState(String state, String language) => _channel
+      .invokeMethod<void>('saveState', {'state': state, 'language': language});
 
   @override
   Future<void> disable() => _channel.invokeMethod<void>('disable');

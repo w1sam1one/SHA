@@ -143,6 +143,8 @@ fi
 # application element (F16 f-small).
 APP_ATTRS='android:allowBackup="false" android:usesCleartextTraffic="false"'
 APP_BODY=''
+# The check in the background (0030) must be there, and guarded.
+JOB='<service android:name="se.sha.sha.background.BackgroundJob" android:exported="false" android:permission="android.permission.BIND_JOB_SERVICE"/>'
 launcher='<activity android:name=".MainActivity" android:exported="true"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity>'
 manifest() {
   printf '%s\n' '<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="io.github.w1sam1one.sha">' \
@@ -156,7 +158,7 @@ manifest() {
     '<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>' \
     '<uses-permission android:name="io.github.w1sam1one.sha.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"/>' \
     '<uses-feature android:name="android.hardware.camera" android:required="false"/>' \
-    "$@" "<application $APP_ATTRS>$launcher$APP_BODY</application>" '</manifest>'
+    "$@" "<application $APP_ATTRS>$launcher$JOB$APP_BODY</application>" '</manifest>'
 }
 check_manifest() { # expect_ok extra-xml...
   local want="$1"
@@ -173,6 +175,7 @@ check_manifest() { # expect_ok extra-xml...
   fi
 }
 check_manifest ok
+JOB='' check_manifest bad
 # RECORD_AUDIO is asked for since 0018 (the owner's decision 6); what the
 # libraries add must still be refused.
 check_manifest bad '<uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"/>'
@@ -219,7 +222,7 @@ printf '%s\n' '<manifest xmlns:android="http://schemas.android.com/apk/res/andro
   '<uses-permission android:name="android.permission.CAMERA"/>' \
   '<uses-permission android:name="android.permission.INTERNET"/>' \
   '<uses-permission android:name="android.permission.USE_BIOMETRIC"/>' \
-  "<application $APP_ATTRS>$launcher</application>" '</manifest>' > "$tmp/manifest.xml"
+  "<application $APP_ATTRS>$launcher$JOB</application>" '</manifest>' > "$tmp/manifest.xml"
 if python3 -I "$here/check-manifest.py" "$tmp/manifest.xml" > /dev/null; then
   echo "FAIL check-manifest: a missing RECORD_AUDIO (voice messages) must fail"
   failed=1
@@ -229,7 +232,7 @@ printf '%s\n' '<manifest xmlns:android="http://schemas.android.com/apk/res/andro
   '<uses-permission android:name="android.permission.INTERNET"/>' \
   '<uses-permission android:name="android.permission.USE_BIOMETRIC"/>' \
   '<uses-permission android:name="android.permission.RECORD_AUDIO"/>' \
-  "<application $APP_ATTRS>$launcher</application>" '</manifest>' > "$tmp/manifest.xml"
+  "<application $APP_ATTRS>$launcher$JOB</application>" '</manifest>' > "$tmp/manifest.xml"
 if python3 -I "$here/check-manifest.py" "$tmp/manifest.xml" > /dev/null; then
   echo "FAIL check-manifest: a missing NFC (the meeting, 0026) must fail"
   failed=1
@@ -259,7 +262,7 @@ printf '%s\n' '<manifest xmlns:android="http://schemas.android.com/apk/res/andro
   '<uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>' \
   '<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>' \
   '<uses-permission android:name="io.github.w1sam1one.sha.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"/>' \
-  "<application $APP_ATTRS>$launcher</application>" '</manifest>' > "$tmp/manifest.xml"
+  "<application $APP_ATTRS>$launcher$JOB</application>" '</manifest>' > "$tmp/manifest.xml"
 if ! python3 -I "$here/check-manifest.py" "$tmp/manifest.xml" io.github.w1sam1one.sha > /dev/null; then
   echo "FAIL check-manifest: the application id argument must be used"
   failed=1

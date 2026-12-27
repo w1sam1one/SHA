@@ -82,11 +82,11 @@ void main() {
     }
     // Rounded up in both: 5.4 s is never said as 5.
     expect(
-      en.fetchTooOften(1, const Duration(milliseconds: 5400)),
+      en.fetchTooOften(3, const Duration(milliseconds: 5400)),
       endsWith('about every 6 seconds.'),
     );
     expect(
-      const SvTexts().fetchTooOften(1, const Duration(milliseconds: 5400)),
+      const SvTexts().fetchTooOften(3, const Duration(milliseconds: 5400)),
       endsWith('ungefär var 6:e sekund.'),
     );
   });

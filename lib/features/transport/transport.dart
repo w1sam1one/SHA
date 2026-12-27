@@ -10,6 +10,7 @@ import '../../crypto/crypto.dart';
 import '../chat/chat_files.dart';
 import '../chat/chat_image.dart';
 import '../chat/chat_image_draft.dart';
+import '../chat/chat_text_draft.dart';
 import '../chat/message_store.dart';
 import '../chat/messaging_service.dart';
 import '../chat/pieces.dart';
@@ -60,10 +61,6 @@ final transportTimerProvider =
     Provider<Timer Function(Duration, void Function())>((ref) => Timer.new);
 final transportRandomProvider = Provider<Random>((ref) => Random.secure());
 
-/// How long the app may be open before a confirmation packet goes (0029,
-/// "Bekräftelsen": a random time within an hour while the app is open).
-/// Half a minute in the debug build, so that a meeting can be tried on two
-/// phones without keeping them open for an hour.
 /// The longest a read receipt waits before it is written (0031): a random
 /// time from [Transport.receiptShortest] to this, so that the packet does
 /// not show exactly when the chat was opened.
@@ -71,6 +68,10 @@ final receiptWindowProvider = Provider<Duration>(
   (ref) => const Duration(seconds: 20),
 );
 
+/// How long the app may be open before a confirmation packet goes (0029,
+/// "Bekräftelsen": a random time within an hour while the app is open).
+/// Half a minute in the debug build, so that a meeting can be tried on two
+/// phones without keeping them open for an hour.
 final confirmationWindowProvider = Provider<Duration>(
   (ref) => kDebugMode ? const Duration(seconds: 30) : Transport.profileWindow,
 );
@@ -217,6 +218,20 @@ class ServerStatusNotifier extends Notifier<ServerStatus> {
 
   void set(ServerStatus status) => state = status;
 }
+
+/// How many mailboxes the last round asked for; null before the first. A
+/// contact has three for each key it is reached with, so more than three
+/// after a new meeting (0029).
+final class RoundMailboxes extends Notifier<int?> {
+  @override
+  int? build() => null;
+
+  void set(int mailboxes) => state = mailboxes;
+}
+
+final roundMailboxesProvider = NotifierProvider<RoundMailboxes, int?>(
+  RoundMailboxes.new,
+);
 
 final serverStatusProvider =
     NotifierProvider<ServerStatusNotifier, ServerStatus>(
@@ -579,6 +594,7 @@ class Transport {
         ),
     };
     _ref.read(chatFilesProvider).forgetAll();
+    _ref.invalidate(chatTextDraftProvider);
     _ref.read(voicePlayingProvider.notifier).stop().ignore();
     _ref
         .read(messageStoreProvider.notifier)
@@ -639,6 +655,7 @@ class Transport {
     _ref.read(contactProfilesProvider.notifier).forget(contact.id);
     _ref.read(chatFilesProvider).forgetContact(contact.id);
     _messaging.forgetContact(contact.id);
+    _ref.invalidate(chatTextDraftProvider(contact.id));
     _ref.invalidate(chatImageDraftProvider(contact.id));
     // Nothing of theirs is recorded for, or played, any more (0018).
     _ref.invalidate(voiceDraftProvider(contact.id));
@@ -1819,6 +1836,7 @@ class Transport {
         }
       }
       if (!current()) return;
+      _ref.read(roundMailboxesProvider.notifier).set(mailboxes.length);
       _fastMode = isFast(next, mailboxes.length);
       if (_fastMode) {
         next = await _fastRound(server, mailboxes, current);
@@ -2064,6 +2082,36 @@ class Transport {
     if (_ref.read(transportSettingsProvider).value?.server != null) return true;
     _status(ServerStatus.notConfigured);
     return false;
+  }
+
+  /// "Prova anslutningen": whether a relay answers at [server], reached as
+  /// the settings say (with Tor or not). Asks for a mailbox that is drawn
+  /// now and is nobody's, so the server learns nothing about the contacts.
+  /// Does not change [serverStatusProvider]: [server] may not be saved.
+  Future<ServerStatus> tryServer(Uri server) async {
+    final settings = await _ref.read(transportSettingsProvider.future);
+    final client = settings.tor
+        ? _ref.read(torRelayClientFactoryProvider)(
+            server,
+            TorProxy(port: settings.torPort, isolation: _torName),
+          )
+        : _ref.read(relayClientFactoryProvider)(server);
+    final random = _ref.read(transportRandomProvider);
+    final nobodys = Uint8List.fromList([
+      for (var i = 0; i < 16; i++) random.nextInt(256),
+    ]);
+    try {
+      // The marker is on every answer from a relay: without it something
+      // else answered.
+      final got = await client.fetchAfter(nobodys, null);
+      return got.cursor == null ? ServerStatus.unavailable : ServerStatus.ok;
+    } on RelayNoProxy {
+      return ServerStatus.noTor;
+    } on RelayBusy {
+      return ServerStatus.busy;
+    } on RelayException {
+      return ServerStatus.unavailable;
+    }
   }
 
   /// [shared]: the one call of the fast mode. [own]: one mailbox fetched by
