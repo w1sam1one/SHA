@@ -14,11 +14,15 @@ Nyast först. En rad per paket eller körning som ändrar något.
   paket får mer tid på en långsam lina, i appen och i relayn (90 sekunder,
   mot 30 förut, och `408` i stället för `400` när tiden går ut), och en
   blockering gäller mitt i en hämtning. Den oberoende granskningen hittade
-  tre fel i första versionen, som är rättade: en långsam lina räknades som
-  ett nej från servern, ett nekat meddelande kunde skickas så sent att det
-  inte gick att läsa, och på en telefon som stängs av varje natt togs
-  historiken aldrig bort. Kört i molnet: hela sviten och en mutation per regel. Ej
-  provat på telefon.
+  fyra fel på vägen, som är rättade: en långsam lina räknades som ett nej
+  från servern, ett nekat meddelande kunde skickas så sent att det inte gick
+  att läsa, en nekad bild fastnade efter omstart, och på en telefon som
+  stängs av varje natt togs historiken aldrig bort. Kört i molnet: hela
+  sviten och en mutation per regel. Ej provat på telefon.
+- 2026-12-27 – 0014, ägarens beslut samma dag om Googles
+  utvecklarverifiering: ADB under testfasen, och ett fullt konto (V1) före
+  det öppna släppet. Googles regler är lästa igen. 0014, `release.md`,
+  `hemsida.md`, F9, G9 och G11 är uppdaterade. Bara dokument.
 - 2026-12-23 – F38 byggt (0031, ägarens beslut samma dag): ringar för
   skickat och läst i chatten. En ring när servern har tagit emot
   meddelandet, två när kontakten har läst det. Kvittot är ett vanligt
