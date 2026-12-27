@@ -5,6 +5,20 @@ Loggen över paket och körningar, flyttad hit ur
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-12-27 – F39, del 1: fel från de två granskningarna samma dag som
+  kunde radera meddelanden eller stoppa det som skickas (ägarens ja samma
+  dag). Äldre brevlådor läses före nyare, ett nekat paket stoppar inte
+  resten av utkorgen, en klocka som hoppar framåt raderar inte historiken,
+  en borttagen kontakt kommer inte tillbaka, och "Kom kanske inte fram"
+  visas efter 48 timmar utan livstecken från kontakten. Också: ett stort
+  paket får mer tid på en långsam lina, i appen och i relayn (90 sekunder,
+  mot 30 förut, och `408` i stället för `400` när tiden går ut), och en
+  blockering gäller mitt i en hämtning. Den oberoende granskningen hittade
+  fyra fel på vägen, som är rättade: en långsam lina räknades som ett nej
+  från servern, ett nekat meddelande kunde skickas så sent att det inte gick
+  att läsa, en nekad bild fastnade efter omstart, och på en telefon som
+  stängs av varje natt togs historiken aldrig bort. Kört i molnet: hela
+  sviten och en mutation per regel. Ej provat på telefon.
 - 2026-12-27 – 0014, ägarens beslut samma dag om Googles
   utvecklarverifiering: ADB under testfasen, och ett fullt konto (V1) före
   det öppna släppet. Googles regler är lästa igen. 0014, `release.md`,

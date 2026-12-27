@@ -197,6 +197,7 @@ final class OlmOutgoing {
     required this.packet,
     required this.text,
     this.file,
+    this.refused = false,
   });
 
   final String id;
@@ -204,6 +205,9 @@ final class OlmOutgoing {
   /// The contact's Olm identity key.
   final Uint8List peer;
   final Uint8List packet;
+
+  /// The relay refused it for good ([OlmService.markRefused]).
+  final bool refused;
 
   /// Empty for a message from [OlmService.encryptAll].
   final String text;
@@ -587,12 +591,25 @@ abstract interface class OlmService {
   /// removed.
   Future<void> markSent(String id, {bool keep = false});
 
+  /// The relay refused the packet [id] for good: it stays in the outbox,
+  /// with every piece of the same file, as [OlmOutgoing.refused], until it
+  /// is removed. It must not be sent later: what was written after it goes
+  /// past it, and the contact's Olm keeps only 40 skipped keys, so it could
+  /// be unreadable there although the relay took it.
+  Future<void> markRefused(String id);
+
   /// Removes everything that waits to be sent, to every contact, and
   /// returns the IDs removed. The packets were already encrypted, so each
   /// session has moved past them: the contact sees a gap in the chain, as
   /// for a packet the relay lost. The files that waited for their pieces
   /// to be sent are removed too. OGRANSKAT (G15).
   Future<List<String>> clearOutbox();
+
+  /// Removes one thing that waits to be sent, as [clearOutbox] does with
+  /// all of it: the entry [id], and if it is a piece of a file, every piece
+  /// of that file and the file itself. Returns the IDs removed; none if
+  /// [id] has already left the outbox. OGRANSKAT (G15).
+  Future<List<String>> removeFromOutbox(String id);
 
   /// Handles one packet from [peer] in the order of 0004 §6 and saves the
   /// result before returning. Show the message only after this returns.
@@ -602,10 +619,15 @@ abstract interface class OlmService {
   /// lets an old session be removed (0009 (iv), condition 4): without it no
   /// session is ever made old. It gets the text before it is saved, so it
   /// must only parse it: never show, keep or log it (0004 §6).
+  ///
+  /// With [onlySaved] a [peer] that is no saved contact throws, and nothing
+  /// is saved: a contact that was removed while its packet was on its way
+  /// must not come back (F17, G15).
   Future<OlmReceiveResult> receive(
     List<int> peer,
     Uint8List packet, {
     DateTime? Function(String text)? writtenAt,
+    bool onlySaved = false,
   });
 
   /// Removes the sessions that rule (iv) in 0009 allows, and returns how
@@ -642,6 +664,15 @@ abstract interface class OlmService {
 
   /// Removes the whole history.
   Future<void> clearHistory();
+
+  /// What the app last saved with [saveClockNote], or null.
+  Future<String?> clockNote();
+
+  /// Saves [note], how the phone's clock stood against the time since the
+  /// phone started. The app reads it before it removes old history, so that
+  /// a clock that is wrong removes nothing. Nothing secret, and not read
+  /// here.
+  Future<void> saveClockNote(String note);
 
   /// Keeps a file received from [peer] (0017, "Mottagaren" 5) in a vault
   /// entry of its own, as one that waits to be shown. False, and nothing

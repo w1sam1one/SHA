@@ -891,6 +891,7 @@ final class ShaOlmService implements OlmService {
           packet: Uint8List.fromList(packet),
           text: '',
           file: o.file,
+          refused: o.refused,
         ),
       );
     }
@@ -1431,8 +1432,12 @@ final class ShaOlmService implements OlmService {
     List<int> peer,
     Uint8List packet, {
     DateTime? Function(String text)? writtenAt,
+    bool onlySaved = false,
   }) => _serial(() async {
     final (loaded, key) = await _require();
+    if (onlySaved && !loaded.contacts.containsKey(_peerKey(peer))) {
+      throw const CryptoException('No such contact');
+    }
     // A name for the message, should it be a large one (see [_keep]).
     final state = await _reserved(loaded, 1);
     final peerKey = _peerKey(peer);
@@ -1638,6 +1643,22 @@ final class ShaOlmService implements OlmService {
     return OlmReceiveResult.message(incoming.toPublic(text));
   }
 
+  @override
+  Future<void> markRefused(String id) => _serial(() async {
+    final state = await _load();
+    final one = state?.outbox.where((o) => o.id == id).firstOrNull;
+    if (state == null || one == null) return;
+    final file = one.file;
+    final next = state.copy();
+    for (final o in next.outbox) {
+      if (o.id == id ||
+          (file != null && o.file == file && o.peer == one.peer)) {
+        o.refused = true;
+      }
+    }
+    await _save(next);
+  });
+
   /// OGRANSKAT (G15). The packets are dropped unsent. The sessions are left
   /// as they are: their chains have moved past the packets, and what 0009
   /// keeps about the latest packet sent on each (`sent`, `qualified`) only
@@ -1658,6 +1679,41 @@ final class ShaOlmService implements OlmService {
       state.copy()
         ..outbox.clear()
         ..files.removeWhere((f) => f.outgoing && f.at == null)
+        ..spare.addAll(names),
+    );
+    await _dropLarge(names);
+    return ids;
+  });
+
+  /// OGRANSKAT (G15), as [clearOutbox].
+  @override
+  Future<List<String>> removeFromOutbox(String id) => _serial(() async {
+    final state = await _load();
+    final one = state?.outbox.where((o) => o.id == id).firstOrNull;
+    if (state == null || one == null) return const [];
+    final file = one.file;
+    bool goes(_Outgoing o) =>
+        o.id == id || (file != null && o.file == file && o.peer == one.peer);
+    bool fileGoes(_File f) =>
+        file != null &&
+        f.outgoing &&
+        f.at == null &&
+        f.id == file &&
+        f.peer == one.peer;
+    final names = [
+      for (final o in state.outbox)
+        if (goes(o)) ?o.entry,
+      for (final f in state.files)
+        if (fileGoes(f)) f.entry,
+    ];
+    final ids = [
+      for (final o in state.outbox)
+        if (goes(o)) o.id,
+    ];
+    await _save(
+      state.copy()
+        ..outbox.removeWhere(goes)
+        ..files.removeWhere(fileGoes)
         ..spare.addAll(names),
     );
     await _dropLarge(names);
@@ -2236,6 +2292,15 @@ final class ShaOlmService implements OlmService {
         await _save(next);
       });
 
+  @override
+  Future<String?> clockNote() => _serial(() async => (await _load())?.clock);
+
+  @override
+  Future<void> saveClockNote(String note) => _serial(() async {
+    final (state, _) = await _require();
+    await _save(state.copy()..clock = note);
+  });
+
   // ---------------------------------------------------------------------
 
   /// Loads the native library once per process (flutter_rust_bridge throws
@@ -2473,6 +2538,7 @@ final class _State {
     List<String>? spare,
     List<_File>? files,
     List<_OwnCode>? codes,
+    this.clock,
   }) : history = history ?? {},
        codes = codes ?? [],
        spare = spare ?? [],
@@ -2542,6 +2608,8 @@ final class _State {
         for (final c in (j['codes'] as List<Object?>?) ?? const [])
           _OwnCode.fromJson(c! as Map<String, Object?>),
       ],
+      // Missing in states saved before 2026-12-27.
+      clock: j['clock'] as String?,
     );
   }
 
@@ -2583,6 +2651,9 @@ final class _State {
   /// The phone's own meeting codes, free and bound (0029).
   final List<_OwnCode> codes;
 
+  /// See [OlmService.saveClockNote].
+  String? clock;
+
   int nextNumber() => ++counter;
 
   /// See [ShaOlmService._load].
@@ -2620,6 +2691,7 @@ final class _State {
     'spare': spare,
     'files': [for (final f in files) f.toJson()],
     'codes': [for (final c in codes) c.toJson()],
+    'clock': ?clock,
   };
 
   Uint8List encode() => Uint8List.fromList(utf8.encode(jsonEncode(toJson())));
@@ -2932,6 +3004,7 @@ final class _Outgoing {
     this.confirm = false,
     this.held,
     this.again = false,
+    this.refused = false,
   });
 
   factory _Outgoing.fromJson(Map<String, Object?> j) => _Outgoing(
@@ -2949,6 +3022,8 @@ final class _Outgoing {
     confirm: (j['confirm'] as bool?) ?? false,
     held: j['held'] as int?,
     again: (j['again'] as bool?) ?? false,
+    // Missing in states saved before F39.
+    refused: (j['refused'] as bool?) ?? false,
   );
 
   final String id;
@@ -2968,6 +3043,9 @@ final class _Outgoing {
   /// history a second time.
   bool again;
 
+  /// The relay refused it for good ([OlmService.markRefused]).
+  bool refused;
+
   /// The ID of the file this is a piece of, if it is kept (0017).
   final String? file;
 
@@ -2984,6 +3062,7 @@ final class _Outgoing {
     peer: base64.decode(peer),
     packet: base64.decode(packet),
     text: text,
+    refused: refused,
   );
 
   Map<String, Object?> toJson() => {
@@ -2997,6 +3076,7 @@ final class _Outgoing {
     if (confirm) 'confirm': true,
     if (held != null) 'held': held,
     if (again) 'again': true,
+    if (refused) 'refused': true,
   };
 }
 

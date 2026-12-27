@@ -16,4 +16,7 @@ final class NoScreenLock implements AppLockPlatform {
 
   @override
   Future<Duration> elapsed() async => Duration.zero;
+
+  @override
+  Future<int> boots() async => 1;
 }

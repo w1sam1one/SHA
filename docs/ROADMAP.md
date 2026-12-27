@@ -195,6 +195,20 @@ PR:erna och att ägaren läser texterna i efterhand
 - **F35 – Notiser utan Google: borttaget 2026-12-23.** Ägaren: "Vi tar
   bort ntfy iden nu." Byggt i PR #169 och borttaget igen (0024, "Ändring
   2026-12-23").
+- [ ] **F39 – Felen från granskningarna 2026-12-27** (ägarens ja samma
+  dag). Tre PR:er:
+  1. **Meddelanden som försvann eller fastnade.** En kontakts äldre
+     brevlåda läses alltid före en nyare, också med intervall (0016, svar
+     10). Ett paket som servern nekar (413) stoppar bara det
+     meddelandet. Det skickas inte igen, och det går att ta bort. En klocka som hoppar framåt
+     medan telefonen är på raderar inte historiken (`HistoryClock`). En borttagen kontakt kommer
+     inte tillbaka. Ett skickat meddelande som är äldre än 48 timmar, utan
+     tecken på att kontakten har öppnat appen, visas som "Kom kanske inte
+     fram". Säkrare än så går det inte att säga utan kvitton för
+     "mottaget", som ägaren valde bort i 0031.
+  2. **Chatten under en annan sida, bakgrundskontrollen, nyckellagret och
+     småfelen.**
+  3. **Texterna** i README, integritetspolicyn och dokumenten.
 - [ ] **F38 – Ringar för skickat och läst**
   ([0031](decisions/0031-ringar-for-skickat-och-last.md), ägarens beslut
   2026-12-23), **byggt 2026-12-23**. En ring när servern har tagit emot

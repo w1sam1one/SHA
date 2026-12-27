@@ -19,6 +19,7 @@ import '../chat/voice_draft.dart';
 import '../contacts/contacts_store.dart';
 import '../profile/contact_profiles.dart';
 import 'fetch_plan.dart';
+import 'history_clock.dart';
 import 'incoming_pieces.dart';
 import 'relay_client.dart';
 import 'transport_settings.dart';
@@ -124,10 +125,39 @@ class TransportSettingsStore extends AsyncNotifier<TransportSettings> {
     await pruneHistory(
       olm,
       settings.history,
-      ref.read(transportClockProvider)(),
+      await historyNow(),
       ref.read(messageStoreProvider.notifier),
     );
   }
+
+  /// The time that old history is removed by ([HistoryClock]): the phone's
+  /// clock, unless it has just jumped forward. What to compare with next
+  /// time is saved only when it has changed; if that fails, or the phone
+  /// does not say how long it has been on, the clock is used as it is.
+  Future<DateTime> historyNow() async {
+    final now = ref.read(transportClockProvider)();
+    final olm = ref.read(cryptoServiceProvider).olm;
+    final phone = await ref.read(phoneUptimeProvider)();
+    if (phone == null) return now;
+    if (!_clockRead) {
+      _clock = HistoryClock.parse(await olm.clockNote());
+      _clockRead = true;
+    }
+    final before = _clock;
+    final (:time, :next) = HistoryClock.read(before, now, phone);
+    if (!identical(next, before)) {
+      _clock = next;
+      try {
+        await olm.saveClockNote(next.note);
+      } on Object {
+        // Compared with the same in memory; saved the next time it changes.
+      }
+    }
+    return time;
+  }
+
+  HistoryClock? _clock;
+  bool _clockRead = false;
 
   /// Takes everything about the contact [contactId] out of the settings,
   /// in its turn among the saves. [write] saves the new settings together
@@ -353,6 +383,7 @@ class Transport {
   /// Fetches of the opening round that have not fired yet.
   int _openingPending = 0;
   DateTime? _busyUntil;
+  DateTime? _busyFrom;
   Future<void>? _sending;
   bool _sendAgain = false;
 
@@ -367,7 +398,8 @@ class Transport {
     if (_running) return;
     _running = true;
     final last = _lastRoundAt;
-    if (last == null || _now().difference(last) >= openingGuard) {
+    // Also when the clock has been set back since.
+    if (last == null || _now().difference(last).abs() >= openingGuard) {
       _opening = true;
     }
     _restart();
@@ -424,26 +456,32 @@ class Transport {
     // in the inbox or the outbox, after a crash, is shown once. Only what the
     // chosen time keeps, even if a round could not prune.
     final length = (await _ref.read(transportSettingsProvider.future)).history;
-    final from = length.oldestKept(_now());
+    final from = length.oldestKept(
+      await _ref.read(transportSettingsProvider.notifier).historyNow(),
+    );
     // A contact removed after its messages were read here is not put back
     // in a chat (F17, review of #107).
     final removed = _ref.read(contactsProvider.notifier).isRemoved;
+    final kept = <String, List<ChatMessage>>{};
     for (final h in await olm.history()) {
       if (!length.keeps || (from != null && h.at.isBefore(from))) continue;
       final id = await _contactId(h.peer);
-      if (!removed(id)) store.add(id, _messaging.historyMessage(h));
+      kept.putIfAbsent(id, () => []).add(_messaging.historyMessage(h));
     }
     // The files (0017): those that wait to be sent or shown, and those
     // that are history, by the same time as the messages.
     for (final f in await olm.files()) {
-      final kept = f.keptAt;
-      if (kept != null &&
-          (!length.keeps || (from != null && kept.isBefore(from)))) {
+      final at = f.keptAt;
+      if (at != null &&
+          (!length.keeps || (from != null && at.isBefore(from)))) {
         continue;
       }
       final message = _messaging.fileMessage(f);
       final id = await _contactId(f.peer);
-      if (message != null && !removed(id)) store.add(id, message);
+      if (message != null) kept.putIfAbsent(id, () => []).add(message);
+    }
+    for (final MapEntry(key: id, value: messages) in kept.entries) {
+      if (!removed(id)) store.addAll(id, messages);
     }
     for (final m in await olm.inbox()) {
       await _addIncoming(await _contactId(m.peer), m);
@@ -451,7 +489,18 @@ class Transport {
     for (final o in await olm.outbox()) {
       final message = _messaging.outgoingMessage(o);
       final id = await _contactId(o.peer);
-      if (message != null && !removed(id)) store.add(id, message);
+      if (removed(id)) continue;
+      if (message != null) store.add(id, message);
+      // A file is shown from what is kept of it, which does not say that
+      // its pieces were refused.
+      final file = o.file;
+      if (file != null && o.refused) {
+        store.update(
+          id,
+          ChatMessage.fileMessageId(file, outgoing: true),
+          (m) => m.copyWith(refused: true),
+        );
+      }
     }
     _restored = true; // only after it worked: a failure is tried again
     _restoredOnce = true;
@@ -471,24 +520,27 @@ class Transport {
     final olm = _crypto.olm;
     final running = _restoring;
     if (running != null) await running.catchError((_) {});
-    _outboxCleared++;
-    _clearingOutbox++;
     // No receipt for what is being removed (0031): what was read and not
     // yet written goes with the chats.
     _cancelReceiptTimers();
     _readPending.clear();
     // A profile that waits goes with the rest of the outbox. The contact
     // is noted as not having it, so that it is planned and sent again.
-    await _ref.read(contactsProvider.notifier).ready;
-    final contacts = _ref.read(contactsProvider);
     final profilesLost = <String>{};
-    for (final out in await olm.outbox()) {
-      if (_messaging.profileIn(out.text) == null) continue;
-      final contact = _contactFor(contacts, out.peer);
-      if (contact != null) profilesLost.add(contact.id);
-    }
     final List<String> cleared;
+    _outboxCleared++;
+    _clearingOutbox++;
+    // Lowered whatever fails below: otherwise no profile, receipt or
+    // confirmation is sent until the app is started again (granskningen
+    // 2026-12-27).
     try {
+      await _ref.read(contactsProvider.notifier).ready;
+      final contacts = _ref.read(contactsProvider);
+      for (final out in await olm.outbox()) {
+        if (_messaging.profileIn(out.text) == null) continue;
+        final contact = _contactFor(contacts, out.peer);
+        if (contact != null) profilesLost.add(contact.id);
+      }
       cleared = await olm.clearOutbox();
     } finally {
       _clearingOutbox--;
@@ -546,6 +598,9 @@ class Transport {
   /// profile is put in it meanwhile.
   int _clearingOutbox = 0;
 
+  /// For tests.
+  bool get clearingOutbox => _clearingOutbox > 0;
+
   /// Removes [contact] (F17, G15): the contact, its sessions, its chat and
   /// history, what waits to be sent to it, and what the settings keep
   /// about it, the last in the same write. The contact leaves the list
@@ -574,6 +629,7 @@ class Transport {
             ),
           );
     } catch (_) {
+      contacts.keepAfterAll(contact.id);
       try {
         await contacts.reload();
       } catch (_) {}
@@ -721,6 +777,7 @@ class Transport {
         outgoing: false,
         sentAt: sentAt.toLocal(),
         text: null,
+        placedAt: sentAt.isAfter(_now()) ? _now() : null,
         shown: false,
         file: ChatFile(file.wholeId, kind: kind),
         asksReceipt: file.asksReceipt,
@@ -946,8 +1003,38 @@ class Transport {
     return true;
   }
 
+  /// "Ta bort" on a message the server refused: it leaves the outbox and
+  /// the chat, a file with all its pieces. Nothing happens if it was taken
+  /// by the server meanwhile.
+  Future<void> removeRefused(String contactId, ChatMessage message) async {
+    final file = message.file?.id;
+    final peer = _ref
+        .read(contactsProvider.notifier)
+        .byId(contactId)
+        ?.olm
+        ?.identityKey;
+    if (peer == null) return;
+    // Not while a piece of it may be on its way.
+    await _sending?.catchError((_) {});
+    final String? entry;
+    if (file == null) {
+      entry = message.savedId;
+    } else {
+      entry = (await _crypto.olm.outbox())
+          .where((o) => o.file == file && _same(o.peer, peer))
+          .firstOrNull
+          ?.id;
+    }
+    if (entry == null) return;
+    if ((await _crypto.olm.removeFromOutbox(entry)).isEmpty) return;
+    _ref
+        .read(messageStoreProvider.notifier)
+        .removeWhereIn((id, m) => id == contactId && m.id == message.id);
+  }
+
   /// Sends everything in the outbox, in order. A full mailbox (507) skips
-  /// the rest for that contact only; 429 or no answer stops everything.
+  /// the rest for that contact only, a packet that the server refuses only
+  /// that message or file; 429 or no answer stops everything.
   Future<void> sendPending() {
     final running = _sending;
     if (running != null) {
@@ -973,11 +1060,19 @@ class Transport {
     final store = _ref.read(messageStoreProvider.notifier);
     final keep = (await _ref.read(transportSettingsProvider.future)).history;
     final full = <String>{};
+    final waits = <String>{};
+    final refusedFiles = <String>{};
     final cleared = _outboxCleared;
     final removed = _ref.read(contactsProvider.notifier).isRemoved;
     for (final out in await _crypto.olm.outbox()) {
       final contact = _contactFor(contacts, out.peer);
-      if (contact == null || full.contains(contact.id)) continue;
+      if (contact == null ||
+          full.contains(contact.id) ||
+          waits.contains(contact.id)) {
+        continue;
+      }
+      // Refused before, or a piece of a file that was refused just now.
+      if (out.refused || refusedFiles.contains(out.file)) continue;
       // A blocked contact's messages wait in the outbox until it is
       // unblocked (F17). Read for each message, so that a block saved
       // while this loop sends stops the rest (review of #98).
@@ -1022,6 +1117,29 @@ class Transport {
       );
       if (error is RelayFull) {
         full.add(contact.id); // keep the order for this contact
+        continue;
+      }
+      if (error is RelayRefused) {
+        // Only this message, or this file: what comes after it goes on
+        // (granskningen 2026-12-27). Saved before that, since it must not
+        // go later ([OlmService.markRefused]).
+        final fileId = out.file;
+        final id = fileId != null
+            ? ChatMessage.fileMessageId(fileId, outgoing: true)
+            : _messaging.outgoingMessage(out)?.id;
+        if (id != null) {
+          await _crypto.olm.markRefused(out.id);
+          if (fileId != null) refusedFiles.add(fileId);
+          store.update(contact.id, id, (m) => m.copyWith(refused: true));
+        } else if (_messaging.isConfirmation(out.text)) {
+          // Nothing goes past the packet that confirms a meeting (0029).
+          waits.add(contact.id);
+        } else {
+          // A profile, a receipt, or a message that was sent once already:
+          // nothing in the chat says that it waits, so nobody could remove
+          // it.
+          await _crypto.olm.removeFromOutbox(out.id);
+        }
         continue;
       }
       if (error != null) return;
@@ -1093,24 +1211,37 @@ class Transport {
 
   /// Fetches one mailbox of [contact] and reads every packet in it. Not
   /// for a blocked or a removed contact (F17).
-  Future<void> fetch(Contact contact, Uint8List mailbox) async {
+  ///
+  /// With [older], the answer is read only after it has completed, and not
+  /// at all if it says false: the same contact's older mailbox was not read
+  /// to the end. Olm keeps 40 skipped keys, so with a newer packet read
+  /// first the oldest of more than 40 before it were lost for good
+  /// (granskningen 2026-12-27; 0016, the owner's answer 10). The packets
+  /// stay on the server and come in the next round.
+  ///
+  /// Returns whether the mailbox was read to the end.
+  Future<bool> fetch(
+    Contact contact,
+    Uint8List mailbox, {
+    Future<bool>? older,
+  }) async {
     final olm = contact.olm;
-    if (!_hasServer() || olm == null || _isBusy()) return;
+    if (!_hasServer() || olm == null || _isBusy()) return false;
     final removed = _ref.read(contactsProvider.notifier).isRemoved;
-    if (removed(contact.id)) return;
-    if ((await _blocked()).contains(contact.id)) return;
+    if (removed(contact.id)) return false;
+    if ((await _blocked()).contains(contact.id)) return false;
     final key = _hexOf(mailbox);
     final after = (await _cursors())[key];
     // After the last wait, so that a change of the settings (Tor turned on)
     // meanwhile holds for this request too, as in [_sendOutbox].
     final client = _client(own: true);
-    if (client == null) return;
+    if (client == null) return false;
     // A large answer on a slow line can take longer than the interval. It
     // is not asked for once more meanwhile: the two would share the line,
     // and neither might end.
     final settings = _ref.read(transportSettingsProvider).value;
     final way = (settings?.server, settings?.tor, key);
-    if (_fetching.containsKey(way)) return;
+    if (_fetching.containsKey(way)) return false;
     final abort = _fetching[way] = Completer<void>();
     final started = _now();
     late RelayFetch got;
@@ -1124,17 +1255,22 @@ class Transport {
             givenUp: () => abort.isCompleted,
           ) !=
           null) {
-        return;
+        return false;
       }
+      if (older != null && !await older) return false;
     } finally {
       if (identical(_fetching[way], abort)) _fetching.remove(way);
     }
     // Blocked while the fetch was on its way: nothing is read. Fetching
     // removes nothing from the server, so the packets wait there as for
     // any blocked contact (review of #98).
-    if ((await _blocked()).contains(contact.id)) return;
-    await _readBox(contact, olm.identityKey, key, got.packets, got.cursor);
+    if ((await _blocked()).contains(contact.id)) return false;
+    final (:packets, :cursor) = (packets: got.packets, cursor: got.cursor);
+    if (!await _readBox(contact, olm.identityKey, key, packets, cursor)) {
+      return false;
+    }
     await _boxFetched(contact, key, started);
+    return true;
   }
 
   /// The mailboxes (hex) that [fetch] is asking for now, and which way.
@@ -1234,8 +1370,11 @@ class Transport {
   /// the smallest packet, and never more than the second smallest.
   static const int receiptIdLength = 32;
 
+  /// Only hex digits, as `newId` makes them: other characters may take
+  /// several bytes each in the receipt (granskningen 2026-12-27).
   static bool _usableReceiptId(String id) =>
-      id.isNotEmpty && id.length <= receiptIdLength;
+      id.length <= receiptIdLength && _hexId.hasMatch(id);
+  static final _hexId = RegExp(r'^[0-9a-f]+$');
 
   void _planReceipt(String contactId) {
     if (!_running || _receiptTimers.containsKey(contactId)) return;
@@ -1437,8 +1576,9 @@ class Transport {
   }
 
   /// Reads every packet fetched from one mailbox ([key], hex), and then
-  /// saves its new marker.
-  Future<void> _readBox(
+  /// saves its new marker. False if it stopped before the end, since the
+  /// contact was removed or blocked.
+  Future<bool> _readBox(
     Contact contact,
     Uint8List identityKey,
     String key,
@@ -1450,10 +1590,15 @@ class Transport {
       // Removed while the fetch was on its way, or between two packets:
       // nothing more is read, or the packet would save the contact's key
       // again (F17, G15).
-      if (removed(contact.id)) return;
+      if (removed(contact.id)) return false;
+      // Blocked between two packets: the rest waits on the server, as for
+      // any blocked contact, and the marker is not moved past it.
+      if ((await _blocked()).contains(contact.id)) return false;
       try {
         await _receive(contact, identityKey, _unhex(key), packet);
       } catch (_) {
+        // Removed while this packet was read: it was not saved.
+        if (removed(contact.id)) return false;
         // The call may have saved although it threw (olm_service.dart): the
         // message is read back from the inbox and shown now, not at the
         // next start (helhetsgranskningen 2026-11, a-5). The rest of the
@@ -1484,6 +1629,7 @@ class Transport {
       } catch (_) {}
       _cursorSaved.add(null);
     }
+    return true;
   }
 
   final _cursorSaved = StreamController<void>.broadcast();
@@ -1541,6 +1687,7 @@ class Transport {
     Future<void> broken() => _crypto.olm.receive(
       identityKey,
       Uint8List.fromList([notAPacket, ...packet]),
+      onlySaved: true,
     );
     Uint8List inner;
     // 0029, "Mottagning": version 4 is opened with the meeting's key. The
@@ -1584,6 +1731,7 @@ class Transport {
       identityKey,
       inner,
       writtenAt: _messaging.writtenAt,
+      onlySaved: true,
     );
     final message = result.message;
     if (message != null) {
@@ -1636,7 +1784,7 @@ class Transport {
         await TransportSettingsStore.pruneHistory(
           _crypto.olm,
           saved.history,
-          _now(),
+          await _ref.read(transportSettingsProvider.notifier).historyNow(),
           _ref.read(messageStoreProvider.notifier),
         );
       } on Object {
@@ -1697,11 +1845,19 @@ class Transport {
       next = round.length;
       _openingPending = opening ? round.requests.length : 0;
       final timer = _ref.read(transportTimerProvider);
+      // The requests go at their times whatever the others do; only the
+      // reading waits for the contact's older mailboxes.
+      final read = <String, Future<bool>>{};
       for (final r in oldestFirst(round.requests)) {
+        final (:contact, :mailbox, age: _) = r.item;
         _timers.add(
           timer(r.at, () {
             if (opening && _openingPending > 0) _openingPending--;
-            _quietly(fetch(r.item.contact, r.item.mailbox));
+            read[contact.id] = fetch(
+              contact,
+              mailbox,
+              older: read[contact.id],
+            ).catchError((_) => false);
           }),
         );
       }
@@ -1860,12 +2016,17 @@ class Transport {
         if (i < lastGot) await _boxFetched(contact, key, started);
         continue;
       }
-      await _readBox(contact, olm.identityKey, key, box.packets, box.cursor);
-      await _boxFetched(contact, key, started);
+      final (:packets, :cursor, mailbox: _) = box;
+      if (await _readBox(contact, olm.identityKey, key, packets, cursor)) {
+        await _boxFetched(contact, key, started);
+      }
       if (!current()) return fastPause;
     }
     if (got.boxes.isEmpty && !got.waited) return fastPause;
     final took = _now().difference(started);
+    // A clock set back meanwhile gives less than nothing: the gap, not the
+    // time it was set back.
+    if (took.isNegative) return fastGap;
     return took >= fastGap ? Duration.zero : fastGap - took;
   }
 
@@ -1945,9 +2106,12 @@ class Transport {
   late final String _torStart = _torName();
 
   bool _isBusy() {
-    final until = _busyUntil;
-    if (until == null) return false;
-    if (_now().isBefore(until)) return true;
+    final (from, until) = (_busyFrom, _busyUntil);
+    if (from == null || until == null) return false;
+    final now = _now();
+    // A clock that has been set back says nothing about the wait: the
+    // server is asked, and answers `429` again if it is still too soon.
+    if (now.isBefore(until) && !now.isBefore(from)) return true;
     _busyUntil = null;
     return false;
   }
@@ -1969,11 +2133,16 @@ class Transport {
       );
       return e;
     } on RelayBusy catch (e) {
-      _busyUntil = _now().add(e.retryAfter);
+      final now = _busyFrom = _now();
+      _busyUntil = now.add(e.retryAfter);
       _status(ServerStatus.busy);
       return e;
     } on RelayFull catch (e) {
       _status(ServerStatus.full);
+      return e;
+    } on RelayRefused catch (e) {
+      // The server answers: only this packet is wrong for it.
+      _status(ServerStatus.ok);
       return e;
     }
   }

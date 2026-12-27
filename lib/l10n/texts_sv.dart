@@ -346,6 +346,23 @@ final class SvTexts extends AppTexts {
   String get messageUnreadable => 'Meddelandet kunde inte läsas.';
   @override
   String notSentYet(String time) => 'Inte skickat än · $time';
+  @override
+  String notTaken(String time) => 'Servern tog inte emot det · $time';
+  @override
+  String get notTakenRemove => 'Ta bort';
+  @override
+  String get notTakenRemoveTitle => 'Ta bort meddelandet?';
+  @override
+  String get notTakenRemoveText =>
+      'Servern har svarat att den inte tar emot det. Tar du bort det '
+      'försvinner det från chatten och skickas inte.';
+  @override
+  String maybeNotReceived(String time) => 'Kom kanske inte fram · $time';
+  @override
+  String maybeNotReceivedText(String name) =>
+      'Servern raderar ett meddelande som inte har hämtats inom 48 timmar. '
+      'Appen vet inte om $name hann hämta det du skickade. Har ni båda '
+      'läskvitton på ser du när ett meddelande är läst.';
 
   @override
   String get receiptSent => 'Skickat';

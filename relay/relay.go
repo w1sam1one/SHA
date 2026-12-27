@@ -122,7 +122,8 @@ func (r *relay) handlePost(w http.ResponseWriter, req *http.Request) {
 			return
 		}
 		r.stats.readErrors.Add(1)
-		writeError(w, http.StatusBadRequest, "could not read packet")
+		// Not 400: the packet itself may be right, and the app sends it again.
+		writeError(w, http.StatusRequestTimeout, "could not read packet")
 		return
 	}
 	if len(body) == 0 {

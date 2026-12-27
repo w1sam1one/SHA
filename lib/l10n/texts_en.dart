@@ -347,6 +347,24 @@ final class EnTexts extends AppTexts {
   String get messageUnreadable => 'The message could not be read.';
   @override
   String notSentYet(String time) => 'Not sent yet · $time';
+  @override
+  String notTaken(String time) => 'The server did not accept it · $time';
+  @override
+  String get notTakenRemove => 'Remove';
+  @override
+  String get notTakenRemoveTitle => 'Remove the message?';
+  @override
+  String get notTakenRemoveText =>
+      'The server has answered that it does not accept it. If you remove it, '
+      'it leaves the chat and is not sent.';
+  @override
+  String maybeNotReceived(String time) => 'May not have arrived · $time';
+  @override
+  String maybeNotReceivedText(String name) =>
+      'The server deletes a message that has not been fetched within 48 '
+      'hours. The app does not know whether $name fetched what you sent in '
+      'time. If you both have read receipts on, you see when a message has '
+      'been read.';
 
   @override
   String get receiptSent => 'Sent';

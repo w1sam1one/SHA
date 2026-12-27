@@ -32,6 +32,10 @@ abstract interface class AppLockPlatform {
   /// (`SystemClock.elapsedRealtime`). Unlike the wall clock, nobody can set
   /// it back.
   Future<Duration> elapsed();
+
+  /// How many times the phone has been started (`Settings.Global.BOOT_COUNT`):
+  /// tells two times from [elapsed] in different starts apart.
+  Future<int> boots();
 }
 
 /// [AppLockPlatform] on Android (`AppLockChannel.kt`).
@@ -65,6 +69,13 @@ final class MethodChannelAppLock implements AppLockPlatform {
     final ms = await _channel.invokeMethod<int>('elapsed');
     if (ms == null) throw StateError('No time from the phone');
     return Duration(milliseconds: ms);
+  }
+
+  @override
+  Future<int> boots() async {
+    final count = await _channel.invokeMethod<int>('boots');
+    if (count == null) throw StateError('No boot count from the phone');
+    return count;
   }
 }
 

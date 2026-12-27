@@ -117,7 +117,7 @@ class ContactsStore extends Notifier<List<Contact>> {
 
   /// Takes the contact off the list, before it is removed from what is
   /// saved (F17, [Transport.deleteContact]). From now on [isRemoved] says
-  /// so, until the contact is listed again.
+  /// so, until the contact is met again or [keepAfterAll].
   void remove(String id) {
     _removed.add(id);
     state = [
@@ -126,16 +126,22 @@ class ContactsStore extends Notifier<List<Contact>> {
     ];
   }
 
-  /// Whether [remove] took the contact off the list and nothing has listed
-  /// it since: nothing more is read from it or sent to it.
+  /// The removal of the contact failed: [reload] may list it again.
+  void keepAfterAll(String id) => _removed.remove(id);
+
+  /// Whether [remove] took the contact off the list and it has not come
+  /// back since: nothing more is read from it or sent to it.
   bool isRemoved(String id) => _removed.contains(id);
 
   final Set<String> _removed = {};
 
-  /// Lists the saved contacts again, after a removal that failed.
-  Future<void> reload() async {
+  /// Lists the saved contacts again. Not one that [remove] took off the
+  /// list: they may have been read just before it was removed, and it would
+  /// come back (granskningen 2026-12-27). Except [metAgain], the contact
+  /// that has just been met and saved.
+  Future<void> reload({String? metAgain}) async {
     for (final c in await ref.read(cryptoServiceProvider).olm.contacts()) {
-      _put(Contact.fromOlm(c));
+      if (c.id == metAgain || !isRemoved(c.id)) _put(Contact.fromOlm(c));
     }
   }
 

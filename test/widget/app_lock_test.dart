@@ -65,6 +65,9 @@ final class FakeLock implements AppLockPlatform {
     if (hold != null) await hold.future;
     return now;
   }
+
+  @override
+  Future<int> boots() async => 1;
 }
 
 /// The settings in memory. [read] completes the first read: until then
@@ -628,7 +631,9 @@ void main() {
 
     test('no answer to canLock is "no lock", and elapsed is in ms', () async {
       const platform = MethodChannelAppLock();
-      answer((call) => call.method == 'elapsed' ? 90000 : null);
+      await expectLater(platform.boots(), throwsA(isA<Object>()));
+      answer((call) => {'elapsed': 90000, 'boots': 7}[call.method]);
+      expect(await platform.boots(), 7);
       expect(await platform.canLock(), isFalse);
       expect(await platform.elapsed(), const Duration(seconds: 90));
     });

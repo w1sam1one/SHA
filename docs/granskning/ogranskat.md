@@ -210,6 +210,8 @@ annat ändras. Märkt `OGRANSKAT (G15)`.
     Appens inställningar (blockerad, svartvitt, och att kontakten har fått
     din profil) rensas i samma skrivning, i tur och ordning med appens
     andra sparningar av inställningarna.
+  - `removeFromOutbox` (2026-12-27) tar på samma sätt bort ett meddelande,
+    eller en fil med alla bitar, som servern har nekat.
   - `clearOutbox` tar bort allt som väntar på att skickas, till alla
     kontakter ("Radera alla chattar"). Sessionerna lämnas som de är. En
     profil som väntade där går också; kontakten antecknas då som att den
