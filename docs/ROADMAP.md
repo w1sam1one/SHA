@@ -370,8 +370,10 @@ och på hemsidan, och APK:ns SHA-256 i releasen och på hemsidan (0014,
 
 - [ ] **F9 – Krav för utdelning utanför Play** (ändrat efter 0014).
   Kontrollera mot Googles egna sidor, med datum, strax före släppet:
-  - utvecklarverifieringen: ADB eller ett begränsat konto (V2) under
-    testfasen; fullt konto (V1) eller ingen registrering (V3) beslutas 2027;
+  - utvecklarverifieringen: ADB under testfasen och ett fullt konto (V1)
+    före det öppna släppet (0014, ägarens beslut 2026-12-27). Kontrollera
+    om utvecklarens namn visas för användarna, och vilka id-handlingar som
+    godtas i Sverige;
   - Androids installationsflöde för APK:er från en hemsida;
   - målnivån (target SDK), som behålls;
   - F-Droids krav, när det blir aktuellt efter G8.
@@ -391,14 +393,14 @@ och på hemsidan, och APK:ns SHA-256 i releasen och på hemsidan (0014,
 - **G9 – Signeringsnyckeln.** Skapa nyckeln på den egna datorn, förvara och
   säkerhetskopiera den enligt 0014 (två krypterade kopior offline,
   lösenordet för sig, en provad återställning), och skriv in certifikatets
-  fingeravtryck. Under testfasen ADB eller ett begränsat konto (V2) för
-  utvecklarverifieringen.
+  fingeravtryck. Under testfasen räcker ADB för utvecklarverifieringen.
 - **G10 – Hemsidan och integritetspolicyn.** Slå på GitHub Pages för repot,
   för versionsfilen i F15 och för hemsidan om ägaren bekräftar att den ska
   ligga där (G12), och publicera integritetspolicyn på hemsidan.
 - **G11 – Släppet.** Bygg och signera på den egna datorn, kontrollera
   fingeravtrycket, installera först på egna telefoner, dela ut till testare
-  efter G6, G8 och allt under "Före första utdelning", och publicera sedan
+  efter G6, G8 och allt under "Före första utdelning". Skapa ett fullt
+  konto hos Google och registrera appen (V1, 0014), och publicera sedan
   releasen med fingeravtrycken enligt `docs/release.md` (F13).
 
 ## Efter version 1
