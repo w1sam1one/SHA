@@ -11,6 +11,7 @@ import '../../ui/technical_info_sheet.dart';
 import '../../ui/trust_display.dart';
 import '../contacts/contact_screen.dart';
 import '../contacts/contacts_store.dart';
+import '../lock/app_lock.dart';
 import '../transport/transport.dart';
 import '../transport/transport_settings.dart';
 import 'chat_controller.dart';
@@ -40,6 +41,9 @@ class ChatScreen extends ConsumerStatefulWidget {
     final navigator = Navigator.of(context);
     final before = _open[contactId];
     if (before != null && before.isActive && before.navigator == navigator) {
+      // A dialog or a sheet on top is closed: it would be left behind,
+      // without its page, when the chat under it is moved.
+      if (!before.isCurrent) navigator.popUntil((r) => r is! PopupRoute);
       if (before.isCurrent) return Future.value();
       navigator.removeRoute(before);
     }
@@ -65,6 +69,15 @@ final class _TextDraft {
   void write(String text) {
     if (text == read()) return;
     _container.read(chatTextDraftProvider(_contactId).notifier).write(text);
+  }
+
+  /// Puts back [text] before what was written since, unless the contact has
+  /// been removed: then nothing about it is kept.
+  void giveBack(String text) {
+    final contacts = _container.read(contactsProvider.notifier);
+    if (contacts.byId(_contactId) == null) return;
+    final since = read();
+    write(since.isEmpty ? text : '$text\n$since');
   }
 }
 
@@ -95,6 +108,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       widget.contactId,
     );
     _lifecycle = AppLifecycleListener(onStateChange: (_) => _tellInFront());
+    if (ref.exists(appLockProvider)) {
+      ref.listenManual(appLockProvider, (_, _) => _tellInFront());
+    }
   }
 
   @override
@@ -105,12 +121,16 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       _route = route;
       ChatScreen._open[widget.contactId] = route;
     }
-    // Off while the app lock covers the screen (`AppLockGate`).
-    _uncovered = TickerMode.valuesOf(context).enabled;
     _tellInFront();
   }
 
-  bool _uncovered = true;
+  /// Read from the lock itself, not from what is drawn: nothing is drawn
+  /// while the app is away, so when it comes back the page would still
+  /// look uncovered, before the lock has decided anything (granskningen av
+  /// #179). True where there is no lock at all (tests of this page alone).
+  bool get _unlocked =>
+      !ref.exists(appLockProvider) ||
+      ref.read(appLockProvider) == AppLockState.open;
 
   /// Tells the chat whether the user can see it ([ChatController.inFront]).
   /// Called when a page is opened or closed over it, when the lock covers
@@ -120,7 +140,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     final app = WidgetsBinding.instance.lifecycleState;
     final now =
         (_route?.isCurrent ?? true) &&
-        _uncovered &&
+        _unlocked &&
         (app == null || app == AppLifecycleState.resumed);
     if (now == _inFront) return;
     _inFront = now;
@@ -217,8 +237,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     } catch (e) {
       if (!mounted) {
         // The page was closed meanwhile: the text is there next time.
-        final since = _draft.read();
-        _draft.write(since.isEmpty ? text : '$text\n$since');
+        _draft.giveBack(text);
       } else {
         // Nothing was saved: the text comes back, before what was written
         // meanwhile.

@@ -180,8 +180,6 @@ final class RelayFetch {
   final RelayCursor? cursor;
 }
 
-/// [RelayClient] over `dart:io` (no new dependency, P6).
-///
 /// Whether a mailbox has packets after a marker, and the marker after them.
 typedef RelayNews = ({bool found, RelayCursor cursor});
 
@@ -200,6 +198,8 @@ abstract interface class RelayNewsClient {
   });
 }
 
+/// [RelayClient] over `dart:io` (no new dependency, P6).
+///
 /// - Every request has its own connection (0004 §9 (b)): a new
 ///   [HttpClient] that is closed afterwards.
 /// - No `User-Agent` header, and no cookies or other state.

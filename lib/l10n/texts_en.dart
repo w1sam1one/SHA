@@ -721,7 +721,7 @@ final class EnTexts extends AppTexts {
   @override
   String get serverSame =>
       'You and the person you write with must have the same server address. '
-      'If they differ, nothing arrives, and neither of you is told.';
+      'If they differ, nothing arrives, and neither of you is told why.';
   @override
   String get serverChangeTitle => 'Change server?';
   @override

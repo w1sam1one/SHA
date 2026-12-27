@@ -112,6 +112,18 @@ class _NewMessageBannerState extends ConsumerState<NewMessageBanner> {
     Map<String, List<ChatMessage>> before,
     Map<String, List<ChatMessage>> now,
   ) {
+    // What the notice is about may have been read meanwhile: a chat that
+    // was open when the notification shade was pulled down shows its
+    // message when the app is back (granskningen av #179).
+    if (_entry != null) {
+      final had = _chats.length;
+      _chats.removeWhere((c) => !(now[c.id] ?? const []).any(isUnread));
+      if (_chats.isEmpty) {
+        _hide();
+      } else if (_chats.length != had) {
+        _entry?.markNeedsBuild();
+      }
+    }
     // What was saved before the app was closed is not new now.
     if (!ref.read(transportProvider).restored) return;
     // Until the settings are read: as from the start.

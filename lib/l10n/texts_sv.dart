@@ -713,7 +713,7 @@ final class SvTexts extends AppTexts {
   @override
   String get serverSame =>
       'Du och den du skriver med måste ha samma serveradress. Har ni '
-      'olika adresser kommer inget fram, och ingen av er får veta det.';
+      'olika adresser kommer inget fram, och ingen av er får veta varför.';
   @override
   String get serverChangeTitle => 'Byta server?';
   @override
