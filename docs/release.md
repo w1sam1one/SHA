@@ -260,10 +260,12 @@ Först när G6, G8 och allt under "Före första utdelning" i
 
 - Fram till 2027 gäller den inte för APK:er från en hemsida (0014, Googles
   FAQ 15 juli 2026).
-- Under testfasen: ADB, eller ett gratis konto för begränsad utdelning
-  (V2) med högst 20 eller 50 telefoner (Googles sidor säger emot varandra).
-- Fullt konto (V1) eller ingen registrering (V3) beslutas 2027. Läs då
-  Googles sidor igen (F9).
+- Den globala starten är i januari 2027, i appbutiker först. Google anger
+  inget datum för hemsidor eller för Sverige (läst 2026-12-27).
+- Under testfasen: ADB. Inget konto behövs (0014, "Ändring 2026-12-27").
+- Före det öppna släppet skapar du ett fullt konto (V1: 25 dollar, foto-id
+  och adressbevis) och registrerar `io.github.w1sam1one.sha` med
+  certifikatets SHA-256 från punkt 1. Läs Googles sidor igen först (F9).
 
 ## 7. Lova inget som saknas
 

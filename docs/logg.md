@@ -5,6 +5,10 @@ Loggen över paket och körningar, flyttad hit ur
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-12-27 – 0014, ägarens beslut samma dag om Googles
+  utvecklarverifiering: ADB under testfasen, och ett fullt konto (V1) före
+  det öppna släppet. Googles regler är lästa igen. 0014, `release.md`, F9,
+  G9 och G11 är uppdaterade. Bara dokument.
 - 2026-12-23 – F38 byggt (0031, ägarens beslut samma dag): ringar för
   skickat och läst i chatten. En ring när servern har tagit emot
   meddelandet, två när kontakten har läst det. Kvittot är ett vanligt

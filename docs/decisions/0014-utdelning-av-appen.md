@@ -15,8 +15,10 @@ inte juridisk rådgivning.
 3. **Uppdateringskontroll: (3b)**, med versionsfilen på GitHub Pages.
    Texterna i appen är godkända som de står i avsnittet "Texten i appen"
    nedan.
-4. **Utvecklarverifiering:** ADB eller (V2), ett begränsat konto, under
-   testfasen. Beslut om (V1) eller (V3) tas 2027.
+4. **Utvecklarverifiering:** ADB under testfasen, och (V1), ett fullt
+   konto, före det öppna släppet (ändrat 2026-12-27, se "Ändring
+   2026-12-27"). Tidigare: ADB eller (V2) under testfasen, och beslut om
+   (V1) eller (V3) 2027.
 5. **`applicationId`** byts till `io.github.w1sam1one.sha` före första
    utdelningen. **`minSdk`** höjs till 28 (Android 9).
 
@@ -29,7 +31,53 @@ länken i appen (punkt 3). Förslaget är GitHub Pages,
 `https://w1sam1one.github.io/SHA/`, samma värd som versionsfilen. Det
 behöver bekräftas före F15.
 
-Källorna lästes 2026-11-23 och står sist med adress. Det som inte gick att
+## Ändring 2026-12-27: utvecklarverifieringen
+
+Ägaren valde 2026-12-27 alternativet "ADB nu, fullt konto före släppet" på
+ett beslutskort i projektet, på frågan "Hur ska SHA hantera Googles
+utvecklarverifiering?". De andra alternativen var ett begränsat konto för
+testare (V2) och ingen registrering (V3).
+
+- **Nu:** inget konto. Appen installeras med ADB, som inte påverkas.
+- **Före det öppna släppet (G11):** ägaren skapar ett fullt konto (V1) och
+  registrerar `io.github.w1sam1one.sha` med certifikatets fingeravtryck
+  (kräver nyckeln från G9). Bara ägaren skapar kontot, betalar och lämnar
+  sina uppgifter.
+- **Skäl:** utan registrering väntar användaren ett dygn första gången, och
+  uppdateringar misslyckas om det avancerade flödet är avstängt. Missade
+  uppdateringar är en säkerhetsrisk.
+
+Googles sidor, lästa 2026-12-27 genom ett verktyg som sammanfattar sidan
+(några som sparade kopior från december). Det här gäller före
+avsnittet "Googles utvecklarverifiering 2027" där de skiljer sig:
+
+- Den globala starten är i januari 2027, med sju appbutiker. Sedan utökas
+  den till alla länder och "all installation sources" "over several
+  months". Google anger inget datum för Sverige eller för APK:er från en
+  hemsida.
+- Ett fullt konto för en privatperson kostar 25 dollar och kräver foto-id
+  och ett adressbevis.
+- Ett begränsat konto gäller högst 50 telefoner. FAQ:n (30 november 2026)
+  och sidan om kontot säger nu samma sak. Det kräver inget id, men juridiskt
+  namn och adress via en betalprofil hos Google.
+- Google säger emot sig själva om bytet från begränsat till fullt konto:
+  FAQ:n säger att det stöds, hjälpsidan att det kräver ett nytt konto och
+  att paketnamnen flyttas.
+- Det avancerade flödet kan vara på i sju dagar eller tills vidare.
+- Enheter som inte är certifierade av Google är undantagna.
+- **Ej klarlagt:** om utvecklarens namn visas för användarna, och vilka
+  id-handlingar som godtas i Sverige. Kontrolleras i F9.
+
+Källor:
+https://developer.android.com/blog/posts/android-developer-verification-2027,
+https://developer.android.com/developer-verification/guides/faq,
+https://developer.android.com/developer-verification/guides/full-distribution,
+https://developer.android.com/developer-verification/guides/limited-distribution,
+https://support.google.com/android-developer-console/answer/16640817,
+https://support.google.com/android/answer/17588095 och
+https://support.google.com/android/answer/17065026
+
+Källorna nedan lästes 2026-11-23 och står sist med adress. Det som inte gick att
 läsa eller pröva är märkt **ej läst** eller **ej provat**.
 
 ## Ägarens önskemål (2026-11-23)
@@ -485,6 +533,7 @@ Ordningen blir F12, F13, F14, F15, och sedan G9–G11.
    - [x] texterna i appen enligt förslaget ovan.
 4. **Utvecklarverifiering:**
    - [x] ADB eller (V2) under testfasen; (V1) eller (V3) beslutas 2027.
+     Ersatt 2026-12-27: ADB under testfasen, (V1) före det öppna släppet.
 5. **Övrigt:**
    - [x] `applicationId` byts till `io.github.w1sam1one.sha` före första
      utdelningen;
