@@ -201,7 +201,7 @@ PR:erna och att ägaren läser texterna i efterhand
      brevlåda läses alltid före en nyare, också med intervall (0016, svar
      10). Ett paket som servern nekar (413) stoppar bara det
      meddelandet. Det skickas inte igen, och det går att ta bort. En klocka som hoppar framåt
-     raderar inte historiken (`HistoryClock`). En borttagen kontakt kommer
+     medan telefonen är på raderar inte historiken (`HistoryClock`). En borttagen kontakt kommer
      inte tillbaka. Ett skickat meddelande som är äldre än 48 timmar, utan
      tecken på att kontakten har öppnat appen, visas som "Kom kanske inte
      fram". Säkrare än så går det inte att säga utan kvitton för

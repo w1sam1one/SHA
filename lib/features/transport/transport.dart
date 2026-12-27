@@ -489,7 +489,18 @@ class Transport {
     for (final o in await olm.outbox()) {
       final message = _messaging.outgoingMessage(o);
       final id = await _contactId(o.peer);
-      if (message != null && !removed(id)) store.add(id, message);
+      if (removed(id)) continue;
+      if (message != null) store.add(id, message);
+      // A file is shown from what is kept of it, which does not say that
+      // its pieces were refused.
+      final file = o.file;
+      if (file != null && o.refused) {
+        store.update(
+          id,
+          ChatMessage.fileMessageId(file, outgoing: true),
+          (m) => m.copyWith(refused: true),
+        );
+      }
     }
     _restored = true; // only after it worked: a failure is tried again
     _restoredOnce = true;
@@ -1120,13 +1131,14 @@ class Transport {
           await _crypto.olm.markRefused(out.id);
           if (fileId != null) refusedFiles.add(fileId);
           store.update(contact.id, id, (m) => m.copyWith(refused: true));
-        } else if (_messaging.profileIn(out.text) != null ||
-            _messaging.receiptIn(out.text) != null) {
-          // Nothing in the chat shows it, so nobody could remove it.
-          await _crypto.olm.removeFromOutbox(out.id);
-        } else {
-          // The packet that confirms a meeting: nothing goes past it.
+        } else if (_messaging.isConfirmation(out.text)) {
+          // Nothing goes past the packet that confirms a meeting (0029).
           waits.add(contact.id);
+        } else {
+          // A profile, a receipt, or a message that was sent once already:
+          // nothing in the chat says that it waits, so nobody could remove
+          // it.
+          await _crypto.olm.removeFromOutbox(out.id);
         }
         continue;
       }

@@ -241,6 +241,13 @@ void main() {
         true,
         false,
       ], reason: 'every piece, the text, and not the one to Carol');
+      // Both can still be removed after a restart (review of #177).
+      await alice.restart();
+      await alice.transport.restoreSaved();
+      expect(store().forContact(toBob.id).map((m) => (m.pending, m.refused)), [
+        (true, true),
+        (true, true),
+      ]);
       final [p, t] = store().forContact(toBob.id);
       expect([p.refused, t.refused], [true, true]);
 
