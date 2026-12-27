@@ -197,6 +197,7 @@ final class OlmOutgoing {
     required this.packet,
     required this.text,
     this.file,
+    this.refused = false,
   });
 
   final String id;
@@ -204,6 +205,9 @@ final class OlmOutgoing {
   /// The contact's Olm identity key.
   final Uint8List peer;
   final Uint8List packet;
+
+  /// The relay refused it for good ([OlmService.markRefused]).
+  final bool refused;
 
   /// Empty for a message from [OlmService.encryptAll].
   final String text;
@@ -586,6 +590,13 @@ abstract interface class OlmService {
   /// write: with [keep] the file is history from now, otherwise it is
   /// removed.
   Future<void> markSent(String id, {bool keep = false});
+
+  /// The relay refused the packet [id] for good: it stays in the outbox,
+  /// with every piece of the same file, as [OlmOutgoing.refused], until it
+  /// is removed. It must not be sent later: what was written after it goes
+  /// past it, and the contact's Olm keeps only 40 skipped keys, so it could
+  /// be unreadable there although the relay took it.
+  Future<void> markRefused(String id);
 
   /// Removes everything that waits to be sent, to every contact, and
   /// returns the IDs removed. The packets were already encrypted, so each

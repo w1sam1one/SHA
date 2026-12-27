@@ -11,8 +11,13 @@ Nyast först. En rad per paket eller körning som ändrar något.
   resten av utkorgen, en klocka som hoppar framåt raderar inte historiken,
   en borttagen kontakt kommer inte tillbaka, och "Kom kanske inte fram"
   visas efter 48 timmar utan livstecken från kontakten. Också: ett stort
-  paket får mer tid på en långsam lina, och en blockering gäller mitt i en
-  hämtning. Kört i molnet: hela sviten och en mutation per regel. Ej
+  paket får mer tid på en långsam lina, i appen och i relayn (90 sekunder,
+  mot 30 förut, och `408` i stället för `400` när tiden går ut), och en
+  blockering gäller mitt i en hämtning. Den oberoende granskningen hittade
+  tre fel i första versionen, som är rättade: en långsam lina räknades som
+  ett nej från servern, ett nekat meddelande kunde skickas så sent att det
+  inte gick att läsa, och på en telefon som stängs av varje natt togs
+  historiken aldrig bort. Kört i molnet: hela sviten och en mutation per regel. Ej
   provat på telefon.
 - 2026-12-23 – F38 byggt (0031, ägarens beslut samma dag): ringar för
   skickat och läst i chatten. En ring när servern har tagit emot

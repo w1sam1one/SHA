@@ -244,40 +244,36 @@ void main() {
     }
   });
 
-  test(
-    'other answers are RelayUnavailable, and 400 and 413 RelayRefused',
-    () async {
-      for (final code in [400, 413]) {
-        server.handle = (req, _) async => req.response.statusCode = code;
-        await expectLater(
-          client.drop(mailbox, Uint8List(10)),
-          throwsA(isA<RelayRefused>()),
-          reason: '$code',
-        );
-        await expectLater(
-          client.fetch(mailbox),
-          throwsA(isA<RelayUnavailable>()),
-          reason: 'only a packet that is sent can be refused',
-        );
-      }
-      for (final code in [200, 301, 401, 403, 404, 500, 503]) {
-        server.handle = (req, _) async {
-          req.response.statusCode = code;
-          if (code == 301) req.response.headers.set('Location', '/x');
-        };
-        await expectLater(
-          client.drop(mailbox, Uint8List(10)),
-          throwsA(isA<RelayUnavailable>()),
-          reason: '$code',
-        );
-      }
-      server.handle = (req, _) async => req.response.statusCode = 204;
+  test('other answers are RelayUnavailable, and 413 is RelayRefused', () async {
+    for (final code in [413]) {
+      server.handle = (req, _) async => req.response.statusCode = code;
+      await expectLater(
+        client.drop(mailbox, Uint8List(10)),
+        throwsA(isA<RelayRefused>()),
+        reason: '$code',
+      );
       await expectLater(
         client.fetch(mailbox),
         throwsA(isA<RelayUnavailable>()),
+        reason: 'only a packet that is sent can be refused',
       );
-    },
-  );
+    }
+    // 400 and 408: a relay says so when a slow line did not get the
+    // packet there in time. It is sent again.
+    for (final code in [200, 301, 400, 401, 403, 404, 408, 500, 503]) {
+      server.handle = (req, _) async {
+        req.response.statusCode = code;
+        if (code == 301) req.response.headers.set('Location', '/x');
+      };
+      await expectLater(
+        client.drop(mailbox, Uint8List(10)),
+        throwsA(isA<RelayUnavailable>()),
+        reason: '$code',
+      );
+    }
+    server.handle = (req, _) async => req.response.statusCode = 204;
+    await expectLater(client.fetch(mailbox), throwsA(isA<RelayUnavailable>()));
+  });
 
   // F25a (0016): the marker.
   test('fetchAfter sends the marker and reads the next one', () async {

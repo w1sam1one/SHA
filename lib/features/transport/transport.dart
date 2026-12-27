@@ -137,14 +137,14 @@ class TransportSettingsStore extends AsyncNotifier<TransportSettings> {
   Future<DateTime> historyNow() async {
     final now = ref.read(transportClockProvider)();
     final olm = ref.read(cryptoServiceProvider).olm;
-    final elapsed = await ref.read(phoneElapsedProvider)();
-    if (elapsed == null) return now;
+    final phone = await ref.read(phoneUptimeProvider)();
+    if (phone == null) return now;
     if (!_clockRead) {
       _clock = HistoryClock.parse(await olm.clockNote());
       _clockRead = true;
     }
     final before = _clock;
-    final (:time, :next) = HistoryClock.read(before, now, elapsed);
+    final (:time, :next) = HistoryClock.read(before, now, phone);
     if (!identical(next, before)) {
       _clock = next;
       try {
@@ -513,7 +513,6 @@ class Transport {
     // yet written goes with the chats.
     _cancelReceiptTimers();
     _readPending.clear();
-    _refused.clear();
     // A profile that waits goes with the rest of the outbox. The contact
     // is noted as not having it, so that it is planned and sent again.
     final profilesLost = <String>{};
@@ -993,23 +992,6 @@ class Transport {
     return true;
   }
 
-  /// What the server has refused for good ([RelayRefused]), by the ID in
-  /// the outbox or of the file, when, and at which server. It is not sent
-  /// again until [refusedAgain] has passed, the server is another one or
-  /// the app is started again: the server may take it then, for example
-  /// after its size limit was put right. In memory only.
-  final Map<String, ({DateTime at, Uri? server})> _refused = {};
-  static const Duration refusedAgain = Duration(hours: 1);
-
-  /// Whether [out], or the file it is a piece of, was just refused.
-  bool _isRefused(OlmOutgoing out) {
-    final was = _refused[out.file ?? out.id];
-    if (was == null) return false;
-    final server = _ref.read(transportSettingsProvider).value?.server;
-    return was.server == server &&
-        _now().difference(was.at).abs() < refusedAgain;
-  }
-
   /// "Ta bort" on a message the server refused: it leaves the outbox and
   /// the chat, a file with all its pieces. Nothing happens if it was taken
   /// by the server meanwhile.
@@ -1034,7 +1016,6 @@ class Transport {
     }
     if (entry == null) return;
     if ((await _crypto.olm.removeFromOutbox(entry)).isEmpty) return;
-    _refused.remove(file ?? entry);
     _ref
         .read(messageStoreProvider.notifier)
         .removeWhereIn((id, m) => id == contactId && m.id == message.id);
@@ -1068,12 +1049,19 @@ class Transport {
     final store = _ref.read(messageStoreProvider.notifier);
     final keep = (await _ref.read(transportSettingsProvider.future)).history;
     final full = <String>{};
+    final waits = <String>{};
+    final refusedFiles = <String>{};
     final cleared = _outboxCleared;
     final removed = _ref.read(contactsProvider.notifier).isRemoved;
     for (final out in await _crypto.olm.outbox()) {
       final contact = _contactFor(contacts, out.peer);
-      if (contact == null || full.contains(contact.id)) continue;
-      if (_isRefused(out)) continue;
+      if (contact == null ||
+          full.contains(contact.id) ||
+          waits.contains(contact.id)) {
+        continue;
+      }
+      // Refused before, or a piece of a file that was refused just now.
+      if (out.refused || refusedFiles.contains(out.file)) continue;
       // A blocked contact's messages wait in the outbox until it is
       // unblocked (F17). Read for each message, so that a block saved
       // while this loop sends stops the rest (review of #98).
@@ -1122,22 +1110,27 @@ class Transport {
       }
       if (error is RelayRefused) {
         // Only this message, or this file: what comes after it goes on
-        // (granskningen 2026-12-27).
-        _refused[out.file ?? out.id] = (
-          at: _now(),
-          server: _ref.read(transportSettingsProvider).value?.server,
-        );
+        // (granskningen 2026-12-27). Saved before that, since it must not
+        // go later ([OlmService.markRefused]).
         final fileId = out.file;
         final id = fileId != null
             ? ChatMessage.fileMessageId(fileId, outgoing: true)
             : _messaging.outgoingMessage(out)?.id;
         if (id != null) {
+          await _crypto.olm.markRefused(out.id);
+          if (fileId != null) refusedFiles.add(fileId);
           store.update(contact.id, id, (m) => m.copyWith(refused: true));
+        } else if (_messaging.profileIn(out.text) != null ||
+            _messaging.receiptIn(out.text) != null) {
+          // Nothing in the chat shows it, so nobody could remove it.
+          await _crypto.olm.removeFromOutbox(out.id);
+        } else {
+          // The packet that confirms a meeting: nothing goes past it.
+          waits.add(contact.id);
         }
         continue;
       }
       if (error != null) return;
-      _refused.remove(out.file ?? out.id);
       void shownAsSent() {
         final message = _messaging.outgoingMessage(out);
         if (message != null) {

@@ -255,6 +255,9 @@ final class App {
   /// [newContainer] or [restart]. Null: the phone does not say.
   Duration Function()? elapsed;
 
+  /// How many times the phone has been started.
+  int boots = 1;
+
   /// The longest a read receipt waits (0031), if set before
   /// [newContainer] or [restart]. Null: the app's own.
   Duration? receiptWindow;
@@ -300,7 +303,10 @@ final class App {
           return t;
         }),
         transportClockProvider.overrideWithValue(() => now),
-        phoneElapsedProvider.overrideWithValue(() async => elapsed?.call()),
+        phoneUptimeProvider.overrideWithValue(() async {
+          final time = elapsed?.call();
+          return time == null ? null : (boot: boots, elapsed: time);
+        }),
         transportRandomProvider.overrideWithValue(Random(7)),
       ],
     );

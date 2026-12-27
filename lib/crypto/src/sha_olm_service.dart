@@ -891,6 +891,7 @@ final class ShaOlmService implements OlmService {
           packet: Uint8List.fromList(packet),
           text: '',
           file: o.file,
+          refused: o.refused,
         ),
       );
     }
@@ -1641,6 +1642,22 @@ final class ShaOlmService implements OlmService {
     await _save(next);
     return OlmReceiveResult.message(incoming.toPublic(text));
   }
+
+  @override
+  Future<void> markRefused(String id) => _serial(() async {
+    final state = await _load();
+    final one = state?.outbox.where((o) => o.id == id).firstOrNull;
+    if (state == null || one == null) return;
+    final file = one.file;
+    final next = state.copy();
+    for (final o in next.outbox) {
+      if (o.id == id ||
+          (file != null && o.file == file && o.peer == one.peer)) {
+        o.refused = true;
+      }
+    }
+    await _save(next);
+  });
 
   /// OGRANSKAT (G15). The packets are dropped unsent. The sessions are left
   /// as they are: their chains have moved past the packets, and what 0009
@@ -2987,6 +3004,7 @@ final class _Outgoing {
     this.confirm = false,
     this.held,
     this.again = false,
+    this.refused = false,
   });
 
   factory _Outgoing.fromJson(Map<String, Object?> j) => _Outgoing(
@@ -3004,6 +3022,8 @@ final class _Outgoing {
     confirm: (j['confirm'] as bool?) ?? false,
     held: j['held'] as int?,
     again: (j['again'] as bool?) ?? false,
+    // Missing in states saved before F39.
+    refused: (j['refused'] as bool?) ?? false,
   );
 
   final String id;
@@ -3023,6 +3043,9 @@ final class _Outgoing {
   /// history a second time.
   bool again;
 
+  /// The relay refused it for good ([OlmService.markRefused]).
+  bool refused;
+
   /// The ID of the file this is a piece of, if it is kept (0017).
   final String? file;
 
@@ -3039,6 +3062,7 @@ final class _Outgoing {
     peer: base64.decode(peer),
     packet: base64.decode(packet),
     text: text,
+    refused: refused,
   );
 
   Map<String, Object?> toJson() => {
@@ -3052,6 +3076,7 @@ final class _Outgoing {
     if (confirm) 'confirm': true,
     if (held != null) 'held': held,
     if (again) 'again': true,
+    if (refused) 'refused': true,
   };
 }
 

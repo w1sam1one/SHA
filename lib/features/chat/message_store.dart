@@ -85,7 +85,7 @@ class ChatMessage {
   final bool pending;
 
   /// Outgoing and [pending]: the server answered that it does not take it
-  /// (`RelayRefused`). In memory only: tried again when the app starts.
+  /// (`RelayRefused`) It is not sent again.
   final bool refused;
 
   /// Incoming: false until the chat has shown it.

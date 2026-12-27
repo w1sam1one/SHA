@@ -15,19 +15,27 @@ import '../lock/app_lock.dart';
 ///
 /// Not noticed: a clock that was changed while the phone was off or before
 /// it was restarted, since the time from the start begins again then. The
-/// clock is then taken as it is.
+/// clock is then taken as it is, also one that was not trusted before: a
+/// phone that is turned off every night would otherwise never get through
+/// [settles], and its history would never be removed (review of #177).
 class HistoryClock {
-  const HistoryClock({required this.at, required this.elapsed, this.jumped});
+  const HistoryClock({
+    required this.at,
+    required this.boot,
+    required this.elapsed,
+    this.jumped,
+  });
 
   /// [note] as [HistoryClock.note] wrote it; null for anything else.
   static HistoryClock? parse(String? note) {
     final parts = note?.split(':').map(int.tryParse).toList();
-    if (parts == null || parts.length < 2 || parts.length > 3) return null;
+    if (parts == null || parts.length < 3 || parts.length > 4) return null;
     if (parts.contains(null)) return null;
     return HistoryClock(
       at: DateTime.fromMillisecondsSinceEpoch(parts[0]!, isUtc: true),
-      elapsed: Duration(milliseconds: parts[1]!),
-      jumped: parts.length == 3 ? Duration(milliseconds: parts[2]!) : null,
+      boot: parts[1]!,
+      elapsed: Duration(milliseconds: parts[2]!),
+      jumped: parts.length == 4 ? Duration(milliseconds: parts[3]!) : null,
     );
   }
 
@@ -38,8 +46,10 @@ class HistoryClock {
   /// it is not saved in every round.
   static const Duration renew = Duration(hours: 12);
 
-  /// A time that is trusted, and the phone's time since it started then.
+  /// A time that is trusted, which of the phone's starts it was read in
+  /// ([PhoneUptime.boot]), and the time since that start.
   final DateTime at;
+  final int boot;
   final Duration elapsed;
 
   /// The phone's time since it started when the clock was first seen to
@@ -48,21 +58,23 @@ class HistoryClock {
 
   String get note => [
     at.millisecondsSinceEpoch,
+    boot,
     elapsed.inMilliseconds,
     ?jumped?.inMilliseconds,
   ].join(':');
 
   /// The time to remove by, now that the clock says [now] and the phone
-  /// started [elapsed] ago, and what to compare with next time. The same
+  /// has been on for [phone], and what to compare with next time. The same
   /// [before] comes back when nothing needs to be saved.
   static ({DateTime time, HistoryClock next}) read(
     HistoryClock? before,
     DateTime now,
-    Duration elapsed,
+    PhoneUptime phone,
   ) {
-    final trusted = HistoryClock(at: now, elapsed: elapsed);
+    final (:boot, :elapsed) = phone;
+    final trusted = HistoryClock(at: now, boot: boot, elapsed: elapsed);
     // The first time, or the phone has been restarted.
-    if (before == null || elapsed < before.elapsed) {
+    if (before == null || boot != before.boot || elapsed < before.elapsed) {
       return (time: now, next: trusted);
     }
     final passed = elapsed - before.elapsed;
@@ -75,6 +87,7 @@ class HistoryClock {
           time: expected,
           next: HistoryClock(
             at: before.at,
+            boot: before.boot,
             elapsed: before.elapsed,
             jumped: elapsed,
           ),
@@ -88,11 +101,15 @@ class HistoryClock {
   }
 }
 
-/// The phone's time since it started, or null if it does not say.
-final phoneElapsedProvider = Provider<Future<Duration?> Function()>(
+/// How many times the phone has been started, and the time since the last.
+typedef PhoneUptime = ({int boot, Duration elapsed});
+
+/// [PhoneUptime], or null if the phone does not say.
+final phoneUptimeProvider = Provider<Future<PhoneUptime?> Function()>(
   (ref) => () async {
     try {
-      return await ref.read(appLockPlatformProvider).elapsed();
+      final phone = ref.read(appLockPlatformProvider);
+      return (boot: await phone.boots(), elapsed: await phone.elapsed());
     } on Object {
       return null;
     }

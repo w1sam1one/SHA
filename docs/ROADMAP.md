@@ -199,8 +199,8 @@ PR:erna och att ägaren läser texterna i efterhand
   dag). Tre PR:er:
   1. **Meddelanden som försvann eller fastnade.** En kontakts äldre
      brevlåda läses alltid före en nyare, också med intervall (0016, svar
-     10). Ett paket som servern nekar (400 eller 413) stoppar bara det
-     meddelandet, och det går att ta bort. En klocka som hoppar framåt
+     10). Ett paket som servern nekar (413) stoppar bara det
+     meddelandet. Det skickas inte igen, och det går att ta bort. En klocka som hoppar framåt
      raderar inte historiken (`HistoryClock`). En borttagen kontakt kommer
      inte tillbaka. Ett skickat meddelande som är äldre än 48 timmar, utan
      tecken på att kontakten har öppnat appen, visas som "Kom kanske inte

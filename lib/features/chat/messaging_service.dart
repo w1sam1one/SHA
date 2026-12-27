@@ -253,6 +253,7 @@ class MessagingService {
       text: p.text,
       savedId: out.id,
       pending: true,
+      refused: out.refused,
     );
   }
 

@@ -194,18 +194,34 @@ void main() {
       expect(relay.refused, 1);
     });
 
-    test('is tried again after an hour, and is then as any other', () async {
-      await write(toBob, 'nekas först');
+    test(
+      'is not sent later: nothing goes past it that cannot be read',
+      () async {
+        // More than the 40 skipped keys Olm keeps.
+        for (var i = 0; i < 45; i++) {
+          await write(toBob, 'nekas $i');
+        }
+        await alice.transport.sendPending();
+        relay.refusing.clear();
+        await write(toBob, 'efter');
+        await alice.transport.sendPending();
+        alice.now = alice.now.add(const Duration(hours: 2));
+        await alice.restart();
+        alice.transport.resume();
+        await settle();
+        alice.transport.pause();
+        await bob.fetchAll();
+        expect(bob.texts, ['efter']);
+        final shown = store().forContact(toBob.id);
+        expect(shown.where((m) => m.pending && m.refused), hasLength(45));
+      },
+    );
+
+    test('a refused receipt leaves the outbox', () async {
+      await alice.messaging.sendReceipt(toBob, texts: ['a' * 32]);
+      expect(await alice.crypto.olm.outbox(), hasLength(1));
       await alice.transport.sendPending();
-      relay.refusing.clear();
-      await alice.transport.sendPending();
-      expect(store().forContact(toBob.id).single.pending, isTrue);
-      alice.now = alice.now.add(Transport.refusedAgain);
-      await alice.transport.sendPending();
-      final m = store().forContact(toBob.id).single;
-      expect((m.pending, m.refused), (false, false));
-      await bob.fetchAll();
-      expect(bob.texts, ['nekas först']);
+      expect(await alice.crypto.olm.outbox(), isEmpty);
     });
 
     test('can be removed, a picture with all its pieces', () async {
@@ -220,6 +236,11 @@ void main() {
       relay.inner.full.add(hex(await alice.messaging.outgoingMailbox(toCarol)));
       await alice.transport.sendPending();
       expect(relay.refused, 2, reason: 'one piece, and the text');
+      expect((await alice.crypto.olm.outbox()).map((o) => o.refused), [
+        for (final _ in pieces) true,
+        true,
+        false,
+      ], reason: 'every piece, the text, and not the one to Carol');
       final [p, t] = store().forContact(toBob.id);
       expect([p.refused, t.refused], [true, true]);
 
@@ -395,45 +416,61 @@ void main() {
       expect(await alice.crypto.olm.history(), isEmpty);
     });
 
+    test('a phone that is turned off every night still removes', () async {
+      final (alice, _) = await kept();
+      for (var day = 0; day < 40; day++) {
+        alice.boots++;
+        alice.now = alice.now.add(const Duration(days: 1));
+        final on = Duration(minutes: 2 + day * 5);
+        alice.elapsed = () => on;
+        await alice.restart();
+        await round(alice);
+      }
+      expect(await alice.crypto.olm.history(), isEmpty);
+    });
+
     test('a new time counts after a day, and at once after a restart of '
         'the phone', () {
       final at = DateTime.utc(2026, 12, 1);
       const start = Duration(hours: 5);
       final ahead = at.add(const Duration(days: 40));
-      final first = HistoryClock.read(null, at, start);
+      final first = HistoryClock.read(null, at, (boot: 1, elapsed: start));
       expect(first.time, at);
-      final jumped = HistoryClock.read(
-        first.next,
-        ahead,
-        start + const Duration(hours: 1),
-      );
+      final jumped = HistoryClock.read(first.next, ahead, (
+        boot: 1,
+        elapsed: start + const Duration(hours: 1),
+      ));
       expect(jumped.time, at.add(const Duration(hours: 1)));
       final note = HistoryClock.parse(jumped.next.note)!;
       final later = HistoryClock.read(
         note,
         ahead.add(const Duration(hours: 23)),
-        start + const Duration(hours: 24),
+        (boot: 1, elapsed: start + const Duration(hours: 24)),
       );
       expect(later.time, at.add(const Duration(hours: 24)));
       expect(identical(later.next, note), isTrue);
       final settled = ahead.add(const Duration(hours: 24));
       expect(
-        HistoryClock.read(
-          note,
-          settled,
-          start + const Duration(hours: 25),
-        ).time,
+        HistoryClock.read(note, settled, (
+          boot: 1,
+          elapsed: start + const Duration(hours: 25),
+        )).time,
         settled,
       );
-      expect(
-        HistoryClock.read(note, ahead, const Duration(minutes: 1)).time,
-        ahead,
-      );
+      // Also when the phone has been on longer than at the last reading.
+      for (final on in const [Duration(minutes: 1), Duration(hours: 15)]) {
+        final restarted = HistoryClock.read(note, ahead, (
+          boot: 2,
+          elapsed: on,
+        ));
+        expect(restarted.time, ahead);
+        expect(restarted.next.jumped, isNull);
+      }
       // Nothing to save round after round.
       final same = HistoryClock.read(
         first.next,
         at.add(const Duration(minutes: 5)),
-        start + const Duration(minutes: 5),
+        (boot: 1, elapsed: start + const Duration(minutes: 5)),
       );
       expect(identical(same.next, first.next), isTrue);
       expect(HistoryClock.parse('nonsense'), isNull);

@@ -58,7 +58,7 @@ const (
 	countersInterval  = 15 * time.Minute
 	shutdownTimeout   = 10 * time.Second
 	readHeaderTimeout = 5 * time.Second
-	readTimeout       = 30 * time.Second
+	readTimeout       = 90 * time.Second // the largest packet at 1 kB/s, 66 s, with some room
 	writeTimeout      = 2 * time.Minute  // until an answer starts; then see slowWriter
 	writeStall        = 60 * time.Second // for each packet of an answer
 	maxWriteTime      = 10 * time.Minute // for a whole answer

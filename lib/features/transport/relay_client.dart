@@ -23,9 +23,10 @@ final class RelayFull extends RelayException {
   const RelayFull();
 }
 
-/// `400` or `413`: the server takes the packet neither now nor if it is
-/// sent again as it is, for example since the server's size limit is lower
-/// than the app's. Only from [RelayClient.drop].
+/// `413`: the server takes the packet neither now nor if it is sent again
+/// as it is, since the server's size limit is lower than the app's. Only
+/// from [RelayClient.drop]. Not `400`: the relay also said that when a slow
+/// line did not get the packet there in time (review of #177).
 final class RelayRefused extends RelayException {
   const RelayRefused();
 }
@@ -279,7 +280,7 @@ final class HttpRelayClient implements RelayClient {
         switch (response.statusCode) {
           case HttpStatus.noContent:
             return;
-          case HttpStatus.badRequest || HttpStatus.requestEntityTooLarge:
+          case HttpStatus.requestEntityTooLarge:
             throw const RelayRefused();
           default:
             // Also 404: most often the address is not a relay's.

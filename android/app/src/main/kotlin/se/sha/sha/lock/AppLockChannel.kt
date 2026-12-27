@@ -9,6 +9,7 @@ import android.hardware.biometrics.BiometricPrompt
 import android.os.Build
 import android.os.CancellationSignal
 import android.os.SystemClock
+import android.provider.Settings
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 
@@ -39,6 +40,12 @@ class AppLockChannel(private val activity: Activity) : MethodChannel.MethodCallH
             // Time since the phone started, deep sleep included: nobody can
             // set it back, unlike the wall clock (review of #47).
             "elapsed" -> result.success(SystemClock.elapsedRealtime())
+            // How many times the phone has been started; null if it does
+            // not say. Nothing about it leaves the app.
+            "boots" -> result.success(
+                Settings.Global.getInt(activity.contentResolver, Settings.Global.BOOT_COUNT, -1)
+                    .takeIf { it >= 0 },
+            )
             "unlock" -> unlock(
                 call.argument<String>("title") ?: "",
                 call.argument<String>("text") ?: "",
