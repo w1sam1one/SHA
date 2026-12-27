@@ -42,12 +42,14 @@ class ChatMessage {
     required this.text,
     this.savedId,
     this.pending = false,
+    this.refused = false,
     this.shown = true,
     this.keptAt,
     this.file,
     this.read = false,
     this.asksReceipt = false,
     this.historyId,
+    this.placedAt,
   });
 
   /// The [id] of the message that is the file [fileId]. Never the ID of a
@@ -82,6 +84,10 @@ class ChatMessage {
   /// Outgoing: still in the outbox, not yet taken by the server.
   final bool pending;
 
+  /// Outgoing and [pending]: the server answered that it does not take it
+  /// (`RelayRefused`). In memory only: tried again when the app starts.
+  final bool refused;
+
   /// Incoming: false until the chat has shown it.
   final bool shown;
 
@@ -105,8 +111,16 @@ class ChatMessage {
   /// while the message waits in the outbox.
   final String? historyId;
 
+  /// Where the message is in the chat, if that is not [sentAt]: a contact's
+  /// message is never placed later than when this phone had it, however fast
+  /// the contact's clock is (granskningen 2026-12-27).
+  final DateTime? placedAt;
+
+  DateTime get _place => placedAt ?? sentAt;
+
   ChatMessage copyWith({
     bool? pending,
+    bool? refused,
     bool? shown,
     bool clearSavedId = false,
     DateTime? keptAt,
@@ -119,16 +133,20 @@ class ChatMessage {
     text: text,
     savedId: clearSavedId ? null : savedId,
     pending: pending ?? this.pending,
+    // Taken by the server after all: no longer refused.
+    refused: (pending ?? this.pending) && (refused ?? this.refused),
     shown: shown ?? this.shown,
     keptAt: keptAt ?? this.keptAt,
     file: file,
     read: read ?? this.read,
     asksReceipt: asksReceipt,
     historyId: historyId ?? this.historyId,
+    placedAt: placedAt,
   );
 }
 
-/// The messages in memory, per contact ID, in time order.
+/// The messages in memory, per contact ID, in time order
+/// ([ChatMessage.placedAt]).
 class MessageStore extends Notifier<Map<String, List<ChatMessage>>> {
   @override
   Map<String, List<ChatMessage>> build() => const {};
@@ -141,12 +159,40 @@ class MessageStore extends Notifier<Map<String, List<ChatMessage>>> {
   bool add(String contactId, ChatMessage message) {
     final list = forContact(contactId);
     if (list.any((m) => m.id == message.id)) return false;
+    // After all that came before it, or at the same time.
+    var at = list.length;
+    while (at > 0 && list[at - 1]._place.isAfter(message._place)) {
+      at--;
+    }
     state = {
       ...state,
-      contactId: [...list, message]
-        ..sort((a, b) => a.sentAt.compareTo(b.sentAt)),
+      contactId: [...list.take(at), message, ...list.skip(at)],
     };
     return true;
+  }
+
+  /// [add] for many messages at once, as when the app starts: the chat is
+  /// put in order once, not once for each message.
+  void addAll(String contactId, Iterable<ChatMessage> messages) {
+    final list = forContact(contactId);
+    final known = {for (final m in list) m.id};
+    final all = [
+      ...list,
+      for (final m in messages)
+        if (known.add(m.id)) m,
+    ];
+    if (all.length == list.length) return;
+    // Dart's sort may swap two that came at the same time: their order
+    // here decides then.
+    final order = [for (var i = 0; i < all.length; i++) i]
+      ..sort((a, b) {
+        final byTime = all[a]._place.compareTo(all[b]._place);
+        return byTime != 0 ? byTime : a - b;
+      });
+    state = {
+      ...state,
+      contactId: [for (final i in order) all[i]],
+    };
   }
 
   /// Removes the messages kept in the history before [cutoff]: shown

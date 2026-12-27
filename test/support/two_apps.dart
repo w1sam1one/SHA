@@ -12,6 +12,7 @@ import 'package:sha/crypto/crypto.dart';
 import 'package:sha/features/chat/message_store.dart';
 import 'package:sha/features/chat/messaging_service.dart';
 import 'package:sha/features/contacts/contacts_store.dart';
+import 'package:sha/features/transport/history_clock.dart';
 import 'package:sha/features/transport/incoming_pieces.dart';
 import 'package:sha/features/transport/relay_client.dart';
 import 'package:sha/features/transport/transport.dart';
@@ -250,6 +251,10 @@ final class App {
   final List<TorProxy> tor = [];
   DateTime now = DateTime.utc(2026, 11, 16, 12);
 
+  /// The phone's time since it started (`HistoryClock`), if set before
+  /// [newContainer] or [restart]. Null: the phone does not say.
+  Duration Function()? elapsed;
+
   /// The longest a read receipt waits (0031), if set before
   /// [newContainer] or [restart]. Null: the app's own.
   Duration? receiptWindow;
@@ -295,6 +300,7 @@ final class App {
           return t;
         }),
         transportClockProvider.overrideWithValue(() => now),
+        phoneElapsedProvider.overrideWithValue(() async => elapsed?.call()),
         transportRandomProvider.overrideWithValue(Random(7)),
       ],
     );

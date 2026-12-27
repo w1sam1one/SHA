@@ -5,6 +5,15 @@ Loggen över paket och körningar, flyttad hit ur
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-12-27 – F39, del 1: fel från de två granskningarna samma dag som
+  kunde radera meddelanden eller stoppa det som skickas (ägarens ja samma
+  dag). Äldre brevlådor läses före nyare, ett nekat paket stoppar inte
+  resten av utkorgen, en klocka som hoppar framåt raderar inte historiken,
+  en borttagen kontakt kommer inte tillbaka, och "Kom kanske inte fram"
+  visas efter 48 timmar utan livstecken från kontakten. Också: ett stort
+  paket får mer tid på en långsam lina, och en blockering gäller mitt i en
+  hämtning. Kört i molnet: hela sviten och en mutation per regel. Ej
+  provat på telefon.
 - 2026-12-23 – F38 byggt (0031, ägarens beslut samma dag): ringar för
   skickat och läst i chatten. En ring när servern har tagit emot
   meddelandet, två när kontakten har läst det. Kvittot är ett vanligt

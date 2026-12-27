@@ -235,6 +235,17 @@ abstract class AppTexts {
   /// Under a message that waits in the outbox. [time] is from [AppTexts.timeOrDay].
   String notSentYet(String time);
 
+  /// Under a message that the server refused. It can be removed.
+  String notTaken(String time);
+  String get notTakenRemove;
+  String get notTakenRemoveTitle;
+  String get notTakenRemoveText;
+
+  /// Under a sent message that the server has deleted without the app
+  /// knowing that the contact got it (`maybeLost`), and what that means.
+  String maybeNotReceived(String time);
+  String maybeNotReceivedText(String name);
+
   /// 0031: what the rings beside a sent message say to a screen reader.
   String get receiptSent;
   String get receiptRead;

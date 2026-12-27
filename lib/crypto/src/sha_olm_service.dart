@@ -1431,8 +1431,12 @@ final class ShaOlmService implements OlmService {
     List<int> peer,
     Uint8List packet, {
     DateTime? Function(String text)? writtenAt,
+    bool onlySaved = false,
   }) => _serial(() async {
     final (loaded, key) = await _require();
+    if (onlySaved && !loaded.contacts.containsKey(_peerKey(peer))) {
+      throw const CryptoException('No such contact');
+    }
     // A name for the message, should it be a large one (see [_keep]).
     final state = await _reserved(loaded, 1);
     final peerKey = _peerKey(peer);
@@ -1658,6 +1662,41 @@ final class ShaOlmService implements OlmService {
       state.copy()
         ..outbox.clear()
         ..files.removeWhere((f) => f.outgoing && f.at == null)
+        ..spare.addAll(names),
+    );
+    await _dropLarge(names);
+    return ids;
+  });
+
+  /// OGRANSKAT (G15), as [clearOutbox].
+  @override
+  Future<List<String>> removeFromOutbox(String id) => _serial(() async {
+    final state = await _load();
+    final one = state?.outbox.where((o) => o.id == id).firstOrNull;
+    if (state == null || one == null) return const [];
+    final file = one.file;
+    bool goes(_Outgoing o) =>
+        o.id == id || (file != null && o.file == file && o.peer == one.peer);
+    bool fileGoes(_File f) =>
+        file != null &&
+        f.outgoing &&
+        f.at == null &&
+        f.id == file &&
+        f.peer == one.peer;
+    final names = [
+      for (final o in state.outbox)
+        if (goes(o)) ?o.entry,
+      for (final f in state.files)
+        if (fileGoes(f)) f.entry,
+    ];
+    final ids = [
+      for (final o in state.outbox)
+        if (goes(o)) o.id,
+    ];
+    await _save(
+      state.copy()
+        ..outbox.removeWhere(goes)
+        ..files.removeWhere(fileGoes)
         ..spare.addAll(names),
     );
     await _dropLarge(names);
@@ -2236,6 +2275,15 @@ final class ShaOlmService implements OlmService {
         await _save(next);
       });
 
+  @override
+  Future<String?> clockNote() => _serial(() async => (await _load())?.clock);
+
+  @override
+  Future<void> saveClockNote(String note) => _serial(() async {
+    final (state, _) = await _require();
+    await _save(state.copy()..clock = note);
+  });
+
   // ---------------------------------------------------------------------
 
   /// Loads the native library once per process (flutter_rust_bridge throws
@@ -2473,6 +2521,7 @@ final class _State {
     List<String>? spare,
     List<_File>? files,
     List<_OwnCode>? codes,
+    this.clock,
   }) : history = history ?? {},
        codes = codes ?? [],
        spare = spare ?? [],
@@ -2542,6 +2591,8 @@ final class _State {
         for (final c in (j['codes'] as List<Object?>?) ?? const [])
           _OwnCode.fromJson(c! as Map<String, Object?>),
       ],
+      // Missing in states saved before 2026-12-27.
+      clock: j['clock'] as String?,
     );
   }
 
@@ -2583,6 +2634,9 @@ final class _State {
   /// The phone's own meeting codes, free and bound (0029).
   final List<_OwnCode> codes;
 
+  /// See [OlmService.saveClockNote].
+  String? clock;
+
   int nextNumber() => ++counter;
 
   /// See [ShaOlmService._load].
@@ -2620,6 +2674,7 @@ final class _State {
     'spare': spare,
     'files': [for (final f in files) f.toJson()],
     'codes': [for (final c in codes) c.toJson()],
+    'clock': ?clock,
   };
 
   Uint8List encode() => Uint8List.fromList(utf8.encode(jsonEncode(toJson())));

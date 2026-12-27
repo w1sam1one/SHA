@@ -162,6 +162,7 @@ Future<MetContact?> _addMeeting(
     return null;
   }
   var accepted = false;
+  String? met;
   try {
     final id = _hex(await crypto.sha256(pending.identityKey));
     final existing = await contacts.byIdWhenReady(id);
@@ -176,13 +177,14 @@ Future<MetContact?> _addMeeting(
       showFingerprint: false,
     );
     if (answer == null) return null;
+    met = id;
     await crypto.olm.acceptMeeting(
       pending,
       name: existing == null ? answer.name : null,
       metAt: answer.verifiedAt,
     );
     accepted = true;
-    await contacts.reload();
+    await contacts.reload(metAgain: id);
     final contact = contacts.byId(id);
     if (contact == null) return null;
     return (contact: contact, isNew: existing == null);
@@ -196,7 +198,7 @@ Future<MetContact?> _addMeeting(
   } catch (e) {
     // The call may have saved although it threw: what is saved is listed.
     try {
-      await contacts.reload();
+      await contacts.reload(metAgain: met);
     } catch (_) {}
     showError(t.describeError(e));
     return null;

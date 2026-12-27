@@ -141,6 +141,14 @@ class MessagingService {
       ? saved
       : written;
 
+  /// Where a contact's message is in the chat: by when it was written, but
+  /// never later than when this phone had it. A contact's clock that is fast
+  /// kept its messages below everything written after them (granskningen
+  /// 2026-12-27). One that is slow cannot be told from a message that came
+  /// late.
+  static DateTime _place(DateTime? written, DateTime had) =>
+      written == null || written.isAfter(had) ? had : written;
+
   /// The message that is a kept file (0017); null for a file of a kind
   /// this version of the app does not know.
   ChatMessage? fileMessage(OlmFile f) {
@@ -156,6 +164,7 @@ class MessagingService {
       shown: f.outgoing || kept != null,
       keptAt: kept,
       file: ChatFile(f.id, kind: kind),
+      placedAt: f.outgoing ? null : _place(f.sentAt, kept ?? _clock()),
       read: f.outgoing && kept != null && f.read,
       asksReceipt: !f.outgoing && f.asksReceipt,
     );
@@ -257,6 +266,7 @@ class MessagingService {
       sentAt: p?.sentAt.toLocal() ?? _clock(),
       text: p?.text,
       savedId: m.id,
+      placedAt: _place(p?.sentAt, m.receivedAt),
       shown: false,
       // A receipt names the ID the contact chose. One that looks like a
       // file's is not the chat's ID of this message ([_textId]), so it is
@@ -277,6 +287,7 @@ class MessagingService {
       sentAt: (p?.sentAt ?? h.at).toLocal(),
       text: p?.text,
       keptAt: h.at,
+      placedAt: h.outgoing ? null : _place(p?.sentAt, h.at),
       read: h.outgoing && h.read,
       historyId: h.outgoing ? h.id : null,
     );

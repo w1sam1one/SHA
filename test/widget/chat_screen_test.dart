@@ -283,6 +283,73 @@ ChatMessage _fileMessage(
 final _peerId = PublicIdentity(List.generate(32, (i) => i + 1)).hash.hex;
 
 void main() {
+  testWidgets('a sent message that the server has deleted without a sign '
+      'from the contact says so, with one explanation; one that was refused '
+      'can be removed (granskningen 2026-12-27)', (tester) async {
+    // Room for every message: what is above the screen is not built.
+    tester.view.physicalSize = const Size(1200, 3600);
+    addTearDown(tester.view.resetPhysicalSize);
+    final container = await _pumpChat(tester);
+    final store = container.read(messageStoreProvider.notifier);
+    final now = DateTime.now();
+    ChatMessage sent(String id, Duration ago, {bool read = false}) =>
+        ChatMessage(
+          id: id,
+          outgoing: true,
+          sentAt: now.subtract(ago),
+          keptAt: now.subtract(ago),
+          text: 'text $id',
+          read: read,
+        );
+    store.add(_peerId, sent('a', const Duration(hours: 60)));
+    store.add(_peerId, sent('b', const Duration(hours: 50)));
+    store.add(_peerId, sent('c', const Duration(hours: 49), read: true));
+    store.add(_peerId, sent('d', const Duration(hours: 40)));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Kom kanske inte fram'), findsNWidgets(2));
+    final why = find.textContaining('om Jonas hann hämta');
+    expect(why, findsOneWidget);
+    expect(
+      tester.getTopLeft(why).dy,
+      inExclusiveRange(
+        tester.getTopLeft(find.text('text b')).dy,
+        tester.getTopLeft(find.text('text c')).dy,
+      ),
+    );
+
+    // The contact writes again: what was lost is still marked, and the
+    // explanation goes.
+    store.add(
+      _peerId,
+      ChatMessage(id: 'e', outgoing: false, sentAt: now, text: 'text e'),
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Kom kanske inte fram'), findsNWidgets(2));
+    expect(why, findsNothing);
+    expect(find.text('Ta bort'), findsNothing);
+
+    store.add(
+      _peerId,
+      ChatMessage(
+        id: 'f',
+        outgoing: true,
+        sentAt: now,
+        text: 'text f',
+        pending: true,
+        refused: true,
+        savedId: 'o1',
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Servern tog inte emot det'), findsOneWidget);
+    await tester.tap(find.text('Ta bort'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ta bort meddelandet?'), findsOneWidget);
+    await tester.tap(find.text('Avbryt'));
+    await tester.pumpAndSettle();
+    expect(find.text('text f'), findsOneWidget);
+  });
+
   testWidgets('the rings beside a sent message (0031): none before the '
       'server has it, one when it has, two when the contact has read it, '
       'and never beside a received message', (tester) async {

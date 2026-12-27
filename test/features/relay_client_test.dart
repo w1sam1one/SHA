@@ -105,6 +105,26 @@ void main() {
   });
 
   group('a slow line (kodgranskningen 2026-12-07, finding 3)', () {
+    test('a large packet gets more time to go up than a small one', () async {
+      server.handle = (req, _) async {
+        await Future<void>.delayed(const Duration(milliseconds: 700));
+        req.response.statusCode = 204;
+      };
+      final slow = HttpRelayClient(
+        server.uri,
+        timeout: const Duration(milliseconds: 300),
+      );
+      await slow.drop(mailbox, Uint8List(2000));
+      await expectLater(
+        slow.drop(mailbox, Uint8List(200)),
+        throwsA(isA<RelayUnavailable>()),
+      );
+      expect(
+        HttpRelayClient.uploadTime(65740),
+        const Duration(milliseconds: 65740),
+      );
+    });
+
     // Ten parts, 100 ms apart: longer in all than the client's timeout.
     Future<void> slowly(HttpRequest req, List<int> body) async {
       req.response.bufferOutput = false;
@@ -224,21 +244,40 @@ void main() {
     }
   });
 
-  test('other answers are RelayUnavailable', () async {
-    for (final code in [200, 301, 400, 404, 413, 500, 503]) {
-      server.handle = (req, _) async {
-        req.response.statusCode = code;
-        if (code == 301) req.response.headers.set('Location', '/x');
-      };
+  test(
+    'other answers are RelayUnavailable, and 400 and 413 RelayRefused',
+    () async {
+      for (final code in [400, 413]) {
+        server.handle = (req, _) async => req.response.statusCode = code;
+        await expectLater(
+          client.drop(mailbox, Uint8List(10)),
+          throwsA(isA<RelayRefused>()),
+          reason: '$code',
+        );
+        await expectLater(
+          client.fetch(mailbox),
+          throwsA(isA<RelayUnavailable>()),
+          reason: 'only a packet that is sent can be refused',
+        );
+      }
+      for (final code in [200, 301, 401, 403, 404, 500, 503]) {
+        server.handle = (req, _) async {
+          req.response.statusCode = code;
+          if (code == 301) req.response.headers.set('Location', '/x');
+        };
+        await expectLater(
+          client.drop(mailbox, Uint8List(10)),
+          throwsA(isA<RelayUnavailable>()),
+          reason: '$code',
+        );
+      }
+      server.handle = (req, _) async => req.response.statusCode = 204;
       await expectLater(
-        client.drop(mailbox, Uint8List(10)),
+        client.fetch(mailbox),
         throwsA(isA<RelayUnavailable>()),
-        reason: '$code',
       );
-    }
-    server.handle = (req, _) async => req.response.statusCode = 204;
-    await expectLater(client.fetch(mailbox), throwsA(isA<RelayUnavailable>()));
-  });
+    },
+  );
 
   // F25a (0016): the marker.
   test('fetchAfter sends the marker and reads the next one', () async {

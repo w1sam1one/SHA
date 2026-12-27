@@ -18,6 +18,7 @@ import 'chat_image.dart';
 import 'chat_image_draft.dart';
 import 'chat_picture.dart';
 import 'chat_voice.dart';
+import 'delivery.dart';
 import 'message_store.dart';
 import 'messaging_service.dart';
 import 'pieces.dart';
@@ -194,6 +195,38 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     }
   }
 
+  /// "Ta bort" on a message that the server refused.
+  Future<void> _removeRefused(ChatMessage message) async {
+    final texts = AppTexts.of(context);
+    final transport = ref.read(transportProvider);
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(texts.notTakenRemoveTitle),
+        content: Text(texts.notTakenRemoveText),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(texts.cancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(texts.notTakenRemove),
+          ),
+        ],
+      ),
+    );
+    if (yes != true) return;
+    try {
+      await transport.removeRefused(widget.contactId, message);
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(AppTexts.of(context).describeError(e))),
+      );
+    }
+  }
+
   /// The chat's theme (F18): "Svartvitt" wraps the page in the black and
   /// white palette; the rest of the app keeps its theme.
   @override
@@ -292,6 +325,14 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
           ? null
           : meetingRowText(texts, contact),
     );
+    final lost = maybeLost(view.messages, ref.read(transportClockProvider)());
+    // Said once, after the last of them, and not when the contact has
+    // written since.
+    final lastLost = view.messages.lastIndexWhere((m) => lost.contains(m.id));
+    final explains =
+        lastLost >= 0 && !view.messages.skip(lastLost).any((m) => !m.outgoing)
+        ? view.messages[lastLost].id
+        : null;
     return Scaffold(
       appBar: AppBar(
         titleSpacing: 0,
@@ -367,7 +408,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                   _ChatNotice(
                     text: texts.imageReceiving(receiving - receivingVoice),
                   ),
-                for (final m in view.messages.reversed)
+                for (final m in view.messages.reversed) ...[
+                  if (m.id == explains)
+                    _ChatNotice(text: texts.maybeNotReceivedText(contact.name)),
                   switch (m.file?.problem) {
                     ChatFileProblem.incomplete => _ChatNotice(
                       text: m.file?.kind == PieceKind.voice
@@ -384,8 +427,13 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                       key: ValueKey(m.id),
                       contact: contact,
                       message: m,
+                      maybeLost: lost.contains(m.id),
+                      onRemove: m.pending && m.refused
+                          ? () => _removeRefused(m)
+                          : null,
                     ),
                   },
+                ],
                 for (final n
                     in texts
                         .failureNotices(contact.name, view.failures)
@@ -757,10 +805,22 @@ class _E2eNotice extends StatelessWidget {
 }
 
 class _Bubble extends StatelessWidget {
-  const _Bubble({super.key, required this.contact, required this.message});
+  const _Bubble({
+    super.key,
+    required this.contact,
+    required this.message,
+    required this.maybeLost,
+    required this.onRemove,
+  });
 
   final Contact contact;
   final ChatMessage message;
+
+  /// The server has deleted it, and the app does not know that it came.
+  final bool maybeLost;
+
+  /// Set for a message that the server refused.
+  final VoidCallback? onRemove;
 
   @override
   Widget build(BuildContext context) {
@@ -840,7 +900,11 @@ class _Bubble extends StatelessWidget {
                 Flexible(
                   child: Text(
                     message.pending
-                        ? texts.notSentYet(sent)
+                        ? onRemove != null
+                              ? texts.notTaken(sent)
+                              : texts.notSentYet(sent)
+                        : maybeLost
+                        ? texts.maybeNotReceived(sent)
                         // 0029: the server has it, but it is not read before
                         // the meeting is confirmed. Never shown as sent
                         // until then.
@@ -868,6 +932,14 @@ class _Bubble extends StatelessWidget {
                 ],
               ],
             ),
+            if (onRemove != null)
+              TextButton(
+                onPressed: onRemove,
+                style: TextButton.styleFrom(
+                  foregroundColor: context.sha.bubbleOutgoingText,
+                ),
+                child: Text(texts.notTakenRemove),
+              ),
           ],
         ),
       ),

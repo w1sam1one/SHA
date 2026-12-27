@@ -23,6 +23,13 @@ final class RelayFull extends RelayException {
   const RelayFull();
 }
 
+/// `400` or `413`: the server takes the packet neither now nor if it is
+/// sent again as it is, for example since the server's size limit is lower
+/// than the app's. Only from [RelayClient.drop].
+final class RelayRefused extends RelayException {
+  const RelayRefused();
+}
+
 /// No answer, a timeout, or an answer the app cannot use.
 base class RelayUnavailable extends RelayException {
   const RelayUnavailable();
@@ -218,6 +225,11 @@ final class HttpRelayClient implements RelayClient {
   /// 2026-12-07, finding 3).
   final Duration timeout;
 
+  /// How much longer a request may take that sends [bytes]: at the slowest
+  /// line that is waited for, 8 kbit/s, a full packet takes 66 seconds.
+  static Duration uploadTime(int bytes) =>
+      Duration(milliseconds: bytes < 1024 ? 0 : bytes);
+
   /// The longest time for a whole answer, however well it comes: the same
   /// as the relay's (relay/limits.go, `maxWriteTime`).
   final Duration maxTransfer;
@@ -264,8 +276,14 @@ final class HttpRelayClient implements RelayClient {
   Future<void> drop(Uint8List mailboxId, Uint8List packet) =>
       _request('POST', mailboxId, packet, (response) async {
         await response.drain<void>().timeout(timeout);
-        if (response.statusCode != HttpStatus.noContent) {
-          throw const RelayUnavailable();
+        switch (response.statusCode) {
+          case HttpStatus.noContent:
+            return;
+          case HttpStatus.badRequest || HttpStatus.requestEntityTooLarge:
+            throw const RelayRefused();
+          default:
+            // Also 404: most often the address is not a relay's.
+            throw const RelayUnavailable();
         }
       });
 
@@ -531,7 +549,10 @@ final class HttpRelayClient implements RelayClient {
           throw const RelayFull();
         }
         return response;
-      }().timeout(timeout);
+        // The answer comes only after the whole packet has gone up, so a
+        // large one gets more time: on a slow line it was cut off each
+        // time, and never sent (granskningen 2026-12-27).
+      }().timeout(timeout + uploadTime(body?.length ?? 0));
       return await read(response).timeout(maxTransfer);
     } on RelayException {
       rethrow;
