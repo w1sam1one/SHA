@@ -18,6 +18,7 @@ Future<Contact?> showAddContactSheet(
   String? knownName,
   bool askToScan = true,
   bool showFingerprint = true,
+  Uri? server,
 }) {
   return showModalBottomSheet<Contact>(
     context: context,
@@ -31,6 +32,7 @@ Future<Contact?> showAddContactSheet(
       knownName: knownName,
       askToScan: askToScan,
       showFingerprint: showFingerprint,
+      server: server,
     ),
   );
 }
@@ -43,7 +45,11 @@ class _AddContactSheet extends StatefulWidget {
     this.knownName,
     this.askToScan = true,
     this.showFingerprint = true,
+    this.server,
   });
+
+  /// This phone's server, so that the two can see that they have the same.
+  final Uri? server;
 
   /// False for a meeting with `shaid:3` (0029): [peer] is then the Olm
   /// identity key, whose fingerprint is not the one the other phone shows
@@ -211,6 +217,11 @@ class _AddContactSheetState extends State<_AddContactSheet> {
               style: TextStyle(fontSize: 13.5, color: context.sha.text),
             ),
           ],
+          const SizedBox(height: 12),
+          Text(
+            t.meetSameServer(widget.server?.authority),
+            style: TextStyle(fontSize: 13.5, color: context.sha.textSecondary),
+          ),
           const SizedBox(height: 20),
           Row(
             children: [

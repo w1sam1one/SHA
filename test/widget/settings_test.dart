@@ -53,6 +53,16 @@ final class _RecordingTransport extends Transport {
 
   int deletes = 0;
 
+  /// What [tryServer] answers, and the addresses it was asked about.
+  ServerStatus answers = ServerStatus.ok;
+  final List<Uri> tried = [];
+
+  @override
+  Future<ServerStatus> tryServer(Uri server) async {
+    tried.add(server);
+    return answers;
+  }
+
   @override
   Future<void> deleteAllChats() async => deletes++;
 
@@ -263,7 +273,7 @@ void main() {
     await tester.tap(minute);
     await tester.pumpAndSettle();
     final warning = find.text(
-      'Du har 40 kontakter. Appen hämtar 3 brevlådor per kontakt och håller '
+      'Appen hämtar 120 brevlådor åt dina kontakter och håller '
       'sig under serverns gräns på 120 anrop i minuten från samma '
       'IP-adress, som du kan dela med andra på samma nät eller VPN. Därför '
       'hämtar appen mer sällan än du har valt: ungefär var 72:a sekund.',
@@ -343,6 +353,85 @@ void main() {
     await tester.pumpAndSettle();
     expect(settings.saved.last.server, Uri.parse('https://server.example.se'));
     expect(find.text('Adressen är sparad.'), findsOneWidget);
+  });
+
+  testWidgets('Server och hämtning: another address is asked about when '
+      'there are contacts, and an empty field removes it (F39)', (
+    tester,
+  ) async {
+    final old = Uri.parse('https://server.example.se');
+    final (:settings, :container) = await pump(
+      tester,
+      const ServerSettingsPage(),
+      initial: TransportSettings(server: old),
+    );
+    expect(find.text(sv.serverSame), findsOneWidget);
+    Future<void> save(String address) async {
+      await tester.enterText(find.byType(TextField).first, address);
+      await tester.tap(find.text(sv.serverSave));
+      await tester.pumpAndSettle();
+    }
+
+    // Nobody to lose yet.
+    await save('ett.example.se');
+    expect(settings.saved.single.server, Uri.parse('https://ett.example.se'));
+
+    container
+        .read(contactsProvider.notifier)
+        .add(
+          Contact(
+            identity: PublicIdentity(List.generate(32, (i) => i)),
+            name: 'Jonas',
+            verifiedAt: DateTime(2026, 12),
+          ),
+        );
+    await save('ett.example.se');
+    expect(find.text(sv.serverChangeTitle), findsNothing, reason: 'the same');
+    settings.saved.clear();
+    await save('två.example.se');
+    expect(find.text(sv.serverChangeText), findsOneWidget);
+    await tester.tap(find.text(sv.cancel));
+    await tester.pumpAndSettle();
+    expect(settings.saved, isEmpty);
+    await save('tva.example.se');
+    await tester.tap(find.text(sv.serverChange));
+    await tester.pumpAndSettle();
+    expect(settings.saved.single.server, Uri.parse('https://tva.example.se'));
+
+    await save('');
+    expect(find.text(sv.serverRemoveText), findsOneWidget);
+    await tester.tap(find.text(sv.serverRemove));
+    await tester.pumpAndSettle();
+    expect(settings.saved.last.server, isNull);
+    expect(settings.saved.last.interval, settings.initial.interval);
+  });
+
+  testWidgets('Server och hämtning: "Prova anslutningen" asks the address in '
+      'the field, saves nothing and says what it found (F39)', (tester) async {
+    final (:settings, :container) = await pump(
+      tester,
+      const ServerSettingsPage(),
+    );
+    final transport = container.read(transportProvider) as _RecordingTransport;
+    final field = find.byType(TextField).first;
+    await tester.enterText(field, 'server.example.se');
+    for (final (answer, says) in [
+      (ServerStatus.ok, sv.serverAnswers),
+      (ServerStatus.unavailable, sv.serverNoAnswer),
+      (ServerStatus.noTor, sv.torNoOrbot),
+      (ServerStatus.busy, sv.serverTryLater),
+    ]) {
+      transport.answers = answer;
+      await tester.tap(find.text(sv.serverTry));
+      await tester.pumpAndSettle();
+      expect(find.text(says), findsOneWidget, reason: '$answer');
+    }
+    expect(transport.tried.toSet(), {Uri.parse('https://server.example.se')});
+    expect(settings.saved, isEmpty);
+    // What was said was about the address that was there.
+    await tester.enterText(field, 'annan.example.se');
+    await tester.pumpAndSettle();
+    expect(find.text(sv.serverTryLater), findsNothing);
   });
 
   testWidgets('Server och hämtning: Tor is off from the start, the text says '

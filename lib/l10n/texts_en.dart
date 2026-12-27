@@ -123,6 +123,11 @@ final class EnTexts extends AppTexts {
       'The phone has no screen lock. Without one, whoever holds the phone '
       'can read your messages. Set a PIN, a pattern or a password.';
   @override
+  String get keyNeedsScreenLock =>
+      'The phone has no screen lock. On some phones SHA cannot make or open '
+      'its key without one. Set a PIN, a pattern or a password in the '
+      'phone\'s settings and try again.';
+  @override
   String get homeNoSecureHardware =>
       'The phone has no security hardware for keys. Your key is protected '
       'by software only.';
@@ -714,6 +719,48 @@ final class EnTexts extends AppTexts {
   @override
   String get serverSaved => 'The address is saved.';
   @override
+  String get serverSame =>
+      'You and the person you write with must have the same server address. '
+      'If they differ, nothing arrives, and neither of you is told.';
+  @override
+  String get serverChangeTitle => 'Change server?';
+  @override
+  String get serverChangeText =>
+      'Your contacts can only reach you if they change to the same address. '
+      'Tell them before you change. What waits on the old server is not '
+      'fetched.';
+  @override
+  String get serverChange => 'Change server';
+  @override
+  String get serverRemoveTitle => 'Remove the server address?';
+  @override
+  String get serverRemoveText =>
+      'Without a server you can neither send nor fetch messages. What you '
+      'already have in the app stays.';
+  @override
+  String get serverRemove => 'Remove';
+  @override
+  String get serverRemoved => 'The address is removed.';
+  @override
+  String get serverTry => 'Test the connection';
+  @override
+  String get serverTrying => 'Testing …';
+  @override
+  String get serverAnswers => 'The server answers.';
+  @override
+  String get serverNoAnswer =>
+      'No SHA server answers at the address. Check the address and that the '
+      'phone has internet.';
+  @override
+  String get serverTryLater =>
+      'The server is too busy right now. Try again in a while.';
+  @override
+  String meetSameServer(String? host) => host == null
+      ? 'You have no server set. You both need the same address under '
+            'Settings › Server to write to each other.'
+      : 'Your server is $host. The other person needs the same one, or '
+            'nothing arrives.';
+  @override
   String get fetchHeading => 'Fetch new messages';
   @override
   String get fetchText =>
@@ -761,9 +808,8 @@ final class EnTexts extends AppTexts {
   String get customIntervalError =>
       'Enter a number of seconds, from 60 to 86,400 (one day).';
   @override
-  String fetchTooOften(int contacts, Duration real) =>
-      'You have $contacts ${contacts == 1 ? 'contact' : 'contacts'}. '
-      'The app fetches ${AppTexts.mailboxes} mailboxes per contact and '
+  String fetchTooOften(int mailboxes, Duration real) =>
+      'The app fetches $mailboxes mailboxes for your contacts and '
       'stays under the server\'s limit of 120 requests a minute from the '
       'same IP address, which you may share with others on the same network '
       'or VPN. So the app fetches less often than you have chosen: about '

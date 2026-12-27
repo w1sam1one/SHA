@@ -207,7 +207,15 @@ PR:erna och att ägaren läser texterna i efterhand
      fram". Säkrare än så går det inte att säga utan kvitton för
      "mottaget", som ägaren valde bort i 0031.
   2. **Chatten under en annan sida, bakgrundskontrollen, nyckellagret och
-     småfelen.**
+     småfelen.** Ett meddelande räknas som visat, och ger läskvitto, bara
+     när chatten ligger överst och appen är framme. Bakgrundskontrollen
+     stänger anslutningen när första paketet börjar komma. Ett tillfälligt
+     fel i telefonens nyckellager visas inte som en förlorad identitet.
+     Appen säger att båda måste ha samma server, frågar innan den byts och
+     kan prova anslutningen. En halvskriven text ligger kvar i minnet när
+     chatten stängs. Ägarens val kvar: på Android 12 till 14 försvinner
+     nyckeln om skärmlåset tas bort (kört på emulator), eftersom den kräver
+     en upplåst telefon.
   3. **Texterna** i README, integritetspolicyn och dokumenten.
 - [ ] **F38 – Ringar för skickat och läst**
   ([0031](decisions/0031-ringar-for-skickat-och-last.md), ägarens beslut

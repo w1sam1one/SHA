@@ -20,7 +20,8 @@ import io.flutter.plugin.common.MethodChannel
  * - `enable`: saves the state and asks Android to run [BackgroundJob] every
  *   `minutes` (15 or more), with any network, also after a restart of the
  *   phone. Android decides when it really runs.
- * - `saveState`: a new state from the app while the check is on.
+ * - `saveState`: a new state, and the notice's language, from the app while
+ *   the check is on.
  * - `disable`: the job, the saved state and the notice go.
  * - `canNotify`, `askPermission`: POST_NOTIFICATIONS (Android 13 and later).
  * - `clearNotice`: the notice goes.
@@ -63,11 +64,14 @@ class BackgroundChannel(private val activity: Activity) : MethodChannel.MethodCa
                 }
                 "saveState" -> {
                     val state = call.argument<String>("state")
-                    if (state.isNullOrEmpty() || state.length > MAX_STATE) {
+                    val language = call.argument<String>("language")
+                    if (state.isNullOrEmpty() || state.length > MAX_STATE ||
+                        (language != "sv" && language != "en")
+                    ) {
                         result.error(INVALID, null, null)
                         return
                     }
-                    BackgroundStore(context).saveFromApp(state)
+                    BackgroundStore(context).saveFromApp(state, language)
                     result.success(null)
                 }
                 "disable" -> {

@@ -24,7 +24,7 @@ enum BackgroundOutcome {
 typedef BackgroundResult = ({BackgroundOutcome outcome, BackgroundState state});
 
 /// How the check reaches the server. Swapped in tests.
-typedef BackgroundClientFactory = RelayClient Function(
+typedef BackgroundClientFactory = RelayNewsClient Function(
   Uri server,
   int? torPort,
 );
@@ -40,12 +40,13 @@ String _isolationName() {
 
 /// The same client as the app's own fetching: its own connection for every
 /// request, and with [torPort] through Orbot or not at all (0019 (T2)).
-RelayClient backgroundHttpClient(Uri server, int? torPort) => HttpRelayClient(
-  server,
-  tor: torPort == null
-      ? null
-      : TorProxy(port: torPort, isolation: _isolationName),
-);
+RelayNewsClient backgroundHttpClient(Uri server, int? torPort) =>
+    HttpRelayClient(
+      server,
+      tor: torPort == null
+          ? null
+          : TorProxy(port: torPort, isolation: _isolationName),
+    );
 
 /// The longest one check spreads its requests over when there are few
 /// mailboxes.
@@ -69,9 +70,9 @@ const Duration backgroundAnswer = Duration(seconds: 45);
 /// - Every mailbox that is open now is asked about once, with the
 ///   background's own marker, one request at a time with its own
 ///   connection, in a random order and at random times.
-/// - A packet in the answer means "something new". The packets are thrown
-///   away: nothing is decrypted, nothing is saved, and the vault is not
-///   touched. The marker is kept so the same packet gives no second notice.
+/// - A packet in the answer means "something new". The connection is closed
+///   as soon as it begins to come: nothing is decrypted, nothing is saved,
+///   and the vault is not touched. The marker is kept so the same packet gives no second notice.
 /// - With Tor chosen and no answer from Orbot ([RelayNoProxy]) the check
 ///   stops: nothing goes another way.
 /// - `429` stops the check too. Other failures skip that mailbox.
@@ -128,14 +129,16 @@ Future<BackgroundResult> runBackgroundCheck(
     final passed = now().difference(started);
     if (at > passed) await wait(at - passed);
     if (now().difference(started) > backgroundDeadline) break;
+    // Closes the connection when the time is up: it stayed open, and went
+    // on loading beside the next one (granskningen 2026-12-27).
+    final giveUp = Completer<void>();
     try {
       final got = await relay
-          .fetchAfter(_unhex(box.id), box.cursor)
+          .hasNew(_unhex(box.id), box.cursor, abort: giveUp.future)
           .timeout(answer);
-      if (got.packets.isNotEmpty) {
+      if (got.found) {
         found = true;
-        final cursor = got.cursor;
-        if (cursor != null) cursors[box.id] = cursor;
+        cursors[box.id] = got.cursor;
       }
     } on RelayNoProxy {
       break;
@@ -145,6 +148,8 @@ Future<BackgroundResult> runBackgroundCheck(
       continue;
     } on TimeoutException {
       continue;
+    } finally {
+      giveUp.complete();
     }
   }
   final outcome = found

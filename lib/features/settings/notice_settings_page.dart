@@ -5,8 +5,8 @@ import 'settings_page.dart';
 
 /// The notice inside the app for new messages (F36, the owner's order
 /// 2026-12-09): whether it is shown, whether it says who wrote, and
-/// whether the phone vibrates with it. Nothing here is about notifications
-/// outside the app: there are none (0002).
+/// whether the phone vibrates with it. The notice outside the app is on a
+/// page of its own (`BackgroundSettingsPage`, 0030).
 class NoticeSettingsPage extends StatelessWidget {
   const NoticeSettingsPage({super.key});
 

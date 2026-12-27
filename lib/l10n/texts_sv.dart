@@ -123,6 +123,11 @@ final class SvTexts extends AppTexts {
       'telefonen i handen läsa dina meddelanden. Ställ in en PIN-kod, '
       'ett mönster eller ett lösenord.';
   @override
+  String get keyNeedsScreenLock =>
+      'Telefonen har inget skärmlås. På en del telefoner kan SHA inte skapa '
+      'eller öppna sin nyckel utan ett. Ställ in en PIN-kod, ett mönster '
+      'eller ett lösenord i telefonens inställningar och försök igen.';
+  @override
   String get homeNoSecureHardware =>
       'Telefonen saknar säkerhetshårdvara för nycklar. Din nyckel '
       'skyddas bara av mjukvara.';
@@ -706,6 +711,47 @@ final class SvTexts extends AppTexts {
   @override
   String get serverSaved => 'Adressen är sparad.';
   @override
+  String get serverSame =>
+      'Du och den du skriver med måste ha samma serveradress. Har ni '
+      'olika adresser kommer inget fram, och ingen av er får veta det.';
+  @override
+  String get serverChangeTitle => 'Byta server?';
+  @override
+  String get serverChangeText =>
+      'Dina kontakter når dig bara om de byter till samma adress. Säg till '
+      'dem innan du byter. Det som väntar på den gamla servern hämtas inte.';
+  @override
+  String get serverChange => 'Byt server';
+  @override
+  String get serverRemoveTitle => 'Ta bort serveradressen?';
+  @override
+  String get serverRemoveText =>
+      'Utan server kan du varken skicka eller hämta meddelanden. Det du '
+      'redan har i appen finns kvar.';
+  @override
+  String get serverRemove => 'Ta bort';
+  @override
+  String get serverRemoved => 'Adressen är borttagen.';
+  @override
+  String get serverTry => 'Prova anslutningen';
+  @override
+  String get serverTrying => 'Provar …';
+  @override
+  String get serverAnswers => 'Servern svarar.';
+  @override
+  String get serverNoAnswer =>
+      'Ingen SHA-server svarar på adressen. Kontrollera adressen och att '
+      'telefonen har internet.';
+  @override
+  String get serverTryLater =>
+      'Servern har för mycket att göra just nu. Försök igen om en stund.';
+  @override
+  String meetSameServer(String? host) => host == null
+      ? 'Du har ingen server inställd. Ni behöver samma adress under '
+            'Inställningar › Server för att kunna skriva till varandra.'
+      : 'Din server är $host. Den andra behöver ha samma, annars kommer '
+            'inget fram.';
+  @override
   String get fetchHeading => 'Hämta nya meddelanden';
   @override
   String get fetchText =>
@@ -758,9 +804,8 @@ final class SvTexts extends AppTexts {
   String get customIntervalError =>
       'Skriv ett antal sekunder, från 60 till 86 400 (ett dygn).';
   @override
-  String fetchTooOften(int contacts, Duration real) =>
-      'Du har $contacts ${contacts == 1 ? 'kontakt' : 'kontakter'}. '
-      'Appen hämtar ${AppTexts.mailboxes} brevlådor per kontakt och håller '
+  String fetchTooOften(int mailboxes, Duration real) =>
+      'Appen hämtar $mailboxes brevlådor åt dina kontakter och håller '
       'sig under serverns gräns på 120 anrop i minuten från samma '
       'IP-adress, som du kan dela med andra på samma nät eller VPN. Därför '
       'hämtar appen mer sällan än du har valt: ungefär '

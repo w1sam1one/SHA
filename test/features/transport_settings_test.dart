@@ -139,13 +139,13 @@ void main() {
       'give 33 contacts at 1 minute; "Direkt" has none up to 85 contacts '
       '(F19, F25c; the server allows 120)', () {
     const minute = Duration(minutes: 1);
-    expect(stretchedRound(33, minute), isNull);
-    expect(stretchedRound(34, minute), isNotNull);
+    expect(stretchedRound(33 * 3, minute), isNull);
+    expect(stretchedRound(34 * 3, minute), isNotNull);
     expect(stretchedRound(0, minute), isNull);
     // One call takes 256 mailboxes: 85 contacts.
-    expect(stretchedRound(85, Duration.zero), isNull);
+    expect(stretchedRound(85 * 3, Duration.zero), isNull);
     expect(
-      stretchedRound(86, Duration.zero),
+      stretchedRound(86 * 3, Duration.zero),
       const Duration(microseconds: 154800000),
       reason: '258 calls at 100 a minute',
     );
@@ -160,14 +160,14 @@ void main() {
           Random(1),
         );
         expect(
-          stretchedRound(contacts, every) ?? every,
+          stretchedRound(contacts * mailboxesPerContact, every) ?? every,
           round.length,
           reason: '$contacts contacts every $seconds s',
         );
       }
     }
     // 40 contacts every minute: 120 calls a round, at most 100 a minute.
-    expect(stretchedRound(40, minute), const Duration(milliseconds: 72000));
+    expect(stretchedRound(40 * 3, minute), const Duration(milliseconds: 72000));
   });
 
   test('round-trips through the saved map', () {

@@ -6,6 +6,7 @@ import '../../l10n/app_texts.dart';
 import '../../core/providers.dart';
 import '../background/background_service.dart';
 import '../chat/chat_controller.dart';
+import '../chat/chat_text_draft.dart';
 import '../chat/message_store.dart';
 import '../chat/messaging_service.dart';
 import '../transport/transport.dart';
@@ -59,6 +60,7 @@ class _IdentityRecoveryScreenState
     }
     container
       ..invalidate(chatProvider)
+      ..invalidate(chatTextDraftProvider)
       ..invalidate(transportProvider)
       ..invalidate(transportSettingsProvider)
       ..invalidate(serverStatusProvider)

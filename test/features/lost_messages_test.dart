@@ -546,4 +546,40 @@ void main() {
     await expectLater(alice.transport.deleteAllChats(), throwsA(anything));
     expect(alice.transport.clearingOutbox, isFalse);
   });
+
+  test('"Prova anslutningen" asks about a mailbox that is nobody\'s, and '
+      'changes nothing', () async {
+    final (alice, _) = await twoOnAppClock();
+    final fetched = <String>[];
+    final relay = _Asked(alice.relay, fetched);
+    final app = await App(alice.relay, null, (_) => relay, true, true).start();
+    final server = Uri.parse('https://annan.example.se');
+    expect(await app.transport.tryServer(server), ServerStatus.ok);
+    expect(await app.transport.tryServer(server), ServerStatus.ok);
+    expect(fetched.toSet(), hasLength(2), reason: 'a new one each time');
+    relay.answers = false;
+    expect(
+      await app.transport.tryServer(server),
+      ServerStatus.unavailable,
+      reason: 'an answer that is not from a relay',
+    );
+    expect(app.status, ServerStatus.ok);
+  });
+}
+
+final class _Asked extends PickyRelay {
+  _Asked(super.inner, this.asked);
+  final List<String> asked;
+  bool answers = true;
+
+  @override
+  Future<RelayFetch> fetchAfter(
+    Uint8List mailboxId,
+    RelayCursor? after, {
+    Future<void>? abort,
+  }) async {
+    asked.add(hex(mailboxId));
+    if (!answers) return const RelayFetch([], null);
+    return super.fetchAfter(mailboxId, after, abort: abort);
+  }
 }

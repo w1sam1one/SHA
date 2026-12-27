@@ -1,6 +1,5 @@
 // F37 (0030): one check in the background, "kolla, inte hämta". The relay
 // is a fake; nothing here needs the native library.
-import 'dart:async';
 import 'dart:math';
 import 'dart:typed_data';
 
@@ -13,7 +12,7 @@ String boxId(int n) => n.toRadixString(16).padLeft(32, '0');
 String hexOf(List<int> b) =>
     [for (final x in b) x.toRadixString(16).padLeft(2, '0')].join();
 
-final class Relay implements RelayClient {
+final class Relay implements RelayNewsClient {
   /// Mailboxes the server never answers about.
   final Set<String> silent = {};
 
@@ -22,41 +21,37 @@ final class Relay implements RelayClient {
   final Map<String, RelayException> fail = {};
   String instance = '00000000000000aa';
 
+  /// What was not given up when the check went on.
+  int stillOpen = 0;
+
   @override
-  Future<RelayFetch> fetchAfter(
+  Future<RelayNews> hasNew(
     Uint8List mailboxId,
     RelayCursor? after, {
     Future<void>? abort,
   }) async {
     final id = hexOf(mailboxId);
     asked.add((id, after));
-    if (silent.contains(id)) return Completer<RelayFetch>().future;
+    if (silent.contains(id)) {
+      stillOpen++;
+      await abort;
+      stillOpen--;
+      throw const RelayUnavailable();
+    }
     final e = fail[id];
     if (e != null) throw e;
     final all = packets[id] ?? 0;
     final from = after == null || after.instance != instance
         ? 0
         : int.parse(after.cursor, radix: 16).clamp(0, all);
-    return RelayFetch([
-      for (var i = from; i < all; i++) Uint8List.fromList([i]),
-    ], RelayCursor.tryParse(instance, all.toRadixString(16).padLeft(16, '0')));
+    return (
+      found: from < all,
+      cursor: RelayCursor.tryParse(
+        instance,
+        all.toRadixString(16).padLeft(16, '0'),
+      )!,
+    );
   }
-
-  @override
-  Future<void> drop(Uint8List mailboxId, Uint8List packet) =>
-      throw StateError('the check never leaves anything');
-
-  @override
-  Future<List<Uint8List>> fetch(Uint8List mailboxId) =>
-      throw StateError('the check asks with its marker');
-
-  @override
-  Future<RelayFetchMany> fetchMany(
-    List<RelayAsk> asks, {
-    String? instance,
-    Duration wait = Duration.zero,
-    Future<void>? abort,
-  }) => throw StateError('never the fast mode in the background (0030)');
 }
 
 void main() {
@@ -311,6 +306,7 @@ void main() {
     relay.packets[state.boxes[2].id] = 1;
     final r = await check(state);
     expect(relay.asked, hasLength(3));
+    expect(relay.stillOpen, 0, reason: 'the connection is closed');
     expect(r.outcome, BackgroundOutcome.somethingNew);
     expect(r.state.boxes[0].cursor, isNull);
   });

@@ -40,9 +40,8 @@ enum FetchInterval {
   static const Duration longest = Duration(days: 1);
 }
 
-/// When the interval is too short for the number of contacts (F19): 3
-/// mailboxes per contact are fetched each round, and the app keeps to
-/// [fetchesPerMinute] calls a minute (the server takes 120 from one IP
+/// When the interval is too short for the number of [mailboxes] a round
+/// asks for (F19): the app keeps to [fetchesPerMinute] calls a minute (the server takes 120 from one IP
 /// address, `relay/limits.go`), so it makes the round longer. Gives the
 /// round's real length then, or null when the interval holds.
 ///
@@ -50,8 +49,8 @@ enum FetchInterval {
 /// one call, so nothing is stretched, up to the
 /// [HttpRelayClient.maxFetchMailboxes] one call takes. Above that the app
 /// fetches each mailbox by itself, as with the longer intervals.
-Duration? stretchedRound(int contacts, Duration every) {
-  final calls = contacts * mailboxesPerContact;
+Duration? stretchedRound(int mailboxes, Duration every) {
+  final calls = mailboxes;
   if (calls == 0) return null;
   if (every < FetchInterval.shortest &&
       calls <= HttpRelayClient.maxFetchMailboxes) {
@@ -384,13 +383,16 @@ final class TransportSettings {
     Set<String>? blockedChats,
     String? profileName,
 
+    /// No server any more, whatever [server] says.
+    bool noServer = false,
+
     /// A function, so that the picture can be set to none.
     Uint8List? Function()? profileImage,
     int? profileSerial,
     Set<String>? profileSentTo,
     DateTime? profileChangedAt,
   }) => TransportSettings(
-    server: server ?? this.server,
+    server: noServer ? null : server ?? this.server,
     interval: interval ?? this.interval,
     customInterval: customInterval ?? this.customInterval,
     history: history ?? this.history,

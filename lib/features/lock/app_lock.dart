@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/theme.dart';
 import '../../l10n/app_texts.dart';
+import '../../ui/decoded_pictures.dart';
 import '../transport/transport.dart';
 
 /// What the phone said when asked to unlock.
@@ -307,6 +308,14 @@ class _AppLockGateState extends ConsumerState<AppLockGate>
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(appLockProvider);
+    // Pictures from the chats do not stay in memory behind the lock. After
+    // the frame that closes the pages they were on.
+    ref.listen(appLockProvider, (_, now) {
+      if (now != AppLockState.locked) return;
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => forgetDecodedPictures(),
+      );
+    });
     if (state == AppLockState.open || state == AppLockState.covered) {
       final covered = state == AppLockState.covered;
       // The same tree in both states, so a short trip to the background keeps

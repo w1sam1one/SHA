@@ -35,9 +35,13 @@ class BackgroundStore(context: Context) {
     }
 
     /** From the app while it is open. Nothing is saved when the check is off. */
-    fun saveFromApp(state: String) {
+    fun saveFromApp(state: String, language: String) {
         if (!on) return
-        prefs.edit().putString(STATE, state).putInt(GENERATION, generation + 1).apply()
+        prefs.edit()
+            .putString(STATE, state)
+            .putString(LANGUAGE, language)
+            .putInt(GENERATION, generation + 1)
+            .apply()
     }
 
     /** From a check: only if the app has not written since it started. */

@@ -76,7 +76,13 @@ class KeystoreChannel(context: Context) : MethodChannel.MethodCallHandler {
         is VaultException -> error.code
         is UserNotAuthenticatedException -> "LOCKED"
         is KeyPermanentlyInvalidatedException -> "INVALIDATED"
-        is UnrecoverableKeyException -> "INVALIDATED"
+        // Android gives this one both for a key that is gone for good
+        // (then without a cause: AndroidKeyStoreSpi.engineGetKey makes it
+        // from KeyPermanentlyInvalidatedException) and for any other error
+        // from its key store, with that error as the cause. The second may
+        // pass, and must not lead to the page that offers to delete the
+        // identity (granskningen 2026-12-27).
+        is UnrecoverableKeyException -> if (error.cause == null) "INVALIDATED" else "UNAVAILABLE"
         is AEADBadTagException -> "CORRUPT"
         else -> if (error.cause is UserNotAuthenticatedException) "LOCKED" else "UNAVAILABLE"
     }

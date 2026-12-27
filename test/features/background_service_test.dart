@@ -34,9 +34,10 @@ final class FakePlatform implements BackgroundPlatform {
   bool failSave = false;
 
   @override
-  Future<void> saveState(String state) async {
+  Future<void> saveState(String state, String language) async {
     calls.add('save');
     if (failSave) throw StateError('the phone said no');
+    if (now.on) this.language = language;
     if (now.on) this.state = state;
   }
 
@@ -129,6 +130,22 @@ void main() {
     for (final b in saved.boxes) {
       expect(b.until.difference(b.from), const Duration(days: 3));
     }
+  });
+
+  test('the notice gets the new language when it is changed', () async {
+    final (_, bob) = await met();
+    final bg = Background(bob);
+    expect(await bg.service.enable(30, 'sv'), isNull);
+    await bg.container
+        .read(transportSettingsProvider.notifier)
+        .change((s) => s.copyWith(language: AppLanguage.en));
+    await until(() => bg.platform.language == 'en');
+    expect(bg.platform.language, 'en');
+    await bg.container
+        .read(transportSettingsProvider.notifier)
+        .change((s) => s.copyWith(language: AppLanguage.sv));
+    await until(() => bg.platform.language == 'sv');
+    expect(bg.platform.language, 'sv');
   });
 
   test('contacts met with the meeting\'s key (0029) are there too', () async {

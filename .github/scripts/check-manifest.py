@@ -132,6 +132,8 @@ def application_problems(root):
                 out.append(f"{tag} {name}: exported, but not the launcher")
     jobs = [s for s in app.iter("service")
             if s.get(ANDROID + "name") == JOB_SERVICE]
+    if not jobs:
+        out.append(f"service {JOB_SERVICE}: missing")
     for job in jobs:
         if job.get(ANDROID + "permission") != "android.permission.BIND_JOB_SERVICE":
             out.append(f"service {JOB_SERVICE}: not guarded by BIND_JOB_SERVICE")
