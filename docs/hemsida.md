@@ -64,5 +64,5 @@ APK-filens SHA-256 och en länk till releasen, och ändringarna står i
 
 Google kräver från 2027 att appar på vanliga Android-telefoner kommer från
 en registrerad utvecklare. Annars måste du slå på ett "avancerat flöde" i
-telefonen, med ett dygns väntan, eller installera med ADB. Hur SHA gör
-bestäms före 2027 (0014).
+telefonen, med ett dygns väntan, eller installera med ADB. SHA ska
+registreras innan appen släpps öppet (0014).

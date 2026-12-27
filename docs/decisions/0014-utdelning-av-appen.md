@@ -43,7 +43,9 @@ testare (V2) och ingen registrering (V3).
   registrerar `io.github.w1sam1one.sha` med certifikatets fingeravtryck
   (kräver nyckeln från G9). Bara ägaren skapar kontot, betalar och lämnar
   sina uppgifter.
-- **Skäl:** utan registrering väntar användaren ett dygn första gången, och
+- **Testare (efter G6)** behöver ADB även för uppdateringar, eller det
+  avancerade flödet, om kraven har nått dem innan appen är registrerad.
+- **Skäl på kortet (Claudes, inte ägarens ord):** utan registrering väntar användaren ett dygn första gången, och
   uppdateringar misslyckas om det avancerade flödet är avstängt. Missade
   uppdateringar är en säkerhetsrisk.
 
@@ -64,7 +66,8 @@ avsnittet "Googles utvecklarverifiering 2027" där de skiljer sig:
   FAQ:n säger att det stöds, hjälpsidan att det kräver ett nytt konto och
   att paketnamnen flyttas.
 - Det avancerade flödet kan vara på i sju dagar eller tills vidare.
-- Enheter som inte är certifierade av Google är undantagna.
+- Kraven gäller certifierade enheter. Hjälpsidan för Android undantar
+  enheter som inte är certifierade.
 - **Ej klarlagt:** om utvecklarens namn visas för användarna, och vilka
   id-handlingar som godtas i Sverige. Kontrolleras i F9.
 
@@ -432,7 +435,7 @@ against signing up for this program, now or ever."
   - **(V3)** Ingen registrering. Användarna slår på det avancerade flödet
     med ett dygns väntan, eller installerar med ADB. Det gäller också varje
     uppdatering.
-- **Rekommendation:** (V2) eller ADB för testfasen. Ett beslut om (V1)
+- **Rekommendation (ersatt 2026-12-27, se ändringen ovan):** (V2) eller ADB för testfasen. Ett beslut om (V1)
   eller (V3) före en öppen utdelning 2027, när Googles sidor har lästs igen.
 
 ## Signeringsnyckeln: skydd och säkerhetskopia
@@ -491,7 +494,7 @@ Efter ägarens beslut 2026-11-25.
 | F10 | Integritetspolicy och Data safety (klart) | Data safety behövs inte för Play. Underlaget behålls som en beskrivning av datan. Integritetspolicyn får ett stycke om uppdateringskontrollen om (3b) väljs |
 | F11 | Butikstexter med Plays längder, skärmbilder | Texterna blir hemsidans och releasens texter, och Plays längder gäller inte. Skärmbilderna behålls. Senare: F-Droids metadata |
 | F12 | Version och ändringslogg | Behålls. Ändringsloggen blir releasens text, och versionCode ska fortfarande öka |
-| G9 | Utvecklarkonto i Play och uppladdningsnyckel | Signeringsnyckeln skapas, förvaras och säkerhetskopieras enligt ovan. Ägaren beslutar om utvecklarverifieringen (V1, V2 eller V3) |
+| G9 | Utvecklarkonto i Play och uppladdningsnyckel | Signeringsnyckeln skapas, förvaras och säkerhetskopieras enligt ovan. Utvecklarverifieringen: (V1) före det öppna släppet (ändrat 2026-12-27) |
 | G10 | Integritetspolicyn på webben | Samma, på hemsidan |
 | G11 | Internt test, stängt test och produktion i Play | Ägaren bygger och signerar, kontrollerar fingeravtrycket, installerar först på egna telefoner, delar ut till testare efter G6, G8 och allt under "Före första utdelning", och publicerar sedan releasen med fingeravtrycken |
 | `docs/release.md` | Checklista för Play | Skrivs om för hemsidan och GitHub Releases |

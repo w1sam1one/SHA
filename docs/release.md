@@ -239,6 +239,9 @@ adb install -r SHA-1.0.0.apk
 Först när G6, G8 och allt under "Före första utdelning" i
 [`ROADMAP.md`](ROADMAP.md) är klart.
 
+Appen ska också vara registrerad hos Google innan den släpps öppet, se
+punkt 6.
+
 1. **Tagga** den commit du byggde från: `git tag v1.0.0 && git push origin
    v1.0.0`.
 2. **GitHub Release** för taggen, med:
@@ -258,8 +261,6 @@ Först när G6, G8 och allt under "Före första utdelning" i
 
 ## 6. Googles utvecklarverifiering
 
-- Fram till 2027 gäller den inte för APK:er från en hemsida (0014, Googles
-  FAQ 15 juli 2026).
 - Den globala starten är i januari 2027, i appbutiker först. Google anger
   inget datum för hemsidor eller för Sverige (läst 2026-12-27).
 - Under testfasen: ADB. Inget konto behövs (0014, "Ändring 2026-12-27").
