@@ -39,8 +39,9 @@ eller Google Play. Längderna nedan är Plays och gäller bara där.
 - [ ] Att skärmdumpar är avstängda är provat på en riktig telefon
   (`docs/testprotokoll.md`, 1.4).
 - [ ] Ägaren har godkänt texterna. Meningen om den offentliga nyckeln i
-  "Vad servern ser" kom till 2026-11-30 (hotmodellen, Olm typ 0) och
-  godkändes av ägaren samma dag.
+  "Vad servern ser" (2026-11-30) togs bort 2026-12-27: med mötets nyckel
+  (0029) ser servern den inte, och nya användare har inga äldre kontakter.
+  Samma dag kom raden om 48 timmar till. Ägaren läser båda i efterhand.
 
 ## Svenska
 
@@ -67,9 +68,10 @@ Så fungerar det
 • Appen hämtar nya meddelanden bara när den är öppen, så ofta du väljer: direkt, från varje minut till varje timme, eller ett eget värde. Har du många kontakter kan det gå längre tid mellan hämtningarna. Vill du, kan appen fråga servern i bakgrunden om något har kommit och visa notisen "Nytt meddelande". Det är avstängt från början.
 
 Vad servern ser
-Servern kan inte läsa dina meddelanden. Den ser din IP-adress, brevlåde-id (olika för varje kontakt och riktning, och nya varje dygn), när du skickar och hämtar, och hur stora paketen är. Brevlådor som hämtas från samma IP-adress vid ungefär samma tid kan kopplas ihop. Med valet "Direkt" hämtas alla dina brevlådor i samma fråga, och servern ser att de hör ihop även om IP-adressen ändras. I de första meddelandena till en kontakt, tills den har svarat, ser servern också en offentlig nyckel som står i din QR-kod, så de meddelandena kan kopplas ihop. SHA:s serverprogram sparar inte din IP-adress på disk eller i loggar, men den som driver servern kan ändå se och spara trafiken. Vi rekommenderar VPN om du inte vill att servern ska se din IP-adress.
+Servern kan inte läsa dina meddelanden. Den ser din IP-adress, brevlåde-id (olika för varje kontakt och riktning, och nya varje dygn), när du skickar och hämtar, och hur stora paketen är. Brevlådor som hämtas från samma IP-adress vid ungefär samma tid kan kopplas ihop. Med valet "Direkt" hämtas alla dina brevlådor i samma fråga, och servern ser att de hör ihop även om IP-adressen ändras. SHA:s serverprogram sparar inte din IP-adress på disk eller i loggar, men den som driver servern kan ändå se och spara trafiken. Vi rekommenderar VPN om du inte vill att servern ska se din IP-adress.
 
 Bra att veta
+• Servern sparar ett meddelande i högst 48 timmar. Öppnar mottagaren inte appen innan dess kommer det inte fram.
 • Historiken sparas i 30 dagar om du inte väljer något annat: Spara inte, 7 dagar, 30 dagar, 1 år eller För alltid, tills du raderar den själv.
 • Har telefonen ett skärmlås, låses appen med det när den öppnas och när den har varit i bakgrunden så länge du väljer: direkt, efter 1, 5 eller 15 minuter (från början 5). Låset döljer skärmen.
 • Skärmdumpar är avstängda i appen.
@@ -102,9 +104,10 @@ How it works
 • The app fetches new messages only while it is open, as often as you choose: instantly, from every minute to every hour, or a value of your own. With many contacts, the time between fetches can be longer. If you want, the app can ask the server in the background whether something has come and show the notification "New message". It is off from the start.
 
 What the server sees
-The server cannot read your messages. It sees your IP address, mailbox IDs (different for each contact and direction, new every day), when you send and fetch, and how large the packets are. Mailboxes fetched from the same IP address at about the same time can be linked. With the choice "Instantly" all your mailboxes are fetched in one request, and the server sees that they belong together even if the IP address changes. In the first messages to a contact, until they have replied, the server also sees a public key that is in your QR code, so those messages can be linked. SHA's server program does not store your IP address on disk or in logs, but whoever runs the server can still see and save the traffic. We recommend a VPN if you do not want the server to see your IP address.
+The server cannot read your messages. It sees your IP address, mailbox IDs (different for each contact and direction, new every day), when you send and fetch, and how large the packets are. Mailboxes fetched from the same IP address at about the same time can be linked. With the choice "Instantly" all your mailboxes are fetched in one request, and the server sees that they belong together even if the IP address changes. SHA's server program does not store your IP address on disk or in logs, but whoever runs the server can still see and save the traffic. We recommend a VPN if you do not want the server to see your IP address.
 
 Good to know
+• The server keeps a message for at most 48 hours. If the receiver does not open the app before then, it does not arrive.
 • The history is kept for 30 days unless you choose otherwise: not at all, 7 days, 30 days, 1 year or forever, until you delete it yourself.
 • If the phone has a screen lock, the app is locked with it when it opens and after the time you choose in the background: at once, or after 1, 5 or 15 minutes (5 to begin with). The lock hides the screen.
 • Screenshots are turned off in the app.

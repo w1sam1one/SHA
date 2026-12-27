@@ -157,12 +157,18 @@ utdelningen.
 
 ### Kontakter och engångsnycklar (P4)
 
+- **Mötet använder `shaid:3` sedan F33** (0029): Olm-identitetsnyckeln,
+  en ny engångsnyckel, mötets hemlighet och svarsmärket
+  (`showMeetingCode`, `scanMeetingCode` och `acceptMeeting` i
+  `sha_olm_service.dart`). Det som står nedan om `shaid:2` och
+  adresseringsnyckeln gäller äldre kontakter och felsökning.
 - **QR-koden `shaid:2`** (`lib/features/qr/contact_code.dart`) har
   Olm-identitetsnyckeln, en ny engångsnyckel och adresseringsnyckeln, 32 byte
   var: 136 tecken (0004 §1). Varje visning har en ny engångsnyckel, och den
   sparas innan koden visas.
 - **Kontrollkoden** räknas med appens befintliga funktion på de två
-  Olm-identitetsnycklarna (OGRANSKAT, 0004 §1).
+  Olm-identitetsnycklarna (OGRANSKAT, 0004 §1). För `shaid:3` omfattar den
+  hela bådas koder (OGRANSKAT, 0029).
 - **Adresseringsnyckeln** är den statiska X25519-nyckeln och används bara för
   brevlåde-ID (OGRANSKAT, 0004 §3 (A)).
 - **Kontakten** sparas i samma valvpost som Olm: identitetsnyckel,
@@ -202,7 +208,8 @@ klartext i Olm = utfyllnad( {"v":3,"id","t","m"} )         ett meddelande
   MAC. Texten i utkorgen och inkorgen är inte utfylld.
 - **Paketet** (`PacketV3`, 0004 §5 (a)): `[Olm-typ] || Olm-meddelande` är
   precis det som `encrypt` ger och `receive` tar. Brevlåde-ID:t läggs till när
-  paketet skickas. Största paket är 65 712 byte, samma som relayns gräns.
+  paketet skickas. Största paket är 65 712 byte. Relayns gräns är
+  65 740 byte, som rymmer format 4.
 - **JSON-texten** (`lib/features/chat/message_payload.dart`) är version 3 och
   slutar alltid med `}`, så utfyllnaden går att ta bort.
 - **OGRANSKAT (0004 §4 och §5):** storleken visar hinken, ett första
@@ -219,7 +226,10 @@ klartext i Olm = utfyllnad( {"v":3,"id","t","m"} )         ett meddelande
   - paketets fält, för korta paket och okänd version eller typ:
     `test/crypto/olm_wire_format_test.dart`;
   - R7 med exakta storlekar körs också på Android.
-- **Appen skickar paketformat 3 sedan P6.** Det gamla formatet 2
+- **Appen skickar paketformat 4 sedan F33** (`packet_v4.dart`, 0029): Olm-
+  paketet innanför ett yttre lås med mötets nyckel. Format 3 används bara
+  för kontakter från före F33 som inte har mötts igen, och tills låset är
+  bekräftat med en sådan kontakt. Det gamla formatet 2
   (`WireFormat`, `seal`, `open`) används inte längre av appen.
 
 ### Inställningar och felräknare (P6)
@@ -283,9 +293,11 @@ nyckel som ger samma kod på några sekunder; med 66 bitar är det inte möjligt
 - **Olm:s klartext kopplar ihop paket.** Identitetsnyckeln i typ 0 är
   densamma till alla kontakter och står i QR-koden, och samma ratchet-nyckel
   i typ 1 binder ihop en konversations brevlådor mellan dygn tills ett svar
-  har lästs. Paketformat 3 lägger inget lager utanpå (fråga 9 i
+  har lästs. Paketformat 4 (0029) döljer det för servern. Format 3, för äldre
+  kontakter, lägger inget lager utanpå (fråga 9 i
   `docs/granskning/fragor.md`).
-- **Brevlåde-ID:n har ingen forward secrecy.** De härleds från de långlivade
+- **Brevlåde-ID:n har ingen forward secrecy.** De härleds från mötets
+  hemlighet (0029), och för äldre kontakter från de långlivade
   X25519-nycklarna (0004 §3 (A)): läcker en nyckel går det att räkna ut
   vilka brevlådor som hörde till kontakten, men inte att läsa paketen.
 - **Nyckelavtalet sker i appens minne.** Keystore skyddar nyckeln i vila men

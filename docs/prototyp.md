@@ -50,8 +50,12 @@ du bygger i punkt 3 nedan, men bara för arm64 (jobbet "Debug APK for real phone
 (arm64)" i `.github/workflows/ci.yml`). Jobbet kontrollerar att Flutter,
 Olm och alla andra inbyggda bibliotek finns med för arm64.
 
-**Ej provat:** ingen har följt stegen nedan än, och appen har aldrig körts
-på en riktig telefon. Bygget för 32-bitars arm, som `flutter build apk
+Ägaren har byggt appen så här och provat den på två riktiga telefoner mot
+en egen testserver (2026-12-09 och 2026-12-21). Hela `testprotokoll.md` är
+inte genomgånget (G3), och det som byggts efter 2026-12-21 är inte provat på
+en telefon.
+
+**Ej provat:** bygget för 32-bitars arm, som `flutter build apk
 --debug` också gör, provas inte i CI. Skriv ner det som inte stämmer, så
 rättar jag texten.
 
@@ -135,14 +139,14 @@ den. I den nya måste ni träffas och skanna varandra igen.
    serverns adress, till exempel `https://server.example.se`, och tryck
    **Spara adressen**. Välj sedan hur ofta appen ska hämta. Välj **Varje
    minut** för att prova (standard är var 5:e minut).
-2. **Mötet:** kontrollkoden visas bara på telefonen som skannar.
-   - Telefon B skannar A:s **Min QR**. Skriv upp de 20 siffrorna, skriv ett
-     namn och tryck **Ja, lägg till**.
-   - Telefon A skannar B:s **Min QR**. Kontrollera att A visar samma 20
-     siffror som du skrev upp, skriv ett namn och tryck **Ja, lägg till**.
-   - Texten i appen säger "Kontrollera att …s telefon visar exakt samma 20
-     siffror", men båda telefonerna kan inte visa koden samtidigt. Det tas
-     vidare i F6.
+2. **Mötet:** ni skannar varandra, och jämför kontrollkoden på båda
+   telefonerna.
+   - Telefon B skannar A:s **Min QR**, skriver ett namn och trycker **Ja,
+     lägg till**. Öppna sedan B:s **Min QR**: där står de 20 siffrorna
+     bredvid koden.
+   - Telefon A skannar B:s **Min QR**. Kontrollera att båda
+     telefonerna visar samma 20 siffror, skriv ett namn på A och tryck
+     **Ja, lägg till**.
 3. **Meddelanden:** öppna kontakten och skriv. Appen skickar direkt. Den
    hämtar alla brevlådor en gång inom några sekunder när den öppnas, och
    sedan vid en slumpad tid inom intervallet, bara när appen är öppen.
@@ -168,7 +172,9 @@ den. I den nya måste ni träffas och skanna varandra igen.
 
 - Kryptot är inte granskat (fas 2, G6).
 - Ingen säkerhetskopia. App-låset döljer bara skärmen (steg 1 i 0011).
-- Appen hämtar inte i bakgrunden och skickar inga notiser (0002).
-- Körningen på en riktig arm64-telefon är inte gjord (G3).
+- Meddelanden hämtas bara när appen är öppen. Med valet "Också i
+  bakgrunden" (0030, av från början) frågar appen om något har kommit och
+  visar en notis, men den hämtar inget då.
+- Hela testprotokollet på riktiga telefoner är inte genomgånget (G3).
 
 Skriv gärna vad som hände, så tar Claude det vidare i färdplanen.

@@ -497,7 +497,8 @@ final class SvTexts extends AppTexts {
   String get nfcHoldTogether => 'Håll ihop telefonerna';
   @override
   String get nfcOnlyFaceToFace =>
-      'Håll bara ihop telefonen med den du ser framför dig.';
+      'Håll bara ihop telefonen med den du ser framför dig. Kameran är '
+      'säkrast: NFC kan avlyssnas på nära håll.';
   @override
   String get nfcPromptTitle => 'Slå på NFC för mötet';
   @override

@@ -20,7 +20,8 @@ import 'app_lock_test.dart' show FakeLock, FakeSettings;
 
 final button = find.text('Håll ihop telefonerna');
 final underButton = find.text(
-  'Håll bara ihop telefonen med den du ser framför dig.',
+  'Håll bara ihop telefonen med den du ser framför dig. Kameran är '
+  'säkrast: NFC kan avlyssnas på nära håll.',
 );
 final backToBack = find.text('Håll telefonerna rygg mot rygg.');
 

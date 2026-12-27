@@ -565,5 +565,7 @@ Det betyder:
    - en: "Only hold your phone to the phone of the person in front of you.
      The camera is safest: NFC can be overheard at close range."
    Fram till F33 bär NFC inget hemligt, och texten är som i dag.
+   *Gjort 2026-12-27 (F39): texten och testet glömdes när F33 byggdes, och
+   finns nu, med orden ovan.*
 5. **Fråga 52 till kryptoexperten** gäller nu om risken är godtagbar.
    Säger kryptoexperten nej, kommer frågan tillbaka till ägaren.

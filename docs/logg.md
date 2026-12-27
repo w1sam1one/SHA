@@ -5,6 +5,15 @@ Loggen över paket och körningar, flyttad hit ur
 
 Nyast först. En rad per paket eller körning som ändrar något.
 
+- 2026-12-27 – F39, del 3: README, integritetspolicyn, `data-safety.md`,
+  butikstexterna och granskningsdokumenten beskriver `shaid:3`,
+  paketformat 4 och de tre behörigheterna för kontrollen i bakgrunden.
+  Policyn på engelska har fått styckena om NFC och notiser. Butikstexterna
+  säger att servern bara sparar i 48 timmar. Texten "Kameran är säkrast:
+  NFC kan avlyssnas på nära håll", som ägaren beställde 2026-12-07 och som
+  glömdes i F33, finns nu i appen, med ett test att "Min QR" alltid erbjuder
+  kameran. Hotmodellen säger vad som händer när skärmlåset tas bort på
+  Android 12 till 14.
 - 2026-12-27 – F39, del 2: en chatt under en annan sida räknar inte
   meddelanden som visade och skickar inget läskvitto (regel 1 i 0031),
   bakgrundskontrollen missar inte bilder på en långsam lina, och ett

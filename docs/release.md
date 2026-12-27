@@ -35,22 +35,25 @@ pröva är märkt **ej verifierat**.
 - **Behörigheter.**
   - Appens eget manifest (`android/app/src/main/AndroidManifest.xml`) begär
     bara `CAMERA`, `INTERNET`, `USE_BIOMETRIC` (app-låset, 0011 (B)),
-    `RECORD_AUDIO` (röstmeddelanden, 0018) och `NFC` (mötet, 0026).
+    `RECORD_AUDIO` (röstmeddelanden, 0018), `NFC` (mötet, 0026) och, för
+    kontrollen i bakgrunden (0030), `POST_NOTIFICATIONS`,
+    `RECEIVE_BOOT_COMPLETED` och `ACCESS_NETWORK_STATE`.
     Kameran tas via `camera` (CameraX), och
     koden läses av `zxing2` i ren Dart (0012 (C1)). `camera` lägger till
     `WRITE_EXTERNAL_STORAGE` (och `READ_EXTERNAL_STORAGE`
-    följer med), och CameraX videodel drar in media3, som lägger till
-    `ACCESS_NETWORK_STATE`. Appens manifest tar bort alla tre. `camera`
-    lägger också till `RECORD_AUDIO`, som appen begär själv sedan 0018;
-    skannern spelar ändå inte in något ljud (`enableAudio: false`). Skannern
+    följer med). Appens manifest tar bort båda. `camera` lägger också till
+    `RECORD_AUDIO`, och CameraX videodel drar in media3, som lägger till
+    `ACCESS_NETWORK_STATE`. De begär appen själv sedan 0018 och 0030.
+    Skannern spelar ändå inte in något ljud (`enableAudio: false`) och
     använder varken video, lagring eller nätverksstatus.
   - `INTERNET` finns i debug- och profilmanifesten. Flutter behöver den där
     för utvecklingsverktygen.
   - **Det färdiga release-manifestet** kontrolleras i CI. Emulatorjobbet
     slår ihop det med `processReleaseMainManifest`, utan att bygga en
     release-APK. Steget faller om manifestet begär något annat än `CAMERA`,
-    `INTERNET`, `USE_BIOMETRIC`, `RECORD_AUDIO`, `NFC` och appens egen
-    `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`,
+    `INTERNET`, `USE_BIOMETRIC`, `RECORD_AUDIO`, `NFC`,
+    `POST_NOTIFICATIONS`, `RECEIVE_BOOT_COMPLETED`, `ACCESS_NETWORK_STATE`
+    och appens egen `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`,
     eller kräver någon hårdvara (`.github/scripts/check-manifest.py`). Hur
     ditt eget release-bygge slår ihop manifestet är **ej verifierat**.
   - Kontrollera efter ditt första release-bygge. Sammanslagningsrapporten

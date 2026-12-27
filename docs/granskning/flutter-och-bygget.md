@@ -81,8 +81,10 @@ låsta.
 ## Android
 
 - **Behörigheter** i appens eget manifest: `CAMERA`, `INTERNET`,
-  `USE_BIOMETRIC` (app-låset) och `RECORD_AUDIO` (röstmeddelanden, 0018). De
-  tre andra som biblioteken lägger till tas bort med `tools:node="remove"`.
+  `USE_BIOMETRIC` (app-låset), `RECORD_AUDIO` (röstmeddelanden, 0018),
+  `NFC` (mötet, 0026) och, för kontrollen i bakgrunden (0030),
+  `POST_NOTIFICATIONS`, `RECEIVE_BOOT_COMPLETED` och `ACCESS_NETWORK_STATE`.
+  De två andra som biblioteken lägger till (lagringen) tas bort med `tools:node="remove"`.
   Kravet `camera.any` är valfritt (`tools:replace`), och androidx.core:s
   interna `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` får finnas. CI
   kontrollerar det sammanslagna release-manifestet

@@ -42,7 +42,8 @@ class ChatScreen extends ConsumerStatefulWidget {
     final before = _open[contactId];
     if (before != null && before.isActive && before.navigator == navigator) {
       // A dialog or a sheet on top is closed: it would be left behind,
-      // without its page, when the chat under it is moved.
+      // without its page, when the chat under it is moved. One that has
+      // another page over it is not found.
       if (!before.isCurrent) navigator.popUntil((r) => r is! PopupRoute);
       if (before.isCurrent) return Future.value();
       navigator.removeRoute(before);
